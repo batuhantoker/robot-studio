@@ -27,7 +27,7 @@ export interface PilotView {
   restHands?(): void;
   nudge?(dir: [number, number, number] | null): void;
   /** Steering a fixed arm's tool. */
-  armState?(): { grips: boolean; closed: boolean; holding: string | null; loose: boolean; holds: boolean; arms: number; stop: string | null; dragging: boolean } | null;
+  armState?(): { grips: boolean; closed: boolean; holding: string | null; loose: boolean; holds: boolean; arms: number; stop: string | null; dragging: boolean; base: boolean } | null;
   armGrip?(): void;
   armHome?(): void;
   armDown?(): void;
@@ -88,7 +88,8 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
       drives.style.display = 'none';
       replace(cams);
       handsRow.style.display = 'none';
-      replace(keys, key('W S', 'away, back'), key('A D', 'left, right'), key('Q E', 'down, up'), key('⇧', 'faster'));
+      replace(keys, key('W S', 'away, back'), key('A D', 'left, right'), key('Q E', 'down, up'),
+        ...(arm.base ? [key('↑ ↓', 'drive'), key('← →', 'turn'), key('Z X', 'sideways')] : []), key('⇧', 'faster'));
       replace(moves,
         arm.grips ? h('button.tb', { class: arm.closed ? 'on' : '', title: 'Close on the part between the jaws, or let go (Space)', onclick: () => view.armGrip?.() }, h('kbd', {}, 'Space'), ' ', arm.closed ? 'Release' : 'Grip') : null,
         arm.holds ? h('button.tb', { title: 'Turn the tool to point straight down (T)', onclick: () => view.armDown?.() }, h('kbd', {}, 'T'), ' Tool down') : null,

@@ -165,6 +165,7 @@ export function buildCasting(mats: MaterialSet, cast: Cast, solid: Solid, openin
     wheel.position.set(...at);
     // The section passes between the wheels; cut, they would only leave a floating chassis.
     wheel.userData.cut = 1;
+    wheel.userData.spin = { r, hand };
     for (const o of wheel.children) {
       const meta = partOf(o);
       if (!meta) continue;

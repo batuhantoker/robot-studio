@@ -9,6 +9,7 @@ import type { RobotSpec } from '../../../core/robot/schema/types';
 import { partOf, settle } from '../../common/part';
 import { v3 } from '../../common/orient';
 import { MaterialSet } from '../../materials/library';
+import { wheelSpinner } from '../../parts/wheels/spin';
 import { EFFECTOR_BUILDERS } from '../../registry/effectors';
 import { collectHull } from '../hull/collect';
 import { type Assembly, type EffectorRig, moduleOf } from '../types';
@@ -76,6 +77,7 @@ export function buildSpecAssembly(spec: RobotSpec): Assembly {
   // The wrist opens along the approach too; the tool's own stack starts past whatever it pushes out.
   const wristOpen = extraReach(root, slots, home, gaps, new Set([`joint:${lastLink.name}`, `link:${lastLink.name}`]), lastStage, ax);
   const toolShift = wristOpen > 0 ? wristOpen + size * 0.4 : 0;
+  const spin = wheelSpinner(root);
 
   return {
     kind: 'procedural',
@@ -89,6 +91,7 @@ export function buildSpecAssembly(spec: RobotSpec): Assembly {
     update: (limbs, explode) => {
       poseSlots(slots, limbs[0], gaps, explode);
       follow();
+      spin();
       effector.group.position.copy(flange).addScaledVector(ax, toolShift * explode);
     },
     dispose() {

@@ -44,6 +44,12 @@ const JAWS = 0.6;
 const DOCK = 84;
 /** Radius framed round the base, as a share of the arm's length: most of a table's worth of work. */
 const WORK = 0.5;
+/** A planar base's pace (m/s, rad/s) and how fast it gets there (per s²), walking and with Shift. */
+const DRIVE = 0.35;
+const FAST_DRIVE = 0.8;
+const SPIN = 0.7;
+const FAST_SPIN = 1.4;
+const DRIVE_ACCEL = 1.5;
 const DOWN: Vec3 = [0, 0, -1];
 
 export interface ArmState {
@@ -58,6 +64,8 @@ export interface ArmState {
   arms: number;
   stop: string | null;
   dragging: boolean;
+  /** Has a planar base the arrows drive. */
+  base: boolean;
 }
 
 /** The limb Pilot drives: the focused arm's gripper, else the focused arm, else the first arm. */
@@ -73,6 +81,14 @@ export function armLimb(s: RobotSession, focus: number): number {
 export function drivesArm(s: RobotSession): boolean {
   if (s.prosthesis || s.category === 'aerial' || s.category === 'hand' || s.category === 'other' || isPendulum(s.spec)) return false;
   return bodyFor(s).parts.some((p) => p.kind === 'arm') || (s.category === 'arm' && s.limbs.some((l) => l.index.length > 1));
+}
+
+/** A studio robot's planar base, its u, v and turn joints; null on anything else. */
+export function planarBase(s: RobotSession): [number, number, number] | null {
+  const link = s.spec?.links[0];
+  if (link?.joint !== 'planar') return null;
+  const ids = ['u', 'v', 'turn'].map((k) => s.joints.findIndex((j) => j.name === `${link.name}_${k}`));
+  return ids.every((i) => i >= 0) ? (ids as [number, number, number]) : null;
 }
 
 /** The rotation that takes the tool's approach axis straight down, the shortest way round. */
@@ -102,6 +118,9 @@ export class ArmPilot {
   /** The orientation kept while the tool moves; null short of six joints. */
   private hold: Mat3 | null = null;
   private vel: Vec3 = [0, 0, 0];
+  private base: [number, number, number] | null = null;
+  /** The base's own velocity: forward, to its left, and turning. */
+  private baseVel: Vec3 = [0, 0, 0];
   private drag: Drag | null = null;
   /** Depth asked for with the wheel over the tool, used up by the next step (m). */
   private push = 0;
@@ -162,12 +181,15 @@ export class ArmPilot {
     this.point = rig ? scale(rig.tool.approach, rig.tool.beyond) : [0, 0, 0];
     this.fingers = (rig?.fingers ?? []).map((g) => ({ ...g, at: s.qposAdr.indexOf(g.adr) })).filter((g) => g.at >= 0);
     const others = body.parts.filter((p) => p.kind === 'arm' && p.limb !== this.limb).flatMap((p) => s.limbs[p.limb].index);
-    this.held = new Set([...others, ...this.fingers.map((g) => g.at)]);
+    this.base = planarBase(s);
+    // The arrows drive the base, so jogging the tool leaves it where it stands.
+    this.held = new Set([...others, ...this.fingers.map((g) => g.at), ...this.base ?? []]);
     const f = chainFrames(l.chain, limbQ(l, this.q));
     this.length = Math.max(0.05, [...f.origins, f.tip.p].slice(1).reduce((sum, p, i) => sum + norm(sub(p, f.origins[i])), 0));
     this.hold = l.index.filter((i) => !this.held.has(i)).length >= 6 ? f.tip.R : null;
     this.gap = rig?.grip?.rest ?? 0;
     this.vel = [0, 0, 0];
+    this.baseVel = [0, 0, 0];
     this.homing = false;
     this.drag = null;
     this.changed();
@@ -192,7 +214,7 @@ export class ArmPilot {
     const s = this.s;
     return {
       grips: !!this.rig?.grip, closed: this.closed, holding: this.part?.label ?? null, loose: this.studio.viewport.props().all().length > 0, holds: !!this.hold,
-      arms: s ? bodyFor(s).parts.filter((p) => p.kind === 'arm').length : 0, stop: this.stopped, dragging: !!this.drag,
+      arms: s ? bodyFor(s).parts.filter((p) => p.kind === 'arm').length : 0, stop: this.stopped, dragging: !!this.drag, base: !!this.base,
     };
   }
 
@@ -397,8 +419,14 @@ export class ArmPilot {
       to = r.q;
       stop = r.stop;
     }
+    const driven = this.driveBase(to ?? this.q, dt);
+    if (driven) {
+      this.homing = false;
+      to = driven;
+    }
     if (to) {
       const moved = jog(s, this.q, to);
+      this.ride(this.q, moved.q);
       this.q = moved.q;
       if (moved.contact) this.say(`Touching: ${moved.contact}`);
       else if (surface) this.say('Stopped at the surface');
@@ -411,6 +439,47 @@ export class ArmPilot {
     const { camera, renderer } = this.studio.viewport.stage;
     this.handle.place(new THREE.Vector3(...now.p), this.drag ? this.studio.viewport.overlay.worldToLocal(this.drag.goal.clone()) : null, camera, renderer.domElement.clientHeight, !!this.drag || !!this.stopped);
     return this.q;
+  }
+
+  /** The camera rides along with a driving base, so it stays in view. */
+  private ride(from: number[], to: number[]): void {
+    const b = this.base;
+    if (!b || (from[b[0]] === to[b[0]] && from[b[1]] === to[b[1]])) return;
+    const d = this.toWorld([to[b[0]], to[b[1]], 0]).sub(this.toWorld([from[b[0]], from[b[1]], 0]));
+    const { camera, controls } = this.studio.viewport.stage;
+    camera.position.add(d);
+    controls.target.add(d);
+    controls.update();
+  }
+
+  /** The arrows and Z X as a move of the base in its own heading; null when it stands still. */
+  private driveBase(q: number[], dt: number): number[] | null {
+    const base = this.base, input = this.input;
+    if (!base) return null;
+    const fast = input.fast;
+    const want: Vec3 = [
+      input.axis('ArrowUp', 'ArrowDown') * (fast ? FAST_DRIVE : DRIVE),
+      input.axis('KeyZ', 'KeyX') * (fast ? FAST_DRIVE : DRIVE),
+      input.axis('ArrowLeft', 'ArrowRight') * (fast ? FAST_SPIN : SPIN),
+    ];
+    const dv = sub(want, this.baseVel), n = norm(dv), reach = DRIVE_ACCEL * dt * (fast ? 2 : 1);
+    this.baseVel = n <= reach ? want : add(this.baseVel, scale(dv, reach / n));
+    const [ahead, left, turn] = this.baseVel;
+    if (Math.abs(ahead) + Math.abs(left) + Math.abs(turn) < 1e-4) return null;
+    const [u, v, t] = base, to = [...q], th = q[t];
+    to[u] += (ahead * Math.cos(th) - left * Math.sin(th)) * dt;
+    to[v] += (ahead * Math.sin(th) + left * Math.cos(th)) * dt;
+    to[t] += turn * dt;
+    // A base turns for ever: past half a turn it carries on from the other end of the joint's range.
+    const wrap = to[t] > Math.PI ? -2 * Math.PI : to[t] < -Math.PI ? 2 * Math.PI : 0;
+    if (wrap) {
+      to[t] += wrap;
+      this.q[t] += wrap;
+    }
+    const joints = this.s!.joints, kept = enforceLimits(joints, to);
+    const edge = [u, v].find((i) => kept[i] !== to[i]);
+    if (edge !== undefined) this.say(`${joints[edge].name} is at its limit`);
+    return kept;
   }
 
   private towardHome(s: RobotSession, step: number): number[] {
