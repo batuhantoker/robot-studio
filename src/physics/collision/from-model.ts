@@ -3,6 +3,7 @@
  * Parent-child pairs stay filtered, since the real robot's joint limits already keep neighbours apart.
  */
 import { readGeoms, visibleGeom } from '../extract/geoms';
+import type { Follower } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { OBJ, arrays } from '../runtime/arrays';
 import { CollisionChecker } from './checker';
@@ -10,6 +11,7 @@ import { CollisionChecker } from './checker';
 export interface ModelCheckerOptions {
   qposAdr: number[];
   rest: Float64Array;
+  followers?: Follower[];
   home: number[];
   floorZ: number | null;
   tol: number;

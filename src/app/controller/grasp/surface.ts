@@ -4,6 +4,7 @@ import type { Mat3 } from '../../../core/math/linear/mat3';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import type { HandLink, HandSurface } from '../../../core/prosthesis/closure';
 import { readGeoms, readMesh, visibleGeom } from '../../../physics/extract/geoms';
+import { follow } from '../../../physics/model/followers';
 import { GEOM, OBJ, arrays } from '../../../physics/runtime/arrays';
 import type { RobotSession } from '../../robots/session';
 
@@ -98,6 +99,7 @@ export function handSurface(s: RobotSession): HandSurface & { dispose(): void } 
     frames(q: number[]): Transform[] {
       d.qpos.set(s.rest);
       s.qposAdr.forEach((adr, k) => (d.qpos[adr] = q[k]));
+      follow(d.qpos, s.followers);
       h.mj.mj_kinematics(h.model, data);
       const xpos = d.xpos, xmat = d.xmat;
       return bodies.map((b) => ({

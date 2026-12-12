@@ -10,6 +10,7 @@ import { jointTorqueLimits } from '../../physics/extract/actuators';
 import { modelChecker } from '../../physics/collision/from-model';
 import { readBodies } from '../../physics/extract/bodies';
 import { type ModelChain, chainFromModel } from '../../physics/extract/chain/from-model';
+import { followersOf } from '../../physics/model/followers';
 import { ModelHandle } from '../../physics/model/handle';
 import { OBJ, arrays, state } from '../../physics/runtime/arrays';
 import { toolSite, withXml } from '../../cad/assembly/mjcf/tool';
@@ -61,6 +62,7 @@ export async function sessionFromCatalog(robot: CatalogRobot, onProgress?: (d: n
   const m = arrays(handle.model);
   const rest = homeQpos(handle);
   const qposAdr = keys.map((j) => m.jnt_qposadr[j]);
+  const followers = followersOf(handle, qposAdr);
   const clamped = qposAdr.map((adr, k) => Math.min(Math.max(plan?.home?.[joints[k].name] ?? rest[adr], joints[k].limits[0]), joints[k].limits[1]));
   const prosthesis = robot.prosthesis && motorMap(robot.prosthesis, joints);
   const home = prosthesis ? jointsFor(prosthesis, prosthesis.motors.map((mo) => mo.home), clamped) : clamped;
@@ -80,7 +82,7 @@ export async function sessionFromCatalog(robot: CatalogRobot, onProgress?: (d: n
   const focus = !tooled.length || tooled.includes(lead) ? lead : tooled.find((l) => body.partOf[lead]?.limbs.includes(l)) ?? tooled[0];
   const base = robot.base ?? 'fixed';
   // Settled bases rest on this floor too, so the robot's frame and the world agree at home.
-  kinematicsAt(handle, rest, qposAdr, home);
+  kinematicsAt(handle, rest, qposAdr, home, followers);
   // A fitted tool doesn't move the floor: the arm stays on its own feet.
   const drawn = plan?.drawn?.parts ?? [];
   drawn.forEach((t) => (t.group.visible = false));
@@ -88,13 +90,13 @@ export async function sessionFromCatalog(robot: CatalogRobot, onProgress?: (d: n
   drawn.forEach((t) => (t.group.visible = true));
   // Robots that settle on the ground are lifted onto it every frame; only bolted ones can dig in.
   const tools = drawn.map((t) => handle.id(OBJ.body, t.body));
-  const collision = modelChecker(handle, { qposAdr, rest, home, floorZ: base === 'fixed' ? assembly.floorZ : null, tol: contactTol(reach), tools });
+  const collision = modelChecker(handle, { qposAdr, rest, followers, home, floorZ: base === 'fixed' ? assembly.floorZ : null, tol: contactTol(reach), tools });
   return {
     id: robot.id, title: cadTitle(robot), source: 'cad', spec: null, category: robot.category ?? 'arm', base,
     joints, limbs, defaultFocus: focus, handle, assembly, qposAdr,
     dofAdr: keys.map((j) => m.jnt_dofadr[j]),
     torqueLimits: jointTorqueLimits(handle, keys),
-    home, rest, collision, prosthesis, rigs,
+    home, rest, followers, collision, prosthesis, rigs,
     bareChains: plan ? manifest.map((c, i) => chainFromModel(handle, c.joints, c.tip, c.name ?? `chain ${i + 1}`).chain) : undefined,
     grips: rigs.some((r) => r?.grip) || !!prosthesis,
     fitted: plan?.drawn ? kind : null,

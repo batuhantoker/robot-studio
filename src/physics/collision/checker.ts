@@ -4,6 +4,7 @@
  */
 import type { MjData } from '@mujoco/mujoco';
 import type { Contact } from '../../core/collision/hull';
+import { type Follower, follow } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { lowestZ } from './floor';
 
@@ -11,6 +12,7 @@ export interface CheckerOptions {
   /** qpos address of each robot joint; `rest` fills everything else. */
   qposAdr: number[];
   rest: Float64Array;
+  followers?: Follower[];
   home: number[];
   label: (geom: number) => string;
   /** Geoms kept above the floor; null for robots that settle on it. */
@@ -65,6 +67,7 @@ export class CollisionChecker {
     const d = this.data as unknown as { qpos: Float64Array };
     d.qpos.set(this.opts.rest);
     this.opts.qposAdr.forEach((adr, k) => (d.qpos[adr] = q[k]));
+    follow(d.qpos, this.opts.followers);
     this.handle.mj.mj_kinematics(this.handle.model, this.data);
     this.handle.mj.mj_collision(this.handle.model, this.data);
   }

@@ -8,6 +8,7 @@ import type { Vec3 } from '../../core/math/linear/vec';
 import type { MotorMap } from '../../core/prosthesis/motors';
 import type { EffectorKind, RobotSpec } from '../../core/robot/schema/types';
 import type { CollisionChecker } from '../../physics/collision/checker';
+import { type Follower, follow } from '../../physics/model/followers';
 import type { ModelHandle } from '../../physics/model/handle';
 import { state } from '../../physics/runtime/arrays';
 
@@ -34,6 +35,8 @@ export interface RobotSession {
   home: number[];
   /** Full qpos used for joints on no limb. */
   rest: Float64Array;
+  /** Joints on no limb that an equality ties to another joint: posed from it, not left at rest. */
+  followers?: Follower[];
   /** Self-contact and floor test; null when the robot has nothing to collide. */
   collision: CollisionChecker | null;
   /** Prostheses only: the joints are posed through these motors, never one by one. */
@@ -64,6 +67,7 @@ export function syncModel(s: RobotSession, q: number[]): void {
   const d = state(s.handle.data);
   d.qpos.set(s.rest);
   s.qposAdr.forEach((adr, k) => (d.qpos[adr] = q[k]));
+  follow(d.qpos, s.followers);
   d.qvel.fill(0);
   s.handle.mj.mj_forward(s.handle.model, s.handle.data);
 }

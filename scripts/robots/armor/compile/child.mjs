@@ -15,7 +15,7 @@ import { contactPairs, freeRootPairs, lowestPoint } from './measure.mjs';
 import { excludeContacts, hideCollisionGeoms, liftRoots, meshFiles, rotateRoots } from './mjcf-post.mjs';
 
 const [rel, category, rootQuat, options] = process.argv.slice(2);
-const { home, maxChains, extraGeoms, dropGeoms, base } = JSON.parse(options ?? '{}');
+const { home, maxChains, extraGeoms, dropGeoms, polycoef, exclude = [], base } = JSON.parse(options ?? '{}');
 const loader = await createLoader();
 const { mj } = loader;
 const abs = (p) => path.join(ROBOTS_DIR, ...p.split('/'));
@@ -43,6 +43,17 @@ function withData(m, fn) {
   }
 }
 
+// A mimic joint's coupling as a polynomial in its leader, where the URDF's linear one is too coarse.
+function withPolycoef(xml, coefs) {
+  let out = xml;
+  for (const [joint, c] of Object.entries(coefs)) {
+    const re = new RegExp(`(<joint\\b[^>]*\\bjoint1="${joint}"[^>]*\\bpolycoef=")[^"]*"`);
+    if (!re.test(out)) throw new Error(`polycoef: no joint equality drives ${joint}`);
+    out = out.replace(re, `$1${c.join(' ')}"`);
+  }
+  return out;
+}
+
 function main() {
   const out = { notes: [] };
   const urdf = compileFiles([`${rel}/robot.urdf`, ...meshesIn()], `${rel}/robot.urdf`);
@@ -68,13 +79,14 @@ function main() {
     liftRoots(root, -minz);
     out.lift = +(-minz).toFixed(4);
   }
-  excludeContacts(root, [...pairs, ...fromRoot]);
-  out.excluded = pairs.length + fromRoot.length;
-  out.excluded_pairs = { at_home: pairs, free_root: fromRoot };
+  excludeContacts(root, [...pairs, ...fromRoot, ...exclude]);
+  out.excluded = pairs.length + fromRoot.length + exclude.length;
+  out.excluded_pairs = { at_home: pairs, free_root: fromRoot, catalog: exclude };
   save();
   let finished = withHome(fs.readFileSync(abs(`${rel}/robot.xml`), 'utf8'), home, rel);
   if (dropGeoms) finished = finished.replace(new RegExp(`\\s*<geom\\b[^>]*${dropGeoms}[^>]*/>`, 'g'), '');
   if (extraGeoms) finished = finished.replace(/<worldbody>\s*<body\b[^>]*>/, `$&${extraGeoms}`);
+  if (polycoef) finished = withPolycoef(finished, polycoef);
   fs.writeFileSync(abs(`${rel}/robot.xml`), finished);
 
   for (const f of meshNames()) {

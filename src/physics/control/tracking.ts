@@ -3,6 +3,7 @@
  * torque clipped to each joint's limit and applied through qfrc_applied (see plant.ts).
  */
 import type { SimReadout } from '../../app/live/bus';
+import { type Follower, follow, followersOf } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { state } from '../runtime/arrays';
 import type { HeldJoint, Route } from './plant';
@@ -32,6 +33,7 @@ export class TrackingSim {
   private readonly held: HeldJoint[];
   private readonly driven: boolean[] | null;
   private readonly routes: Map<number, Route[]>;
+  private readonly followers: Follower[];
   private integral: number[];
 
   constructor(
@@ -48,6 +50,7 @@ export class TrackingSim {
     this.driven = opts.driven ?? null;
     this.routes = opts.routes ?? new Map();
     this.compensate = opts.compensate ?? true;
+    this.followers = followersOf(h, qposAdr);
     this.integral = gains.map(() => 0);
   }
 
@@ -64,6 +67,7 @@ export class TrackingSim {
     this.d.qpos.set(this.rest);
     for (const j of this.held) this.d.qpos[j.qpos] = j.ref;
     this.qposAdr.forEach((a, k) => (this.d.qpos[a] = q[k]));
+    follow(this.d.qpos, this.followers);
     this.integral = this.gains.map(() => 0);
     this.sync();
   }
@@ -75,6 +79,7 @@ export class TrackingSim {
   /** Draw a recorded moment; the simulation itself goes no further. */
   show(q: ArrayLike<number>): void {
     this.qposAdr.forEach((a, k) => (this.d.qpos[a] = q[k]));
+    follow(this.d.qpos, this.followers);
     this.sync();
   }
 

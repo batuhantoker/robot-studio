@@ -3,6 +3,7 @@
  * model's actuators go off and joint torque enters through qfrc_applied instead.
  */
 import type { Limb } from '../../core/chain/limbs/types';
+import { follow, followersOf } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { JOINT, arrays, state } from '../runtime/arrays';
 
@@ -97,6 +98,7 @@ export class Plant {
       const d = state(probe);
       d.qpos.set(robot.rest);
       qposAdr.forEach((adr, k) => (d.qpos[adr] = robot.home[k]));
+      follow(d.qpos, followersOf(h, qposAdr));
       h.mj.mj_forward(h.model, probe);
       const worstGravity = (v: number) => {
         const j = m.dof_jntid[v], b = m.jnt_bodyid[j];

@@ -41,6 +41,15 @@ export default [
     description: 'Large six-axis ABB arm, modelled in its 200 kg / 2.60 m reach version.',
     repo: 'ros-industrial/abb', xacro: 'abb_irb6700_support/urdf/irb6700_200_260.xacro',
     dirs: ['abb_irb6700_support/meshes/irb6700/collision', 'abb_irb6700_support/meshes/irb6700/visual', 'abb_irb6700_support/meshes/irb6700_200_260/collision', 'abb_irb6700_support/meshes/irb6700_200_260/visual', 'abb_irb6700_support/urdf', 'abb_resources/urdf'],
+    // The balancer follows joint_2, not a limb: quartics fit to the meshes' pin bores (upstream's linear mimics miss by 15 cm).
+    // The excluded hulls bridge link_2's clevis and link_4's wrist fork, touching where the meshes clear.
+    maxChains: 1,
+    exclude: [['cylinder', 'link_2'], ['link_4', 'link_6']],
+    limits: { cylinder_joint: [-0.34, 0.34] },
+    polycoef: {
+      cylinder_joint: [0, -0.427417, 0.016206, 0.116405, -0.017258],
+      piston_joint: [0, -0.000067, 0.145447, -0.000107, -0.019263],
+    },
   },
   {
     slug: 'abb-yumi', title: 'ABB YuMi', vendor: 'ABB', category: 'arm', base: 'fixed',
