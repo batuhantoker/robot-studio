@@ -1,4 +1,4 @@
-/** Pilot controls: the keys, the camera, how fast the robot is going, (humanoids) the hands, and (fixed arms) the tool. */
+/** Pilot controls: the keys, the camera, how fast the robot is going, (humanoids) the hands, (fixed arms) the tool, and (aircraft) the flight. */
 import type { LiveBus } from '../../app/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
@@ -6,7 +6,7 @@ import { h, replace } from '../dom/h';
 
 export interface PilotView {
   available(): boolean;
-  kind(): 'legs' | 'wheels' | 'arm' | null;
+  kind(): 'legs' | 'wheels' | 'arm' | 'flight' | null;
   /** Legs that end in wheels can do either. */
   drives?(): ('legs' | 'wheels')[];
   setDrive?(drive: 'legs' | 'wheels'): void;
@@ -32,6 +32,35 @@ export interface PilotView {
   armHome?(): void;
   armDown?(): void;
   armNext?(): void;
+  /** Flying an aerial robot. */
+  flightState?(): FlightReadout | null;
+  flightRestart?(): void;
+  flightTakeOff?(): void;
+}
+
+export interface FlightReadout {
+  wing: boolean;
+  camera: 'chase' | 'onboard';
+  speed: number;
+  height: number;
+  heading: number;
+  throttle: number | null;
+  phase: 'grounded' | 'lifting' | 'landing' | 'flying';
+  gate: number;
+  gates: number;
+  lap: number | null;
+  last: number | null;
+  best: number | null;
+  note: string | null;
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+
+/** Where the course stands: the gate to fly through next, the lap running, the last and best laps. */
+function courseLine(f: FlightReadout): string {
+  const laps = f.last !== null ? ` · last ${clock(f.last)}${f.best !== null && f.best < f.last ? ` · best ${clock(f.best)}` : ''}` : '';
+  if (f.lap === null) return `Fly through the red ring to start a lap${laps}`;
+  return `Gate ${f.gate === 0 ? f.gates : f.gate} of ${f.gates} · ${clock(f.lap)}${laps}`;
 }
 
 /** A button that nudges the hand while held down (mouse or touch). */
@@ -78,7 +107,28 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
       replace(cams);
       replace(moves);
       replace(handsRow);
-      note.textContent = 'Pilot needs an arm to steer, or legs or wheels to drive on.';
+      note.textContent = 'Pilot needs an arm to steer, legs or wheels to drive on, or rotors to fly.';
+      return;
+    }
+    const flight = view.flightState?.() ?? null;
+    if (flight) {
+      replace(drives);
+      drives.style.display = 'none';
+      handsRow.style.display = 'none';
+      cams.style.display = '';
+      replace(keys, ...(flight.wing
+        ? [key('W S', 'throttle'), key('A D', 'bank'), key('E Q', 'climb, dive'), key('⇧', 'harder'), key('C', 'camera')]
+        : [key('W S', 'ahead, back'), key('A D', 'turn'), key('E Q', 'up, down'), key('← →', 'slide'), key('⇧', 'faster'), key('C', 'camera')]));
+      const grounded = flight.phase === 'grounded' || flight.phase === 'landing';
+      replace(moves,
+        flight.wing ? null : h('button.tb', { title: grounded ? 'Lift off to hover (Space)' : 'Come straight down and land (Space)', onclick: () => view.flightTakeOff?.() }, h('kbd', {}, 'Space'), grounded ? ' Take off' : ' Land'),
+        h('button.tb', { title: 'Back to the start (R)', onclick: () => view.flightRestart?.() }, h('kbd', {}, 'R'), ' Restart'));
+      replace(cams, ...(['chase', 'onboard'] as const).map((c) => h('button.tb', {
+        class: flight.camera === c ? 'on' : '',
+        onclick: () => flight.camera !== c && view.toggleCamera(),
+      }, c === 'chase' ? 'Chase' : 'On board')));
+      hint = 'Drag to look around · wheel to zoom';
+      tick();
       return;
     }
     const arm = view.armState?.() ?? null;
@@ -138,6 +188,15 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
   };
   const tick = () => {
     if (store.state.mode !== 'pilot') return;
+    const flight = view.flightState?.() ?? null;
+    if (flight) {
+      const head = `${flight.speed.toFixed(1)} m/s · ${flight.height < 10 ? flight.height.toFixed(1) : flight.height.toFixed(0)} m`;
+      readout.textContent = flight.throttle !== null ? `${head} · ${Math.round(flight.throttle * 100)}% thr` : `${head} · ${flight.heading.toFixed(0).padStart(3, '0')}°`;
+      const down = flight.wing ? 'On the ground · W for power to take off' : 'On the pad · E or Space to take off';
+      note.textContent = flight.note ?? (flight.phase === 'grounded' ? down : courseLine(flight));
+      note.classList.toggle('accent', !!flight.note);
+      return;
+    }
     const deg = ((((view.pose.yaw * 180) / Math.PI) % 360) + 360) % 360;
     const arm = view.armState?.() ?? null;
     readout.textContent = arm ? `${view.speed().toFixed(2)} m/s` : `${view.speed().toFixed(2)} m/s · ${deg.toFixed(0).padStart(3, ' ')}°`;

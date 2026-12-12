@@ -86,6 +86,8 @@ export class Viewport {
   /** Hidden while ambient occlusion samples the scene. */
   readonly aoHidden: THREE.Object3D[] = [this.overlay, ...this.studio.aoHidden];
   private offline: { width: number; height: number; pixelRatio: number } | null = null;
+  /** A flight world standing in for the studio set while an aerial robot flies. */
+  private flight: THREE.Object3D | null = null;
   private inset = { bottom: 0, left: 0, right: 0 };
   private insetNow = { bottom: 0, left: 0, right: 0 };
 
@@ -183,7 +185,23 @@ export class Viewport {
 
   /** Off in a drag, where patches measured in world xy and drawn in the holder would move twice, and in section, where they'd show through the cut. */
   private showContacts(): void {
-    this.contacts.group.visible = !this.dragging && this.view.cut !== 'section';
+    this.contacts.group.visible = !this.dragging && this.view.cut !== 'section' && !this.flight;
+  }
+
+  /** Swap the studio set (lights, floor, backdrop, setting, other robots) for a flight world; null brings it back. */
+  setFlight(world: THREE.Object3D | null): void {
+    if (world === this.flight) return;
+    if (this.flight) {
+      this.stage.scene.remove(this.flight);
+      this.aoHidden.splice(this.aoHidden.indexOf(this.flight), 1);
+    }
+    this.flight = world;
+    if (world) {
+      this.stage.scene.add(world);
+      this.aoHidden.push(world);
+    }
+    this.studio.group.visible = this.bystanders.visible = !world;
+    this.showContacts();
   }
 
   private applyShift(): void {

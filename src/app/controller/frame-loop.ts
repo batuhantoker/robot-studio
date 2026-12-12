@@ -98,8 +98,8 @@ export function frameLoop(d: LoopDeps): (dt: number) => void {
     const parts = s.limbs.length > 1 ? bodyFor(s).partOf : [];
     const limbs = s.limbs.map((l, i) => {
       const report = dexterity(l.chain, limbQ(l, q));
-      // A wheel has no workspace to condition; its rank-1 Jacobian is not a singularity worth flagging.
-      if (!l.chain.joints.length || parts[i]?.kind === 'wheel') report.nearSingular = false;
+      // A wheel, rotor or control surface has no workspace to condition; its rank-1 Jacobian is not a singularity worth flagging.
+      if (!l.chain.joints.length || parts[i]?.kind === 'wheel' || (s.category === 'aerial' && l.chain.joints.length === 1)) report.nearSingular = false;
       return report;
     });
     const sim = st.mode === 'physics' ? d.physics()?.last ?? null : null;

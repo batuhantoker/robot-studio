@@ -1,7 +1,7 @@
 /**
  * Pilot: drive the active robot with WASD and the mouse at speeds its legs or wheels allow. The robot
  * stays at the origin and the world moves under it; the camera rides behind it or looks out from it.
- * A fixed arm has neither, so Pilot steers its tool instead (arm.ts).
+ * A fixed arm has neither, so Pilot steers its tool instead (arm.ts); an aerial robot flies (flight.ts).
  */
 import * as THREE from 'three';
 import { type Vec3, add, norm, scale } from '../../../core/math/linear/vec';
@@ -16,6 +16,7 @@ import type { RobotSession } from '../../robots/session';
 import type { Studio } from '../studio';
 import { type HandAction, blendOf, handActions } from './actions';
 import { ArmPilot, type ArmState, drivesArm } from './arm';
+import { FlightPilot, type FlightState, canFly } from './flight';
 import { Hands, type Side } from './hands';
 import { PilotInput } from './input';
 import { type Drive, type PilotRig, drivesOf, pilotRig } from './rig';
@@ -61,20 +62,25 @@ export class PilotController {
   private readonly input: PilotInput;
   private readonly listeners: (() => void)[] = [];
   private readonly arm: ArmPilot;
+  private readonly flight: FlightPilot;
 
   constructor(private readonly studio: Studio) {
     const { store, viewport } = studio;
-    this.input = new PilotInput(viewport.canvas, () => store.state.mode === 'pilot' && (!!this.rig || this.arm.active), () => this.toggleCamera(), () => this.camera === 'pov',
+    this.input = new PilotInput(viewport.canvas, () => store.state.mode === 'pilot' && (!!this.rig || this.arm.active || this.flight.active), () => this.toggleCamera(),
+      () => this.camera === 'pov' && !this.flight.active,
       (n) => { const a = this.actions()[n - 1]; if (a) this.play(a.id); }, (code) => this.press(code));
     this.arm = new ArmPilot(studio, this.input, () => this.listeners.forEach((fn) => fn()));
+    this.flight = new FlightPilot(studio, this.input, () => this.listeners.forEach((fn) => fn()));
     store.on(['mode'], (s) => {
       if (s.mode === 'pilot') return this.enter();
       // The arm stays where it was driven to.
       if (this.arm.active) store.set({ q: this.arm.exit() });
+      this.flight.exit();
       this.exit();
     });
     store.on(['sessionVersion'], (s) => {
       if (this.arm.active) this.arm.exit();
+      this.flight.exit();
       this.exit();
       this.prefer = 'wheels';
       if (s.mode !== 'pilot') return;
@@ -99,11 +105,24 @@ export class PilotController {
 
   available(): boolean {
     const s = this.studio.session;
-    return !!s && (this.onGround(s) || drivesArm(s));
+    return !!s && (this.onGround(s) || drivesArm(s) || canFly(s));
   }
 
-  kind(): Drive | 'arm' | null {
-    return this.arm.active ? 'arm' : this.rig?.drive.kind ?? null;
+  kind(): Drive | 'arm' | 'flight' | null {
+    return this.flight.active ? 'flight' : this.arm.active ? 'arm' : this.rig?.drive.kind ?? null;
+  }
+
+  /** The aircraft being flown; null when driving or steering an arm. */
+  flightState(): FlightState | null {
+    return this.flight.active ? this.flight.state() : null;
+  }
+
+  flightRestart(): void {
+    this.flight.restart();
+  }
+
+  flightTakeOff(): void {
+    this.flight.takeOffOrLand();
   }
 
   /** The arm being steered; null when driving on legs or wheels. */
@@ -144,6 +163,7 @@ export class PilotController {
   }
 
   speed(): number {
+    if (this.flight.active) return this.flight.state()?.speed ?? 0;
     return this.arm.active ? this.arm.speed : Math.hypot(this.cmd.forward, this.cmd.lateral);
   }
 
@@ -239,6 +259,7 @@ export class PilotController {
   }
 
   private press(code: string): void {
+    if (this.flight.active) return this.flight.press(code);
     if (this.arm.active) {
       if (code === 'Space') this.arm.toggleGrip();
       if (code === 'KeyR') this.arm.goHome();
@@ -259,6 +280,7 @@ export class PilotController {
   }
 
   toggleCamera(): void {
+    if (this.flight.active) return this.flight.toggleCamera();
     this.camera = this.camera === 'chase' ? 'pov' : 'chase';
     if (this.camera === 'chase') {
       this.input.release();
@@ -270,6 +292,11 @@ export class PilotController {
   private enter(): void {
     const s = this.studio.session;
     if (!s || !this.available()) return;
+    if (canFly(s)) {
+      this.rig = this.rigFor = null;
+      this.flight.enter(s);
+      return;
+    }
     if (!this.onGround(s)) {
       this.rig = this.rigFor = null;
       const { camera, controls } = this.studio.viewport.stage;
@@ -329,6 +356,7 @@ export class PilotController {
 
   /** The joint pose for this frame; also moves the world and, looking out, the camera. */
   step(s: RobotSession, dt: number): number[] | null {
+    if (this.flight.active) return this.flight.step(s, dt);
     if (this.arm.active) return this.arm.step(s, dt);
     const rig = this.rig;
     if (!rig || this.rigFor !== s || this.q.length !== s.joints.length) return null;

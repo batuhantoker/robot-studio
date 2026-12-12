@@ -2,6 +2,7 @@
 import type { Vec3 } from '../math/linear/vec';
 import { type Body, bodyOf } from './body';
 import { drive, jointWave } from './generators/analytic';
+import { aircraftPresets } from '../flight/motions';
 import { pendulumPresets, pendulumRow } from './generators/pendulum';
 import { slalom, wheelsOf } from './generators/steer';
 import { taskClip } from './generators/task';
@@ -123,7 +124,10 @@ export function presetsFor(robot: MotionRobot, q0: number[], category: string, w
   const arms = roles.filter(isArm).length;
   const out: MotionPreset[] = [];
   const wheels = new Set(roles.filter((r) => r.role !== 'arm').flatMap((r) => robot.limbs[r.limb].index));
-  if (category === 'mobile' || category === 'aerial') {
+  // Rotors and control surfaces, where the joint names say which is which.
+  const aircraft = category === 'aerial' ? aircraftPresets(robot, q0, body.forward) : [];
+  if (aircraft.length) out.push(...aircraft);
+  else if (category === 'mobile' || category === 'aerial') {
     out.push({ id: 'drive', label: category === 'aerial' ? 'Spin' : 'Drive', hint: 'Continuous joints turn', build: (r, q, s) => drive(r, q, wheels, s) });
     if (wheelsOf(robot, q0, body).some((w) => w.steer !== null)) {
       out.push({ id: 'slalom', label: 'Slalom', hint: 'Wheels roll, steering sweeps', build: (r, q, s) => slalom(r, q, wheelsOf(r, q, bodyOf(r, q, category)), s) });
@@ -162,6 +166,6 @@ export function presetsFor(robot: MotionRobot, q0: number[], category: string, w
     out.push(task('eight', 'Figure 8', 'Tool traces a lemniscate', 4, each(isArm, arm.figureEight)));
   }
   // A robot that stands on its legs does not ripple them with its body pinned in the air.
-  if (!biped && !(walks && legs)) out.push({ id: 'wave-joints', label: 'Joint wave', hint: 'A ripple through every joint', build: (r, q, s) => jointWave(r, q, s) });
+  if (!biped && !(walks && legs) && !aircraft.length) out.push({ id: 'wave-joints', label: 'Joint wave', hint: 'A ripple through every joint', build: (r, q, s) => jointWave(r, q, s) });
   return out;
 }
