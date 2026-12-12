@@ -2,6 +2,8 @@
   "name": "robot-studio",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Batuhan Toker",
   "description": "Interactive serial-robot builder with live kinematics, MuJoCo physics, and teardown views",
   "type": "module",
   "engines": {

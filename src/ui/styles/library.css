@@ -36,3 +36,7 @@ table.effectors tr.warn td:last-child { color: var(--accent); }
 .ik-row b { cursor: pointer; }
 .ik-row .vec { margin-top: 5px; }
 .section.lib-filters { margin-top: 10px; }
+/* .side's bottom padding insets the sticky edge (24px in the mobile sheet). */
+.lib-credit { position: sticky; bottom: -40px; z-index: 1; margin: 10px -14px 0; padding: 8px 14px 9px; border-top: 1px solid var(--line); background: var(--panel); color: var(--mute); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-credit a { color: inherit; text-underline-offset: 2px; }
+.lib-credit a:hover { color: var(--ink-2); }
