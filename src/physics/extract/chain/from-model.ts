@@ -12,7 +12,8 @@ import { readBodies, readJoints } from '../bodies';
 import { onLastAxis, subtreeComTip } from './tip-fallback';
 import { bodyTransform, nearest, pathTo, relativeTransform } from './tree';
 
-export type TipSpec = { site: string } | { body: string; pos?: Vec3 };
+/** `exact` keeps a point that sits on the last joint's axis, such as a flange. */
+export type TipSpec = { site: string } | { body: string; pos?: Vec3; exact?: true };
 
 export interface ModelChain {
   chain: Chain;
@@ -79,7 +80,7 @@ export function chainFromModel(h: ModelHandle, jointNames: string[], tip: TipSpe
     ? { R: quatToMat(siteQuat(h, tip.site)), p: sitePos(h, tip.site) }
     : translation(tip.pos ?? [0, 0, 0]);
   let tipT = compose(attach[tipBody].T, tipLocal);
-  const bodyOrigin = !('site' in tip) && !(tip.pos ?? [0, 0, 0]).some((v) => v !== 0);
+  const bodyOrigin = !('site' in tip) && !tip.exact && !(tip.pos ?? [0, 0, 0]).some((v) => v !== 0);
   if (bodyOrigin && onLastAxis(tipT, out.at(-1))) tipT = subtreeComTip(bodies, tipBody, attach) ?? tipT;
   const opt = h.model.opt as unknown as { gravity: ArrayLike<number> };
   const chain: Chain = {

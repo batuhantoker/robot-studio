@@ -1,6 +1,7 @@
 /** A session for a compiled model: one robot, or one with another standing on it. Every manifest chain becomes a limb. */
 import { PLATE } from '../../cad/assembly/mjcf/attach';
 import { buildMjcfAssembly } from '../../cad/assembly/mjcf/build';
+import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { toolSite } from '../../cad/assembly/mjcf/tool';
 import { creaseOf, paintAssembly } from '../../cad/materials/paint/apply';
 import { chainFrames } from '../../core/chain/kinematics/frames';
@@ -11,7 +12,7 @@ import { jointsFor, motorMap } from '../../core/prosthesis/motors';
 import { modelChecker } from '../../physics/collision/from-model';
 import { jointTorqueLimits } from '../../physics/extract/actuators';
 import { readBodies } from '../../physics/extract/bodies';
-import { type ModelChain, chainFromModel } from '../../physics/extract/chain/from-model';
+import { type ModelChain, type TipSpec, chainFromModel } from '../../physics/extract/chain/from-model';
 import { type ModelRobot, attachedAs, ownName, ownersOf } from '../../physics/model/attached';
 import { followersOf } from '../../physics/model/followers';
 import type { ModelHandle } from '../../physics/model/handle';
@@ -36,19 +37,28 @@ export type Identity = Pick<RobotSession, 'id' | 'title' | 'category' | 'base' |
 /** First body under the world, the reference point for models with no movable chain. */
 const rootBody = (h: ModelHandle): string => h.name(OBJ.body, Math.min(1, arrays(h.model).nbody - 1)) || 'world';
 
-const sameChain = (a: CatalogChain, b: CatalogChain | null | undefined) => !!b && a.joints.join() === b.joints.join();
+type Reach = Omit<CatalogChain, 'tip'> & { tip: TipSpec };
+const sameChain = (a: Reach, b: CatalogChain | null | undefined) => !!b && a.joints.join() === b.joints.join();
 
 export const manifestOf = (robot: CatalogRobot, h: ModelHandle): CatalogChain[] =>
   (robot.chains?.length ? robot.chains : [robot.chain ?? { joints: [], tip: { body: rootBody(h) } }]);
 
+/** A bare arm ends at its flange, also where its manifest only names the link that carries it. */
+function toFlange(c: CatalogChain, { id, category }: CatalogRobot, limb: number): Reach {
+  const { tip } = c;
+  if (category !== 'arm' || 'site' in tip || tip.pos?.some((v) => v !== 0)) return c;
+  const flange = armFit(id)?.mounts.find((m) => m.limb === limb && m.body === tip.body);
+  return flange ? { ...c, tip: { body: flange.body, pos: flange.pos, exact: true } } : c;
+}
+
 /** A chain by the names the model has for one of its robots. */
-const inModel = (c: CatalogChain, prefix: string): CatalogChain => ({
+const inModel = (c: Reach, prefix: string): Reach => ({
   ...c,
   joints: c.joints.map((j) => prefix + j),
   tip: 'site' in c.tip ? { site: prefix + c.tip.site } : { ...c.tip, body: prefix + c.tip.body },
 });
 
-function tipOf(h: ModelHandle, mc: ModelChain, tip: CatalogChain['tip']): Vec3 {
+function tipOf(h: ModelHandle, mc: ModelChain, tip: TipSpec): Vec3 {
   const d = state(h.data);
   if ('site' in tip) {
     const s = h.id(OBJ.site, tip.site);
@@ -64,7 +74,7 @@ function tipOf(h: ModelHandle, mc: ModelChain, tip: CatalogChain['tip']): Vec3 {
 export function sessionFromModel(handle: ModelHandle, members: Member[], who: Identity): RobotSession {
   const m = arrays(handle.model), bodies = readBodies(handle), owner = ownersOf(bodies, members);
   const chains = members.flatMap(({ robot, plan, prefix }, member) => [...manifestOf(robot, handle), ...plan?.chains ?? []].map((c, limb) => ({
-    ...inModel(plan?.limbs.includes(limb) ? { ...c, tip: { site: toolSite(limb) } } : c, prefix), name: c.name ?? `chain ${limb + 1}`, member, limb,
+    ...inModel(plan?.limbs.includes(limb) ? { ...c, tip: { site: toolSite(limb) } } : toFlange(c, robot, limb), prefix), name: c.name ?? `chain ${limb + 1}`, member, limb,
   })));
   const first = members.map((_, i) => chains.findIndex((c) => c.member === i));
   const models = chains.map((c) => chainFromModel(handle, c.joints, c.tip, c.name));
