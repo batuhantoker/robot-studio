@@ -22,7 +22,7 @@ describe('built robots in quick hands', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     rebuild.mockClear();
-    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x', sessionVersion: 0, draftError: null as string | null } as StudioState);
+    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x', scene: [], sessionVersion: 0, draftError: null as string | null } as unknown as StudioState);
     builds = new Builds(store, rebuild);
     builds.add(build);
   });

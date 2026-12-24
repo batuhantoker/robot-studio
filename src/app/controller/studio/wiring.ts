@@ -13,7 +13,7 @@ export function wireStore(studio: Studio): void {
   const { store, viewport, analysis, ik, motion } = studio;
   // A switch changes activeKey (and usually activeId) in one update; a library pick changes only activeId.
   store.on(['activeId', 'activeKey'], (s, changed) => {
-    const switched = changed.has('activeKey'), fresh = s.fieldsOf !== s.activeId;
+    const switched = changed.has('activeKey'), fresh = s.fieldsOf !== s.activeId || studio.builds.startsAfresh(s.activeId);
     if (switched || !studio.goOn()) void studio.activate(fresh, fresh && !switched, true).then(() => changeTool(studio));
   });
   store.on(['scene', 'library'], () => studio.syncBystanders());
