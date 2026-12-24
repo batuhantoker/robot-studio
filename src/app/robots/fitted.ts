@@ -1,11 +1,13 @@
-/** Which tool each catalog arm wears. Saved in the browser; a `?robot=…&tool=…` link applies on top, so it can be shared. */
+/** Which tool each catalog arm wears, and the address that shares what is shown: `?robot=…&tool=…`, or `?build=…` for a robot built from parts. */
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
 import { isEffectorKind } from '../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../core/robot/schema/types';
+import { linkParams } from '../library/linked';
 import { loadTools, saveTools } from '../library/storage';
 import type { Store } from '../state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../state/types';
+import { catalog } from './catalog';
 
 const tools = loadTools();
 
@@ -31,21 +33,30 @@ export function twinToolIssue(t: TwinRef): string | null {
   return armFit(t.catalogId)?.mounts.some((m) => m.limb === t.chainIndex) ? null : 'This limb has no measured tool mount, so no tool fits it.';
 }
 
-/** Keeps the address a link to what is shown: a lone fitted robot reloads as it is, and a stage comes back from its own save. */
-function writeLink(s: StudioState): void {
-  const q = params();
-  if (!q) return;
+/** What the address has to say for the robot to come back as it is; null when a plain visit or the saved stage does. */
+function linkOf(s: StudioState): [string, string][] | null {
   const entry = s.library.find((e) => e.id === s.activeId);
-  const kind = entry?.catalogId ? fittedTool(entry.catalogId) : null;
-  if (kind && s.scene.length === 1) {
-    q.set('robot', entry!.id);
-    q.set('tool', kind);
-  } else if (q.has('tool')) {
-    q.delete('tool');
-    q.delete('robot');
-  } else return;
-  const search = q.toString().replaceAll('%3A', ':');
-  history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
+  if (!entry || s.scene.length !== 1) return null;
+  if (entry.build) return linkParams({ ...entry, build: entry.build }, catalog());
+  const kind = entry.catalogId ? fittedTool(entry.catalogId) : null;
+  return kind && [['robot', entry.id], ['tool', kind]];
+}
+
+const OURS = ['tool', 'build'];
+
+/** Keeps the address a link to what is shown: a lone fitted or built robot reloads as it is, and a stage comes back from its own save. */
+function writeLink(s: StudioState): void {
+  const q = params(), link = linkOf(s);
+  if (!q || (!link && !OURS.some((k) => q.has(k)))) return;
+  for (const k of [...OURS, 'robot', 'name']) q.delete(k);
+  for (const [k, v] of link ?? []) q.set(k, v);
+  const search = q.toString() && `?${q.toString().replaceAll('%3A', ':')}`;
+  if (search === location.search && history.state?.entry === s.activeId) return;
+  try {
+    history.replaceState({ entry: s.activeId }, '', `${location.pathname}${search}${location.hash}`);
+  } catch {
+    // Safari allows a hundred of these in half a minute.
+  }
 }
 
 /** After a load: the tool that really compiled, so a failed refit doesn't leave the choice pointing at a tool that isn't there. */
@@ -68,4 +79,4 @@ export function fitTool(store: Store<StudioState>, entry: LibraryEntry, kind: Ef
   writeLink(store.state);
 }
 
-export const bindToolLink = (store: Store<StudioState>) => store.on(['activeId', 'scene'], writeLink);
+export const bindToolLink = (store: Store<StudioState>) => store.on(['activeId', 'scene', 'library'], writeLink);

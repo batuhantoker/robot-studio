@@ -15,11 +15,11 @@ a.brand { color: inherit; text-decoration: none; }
 a.brand:hover small { color: var(--ink-2); }
 .robot-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; height: 36px; padding: 0 8px 0 10px; border: 1px solid transparent; border-radius: var(--r); background: none; cursor: pointer; text-align: left; }
 .robot-title:hover { background: var(--hover); }
-.robot-title b { flex: 0 1 auto; min-width: 48px; font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.robot-title b { flex: none; max-width: calc(100% - 30px); font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .robot-title small { flex: 0 1000 auto; min-width: 0; color: var(--mute); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .robot-title .chev { align-self: center; width: 14px; height: 14px; color: var(--mute); }
 .robot-title { flex: 0 1 auto; }
-.top-left > .row { flex: 0 1 168px; flex-wrap: nowrap; min-width: 96px; }
+.top-left > .row { flex: 0 100000 168px; flex-wrap: nowrap; min-width: 96px; }
 .top-left > .row:empty, .top-left > .row > .cap { display: none; }
 .top-left > .row > div { width: 100% !important; }
 @media (max-width: 1440px) { .brand span { display: none; } .brand { padding-right: 8px; } }

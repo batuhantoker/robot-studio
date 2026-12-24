@@ -1,6 +1,7 @@
 /** Robot builder: compose a chain from the joint catalogue; every edit re-validates and rebuilds. */
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
+import { roleOf } from '../../app/library/parts';
 import { bindToolLink, fitTool, fittedTool, twinToolIssue } from '../../app/robots/fitted';
 import type { Store } from '../../app/state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../../app/state/types';
@@ -29,8 +30,18 @@ function toolSection(store: Store<StudioState>, entry: LibraryEntry | undefined,
     (v) => fitTool(store, entry!, isEffectorKind(v) ? v : null));
   const dual = armFit(id)!.mounts.length > 1;
   const says = flangeNote(kind ?? 'flange');
-  const failed = error && (/allocate/.test(error) ? 'Not enough memory to compile this tool in. Remove a robot from the stage and try again.' : error);
+  const failed = error && (/memory/.test(error) ? 'Not enough memory to compile this tool in. Remove a robot from the stage and try again.' : error);
   return h('div.section', {}, head, field(dual ? 'Each arm' : 'Tool', pick), h('p.note', {}, says), failed ? h('div.error', {}, failed) : null);
+}
+
+/** What can be made of a robot that comes as it is. */
+function builderNotes(entry: LibraryEntry | undefined): HTMLElement[] {
+  const role = entry?.catalogId ? roleOf(entry.catalogId) : null, ways = {
+    base: ['Put an arm on it', ' makes a new robot from this base and any arm of the library.'],
+    arm: ['Put it on a base', ' makes a new robot that drives or walks with this arm.'],
+  };
+  const says = [...(role ? [ways[role]] : []), ['Make editable', ' opens its links and joints here to be changed, and keeps its CAD.']];
+  return says.map(([name, what]) => h('p.note', {}, h('b', {}, name), what));
 }
 
 const flangeNote = (kind: EffectorKind) => {
@@ -53,10 +64,12 @@ export function mountBuilder(el: HTMLElement, store: Store<StudioState>, commit:
   let open = 0;
   const render = (s: StudioState) => {
     if (!s.draft) {
-      replace(body, toolSection(store, s.library.find((e) => e.id === s.activeId), s.draftError), h('div.section', {}, h('header', {}, h('span.cap', {}, 'Builder')),
-        h('p.note', {}, 'Imported CAD links and joints are read-only. Make editable keeps this CAD and opens its joints here; or duplicate a preset, or start a new robot.')));
+      const entry = s.library.find((e) => e.id === s.activeId);
+      body.hidden = !!entry?.build;
+      replace(body, toolSection(store, entry, s.draftError), h('div.section', {}, h('header', {}, h('span.cap', {}, 'Builder')), ...builderNotes(entry)));
       return;
     }
+    body.hidden = false;
     const raw = rawOf(s.draft);
     const set = (patch: Record<string, unknown>) => commit({ ...raw, ...patch } as Raw);
     // Until the robot shown here has loaded, the part singled out is still the last one's.

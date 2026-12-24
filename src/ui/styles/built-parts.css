@@ -1,0 +1,65 @@
+/* The parts builder: the deck seen from above, and the list of parts. */
+.built-deck { margin-top: 18px; }
+.built-deck > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.built-deck > header .cap { white-space: nowrap; }
+.built-deck > header .cap.mu { font-weight: 550; letter-spacing: 0; text-transform: none; font-size: 11px; }
+.built-plan { border: 1px solid var(--line); border-radius: 10px; background: #f4f6f8; overflow: hidden; }
+.plan { display: block; width: 100%; height: auto; user-select: none; }
+.plan-body { fill: #dfe4e9; }
+.plan-foot { fill: #3b444e; }
+.plan-free { fill: #fff; stroke: #b4bcc5; stroke-width: 1; }
+.plan-spot { stroke: #b4bcc5; stroke-width: 1.2; fill: none; }
+.plan-ruler { stroke: #8b949e; stroke-width: 1; fill: none; }
+.plan-word { fill: #7b8189; font: 500 9px var(--sans); }
+.plan-arm { cursor: grab; touch-action: none; outline: none; }
+.plan-arm.held { cursor: grabbing; }
+.plan-grip { fill: transparent; }
+.plan-ring { fill: rgba(214, 24, 43, 0.14); stroke: var(--accent); stroke-width: 1.6; transition: fill 0.12s; }
+.plan-arm:hover .plan-ring, .plan-arm.held .plan-ring { fill: rgba(214, 24, 43, 0.24); }
+.plan-arm:focus-visible .plan-ring { stroke-width: 3; }
+.plan-facing, .plan-axis { fill: var(--accent); }
+.built-deck .row { margin-top: 8px; flex-wrap: nowrap; }
+.built-turn { display: flex; align-items: center; height: 28px; padding: 0 8px 0 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--mute); }
+.built-turn:focus-within { border-color: var(--ink); }
+.built-turn input { width: 36px; padding: 0; border: none; background: none; color: var(--ink); text-align: right; appearance: textfield; }
+.built-turn input:focus { outline: none; }
+.built-deck .tb.ghost { margin-left: auto; }
+.built-deck .tb.ghost:disabled { visibility: hidden; }
+
+/* Choosing: the list scrolls, what it changes stays in sight above it. */
+.built-one, .choosing .built-head, .choosing .built-whole { display: none; }
+.choosing .built-asks { display: flex; }
+.choosing .built-one { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.built.choosing { display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - 58px); margin-bottom: -40px; }
+.built.choosing[hidden] { display: none; }
+.choosing > * { flex: none; }
+.choosing .built-notes { margin-top: 8px; }
+.choosing .built-notes:empty { height: 4px; margin: 0; }
+.choosing .built-notes .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 32px; margin: 0; overflow: hidden; }
+.built-list { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.built-list .search { flex: none; margin-top: 6px; }
+.built-which { flex: none; margin-top: 8px; }
+.built-which .seg { display: flex; }
+.built-which .seg .tb { flex: 1; }
+.built-choices { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; margin: 8px -14px 0; padding: 6px 14px 20px; scrollbar-width: thin; }
+.built-choice { position: relative; flex: none; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 10px 5px 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); text-align: left; cursor: pointer; }
+.built-choice:hover { border-color: var(--faint); box-shadow: var(--shadow-1); }
+.built-choice-name { min-width: 0; }
+.built-choice b { font-size: 12.5px; font-weight: 650; }
+.built-choice small { color: var(--mute); font-size: 11px; }
+.built-choice-name > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.built-choices[data-part='tool'] small { white-space: normal; line-height: 1.3; }
+.built-choice-figure { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.built-choice.no .built-tile { opacity: 0.55; }
+.built-choice.no .built-choice-name b, .built-choice.no .built-choice-figure b { color: var(--mute); }
+.built-choice.no .built-choice-figure small { color: var(--accent-ink); font-weight: 550; }
+.built-choice.on { border-color: var(--accent); background: #fff5f5; }
+.built-choice.on .built-choice-name b { color: var(--accent-ink); }
+.built-check { position: absolute; top: -5px; left: -5px; display: none; width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--accent); color: #fff; }
+.built-choice.on .built-check { display: block; }
+.built-clear { padding: 0; border: none; background: none; color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+
+/* While another part is on its way the robot that stands there stays in full view. */
+html.building .loading { place-items: end center; background: none; pointer-events: none; padding-bottom: 76px; }
+html.building .loading-card { padding: 7px 13px; gap: 8px; box-shadow: var(--shadow-1); border: 1px solid var(--line); font-size: 10px; }
+html.building .loading .spinner { width: 11px; height: 11px; }

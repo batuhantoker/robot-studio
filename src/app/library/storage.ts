@@ -35,8 +35,18 @@ export function loadMine(): SavedRobot[] {
   }
 }
 
+let saved = true;
+
+/** Whether the user's robots are all in the browser's storage. When it is full or blocked they last for this visit. */
+export const mineSaved = (): boolean => saved;
+
 export function saveMine(robots: SavedRobot[]): void {
-  localStorage.setItem(KEY, JSON.stringify(robots.map((r) => ('build' in r ? r : { id: r.id, spec: toStudioDict(r.spec), twin: r.twin }))));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(robots.map((r) => ('build' in r ? r : { id: r.id, spec: toStudioDict(r.spec), twin: r.twin }))));
+    saved = true;
+  } catch {
+    saved = false;
+  }
 }
 
 /** Tools fitted to catalog arms, by catalog id. */

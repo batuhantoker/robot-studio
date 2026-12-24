@@ -10,17 +10,48 @@ import { blankRobot } from '../../../ui/builder/edit';
 import type { LibraryActions } from '../../../ui/library/panel';
 import { buildEntries, newRobotId, specEntry } from '../../library/entries';
 import { loadCatalog } from '../../robots/catalog';
-import { type SavedRobot, loadMine, saveMine } from '../../library/storage';
+import { type SavedRobot, loadMine, mineSaved, saveMine } from '../../library/storage';
 import { focusLimb } from '../../robots/focus';
 import type { RobotSession } from '../../robots/session';
 import { bodyFor } from '../../robots/body';
 import { restTwin } from '../../robots/twin-rest';
 import type { Store } from '../../state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../../state/types';
+import { switchTo } from '../stage/scene';
 import { download } from '../../../ui/dom/download';
 
-export function persist(library: LibraryEntry[]): void {
-  saveMine(library.filter((e) => e.group === 'mine').flatMap(({ id, title, build, spec, twin }): SavedRobot[] => (build ? [{ id, title, build }] : spec ? [{ id, spec, twin }] : [])));
+const mineOf = (library: LibraryEntry[]): SavedRobot[] =>
+  library.filter((e) => e.group === 'mine').flatMap(({ id, title, build, spec, twin }): SavedRobot[] => (build ? [{ id, title, build }] : spec ? [{ id, spec, twin }] : []));
+
+export const persist = (library: LibraryEntry[]): void => saveMine(mineOf(library));
+
+export interface Removed {
+  title: string;
+  undo(): void;
+}
+
+/** What to show for a robot that is gone: the user's next one, or the library robot it was made from. */
+function after(gone: LibraryEntry, i: number, left: LibraryEntry[]): LibraryEntry {
+  const own = left.filter((e) => e.group === 'mine'), source = gone.build?.base ?? gone.twin?.catalogId;
+  return own[Math.min(i, own.length - 1)] ?? left.find((e) => source && e.catalogId === source) ?? left[0];
+}
+
+/** Takes the robot in control off the list and the stage, where another one that stands there takes over. `add` puts one beside others. */
+export function removeRobot(store: Store<StudioState>, add: (entryId: string) => void): Removed {
+  const { library, activeId, scene } = store.state, i = library.findIndex((e) => e.id === activeId), gone = library[i];
+  const left = library.filter((e) => e !== gone), other = scene.find((r) => r.entryId !== activeId);
+  persist(left);
+  if (other) switchTo(store, other.key);
+  store.set(other ? { library: left } : { library: left, activeId: after(gone, i, left).id });
+  return {
+    title: gone.title,
+    undo() {
+      const now = store.state.library, back = [...now.slice(0, i), gone, ...now.slice(i)];
+      persist(back);
+      store.set(other ? { library: back } : { library: back, activeId: gone.id });
+      if (other) add(gone.id);
+    },
+  };
 }
 
 /** The source's own name, with the limb when it has several, kept apart from twins already made of it. */
@@ -40,18 +71,13 @@ export function addMine(store: Store<StudioState>, spec: RobotSpec, twin?: TwinR
   return id;
 }
 
-export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): LibraryActions {
+export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): Omit<LibraryActions, 'build' | 'remove'> {
   const active = () => store.state.library.find((e) => e.id === store.state.activeId);
   return {
     create: () => addMine(store, parseRobot(blankRobot())),
     duplicate: () => {
       const entry = active();
       if (entry?.spec) addMine(store, parseRobot({ ...toStudioDict(entry.spec), name: `${entry.spec.name} copy` }), entry.twin);
-    },
-    remove: () => {
-      const library = store.state.library.filter((e) => e.id !== store.state.activeId);
-      persist(library);
-      store.set({ library, activeId: library[0].id });
     },
     importFile: async (file) => {
       try {
@@ -74,7 +100,7 @@ export function libraryActions(store: Store<StudioState>, onError: (m: string) =
       if (spec) download(`${spec.name}.studio.json`, `${JSON.stringify(toStudioDict(spec), null, 2)}\n`);
     },
     refreshCatalog: async () => {
-      const fresh = buildEntries(await loadCatalog(), loadMine());
+      const now = await loadCatalog(), fresh = buildEntries(now, mineSaved() ? loadMine() : mineOf(store.state.library));
       if (fresh.length !== store.state.library.length) store.set({ library: fresh });
     },
     makeEditable: () => {

@@ -61,3 +61,8 @@ input.scrub { width: 100%; margin: 10px 0 2px; accent-color: var(--accent); }
 .tool-card .ico { width: 20px; height: 20px; color: var(--accent); }
 .tool-card b { display: block; font-size: 12.5px; font-weight: 600; }
 .tool-card small { color: var(--mute); font-size: 11.5px; }
+
+/* A robot just deleted, at the foot of the Build tab. */
+.deleted { position: sticky; bottom: 14px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 12px 10px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-float); font-size: 12px; overflow-wrap: anywhere; animation: pop 0.14s ease-out; }
+.deleted[hidden] { display: none; }
+.deleted button { flex: none; padding: 2px 4px; border: none; background: none; color: var(--accent-ink); font-weight: 650; cursor: pointer; }

@@ -40,3 +40,13 @@ table.effectors tr.warn td:last-child { color: var(--accent); }
 .lib-credit { position: sticky; bottom: -40px; z-index: 1; margin: 10px -14px 0; padding: 8px 14px 9px; border-top: 1px solid var(--line); background: var(--panel); color: var(--mute); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lib-credit a { color: inherit; text-underline-offset: 2px; }
 .lib-credit a:hover { color: var(--ink-2); }
+
+/* "+ New robot" and its two ways. */
+.new-robot { position: relative; }
+.new-robot-ways { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 262px; padding: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-float); animation: pop 0.14s ease-out; }
+.new-robot-ways[hidden] { display: none; }
+.new-robot-ways button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: none; border-radius: 9px; background: none; text-align: left; cursor: pointer; }
+.new-robot-ways button:hover, .new-robot-ways button:focus-visible { background: var(--hover); outline: none; }
+.new-robot-ways .ico { width: 24px; height: 24px; color: var(--accent); }
+.new-robot-ways b { display: block; font-size: 13px; font-weight: 650; }
+.new-robot-ways small { color: var(--mute); font-size: 11px; }

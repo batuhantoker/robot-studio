@@ -1,6 +1,8 @@
 /** Mount every panel into the layout. */
 import { TOOL_MODES, isPendulum } from '../../core/robot/config/pendulum';
+import { deletedNote } from '../../ui/builder/deleted';
 import { mountBuilder } from '../../ui/builder/panel';
+import { mountPartsPanel } from '../../ui/builder/parts/panel';
 import { ikPanel } from '../../ui/analysis/ik-panel';
 import { physicsPanel } from '../../ui/analysis/physics-panel';
 import { trajectoryPanel } from '../../ui/analysis/trajectory-panel';
@@ -11,6 +13,7 @@ import { mountRobotActions } from '../../ui/builder/robot-actions';
 import { mountLeftTabs } from '../../ui/shell/left-tabs';
 import { mountLive } from '../../ui/live/panel';
 import { mountMath } from '../../ui/math/panel';
+import { reveal } from '../../ui/shell/reveal';
 import { mountRightTabs } from '../../ui/shell/right-panel';
 import type { Layout } from '../../ui/shell/layout';
 import { mountTopbar } from '../../ui/shell/topbar';
@@ -29,7 +32,11 @@ import { mountPilotBar } from '../../ui/pilot/bar';
 import { mountPilotPad } from '../../ui/pilot/touch-pad';
 import { mountTrajectoryBar } from '../../ui/trajectory/bar';
 import { mountMaterialLegend } from '../../ui/teardown/material-legend';
-import { libraryActions } from '../controller/studio/library-actions';
+import { libraryActions, removeRobot } from '../controller/studio/library-actions';
+import { givenName } from '../library/build-names';
+import { linkIssue } from '../library/linked';
+import { firstChoice } from '../library/parts';
+import { catalog } from '../robots/catalog';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
@@ -40,18 +47,43 @@ import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
+import { bindPhoneView } from './phone-view';
+import type { LibraryEntry } from '../state/types';
+
+/** What a robot is, unless its name says so already. */
+const about = (e?: LibraryEntry): string => (!e || (e.build && !givenName(e.title, e.build, catalog())) ? '' : e.subtitle);
 
 export function mountPanels(layout: Layout, studio: Studio): void {
   const { store } = studio;
   const active = () => store.state.library.find((e) => e.id === store.state.activeId);
   const guide = mountGuide(store, () => document.querySelector('.top-right .help'));
-  mountTopbar(layout.topbar, store, () => [active()?.title ?? '', active()?.subtitle ?? ''], focusPicker(store, studio.bus), (m) => (m === 'pilot' ? studio.pilot.available() : !TOOL_MODES.includes(m) || !isPendulum(studio.session?.spec)), guide.open, mountGraphs(layout.graphs, studio.bus, () => !!studio.physics?.lab?.running));
+  mountTopbar(layout.topbar, store, () => [active()?.title ?? '', about(active())], focusPicker(store, studio.bus), (m) => (m === 'pilot' ? studio.pilot.available() : !TOOL_MODES.includes(m) || !isPendulum(studio.session?.spec)), guide.open, mountGraphs(layout.graphs, studio.bus, () => !!studio.physics?.lab?.running));
   const left = mountLeftTabs(layout.left);
   const base = libraryActions(store, (m) => store.set({ draftError: m }), () => studio.session);
-  const actions = { ...base, create: () => (base.create(), left.show('build')) };
+  const remove = () => deleted(removeRobot(store, (id) => studio.addRobot(id)));
+  const parts = mountPartsPanel(left.build, store, studio.builds, remove);
+  const actions = {
+    ...base,
+    remove,
+    create: () => (base.create(), reveal('build')),
+    build: (part?: string) => {
+      const next = firstChoice(part, catalog());
+      if (!next) return;
+      studio.builds.add(next.build);
+      reveal('build');
+      parts.choose(next.open);
+    },
+  };
   mountLibrary(left.robots, store, actions);
   mountRobotActions(left.build, store, actions);
   mountBuilder(left.build, store, (raw) => studio.commitDraft(raw));
+  const deleted = deletedNote(left.build);
+  const issue = linkIssue(new URLSearchParams(location.search), catalog());
+  // Told once the usual robot stands there: the message only stays for a few seconds.
+  const told = store.on(['sessionVersion'], () => {
+    told();
+    if (issue) layout.setLoading(issue, true);
+  });
   const panes = mountRightTabs(layout.right, store);
   mountLive(panes.live, store, studio.bus);
   mountMath(panes.math, store, studio.bus, () => studio.ik.result);
@@ -84,6 +116,7 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   mountStageSettings(layout.tools, store);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, sceneControls(studio), (fn) => studio.viewport.onFrame(() => fn()));
   bindMobileStage(studio);
+  bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));
   store.on(['surroundings', 'scene', 'activeId'], (s) => studio.viewport.setSurroundings(shownSurroundings(s)));
   store.on(['surroundings'], (s) => saveSurroundings(s.surroundings));

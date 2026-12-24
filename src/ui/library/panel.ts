@@ -7,9 +7,12 @@ import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
 import { AUTHOR, SOURCE } from '../shell/credit';
 import { filterBar } from './filter-bar';
+import { newRobotButton } from './new-robot';
 import { robotRow } from './robot-row';
 
 export interface LibraryActions {
+  /** A robot of the base or arm with this id and a partner for it; of a usual base without one. */
+  build(part?: string): void;
   create(): void;
   duplicate(): void;
   remove(): void;
@@ -31,7 +34,7 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
   const list = h('div.robot-list');
   el.append(
     h('div.row', { style: 'margin-top:12px' },
-      h('button.tb.primary', { onclick: actions.create }, '+ New robot'),
+      newRobotButton({ fromParts: () => actions.build(), jointByJoint: actions.create }),
       h('button.tb', { onclick: () => file.click() }, 'Import'),
       h('button.tb', { onclick: () => void actions.refreshCatalog(), title: 'Re-read the fetched robot manifest' }, 'Refresh'),
       file),

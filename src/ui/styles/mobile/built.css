@@ -1,0 +1,46 @@
+/* The parts builder on phones: a lower sheet, so the robot stays in view above it, and parts side by side. */
+@media (max-width: 760px), (max-height: 500px) {
+  html.building .side.left { height: min(54dvh, 470px); }
+  .built { padding-top: 0; }
+  .built-title .icon-btn { width: 38px; height: 38px; }
+  .built-name { height: 38px; }
+  .side .built-name { font-size: 16px !important; }
+  .side .built-title.long .built-name { font-size: 16px !important; }
+  .built-says { min-height: 48px; font-size: 12.5px; }
+
+  .built-path { flex-direction: row; align-items: stretch; margin-top: 4px; }
+  .built-part, .built-part.kept { flex: 1 1 0; min-width: 0; grid-template: 'tile tile' auto 'kind figure' auto 'name name' auto / auto minmax(0, 1fr); column-gap: 4px; padding: 5px 9px 8px; }
+  .built-part .built-tile { width: 100%; height: 48px; margin-bottom: 5px; }
+  .built-part .built-does, .built-part.kept .built-does, .built-part.coming .built-figure { display: none; }
+  .built-part .built-kind, .built-part .built-figure { align-self: baseline; }
+  .built-part .built-kind { font-size: 11px; }
+  .built-part .built-figure b { color: var(--mute); font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .built-arrow { flex: none; align-self: center; width: 12px; height: 12px; margin: 0 1px; transform: none; }
+  .built-stepper { height: 38px; }
+  .built-stepper button { width: 42px; font-size: 19px; }
+  .built-stepper input, .built-turn input { width: 48px; }
+  .built-row { grid-template-columns: 84px minmax(0, 1fr) 100px; }
+  .built-row > span { font-size: 12.5px; }
+  .built-row > b { font-size: 13px; }
+  .built-turn { height: 34px; }
+  .built-plan { max-width: 440px; }
+
+  /* The sheet scrolls as a whole; the parts stay at its top. */
+  .built-asks { height: 38px; font-size: 16px; }
+  .built.choosing { display: block; height: auto; margin-bottom: 0; }
+  .built.choosing[hidden] { display: none; }
+  .choosing .built-path { position: sticky; top: 57px; z-index: 2; margin: 0 -14px; padding: 6px 14px; background: var(--panel); }
+  .choosing .built-part { padding: 6px 9px 7px; }
+  .choosing .built-part .built-tile { display: none; }
+  .built-choices { overflow: visible; margin: 8px 0 0; padding: 4px 0 8px; }
+  .built-choice { min-height: 60px; }
+  .built-choice b { font-size: 13.5px; }
+  .built-choice small { font-size: 12px; }
+
+  /* The loading note sits just above the sheet. */
+  html.building.sheet-open .loading { padding-bottom: calc(min(54dvh, 470px) + 12px); }
+}
+
+@media (max-height: 500px) {
+  html.building .side.left { height: calc(100dvh - var(--dock-h) - 40px); }
+}
