@@ -1,0 +1,11 @@
+{
+  "armor-husky": {"from": 0, "why": "Its maker stands arms near the front edge (x 0.34), ahead of the front axle. The front half of the plate keeps the middle between the axles and leaves the rear for a control box.", "source": "https://raw.githubusercontent.com/husky/husky_manipulation/kinetic-devel/husky_ur_description/urdf/husky_ur5_description.urdf.xacro"},
+  "armor-anymal": {"flush": 0.004, "why": "The front hatch is the only place free of the inspection head, the lidar and the boxes between them. It is slightly domed: 4 mm over the length of a foot."},
+  "armor-spot": {"from": 0.135, "why": "Its own arm stands over the front hips (x 0.29). This is as far ahead as leaves 0.1 m of flat top each way.", "source": "https://github.com/boston-dynamics/spot-sdk/blob/04537ddafe0641d1751af3eb9e76cb785fc18594/files/spot_with_arm_urdf.zip"},
+  "armor-unitree-b1": {"from": 0.04, "why": "With a Z1 the arm stands over the front hips (x 0.35), past the end of the flat top. This is as far ahead as leaves 0.1 m each way.", "source": "https://raw.githubusercontent.com/Gepetto/example-robot-data/master/robots/b1_description/urdf/b1-z1.urdf"},
+  "armor-unitree-b2": {"from": 0.057, "why": "Like the B1's, an arm belongs over the front legs; the lidar cage begins at x 0.26. This is as far ahead as leaves 0.1 m each way."},
+  "armor-turtlebot3-burger": {"skip": true, "why": "The lidar covers the middle of the top plate; the widest free strip beside it is 30 mm."},
+  "armor-axioma-robot": {"skip": true, "why": "The lidar stands over the middle of the top. Behind it 70 mm are free, and the narrowest foot of any arm is 80 mm."},
+  "armor-bb25": {"skip": true, "why": "The top is a bare circuit board with parts on it, and only 24 mm of the chassis behind it is free."},
+  "google_barkour_vb": {"skip": true, "why": "A handle runs over the whole back, which is curved."}
+}
