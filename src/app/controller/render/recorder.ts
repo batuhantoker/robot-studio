@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { solidBox } from '../../../cad/common/lowest';
 import { BACKDROPS } from '../../../scene/stage/surroundings';
 import { download, fileStem } from '../../../ui/dom/download';
+import { nameOf } from '../../scene/names';
 import type { StudioState } from '../../state/types';
 import type { Studio } from '../studio/studio';
 import type { RenderProgress, RenderSettings } from './settings';
@@ -104,7 +105,7 @@ export class TrajectoryRecorder {
       job.cancelled = true;
     };
     const backdrop = BACKDROPS[store.state.surroundings.backdrop];
-    const title = session.title;
+    const title = nameOf(store.state, store.state.activeKey);
     const label = `${H === 2160 ? '4K' : `${H}p`} · ${fps} fps · ${codec === 'avc' ? 'MP4' : 'WebM'}`;
     const hold = Math.round(HOLD_S * fps);
     const frames = hold * 2 + Math.ceil(store.state.duration * fps);

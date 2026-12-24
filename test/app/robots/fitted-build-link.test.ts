@@ -46,6 +46,15 @@ describe('the address of a built robot', () => {
     expect(at.search).toBe('?debug=1');
   });
 
+  it('keeps a link that could not be opened when only the list of robots arrives, until another robot comes', () => {
+    at.search = '?build=cart.arm&name=Porter';
+    store.set({ library: [...store.state.library] });
+    expect(at.search).toBe('?build=cart.arm&name=Porter');
+    store.set({ activeId: 'mine:1' });
+    store.set({ activeId: 'preset:x' });
+    expect(at.search).toBe('');
+  });
+
   it('is written once for each change, and a browser that refuses is left alone', () => {
     store.set({ activeId: 'mine:1' });
     store.set({ library: [...store.state.library] });

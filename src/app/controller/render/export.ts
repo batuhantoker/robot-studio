@@ -5,6 +5,7 @@ import { trajectoryCsv, trajectoryJson, trajectoryRecord } from '../../../core/t
 import { download, fileStem } from '../../../ui/dom/download';
 import { focusLimb, jointLimits } from '../../robots/focus';
 import type { RobotSession } from '../../robots/session';
+import { nameOf } from '../../scene/names';
 import type { StudioState } from '../../state/types';
 
 export type DataFormat = 'csv' | 'json';
@@ -13,11 +14,11 @@ export type DataFormat = 'csv' | 'json';
 export function exportTrajectory(s: RobotSession | null, st: StudioState, format: DataFormat, rate: number): string | null {
   if (!s || !s.joints.length || st.waypoints[0]?.length !== s.joints.length) return 'No trajectory for this robot yet.';
   if (!(rate > 0)) return 'Sample rate must be above 0 Hz.';
-  const limb = focusLimb(s, st.focus);
+  const limb = focusLimb(s, st.focus), robot = nameOf(st, st.activeKey);
   let record;
   try {
     record = trajectoryRecord({
-      robot: s.title,
+      robot,
       joints: s.joints.map((j) => j.name),
       limits: jointLimits(s),
       waypoints: st.waypoints,
@@ -30,7 +31,7 @@ export function exportTrajectory(s: RobotSession | null, st: StudioState, format
   } catch (e) {
     return (e as Error).message;
   }
-  const name = `${fileStem(s.title)}-trajectory.${format}`;
+  const name = `${fileStem(robot)}-trajectory.${format}`;
   if (format === 'csv') download(name, trajectoryCsv(record), 'text/csv');
   else download(name, trajectoryJson(record));
   return null;

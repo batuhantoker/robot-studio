@@ -19,9 +19,9 @@ import { retireGeoms, toolPlan, wakeHull } from './tools';
 const MAIN = 'built.xml';
 
 export async function sessionFromBuild(id: string, title: string, build: RobotBuild, catalog: Catalog | null, onProgress?: (d: number, t: number) => void): Promise<RobotSession> {
-  const find = (part: string) => catalog?.robots.find((r) => r.id === part);
-  const base = find(build.base), arm = find(build.arm), deck = basePart(build.base), foot = armPart(build.arm);
   if (!catalog) throw new Error('the list of robots didn’t load. Check your connection and try again.');
+  const find = (part: string) => catalog.robots.find((r) => r.id === part);
+  const base = find(build.base), arm = find(build.arm), deck = basePart(build.base), foot = armPart(build.arm);
   if (!base || !arm || !deck || !foot) throw new Error(`its ${!base || !deck ? 'base' : 'arm'} isn’t in the library any more.`);
 
   const done = new Map<string, number>(), total = base.files.length + arm.files.length;

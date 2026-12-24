@@ -79,4 +79,5 @@ export function fitTool(store: Store<StudioState>, entry: LibraryEntry, kind: Ef
   writeLink(store.state);
 }
 
-export const bindToolLink = (store: Store<StudioState>) => store.on(['activeId', 'scene', 'library'], writeLink);
+/** The list of robots may come late: until another robot is picked, a link that couldn't be opened can still be opened by a reload. */
+export const bindToolLink = (store: Store<StudioState>) => store.on(['activeId', 'scene', 'library'], (s, changed) => (changed.has('activeId') || changed.has('scene') || linkOf(s)) && writeLink(s));

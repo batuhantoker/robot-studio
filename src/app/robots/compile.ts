@@ -26,6 +26,8 @@ export async function compileRobots(robots: Map<string, Map<string, Uint8Array>>
   }
   try {
     const model = mj.MjModel.from_xml_path(`/catalog/${entry}`);
+    // Short of memory it may also give null, whatever its types say.
+    if (!model) throw new Error('bad_alloc');
     return new ModelHandle(mj, model, new mj.MjData(model));
   } catch (e) {
     throw FULL.test((e as Error).message) ? new Error('Not enough memory left to open this robot. Reload the page and try again.') : e;
