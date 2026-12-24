@@ -41,9 +41,11 @@ import { catalog } from '../robots/catalog';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
+import type { Desk } from '../../ui/site/desk';
 import { mountSitePanel } from '../../ui/site/panel';
 import { mountSiteBar } from '../../ui/site/run/bar';
 import { siteReport } from '../../ui/site/run/report';
+import { sharing } from '../../ui/site/share';
 import { mountStageSettings } from '../../ui/stage/settings';
 import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
@@ -52,13 +54,14 @@ import { bindMobileStage } from '../controller/input/mobile-stage';
 import { viewCentre, viewSite } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
+import { linkTo } from '../site/sharing';
 import { bindPhoneView } from './phone-view';
 import type { LibraryEntry } from '../state/types';
 
 /** What a robot is, unless its name says so already. */
 const about = (e?: LibraryEntry): string => (!e || (e.build && !givenName(e.title, e.build, catalog())) ? '' : e.subtitle);
 
-export function mountPanels(layout: Layout, studio: Studio): void {
+export function mountPanels(layout: Layout, studio: Studio): Desk {
   const { store } = studio;
   const active = () => store.state.library.find((e) => e.id === store.state.activeId);
   const guide = mountGuide(store, () => document.querySelector('.top-right .help'));
@@ -124,15 +127,17 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   mountStageSettings(layout.tools, store);
   const robots = sceneControls(studio);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
-  mountSitePanel(left.stage, {
-    store, site: studio.site, robots,
+  const note = noteLine(layout.hudBottom, 'deleted stage-note'), desk: Desk = {
+    store, site: studio.site, robots, note,
     add: (kind, set) => studio.site.add(kind, viewCentre(studio), set),
     show: () => viewSite(studio),
-    note: noteLine(layout.hudBottom, 'deleted stage-note'),
-  });
+    share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
+  };
+  mountSitePanel(left.stage, desk);
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));
   store.on(['surroundings', 'scene', 'activeId', 'mode'], (s) => studio.viewport.setSurroundings(shownSurroundings(s)));
   store.on(['surroundings'], (s) => saveSurroundings(s.surroundings));
+  return desk;
 }

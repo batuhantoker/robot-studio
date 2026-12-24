@@ -11,16 +11,19 @@ import { MAIN_KEY, restoreScene } from '../scene/storage';
 import { loadSites } from '../site/storage';
 import type { StudioState } from '../state/types';
 import { loadSurroundings } from '../../scene/stage/surroundings';
+import type { Arrival } from './stage-link';
 
-export function initialState(catalog: Catalog | null): StudioState {
-  const known = buildEntries(catalog, loadMine()), q = new URLSearchParams(location.search);
+/** `sent` is the stage that came with the address, if one did. */
+export function initialState(catalog: Catalog | null, sent: Pick<Arrival, 'site' | 'library'> | null = null): StudioState {
+  const known = sent?.library ?? buildEntries(catalog, loadMine()), q = new URLSearchParams(location.search);
   const linked = q.has('build') ? openLinked(known, q, catalog, history.state?.entry) : null, library = linked?.library ?? known;
   if (library !== known) persist(library);
   const wanted = linked?.id ?? q.get('robot');
   // A link naming a robot opens it alone; otherwise a saved stage of several robots comes back.
-  const saved = wanted ? null : restoreScene(library);
+  // A stage that came has robots of its own. The saved ones are read all the same, or they would come back later.
+  const last = wanted && !sent ? null : restoreScene(library), saved = sent ? null : last;
   // The stage the user built comes back with its robots; one named by a link takes the first one's place.
-  const site = loadSites()[0], surroundings = loadSurroundings(), built = surroundings.environment === 'built';
+  const site = sent?.site ?? loadSites()[0], surroundings = loadSurroundings(), built = !!sent || surroundings.environment === 'built';
   const came = saved?.robots ?? (built && !wanted ? arriving(site.robots ?? [], library) : []), lead = came.find((r) => r.key === saved?.activeKey) ?? came[0];
   const active = library.find((e) => e.id === lead?.entryId) || (library.find((e) => e.id === wanted || e.id.endsWith(`:${wanted}`)) ?? library.find((e) => e.id === 'preset:puma560') ?? library[0]);
   return {

@@ -17,4 +17,6 @@ export interface Desk {
   show(...ids: string[]): void;
   /** Say something for a few seconds at the foot of the stage, with one thing to do about it. */
   note: Say;
+  /** Copy a link to the stage: true once it is on the clipboard. Says what there is to say about it, else `done`; when the browser refuses, the link shows, to be copied by hand. */
+  share(done?: string): Promise<boolean>;
 }

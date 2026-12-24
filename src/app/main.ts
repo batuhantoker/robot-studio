@@ -13,6 +13,7 @@ import '@/ui/styles/stage.css';
 import '@/ui/styles/site/panel.css';
 import '@/ui/styles/site/edit.css';
 import '@/ui/styles/site/run.css';
+import '@/ui/styles/site/share.css';
 import '@/ui/styles/fold.css';
 import '@/ui/styles/graphs.css';
 import '@/ui/styles/mobile/shell.css';
@@ -26,23 +27,32 @@ import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { createLayout } from '@/ui/shell/layout';
 import { initialState } from './bootstrap/initial-state';
 import { mountPanels } from './bootstrap/mount-panels';
+import { openStage, showArrival, takeStage } from './bootstrap/stage-link';
 import { bindScene } from './controller/stage/scene';
 import { Studio } from './controller/studio/studio';
 import { catalog, loadCatalog } from './robots/catalog';
+import { settleTool } from './robots/fitted';
 import { saveScene } from './scene/storage';
 import { Store } from './state/store';
 
+// Before the statistics, which send the whole address: a stage in it is nobody else's business.
+const link = takeStage();
 // Vite has no process.env in the browser, so the package can't tell dev from prod itself.
-inject({ mode: import.meta.env.DEV ? 'development' : 'production' });
+inject({ mode: import.meta.env.DEV ? 'development' : 'production', beforeSend: (e) => ({ ...e, url: e.url.split('#')[0] }) });
 
-const store = new Store(initialState(await loadCatalog()));
+const list = await loadCatalog(), sent = link === null ? null : await openStage(link, list);
+const store = new Store(initialState(list, sent));
 bindScene(store);
+for (const [arm, tool] of sent?.tools ?? []) settleTool(store, arm, tool);
 // What the robot in control does changes every frame, so it is saved on the way out.
 document.addEventListener('visibilitychange', () => document.hidden && saveScene(store.state));
 const layout = createLayout(document.getElementById('app')!);
 const studio = new Studio(layout.stage, store, catalog, layout.setLoading);
-mountPanels(layout, studio);
+const desk = mountPanels(layout, studio);
 mountFolding(layout);
+// Before the dock hears of it, whose sheet would cover the stage on a phone.
+if (sent) store.set({ mode: 'stage' });
 mountMobileDock(layout, store);
 await studio.activate(!store.state.q.length, true, true);
+if (link !== null) showArrival(sent, desk);
 Object.assign(window, { studio });

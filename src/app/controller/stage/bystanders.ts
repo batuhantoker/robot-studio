@@ -112,7 +112,7 @@ export class Bystanders {
   private frameWhenAllStand(): void {
     if (!this.frameNext || !this.loader.current || this.viewport.bystanderKeys().length < this.store.state.scene.length - 1) return;
     this.frameNext = false;
-    this.viewport.frameAll();
+    if (this.store.state.mode !== 'stage') this.viewport.frameAll();
   }
 
   private async loadBystander(key: string, entry: LibraryEntry): Promise<void> {

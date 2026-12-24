@@ -1,0 +1,7 @@
+/* A link to the stage that the browser wouldn't copy. */
+.stage-link { width: min(440px, calc(100% - 24px)); padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-float); color: inherit; font-size: 13px; line-height: 1.5; }
+.stage-link::backdrop { background: rgba(17, 19, 23, 0.32); }
+.stage-link p { margin: 0 0 10px; }
+.stage-link div { display: flex; align-items: center; gap: 8px; }
+/* A phone zooms in on smaller letters. */
+@media (pointer: coarse) { .stage-link input.text { height: 34px; font-size: 16px; } }
