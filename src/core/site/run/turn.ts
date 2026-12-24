@@ -1,11 +1,12 @@
 /** One item's turn in a step: what it sees of itself, of its goods and of the rest of the site. */
 import { into, out, turned } from '../frames';
 import { type Good, type GoodId, lengthAlong } from '../goods';
-import type { Made } from '../kind';
+import type { Made, Solid } from '../kind';
 import { type Placed, end, solidsOn } from '../layout';
 import type { Pose, Spot } from '../types';
 import type { Around, Behaviour, Body, Now, Say } from './behaviour';
 import { SLIP, layAgain, layFlat, rows } from './lay';
+import { solidsNow } from './shape';
 import type { Plant } from './plant';
 
 export class Turn implements Now, Around {
@@ -82,6 +83,10 @@ export class Turn implements Now, Around {
 
   bodies(): Body[] {
     return this.plant.bodies().filter((b) => b.id !== this.id);
+  }
+
+  solids(item: string): readonly Solid[] {
+    return solidsNow(this.plant, item);
   }
 
   allGoods(): Good[] {

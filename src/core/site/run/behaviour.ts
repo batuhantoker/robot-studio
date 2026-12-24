@@ -1,6 +1,6 @@
 /** How an item runs: a small machine that is moved on step by step, and what it can see and do on its site. */
 import type { Good, GoodId } from '../goods';
-import type { Made } from '../kind';
+import type { Made, Solid } from '../kind';
 import type { Layout } from '../layout';
 import type { Pose, Settings, Spot } from '../types';
 
@@ -82,6 +82,8 @@ export interface Now<S = Settings, M = unknown> {
 /** The rest of the site, for those who walk about in it or watch it. Spots and poses are on the stage. */
 export interface Around {
   readonly layout: Layout;
+  /** An item's solids as they stand now, on the stage: doors as far open as they are. */
+  solids(item: string): readonly Solid[];
   /** Everyone else on the floor. */
   bodies(): Body[];
   /** Every good there is, also those that can't be taken, and where one of them is. */

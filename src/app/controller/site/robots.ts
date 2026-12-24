@@ -1,6 +1,7 @@
 /** The robots as a part of the stage that is built: they stand where the site has them, and the site has them where they stand. */
 import { out } from '../../../core/site/frames';
 import type { Solid } from '../../../core/site/kind';
+import type { Body } from '../../../core/site/run/behaviour';
 import type { Placement, Spot } from '../../../core/site/types';
 import { footOf } from '../../../scene/site/marks/foot';
 import { ORIGIN } from '../../scene/frame';
@@ -16,7 +17,12 @@ export interface Drawn {
   settle(): void;
   /** The floor it takes up when it stands at `at`; null while it isn't there. */
   footOf(key: string, at: Spot): Solid | null;
+  /** Everyone who is there, where they are at this moment. */
+  bodies(): Body[];
 }
+
+/** Kept free round a robot's base (m). */
+const ROOM = 0.5;
 
 export const drawnRobots = (studio: Studio): Drawn => ({
   preview: (key, at) => studio.previewBase(key, at),
@@ -27,6 +33,10 @@ export const drawnRobots = (studio: Studio): Drawn => ({
     const { R, p: [x, y] } = drawn, foot = footOf(robot.assembly.root, viewport.site.group, { x, y, yaw: Math.atan2(R[3], R[0]) });
     return { ...foot, at: out(at, foot.at) };
   },
+  bodies: () => studio.store.state.scene.flatMap(({ key }) => {
+    const p = studio.viewport.placeOf(key)?.p;
+    return p ? [{ id: key, x: p[0], y: p[1], r: ROOM }] : [];
+  }),
 });
 
 export const placements = (scene: readonly SceneRobot[]): Placement[] => scene.map(({ key, entryId, base: { x, y, yaw } }) => ({ key, entry: entryId, at: { x, y, yaw } }));

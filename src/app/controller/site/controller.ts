@@ -14,8 +14,6 @@ import { type Drawn, alike, placements, standAs } from './robots';
 
 /** A tab left in the background goes on from where it was. */
 const MAX_STEP = 0.25;
-/** Kept free for a robot where its base stands (m). */
-const ROBOT = 0.5;
 
 export class SiteController {
   readonly plant: Plant;
@@ -46,6 +44,7 @@ export class SiteController {
   tick(dt: number): void {
     if (!this.view.visible) return;
     const { surroundings, sitePace } = this.store.state;
+    this.plant.robots = this.robots.bodies();
     if (surroundings.motion) this.plant.advance(Math.min(dt, MAX_STEP) * sitePace);
     this.view.pose(this.plant);
     for (const w of this.watching) {
@@ -103,8 +102,7 @@ export class SiteController {
   add(kind: string, near: Spot, set?: Settings): void {
     const known = kindOf(kind);
     if (!known) return;
-    const robots = this.store.state.scene.map(({ key, base }) => ({ id: key, x: base.x, y: base.y, r: ROBOT }));
-    const [site, id] = added(this.history.now, known, roomFor(this.plant.layout, known, near, robots, set), set);
+    const [site, id] = added(this.history.now, known, roomFor(this.plant.layout, known, near, this.robots.bodies(), set), set);
     this.change(site);
     this.pick(id);
   }
