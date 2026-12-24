@@ -41,6 +41,11 @@ describe('changing a build', () => {
     expect(whyNot({ ...build, arm: 'gone' }, 'arm', info)).toBeNull();
   });
 
+  it('lifts no more than a build can keep', () => {
+    expect(changed(build, { load: 5000 }).load).toBe(1000);
+    expect(changed(build, { load: 999.5 }).load).toBe(999.5);
+  });
+
   it('gives the checks the parts, the tool on that arm and the names to use', () => {
     expect(loadoutOf(build, info)).toEqual({ base: CART, arm: ARM, at: build.at, tool: { kg: 0.4, length: 0.1 }, load: 1, names: { base: 'CART', arm: 'ARM' } });
   });

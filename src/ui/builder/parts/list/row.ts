@@ -17,8 +17,7 @@ export function partRow(part: Part, first: PartRow, pick: (row: PartRow) => void
   const weight = h('b'), size = h('small');
   const el = h('button.built-choice', { onclick: () => pick(row), dataset: { id: row.id } },
     h('span.built-tile', {}, partArt(part, row)),
-    h('span.built-choice-name', {}, h('b', {}, row.name), h('small', {}, row.detail)),
-    h('span.built-choice-figure', {}, weight, size),
+    h('span', {}, h('span.built-choice-line', {}, h('b', {}, row.name), weight), h('span.built-choice-line', {}, h('small', {}, row.detail), size)),
     icon(CHECK, 'ico built-check'));
   return {
     id: row.id, el,

@@ -23,6 +23,8 @@ export function newRobotButton(ways: NewRobotWays): HTMLElement {
     if (on) menu.querySelector('button')!.focus();
   };
   addEventListener('pointerdown', (e) => !menu.hidden && !el.contains(e.target as Node) && show(false));
+  // A click in Safari leaves the focus nowhere; only a move to something else closes the menu.
+  el.addEventListener('focusout', (e) => e.relatedTarget && !el.contains(e.relatedTarget as Node) && show(false));
   el.addEventListener('keydown', (e) => {
     if (menu.hidden) return;
     if (e.key === 'Escape') {

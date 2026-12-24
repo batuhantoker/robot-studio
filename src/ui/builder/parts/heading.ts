@@ -13,6 +13,9 @@ export interface HeadingActions {
 
 const SHOWN_MS = 1800;
 
+/** "Done" stood in the same place a moment ago: the second click of a double one isn't meant for these. */
+const single = (act: () => void) => (e: MouseEvent) => e.detail < 2 && act();
+
 export function heading(actions: HeadingActions): { el: HTMLElement; update(name: string): void } {
   let shown = '', timer = 0;
   const name = h('input.built-name', { spellcheck: false, maxLength: 60, 'aria-label': 'Name of this robot' });
@@ -51,8 +54,8 @@ export function heading(actions: HeadingActions): { el: HTMLElement; update(name
   };
 
   const title = h('div.built-title', {}, name, share,
-    h('button.icon-btn', { title: 'Duplicate', 'aria-label': 'Duplicate this robot', onclick: () => actions.duplicate() }, icon(COPY)),
-    h('button.icon-btn', { title: 'Delete', 'aria-label': 'Delete this robot', onclick: () => actions.remove() }, icon(TRASH)));
+    h('button.icon-btn', { title: 'Duplicate', 'aria-label': 'Duplicate this robot', onclick: single(() => actions.duplicate()) }, icon(COPY)),
+    h('button.icon-btn', { title: 'Delete', 'aria-label': 'Delete this robot', onclick: single(() => actions.remove()) }, icon(TRASH)));
   return {
     el: h('div.built-head', {}, title, byHand),
     update: (now) => {

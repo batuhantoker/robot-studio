@@ -24,13 +24,20 @@ export function partList(pick: (row: PartRow) => void): PartList {
 
   const shown = (): PartRow[] => searched(all, search.value).filter((r) => !onlyFits || !r.why || r.id === picked);
   const count = () => {
-    const fits = all.filter((r) => !r.why).length;
+    const fits = all.filter((r) => !r.why).length, focused = which.contains(document.activeElement);
     which.hidden = fits === all.length;
     const seg = segmented([['all', `All ${all.length}`], ['fits', `${fits} that fit`]], onlyFits ? 'fits' : 'all', (v) => {
       onlyFits = v === 'fits';
       render();
     });
     replace(which, seg.el);
+    if (focused) which.querySelector<HTMLElement>('.on')!.focus();
+  };
+  /** Why the list is empty, and the way out of it. */
+  const nothing = (): HTMLElement => {
+    const unfit = searched(all, search.value).length;
+    const [why, out] = unfit > 1 ? [`The ${unfit} that match don’t fit. `, 'Show them'] : unfit ? ['The one that matches doesn’t fit. ', 'Show it'] : [`None of the ${MANY[part]} match. `, 'Clear the search'];
+    return h('p.note', {}, why, h('button.built-clear', { onclick: () => clear(!!unfit) }, out));
   };
   const render = () => {
     const now = shown();
@@ -39,10 +46,11 @@ export function partList(pick: (row: PartRow) => void): PartList {
     const els = now.map((r) => rows.get(r.id)!.el);
     // Left alone when nothing comes or goes, so the row in focus keeps it.
     if (els.length !== list.children.length || els.some((el, i) => list.children[i] !== el)) replace(list, ...els);
-    if (!now.length) replace(list, h('p.note', {}, `None of the ${MANY[part]} match. `, h('button.built-clear', { onclick: clear }, 'Clear the search')));
+    if (!now.length) replace(list, nothing());
   };
-  const clear = () => {
-    search.value = '';
+  const clear = (unfit: boolean) => {
+    if (unfit) onlyFits = false;
+    else search.value = '';
     render();
     search.focus();
   };

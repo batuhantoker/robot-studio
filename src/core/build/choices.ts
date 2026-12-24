@@ -3,7 +3,7 @@ import { checkBuild, misfit } from './checks/check';
 import type { Loadout } from './checks/types';
 import { armPart, basePart } from './parts/table';
 import { onDeck } from './place';
-import type { RobotBuild } from './recipe';
+import { HEAVY, type RobotBuild } from './recipe';
 
 export type Part = 'base' | 'arm' | 'tool';
 
@@ -29,9 +29,9 @@ export function loadoutOf(b: RobotBuild, info: PartsInfo): Loadout | null {
   return { base, arm, at: b.at, tool: info.tool(b.arm, b.tool), load: b.load, names: { base: info.name(b.base), arm: info.name(b.arm) } };
 }
 
-/** The build changed, its arm still on the deck. */
+/** The build changed, its arm still on the deck and its load one that a link can carry. */
 export function changed(b: RobotBuild, patch: Partial<RobotBuild>): RobotBuild {
-  const next = { ...b, ...patch }, base = basePart(next.base), arm = armPart(next.arm);
+  const all = { ...b, ...patch }, next = { ...all, load: Math.min(all.load, HEAVY) }, base = basePart(next.base), arm = armPart(next.arm);
   return base && arm ? { ...next, at: onDeck(base.deck, arm.foot.radius, next.at) } : next;
 }
 

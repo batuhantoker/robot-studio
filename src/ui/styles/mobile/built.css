@@ -9,11 +9,10 @@
   .built-says { min-height: 48px; font-size: 12.5px; }
 
   .built-path { flex-direction: row; align-items: stretch; margin-top: 4px; }
-  .built-part, .built-part.kept { flex: 1 1 0; min-width: 0; grid-template: 'tile tile' auto 'kind figure' auto 'name name' auto / auto minmax(0, 1fr); column-gap: 4px; padding: 5px 9px 8px; }
+  .built-part, .built-part.kept { flex: 1 1 0; min-width: 0; grid-template: 'tile tile' auto 'kind figure' auto 'name name' auto / auto minmax(0, 1fr); align-content: start; column-gap: 4px; padding: 5px 6px 8px; }
   .built-part .built-tile { width: 100%; height: 48px; margin-bottom: 5px; }
   .built-part .built-does, .built-part.kept .built-does, .built-part.coming .built-figure { display: none; }
-  .built-part .built-kind, .built-part .built-figure { align-self: baseline; }
-  .built-part .built-kind { font-size: 11px; }
+  .built-part .built-kind, .built-part .built-figure { align-self: baseline; font-size: 11px; }
   .built-part .built-figure b { color: var(--mute); font-size: 11px; font-weight: 500; white-space: nowrap; }
   .built-arrow { flex: none; align-self: center; width: 12px; height: 12px; margin: 0 1px; transform: none; }
   .built-stepper { height: 38px; }
@@ -43,4 +42,5 @@
 
 @media (max-height: 500px) {
   html.building .side.left { height: calc(100dvh - var(--dock-h) - 40px); }
+  .compact .built-named b { min-height: 0; }
 }

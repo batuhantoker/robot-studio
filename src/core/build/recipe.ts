@@ -20,8 +20,9 @@ export interface RobotBuild {
   load: number;
 }
 
-/** Further than any deck reaches (m), and more than any arm lifts (kg). */
-const FAR = 2, HEAVY = 1000;
+/** More than any arm lifts (kg), and further than any deck reaches (m). */
+export const HEAVY = 1000;
+const FAR = 2;
 
 /** Within `most` of zero. */
 const num = (v: unknown, fallback: number, most: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, -most), most) : fallback);

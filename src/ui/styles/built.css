@@ -1,5 +1,6 @@
 /* The parts builder in the Build tab: a robot's three parts, what they come to, and the list to choose another from. */
-.built { padding-top: 6px; }
+/* Its grey is darker than elsewhere: it stands small on tinted ground here. */
+.built { --mute: #69707a; padding-top: 6px; }
 .built[hidden], .built [hidden] { display: none; }
 
 /* Its name, and what can be done with the whole of it. */
@@ -28,7 +29,7 @@
 .built-kind { grid-area: kind; align-self: end; display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 11px; }
 .built-kind .spinner { width: 9px; height: 9px; border-width: 1.5px; }
 .built-named { grid-area: name; align-self: start; min-width: 0; }
-.built-named b { display: block; font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.built-named b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; line-height: 1.25; }
 .built-figure { grid-area: figure; align-self: end; text-align: right; }
 .built-figure b { font-size: 13px; font-weight: 650; }
 .built-does { grid-area: does; align-self: start; color: var(--mute); text-align: right; }
@@ -42,9 +43,10 @@
 .compact .built-part { flex: 1 1 0; min-width: 0; grid-template: 'kind figure' auto 'name name' auto / auto minmax(0, 1fr); column-gap: 4px; padding: 5px 8px 6px; }
 .compact .built-tile, .compact .built-does { display: none; }
 .compact .built-kind, .compact .built-figure { align-self: baseline; }
-.compact .built-kind, .compact .built-figure b { font-size: 10px; }
+.compact .built-kind, .compact .built-figure, .compact .built-figure b { font-size: 10px; }
 .compact .built-figure b { color: var(--mute); font-weight: 500; white-space: nowrap; }
-.compact .built-named b { font-size: 12px; }
+/* Two lines for every name, so the list below stays where it is. */
+.compact .built-named b { -webkit-line-clamp: 2; min-height: 2.5em; font-size: 12px; }
 .compact .built-part.coming .built-figure { display: none; }
 .compact .built-arrow { flex: none; align-self: center; width: 12px; height: 12px; margin: 0 1px; transform: none; }
 .compact .built-part.on { border-color: var(--accent); background: #fff5f5; }
@@ -103,7 +105,7 @@
 .built-notes a .ico { width: 10px; height: 10px; }
 
 /* The narrow panel of a small window. */
-@media (min-width: 761px) and (max-width: 1180px) {
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
   .built-share:not(.done) span, .compact .built-figure { display: none; }
   .built-share { padding: 0 6px; }
   .built-row { grid-template-columns: 66px minmax(0, 1fr) 84px; gap: 6px; }

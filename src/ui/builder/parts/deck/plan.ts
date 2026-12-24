@@ -44,7 +44,7 @@ export function deckPlan(deck: Deck, outline: Outline, width: number, height: nu
     body, ...deck.stance.map((p) => contact(at({ x: p[0], y: p[1] }), outline, long)),
     svg('rect', { class: 'plan-free', x: topLeft[0], y: topLeft[1], width: deck.size[0] * scale, height: deck.size[1] * scale, rx: 3 }),
     svg('path', { class: 'plan-spot', d: `M${spot[0] - 4} ${spot[1]}h8M${spot[0]} ${spot[1] - 4}v8` }),
-    svg('path', { class: 'plan-ruler', d: `M6 ${height - 10}v4h${mark * scale}v-4` }), words(6 + (mark * scale) / 2, height - 12, `${100 * mark} cm`, 'middle'),
+    svg('path', { class: 'plan-ruler', d: `M6 ${height - 10}v4h${mark * scale}v-4` }), words(10 + mark * scale, height - 6, `${100 * mark} cm`, 'start'),
     words(width - 5, 12, 'Front ›', 'end'));
   return { el, scale, at, place: (x, y) => ({ x: (x - x0) / scale, y: (y0 - y) / scale }) };
 }
