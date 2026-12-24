@@ -32,7 +32,7 @@ export interface Member extends ModelRobot {
   home?: Record<string, number>;
 }
 
-export type Identity = Pick<RobotSession, 'id' | 'title' | 'category' | 'base' | 'fitted'>;
+export type Identity = Pick<RobotSession, 'id' | 'title' | 'category' | 'builtOn' | 'base' | 'fitted'>;
 
 /** First body under the world, the reference point for models with no movable chain. */
 const rootBody = (h: ModelHandle): string => h.name(OBJ.body, Math.min(1, arrays(h.model).nbody - 1)) || 'world';

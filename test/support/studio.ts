@@ -4,10 +4,12 @@ import { vi } from 'vitest';
 import { initialState } from '@/app/bootstrap/initial-state';
 import { bindScene } from '@/app/controller/stage/scene';
 import { Studio } from '@/app/controller/studio/studio';
+import type { Catalog } from '@/app/robots/catalog';
 import type { RobotSession } from '@/app/robots/session';
 import { stageBase } from '@/app/scene/frame';
 import { Store } from '@/app/state/store';
 import type { RobotSpec } from '@/core/robot/schema/types';
+import { pack, robots } from './pack';
 
 /** Shorter than the longest step a robot may begin with, and a binary fraction, so that times add up exactly. */
 export const FRAME = 1 / 64;
@@ -71,7 +73,7 @@ export async function openStudio(first: string, ...others: string[]) {
   const store = new Store(initialState(null));
   bindScene(store);
   const said: string[] = [], says = (text: string | null) => void (text && said.push(text));
-  const studio = new Studio(page.element() as unknown as HTMLElement, store, () => null, says), { viewport, crew } = studio;
+  const studio = new Studio(page.element() as unknown as HTMLElement, store, () => (pack ? { robots } as Catalog : null), says), { viewport, crew } = studio;
   await studio.activate(true, true, true);
   for (const id of others) {
     studio.addRobot(`preset:${id}`);

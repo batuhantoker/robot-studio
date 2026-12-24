@@ -19,7 +19,9 @@ export const studyKey = (s: RobotSession, only?: number) => `${s.id}#${s.limbs.l
 
 /** `only` samples a single limb (the focused hand, say) instead of the whole robot. */
 export function runStudy(s: RobotSession, count: number, only?: number): WorkspaceStudy | null {
-  const limbs = (only === undefined ? s.limbs : s.limbs.slice(only, only + 1)).filter((l) => l.chain.joints.length);
+  // The base of a robot built from parts carries its arm to the work: wheels reach nothing, and would count as stuck.
+  const arm = s.limbs.filter((l) => l.role === 'arm'), all = arm.length ? arm : s.limbs;
+  const limbs = (only === undefined ? all : s.limbs.slice(only, only + 1)).filter((l) => l.chain.joints.length);
   if (!limbs.length) return null;
   const per = Math.max(600, Math.round(count / limbs.length));
   const parts = limbs.map((l, i) => {

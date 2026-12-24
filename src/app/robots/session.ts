@@ -21,6 +21,8 @@ export interface RobotSession {
   source: 'spec' | 'cad';
   /** arm, legged, humanoid, mobile, aerial…: picks the motion presets. */
   category: string;
+  /** Of a robot built from two: the library's id of the one that stands on the floor. */
+  builtOn?: string;
   /** Floating and mobile bases settle on the ground; fixed bases are bolted down. */
   base: 'fixed' | 'floating' | 'mobile';
   spec: RobotSpec | null;

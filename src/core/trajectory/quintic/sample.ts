@@ -39,8 +39,9 @@ export function sampleQuintic(
 }
 
 /** The default scenario: home → home+0.35 → home−0.35 → home, each clipped to limits; home is zero unless given. */
-export function defaultWaypoints(limits: [number, number][], from?: number[]): number[][] {
+export function defaultWaypoints(limits: [number, number][], from?: number[], only?: number[]): number[][] {
   const clip = (v: number, k: number) => Math.min(Math.max(v, limits[k][0]), limits[k][1]);
   const home = limits.map((_, k) => clip(from?.[k] ?? 0, k));
-  return [home, home.map((v, k) => clip(v + 0.35, k)), home.map((v, k) => clip(v - 0.35, k)), home];
+  const off = (d: number) => home.map((v, k) => (!only || only.includes(k) ? clip(v + d, k) : v));
+  return [home, off(0.35), off(-0.35), home];
 }

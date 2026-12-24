@@ -16,7 +16,7 @@ import { squatAt, squatRung } from './stepping/squat';
 import { chainFrames } from '../chain/kinematics/frames';
 import { limbQ } from '../chain/limbs/types';
 import { readyPose } from './ready';
-import { type LimbRole, limbRoles } from './roles';
+import { type LimbRole, carriedArm, limbRoles } from './roles';
 import type { Footing, MotionClip, MotionPreset, MotionRobot } from './types';
 
 type LimbPaths = (roles: LimbRole[], size: number) => Map<number, (s: number) => Vec3>;
@@ -123,7 +123,7 @@ export function presetsFor(robot: MotionRobot, q0: number[], category: string, w
   const isArm = (r: LimbRole) => (r.role === 'arm' || (bolted && r.role === 'leg')) && leads.has(r.limb);
   const arms = roles.filter(isArm).length;
   const out: MotionPreset[] = [];
-  const wheels = new Set(roles.filter((r) => r.role !== 'arm').flatMap((r) => robot.limbs[r.limb].index));
+  const wheels = new Set(roles.filter((r) => r.role !== 'arm').flatMap((r) => robot.limbs[r.limb].index)), carried = carriedArm(robot.limbs);
   // Rotors and control surfaces, where the joint names say which is which.
   const aircraft = category === 'aerial' ? aircraftPresets(robot, q0, body.forward) : [];
   if (aircraft.length) out.push(...aircraft);
@@ -162,10 +162,15 @@ export function presetsFor(robot: MotionRobot, q0: number[], category: string, w
       } });
     }
   } else if (arms) {
-    out.push(task('circle', 'Circle', 'Tool traces a circle', 3, each(isArm, arm.circle)));
-    out.push(task('eight', 'Figure 8', 'Tool traces a lemniscate', 4, each(isArm, arm.figureEight)));
+    const circle = task('circle', 'Circle', 'Tool traces a circle', 3, each(isArm, arm.circle));
+    out.push(circle, task('eight', 'Figure 8', 'Tool traces a lemniscate', 4, each(isArm, arm.figureEight)));
+    if (carried.length && category === 'mobile') out.push({ id: 'drive-reach', label: 'Drive and reach', hint: 'Wheels turn while the tool traces a circle', build: (r, q, s) => {
+      const base = drive(r, q, wheels, s), reach = circle.build(r, q, s);
+      return { period: reach.period, at: (t) => { const p = base.at(t), a = reach.at(t); return p.map((v, i) => (carried.includes(i) ? a[i] : v)); } };
+    } });
   }
+  if (carried.length) out.push({ id: 'wave-joints', label: 'Joint wave', hint: 'A ripple through every joint of the arm', build: (r, q, s) => jointWave(r, q, s, carried) });
   // A robot that stands on its legs does not ripple them with its body pinned in the air.
-  if (!biped && !(walks && legs) && !aircraft.length) out.push({ id: 'wave-joints', label: 'Joint wave', hint: 'A ripple through every joint', build: (r, q, s) => jointWave(r, q, s) });
+  else if (!biped && !(walks && legs) && !aircraft.length) out.push({ id: 'wave-joints', label: 'Joint wave', hint: 'A ripple through every joint', build: (r, q, s) => jointWave(r, q, s) });
   return out;
 }

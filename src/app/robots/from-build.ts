@@ -44,7 +44,7 @@ export async function sessionFromBuild(id: string, title: string, build: RobotBu
     letMeet(handle, owner);
     const below: Member = { ...ALONE, robot: base, plan: null }, above: Member = { ...mounted, robot: arm, plan, home: { ...foot.foot.home, ...plan?.home } };
     return sessionFromModel(handle, [below, { ...above, home: { ...above.home, ...clearHome(handle, [below, above], owner) } }], {
-      id, title, category: base.category ?? 'mobile', base: base.base ?? 'mobile', fitted: plan?.drawn ? build.tool : null,
+      id, title, builtOn: base.id, category: base.category ?? 'mobile', base: base.base ?? 'mobile', fitted: plan?.drawn ? build.tool : null,
     });
   } catch (e) {
     handle.dispose();

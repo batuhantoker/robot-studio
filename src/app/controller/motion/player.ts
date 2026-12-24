@@ -8,6 +8,15 @@ import type { RobotSession } from '../../robots/session';
 import gaits from '../../../core/motion/stepping/gaits.json';
 import { footingOf } from './footing';
 
+type Rungs = Record<string, number | null>;
+const MEASURED = gaits as Record<string, Rungs>;
+
+/** What is known of its stepping. An arm on top changes the balance, so of its base only what that can't do still holds. */
+function rungsOf({ id, builtOn }: RobotSession): Rungs | undefined {
+  const below = builtOn && MEASURED[builtOn];
+  return below ? Object.fromEntries(Object.entries(below).filter(([, rung]) => rung === null)) : MEASURED[id];
+}
+
 const SAMPLES = 120;
 const SIZES = [1, 0.8, 0.6, 0.45, 0.3, 0.2];
 /** Milliseconds of rebuilding before settling for the size reached: a whole-body clip costs too much to try them all at a click. */
@@ -76,7 +85,7 @@ export class MotionPlayer {
   private offered(s: RobotSession, q: number[]): MotionPreset[] {
     try {
       if (isPendulum(s.spec)) return pendulumMotions(s.spec!);
-      return s.prosthesis ? [] : presetsFor(s, q, s.category, { footing: () => footingOf(s), rungs: (gaits as Record<string, Record<string, number | null>>)[s.id] });
+      return s.prosthesis ? [] : presetsFor(s, q, s.category, { footing: () => footingOf(s), rungs: rungsOf(s) });
     } catch (e) {
       console.error(`motion presets for ${s.id}`, e);
       return [];

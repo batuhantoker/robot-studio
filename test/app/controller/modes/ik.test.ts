@@ -6,7 +6,10 @@ import { IkMode } from '@/app/controller/modes/ik';
 import { sessionFromSpec } from '@/app/robots/from-spec';
 import type { RobotSession } from '@/app/robots/session';
 import { chainFrames } from '@/core/chain/kinematics/frames';
+import { limbQ } from '@/core/chain/limbs/types';
 import { parseRobot } from '@/core/robot/schema/parse';
+import { type Parts, built, halves } from '../../../support/built';
+import { pack } from '../../../support/pack';
 
 let a: RobotSession;
 beforeAll(async () => {
@@ -47,5 +50,20 @@ describe('an arm on its way to an IK target', () => {
     a.neighbours = (q) => [touch('r2', 0.0015 - 0.0004 * step(q))];
     expect(run().at(-1)).toEqual(free[2]);
     expect(ik.blocked).toBe('hand ↔ r2 · arm');
+  });
+});
+
+describe.skipIf(!pack)('an IK target for the arm of a robot built from parts', () => {
+  it.each<Parts>([['armor-husky', 'ur5e', 'parallel'], ['armor-unitree-b2', 'armor-unitree-z1', 'parallel']])('on %s, moves %s and leaves the base as it is, within reach or not', async (...parts) => {
+    const s = await built(...parts), { base, arm } = halves(s), ik = new IkMode();
+    // As in the page: every limb has a target, and only the arm's is dragged.
+    const tips = s.limbs.map((l) => chainFrames(l.chain, limbQ(l, s.home)).tip.p);
+    for (const [by, reached] of [[0.12, true], [3, false]] as const) {
+      ik.solve(s, tips.map(([x, y, z], i) => (s.limbs[i].role === 'arm' ? [x, y, z + by] : [x, y, z])), s.home);
+      expect(ik.result!.success).toBe(reached);
+      expect(base.map((i) => ik.result!.q[i])).toEqual(base.map((i) => s.home[i]));
+      expect(arm.some((i) => Math.abs(ik.result!.q[i] - s.home[i]) > 0.01)).toBe(true);
+    }
+    s.dispose();
   });
 });

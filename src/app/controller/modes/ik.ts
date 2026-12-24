@@ -1,5 +1,8 @@
 /** Whole-body IK on target moves, then a replay of the solver's iterates so convergence shows. */
-import type { Vec3 } from '../../../core/math/linear/vec';
+import { chainFrames } from '../../../core/chain/kinematics/frames';
+import { type Limb, limbQ } from '../../../core/chain/limbs/types';
+import { type Vec3, norm, sub } from '../../../core/math/linear/vec';
+import { carriedArm } from '../../../core/motion/roles';
 import { solveWholeBody } from '../../../core/solvers/ik/multi';
 import type { IkResult } from '../../../core/solvers/ik/types';
 import { contactText } from '../../../core/collision/hull';
@@ -15,7 +18,10 @@ export class IkMode {
   private cursor = 0;
 
   solve(s: RobotSession, targets: (Vec3 | null)[], q0: number[]): void {
-    const active = targets.flatMap((point, limb) => (point && s.limbs[limb] ? [{ limb, point }] : []));
+    // A base's limb held where it is needs no solving, and a wheel would come back turned: its angle does not show in where it is.
+    const built = carriedArm(s.limbs).length > 0;
+    const held = (point: Vec3, l: Limb) => built && !l.role && norm(sub(point, chainFrames(l.chain, limbQ(l, q0)).tip.p)) < 1e-6;
+    const active = targets.flatMap((point, limb) => (point && s.limbs[limb] && !held(point, s.limbs[limb]) ? [{ limb, point }] : []));
     this.blocked = null;
     if (!active.length) {
       this.result = null;

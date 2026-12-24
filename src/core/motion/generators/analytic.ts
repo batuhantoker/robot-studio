@@ -7,15 +7,18 @@ function centred(lo: number, hi: number, q: number, amp: number): [number, numbe
   return [Math.min(Math.max(q, lo + a), hi - a), a];
 }
 
-export function jointWave(robot: MotionRobot, q0: number[], size: number, period = 4): MotionClip {
-  const n = robot.joints.length;
-  const params = robot.joints.map((j, i) => {
-    const span = Math.min(j.limits[1] - j.limits[0], 2 * Math.PI);
-    return centred(j.limits[0], j.limits[1], q0[i], size * 0.18 * span);
+export function jointWave(robot: MotionRobot, q0: number[], size: number, only = robot.joints.map((_, i) => i), period = 4): MotionClip {
+  const params = only.map((i) => {
+    const { limits: [lo, hi] } = robot.joints[i];
+    return centred(lo, hi, q0[i], size * 0.18 * Math.min(hi - lo, 2 * Math.PI));
   });
   return {
     period,
-    at: (t) => params.map(([c, a], i) => c + a * Math.sin((2 * Math.PI * t) / period - (i / Math.max(n, 1)) * Math.PI * 1.5)),
+    at: (t) => {
+      const q = [...q0];
+      params.forEach(([c, a], k) => (q[only[k]] = c + a * Math.sin((2 * Math.PI * t) / period - (k / only.length) * Math.PI * 1.5)));
+      return q;
+    },
   };
 }
 

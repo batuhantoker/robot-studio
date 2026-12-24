@@ -1,5 +1,6 @@
 /** Tracking the motion on a bench, one scored run after another. */
 import { movesJoints } from '../../../../core/control/motion';
+import { carriedArm } from '../../../../core/motion/roles';
 import type { RunScore, RunStats } from '../../../../core/control/score';
 import type { Plan } from '../../../../core/trajectory/plan';
 import { defaultWaypoints } from '../../../../core/trajectory/quintic/sample';
@@ -72,7 +73,8 @@ export class TrackedRuns {
     this.referenceLimb = this.focus();
     const limits = jointLimits(this.session);
     this.ownMotion = !movesJoints(plan.waypoints, lab.judged());
-    const played = this.ownMotion ? { waypoints: defaultWaypoints(limits, this.session.home), duration: plan.duration } : plan;
+    const only = carriedArm(this.session.limbs).length ? lab.judged() : undefined;
+    const played = this.ownMotion ? { waypoints: defaultWaypoints(limits, this.session.home, only), duration: plan.duration } : plan;
     return sampleReference(player(limits, played), plan.duration, sim.dt);
   }
 

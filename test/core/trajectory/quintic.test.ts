@@ -31,4 +31,8 @@ describe('default waypoints', () => {
     expect(w.at(-1)).toEqual([0.9, -1.5]);
     expect(w[1]).toEqual([1, -1.15]);
   });
+
+  it('leaves the other joints at home where only some are to move', () => {
+    expect(defaultWaypoints(limits, [0.5, -1.5], [1])).toEqual([[0.5, -1.5], [0.5, -1.15], [0.5, -1.85], [0.5, -1.5]]);
+  });
 });

@@ -1,11 +1,14 @@
 /** Tell legs from arms by where tool points sit, and give legs a side and an end (front/hind). */
 import { chainFrames } from '../chain/kinematics/frames';
-import { limbQ } from '../chain/limbs/types';
+import { type Limb, limbQ } from '../chain/limbs/types';
 import { type Vec3, norm, sub } from '../math/linear/vec';
 import type { MotionRobot } from './types';
 
 /** Sensor heads and masts: on a robot with several limbs, never driven as arms. */
 export const HEAD_NAME = /head|camera|neck|imu|eye|gaze|rgbd|lidar|mast/i;
+
+/** The joints of the arm a base carries: only a robot built from parts says which limb that is, so none on any other. */
+export const carriedArm = (limbs: Limb[]): number[] => [...new Set(limbs.flatMap((l) => (l.role === 'arm' ? l.index : [])))];
 
 export interface LimbRole {
   limb: number;
