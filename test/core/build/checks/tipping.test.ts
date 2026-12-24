@@ -35,6 +35,12 @@ describe('tipping over', () => {
     expect(figure.margin).toBeCloseTo(0.3 - (60 * 0.2) / 95 - 11 / 95, 12);
   });
 
+  it('has the control box lying in the middle of the deck, wherever the arm stands', () => {
+    const { figure } = tipping(loadout({ base: base({ middle: [-0.2, 0] }), at: { x: 0.2, y: 0, yaw: 0 } }));
+    expect(figure.side).toMatch(/left|right/);
+    expect(tipping(loadout({ base: base({ middle: [-0.6, 0] }) })).figure.margin).toBeCloseTo(0.3 - (10 * 0.6) / 95 - 11 / 95, 12);
+  });
+
   it('says which way it goes over, and what it could hold there', () => {
     // About an edge 0.125 m out: 60 × 0.125 − 20 × 0.175 − 2 × 0.875 = 2.25, less 0.875 for every kilogram: 2.57 kg.
     const { figure, finding } = tipping(loadout({ base: small(0.125, 0.5, 0.5), load: 8 }));

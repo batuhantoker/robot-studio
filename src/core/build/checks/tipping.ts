@@ -14,7 +14,7 @@ function massesOf({ base: { deck, rating }, arm: { foot, rating: own }, at, tool
     { kg: rating?.mass ?? 0, at: [deck.com[0], deck.com[1]], out: 0, up: deck.height + deck.com[2] },
     { kg: own?.mass ?? 0, at: place, out: foot.lean, up: level },
     // Nobody says where the control box rides: taken as lying in the middle of the deck.
-    { kg: own?.box ?? 0, at: [0, 0], out: 0, up: deck.height },
+    { kg: own?.box ?? 0, at: deck.middle ?? [0, 0], out: 0, up: deck.height },
     { kg: tool.kg + load, at: place, out: foot.reach + tool.length, up: level },
   ];
 }

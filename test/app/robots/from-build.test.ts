@@ -57,6 +57,17 @@ describe.skipIf(!pack)('a robot built from the library', () => {
     [s, base, arm].forEach((x) => x.dispose());
   });
 
+  it('stands on a plate of its own colour where the base has only rails', async () => {
+    const [s, base] = [await open('armor-yuhesen-fr-mini', 'armor-kinova-gen3'), await alone('armor-yuhesen-fr-mini')];
+    const coats = (x: RobotSession) => looks(x, (n) => (n.startsWith(ARM) ? null : n));
+    const own = coats(base), extra = coats(s).filter((c) => !own.includes(c)), paint = new Set(own.map((c) => c.split(' ').at(-2)));
+    expect(extra.length).toBeGreaterThan(0);
+    for (const c of extra) expect(c).toMatch(/^mount_plate /);
+    expect(extra.some((c) => !paint.has(c.split(' ').at(-2)))).toBe(true);
+    expect(s.assembly.floorZ).toBeCloseTo(base.assembly.floorZ, 9);
+    [s, base].forEach((x) => x.dispose());
+  });
+
   it('starts clear of its base, and is stopped by it and by the floor', async () => {
     const s = await open('armor-husky', 'ur5e', 'parallel'), said = new Set<string>();
     syncModel(s, s.home);

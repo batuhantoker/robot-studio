@@ -1,7 +1,7 @@
 /** Session for a robot built from two of the library: the arm compiled onto the base, as one model. */
 import { ARM, withArm } from '../../cad/assembly/mjcf/attach';
 import { withXml } from '../../cad/assembly/mjcf/tool';
-import { armSeat } from '../../core/build/mount';
+import { armSeat, plateUnder } from '../../core/build/mount';
 import { armPart, basePart } from '../../core/build/parts/table';
 import type { RobotBuild } from '../../core/build/recipe';
 import { letMeet } from '../../physics/collision/riders';
@@ -30,7 +30,9 @@ export async function sessionFromBuild(id: string, title: string, build: RobotBu
   const up = '../'.repeat(base.xml.split('/').length), body = foot.foot.body;
   const files = new Map([
     [arm.id, plan ? withXml(armFiles, arm.xml, plan.xml) : armFiles],
-    [base.id, withArm(new Map(baseFiles).set(main, baseFiles.get(base.xml)!), main, { file: `${up}${arm.id}/${arm.xml}`, body, onto: deck.deck.body, at: armSeat(deck, foot, build.at) })],
+    [base.id, withArm(new Map(baseFiles).set(main, baseFiles.get(base.xml)!), main, {
+      file: `${up}${arm.id}/${arm.xml}`, body, onto: deck.deck.body, at: armSeat(deck, foot, build.at), plate: plateUnder(deck, foot, build.at),
+    })],
   ]);
   const handle = await compileRobots(files, `${base.id}/${main}`);
   try {

@@ -9,10 +9,13 @@ export interface Seat {
   quat: Quat;
 }
 
-/** A base's free, flat top. Its frame sits in the middle, +x the way the robot drives. */
+/** A base's free, flat top. Its frame sits where an arm usually stands, +x the way the robot drives. */
 export interface Deck extends Seat {
-  /** Free area, ahead by across (m). */
+  /** Free area, ahead by across, and its middle where that isn't the frame's (m). */
   size: [number, number];
+  middle?: [number, number];
+  /** The top is a pair of rails, so an arm needs a plate across them. */
+  rails?: true;
   /** Above the floor, standing (m). */
   height: number;
   /** How far the whole robot sticks out from the middle: ahead, behind, left and right (m). */

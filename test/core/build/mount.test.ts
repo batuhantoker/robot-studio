@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armSeat } from '@/core/build/mount';
+import { armSeat, plateUnder } from '@/core/build/mount';
 import type { ArmPart, BasePart, Seat } from '@/core/build/parts/types';
 import type { Place } from '@/core/build/recipe';
 import { type Mat3, column, det3, matVec, transpose } from '@/core/math/linear/mat3';
@@ -62,5 +62,29 @@ describe('seating an arm on a base', () => {
     const [a, b]: Vec3[] = [[0.1, 0.4, -0.2], [1, 0, 0.5]];
     const moved = sub(applyTransform(T, add(a, b)), applyTransform(T, a));
     expect(Math.hypot(...moved)).toBeCloseTo(Math.hypot(...b), 12);
+  });
+});
+
+describe('the plate across a deck’s rails', () => {
+  const plate = (deck: object, at = MIDDLE, radius = 0.1) => plateUnder(
+    { id: 'base', deck: { ...seat([0, 0, 0.4]), size: [0.6, 0.3], ...deck }, rating: null } as unknown as BasePart, { id: 'arm', foot: { ...seat(), radius }, rating: null } as unknown as ArmPart, at);
+
+  it('is only for rails', () => expect(plate({})).toBeNull());
+
+  it('lies under the foot, from rail to rail, level with them', () => {
+    const { at, half } = plate({ rails: true }, { x: 0.1, y: 0.05, yaw: 1 })!;
+    close(half, [0.13, 0.15, 0.003]);
+    // It stays square to the rails, however the arm is turned.
+    close(at.R, identityTransform().R);
+    close(at.p.slice(0, 2), [0.1, 0]);
+    expect(Math.abs(at.p[2] + half[2] - 0.4)).toBeLessThan(1e-3);
+  });
+
+  it('ends where the deck does', () => {
+    const { at, half } = plate({ rails: true, middle: [-0.2, 0.02] }, MIDDLE)!;
+    // The deck ends 0.1 m ahead of the foot's middle.
+    close(half, [0.115, 0.15, 0.003]);
+    close(at.p.slice(0, 2), [-0.015, 0.02]);
+    expect(plate({ rails: true }, { x: 0.5, y: 0, yaw: 0 })).toBeNull();
   });
 });

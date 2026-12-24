@@ -1,4 +1,5 @@
 /** A session for a compiled model: one robot, or one with another standing on it. Every manifest chain becomes a limb. */
+import { PLATE } from '../../cad/assembly/mjcf/attach';
 import { buildMjcfAssembly } from '../../cad/assembly/mjcf/build';
 import { toolSite } from '../../cad/assembly/mjcf/tool';
 import { creaseOf, paintAssembly } from '../../cad/materials/paint/apply';
@@ -84,7 +85,7 @@ export function sessionFromModel(handle: ModelHandle, members: Member[], who: Id
     tools: mats && { mats, parts: drawn }, robots: members.map((x) => ({ root: x.root, prefix: x.prefix, crease: creaseOf(x.robot.id) })),
   });
   const modules = assembly.modules.map((mo) => ({ ...mo, member: owner[bodies.find((b) => b.name === mo.label)?.id ?? 0] }));
-  members.forEach((x, i) => paintAssembly(assembly, x.robot, modules.filter((mo) => mo.member === i).map((mo) => ({ ...mo, label: ownName(x, mo.label) }))));
+  members.forEach((x, i) => paintAssembly(assembly, x.robot, modules.filter((mo) => mo.member === i && mo.label !== PLATE).map((mo) => ({ ...mo, label: ownName(x, mo.label) }))));
   members.forEach(({ plan }, i) => assembly.modules.push(...plan?.modules.map((mo) => ({ ...mo, limb: first[i] + (mo.limb ?? 0) })) ?? []));
 
   // Open on an arm (a mounted one, or the right one of a pair) rather than whichever leg or wheel the manifest lists first.
