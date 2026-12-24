@@ -5,6 +5,7 @@ import { fittedTool, settleTool } from '../../robots/fitted';
 import type { StudioState } from '../../state/types';
 import { pinLimbs } from '../input/targets';
 import { planOf } from '../modes/trajectory';
+import { viewSite } from '../site/place';
 import { keepClipInView, keepStopsInView, keepSwingInView } from './framing';
 import type { Studio } from './studio';
 
@@ -78,5 +79,6 @@ function enterMode(studio: Studio, s: StudioState, switched: boolean): void {
     analysis.refreshProfile();
     if (!s.touring && !switched) keepStopsInView(studio);
   }
+  if (s.mode === 'stage' && !switched) viewSite(studio);
   if (s.mode === 'workspace') store.set({ tab: 'analysis', overlays: { ...s.overlays, workspace: true } });
 }

@@ -18,7 +18,7 @@ describe('settings around the robot', () => {
       env.fit(0.5, 0);
       env.update(0.5);
       env.update(3);
-      expect(env.group.children.length).toBe(id === 'open' ? 0 : 1);
+      expect(env.group.children.length).toBe(id === 'open' || id === 'built' ? 0 : 1);
     }
   });
 

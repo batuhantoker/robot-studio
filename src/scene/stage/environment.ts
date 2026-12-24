@@ -10,17 +10,18 @@ import { buildLab } from './scenery/lab';
 import { buildMachine } from './scenery/machine';
 import { buildWarehouse } from './scenery/warehouse/warehouse';
 
-export type EnvironmentId = 'open' | 'desk' | 'lab' | 'cell' | 'machine' | 'warehouse';
+/** `built` is the user's own stage, which `SiteView` draws. */
+export type EnvironmentId = 'open' | 'desk' | 'lab' | 'cell' | 'machine' | 'warehouse' | 'built';
 
 export const ENVIRONMENTS: [EnvironmentId, string][] = [
-  ['open', 'Open'], ['desk', 'Desk'], ['lab', 'Lab bench'], ['cell', 'Work cell'], ['machine', 'Machining'], ['warehouse', 'Warehouse'],
+  ['open', 'Open'], ['desk', 'Desk'], ['lab', 'Lab bench'], ['cell', 'Work cell'], ['machine', 'Machining'], ['warehouse', 'Warehouse'], ['built', 'My stage'],
 ];
 
 /** A table's height: in proportion to the robot, but always a table. */
 const tableHeight = (s: number) => Math.min(Math.max(1.6 * s, 0.45), 0.78);
 
 /** For a standing robot, `s` is a person-sized workplace unit from the bench height instead of the robot's radius. */
-const KINDS: Record<Exclude<EnvironmentId, 'open'>, { build(s: number, drop: number, stance?: Stance): Scenery; raised: boolean; extent: number }> = {
+const KINDS: Record<Exclude<EnvironmentId, 'open' | 'built'>, { build(s: number, drop: number, stance?: Stance): Scenery; raised: boolean; extent: number }> = {
   desk: { build: buildDesk, raised: true, extent: 2.2 },
   lab: { build: buildLab, raised: true, extent: 2.2 },
   cell: { build: buildCell, raised: false, extent: 3.7 },
@@ -178,7 +179,7 @@ export function createEnvironment(): Environment {
     }
     built = null;
     loose = [];
-    const kind = id === 'open' ? null : KINDS[id];
+    const kind = id === 'open' || id === 'built' ? null : KINDS[id];
     const standing = !!stance?.standing;
     // A raised setting's unit puts its table at the bench height, as tableHeight does for a bolted robot.
     const s = standing && stance ? stance.hand / 1.6 : radius;

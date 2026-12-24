@@ -1,5 +1,6 @@
 /** Key light with soft shadows, sky fill and rim, tuned per backdrop, over a floor that fades into it, plus the setting around the robot. */
 import * as THREE from 'three';
+import { SiteView } from '../site/view';
 import { createBackdrop, setGradient } from './backdrop';
 import { type PropShelf, createEnvironment } from './environment';
 import type { Stance } from './scenery/setting';
@@ -23,6 +24,8 @@ export interface Studio {
   sceneryHit(ray: THREE.Ray): { point: THREE.Vector3; top: boolean } | null;
   /** The setting's loose objects. */
   props: PropShelf;
+  /** The user's own stage, which stands in for a setting. */
+  site: SiteView;
 }
 
 export function createStudio(): Studio {
@@ -41,23 +44,25 @@ export function createStudio(): Studio {
   const environment = createEnvironment();
   // The robot stays at the origin; a driven robot moves the world (setting and floor pattern) instead.
   const world = new THREE.Group();
-  world.add(environment.group, environment.seeThrough);
+  const site = new SiteView();
+  world.add(environment.group, environment.seeThrough, site.group, site.seeThrough);
   group.add(hemi, key, key.target, rim, floor.group, backdrop.mesh, world);
-  let fitted: { radius: number; floorZ: number; stance?: Stance } = { radius: 0.5, floorZ: 0 };
+  let fitted: { radius: number; floorZ: number; stance?: Stance } = { radius: 0.5, floorZ: 0 }, at = { x: 0, y: 0 };
 
   const fit = (radius: number, floorZ: number, stance?: Stance) => {
     fitted = { radius, floorZ, stance };
     environment.fit(radius, floorZ, stance);
+    site.group.position.z = site.seeThrough.position.z = floorZ;
     // A desk lifts the robot: the floor, and what lights it, sit lower by the desk's height.
     const ground = floorZ - environment.drop;
-    const r = Math.max(radius, 0.05) * 2.4;
-    floor.fit(radius, ground, environment.extent);
+    const r = Math.max(radius, 0.05) * 2.4, wide = site.visible ? site.reach(at.x, at.y) : environment.extent;
+    floor.fit(radius, ground, wide);
     // Off to one side of the default camera: a key from behind the lens flattens pale robots.
     key.position.set(-r * 0.14, -r * 1.13, r * 1.6 + floorZ);
     key.target.position.set(0, 0, ground);
     rim.position.set(-r, r * 0.8, r * 0.9);
     // The work cell's conveyor runs past the robot's own shadow disc.
-    const extent = Math.max(r, environment.extent);
+    const extent = Math.max(r, wide);
     const cam = key.shadow.camera;
     cam.left = cam.bottom = -extent;
     cam.right = cam.top = extent;
@@ -84,15 +89,17 @@ export function createStudio(): Studio {
     environment.motion = s.motion;
     floor.apply(b, s.floor);
     setGradient(backdrop.uniforms, b.top, b.bottom);
+    site.visible = s.environment === 'built';
     if (environment.id !== s.environment) {
       environment.apply(s.environment);
       fit(fitted.radius, fitted.floorZ, fitted.stance);
     }
   };
   return {
-    group, aoHidden: [...floor.aoHidden, backdrop.mesh, environment.seeThrough], fit, setShadowSize, apply,
+    group, site, aoHidden: [...floor.aoHidden, backdrop.mesh, environment.seeThrough, site.seeThrough], fit, setShadowSize, apply,
     update: (dt) => environment.update(dt),
     shift(x, y, yaw) {
+      at = { x, y };
       world.rotation.z = -yaw;
       world.position.set(-(Math.cos(yaw) * x + Math.sin(yaw) * y), Math.sin(yaw) * x - Math.cos(yaw) * y, 0);
       world.updateMatrixWorld(true);

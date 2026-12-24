@@ -7,6 +7,7 @@ import type { Catalog } from '../robots/catalog';
 import { ORIGIN } from '../scene/frame';
 import { resumed } from '../scene/parked';
 import { MAIN_KEY, restoreScene } from '../scene/storage';
+import { loadSites } from '../site/storage';
 import type { StudioState } from '../state/types';
 import { loadSurroundings } from '../../scene/stage/surroundings';
 
@@ -41,6 +42,9 @@ export function initialState(catalog: Catalog | null): StudioState {
     time: 0,
     rendering: false,
     surroundings: loadSurroundings(),
+    site: loadSites()[0],
+    picked: null,
+    sitePace: 1,
     touring: false,
     contact: null,
     stopped: null,

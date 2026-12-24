@@ -1,4 +1,4 @@
-/** The eight modes: a segmented switch in the desktop top bar, a button and a menu of cards on phones. */
+/** The modes: a segmented switch in the desktop top bar, a button and a menu of cards on phones. */
 import { othersPlay, starts } from '../../app/scene/parked';
 import type { Store } from '../../app/state/store';
 import type { Mode, StudioState } from '../../app/state/types';
@@ -9,7 +9,7 @@ export interface ModeInfo {
   id: Mode;
   label: string;
   hint: string;
-  group: 'play' | 'plan' | 'study';
+  group: 'play' | 'plan' | 'study' | 'place';
 }
 
 export const MODES: ModeInfo[] = [
@@ -21,6 +21,7 @@ export const MODES: ModeInfo[] = [
   { id: 'trajectory', label: 'Trajectory', hint: 'Stops, timing, video and data export', group: 'plan' },
   { id: 'physics', label: 'Physics', hint: 'Tune the controller by hand, or teach it with RL', group: 'study' },
   { id: 'workspace', label: 'Workspace', hint: 'Reachable volume and its limits', group: 'study' },
+  { id: 'stage', label: 'Stage', hint: 'Build the place your robots work in', group: 'place' },
 ];
 
 export const modeInfo = (m: Mode): ModeInfo => MODES.find((x) => x.id === m) ?? MODES[0];

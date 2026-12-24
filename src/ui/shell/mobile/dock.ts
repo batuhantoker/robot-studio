@@ -9,7 +9,7 @@ import { isMobile, onMobileChange } from './media';
 
 type Side = 'left' | 'right';
 
-const TARGETS: [PanelTab, string][] = [['robots', 'Robots'], ['build', 'Build'], ['live', 'Live'], ['math', 'Math'], ['analysis', 'Analysis']];
+const TARGETS: [PanelTab, string][] = [['robots', 'Robots'], ['build', 'Build'], ['stage', 'Stage'], ['live', 'Live'], ['math', 'Math'], ['analysis', 'Analysis']];
 
 const activeTab = (aside: HTMLElement) => aside.querySelector<HTMLElement>('nav.tabs button.on')?.dataset.tab;
 

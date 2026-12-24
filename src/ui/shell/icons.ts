@@ -12,12 +12,14 @@ export const MODE_ICON: Record<Mode, string> = {
   ik: svg('<circle cx="17.5" cy="6.5" r="2.5"/><path d="M17.5 2v2M17.5 9v2M13 6.5h2M20 6.5h2"/><path d="M4 20h7M6 20v-3h3v3M7.5 17l3-5 4.5-3"/>'),
   trajectory: svg('<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 17c5-1 3-8 10-10" stroke-dasharray="2 2.6"/><circle cx="11.5" cy="12" r="1.3"/>'),
   physics: svg('<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5.5"/><path d="M12 12l3-2"/>'),
+  stage: svg('<path d="M3 20.5h18"/><path d="M5 20.5V10l7-5 7 5v10.5"/><path d="M8.5 16h7M10 16v-3h4v3"/>'),
   workspace: svg('<path d="M3 19a9 9 0 0 1 18 0"/><path d="M7 19a5 5 0 0 1 10 0" opacity=".55"/><path d="M12 19V9"/><circle cx="12" cy="9" r="1.3"/>'),
 };
 
 export const ICON = {
   robots: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
   build: svg('<path d="M14.5 6.5a3.5 3.5 0 0 0-4.6 4.4L4 16.8V20h3.2l5.9-5.9a3.5 3.5 0 0 0 4.4-4.6l-2.2 2.2-2.4-.6-.6-2.4z"/>'),
+  stage: svg('<path d="M3 20.5h18"/><path d="M5 20.5V10l7-5 7 5v10.5"/><path d="M8.5 16h7M10 16v-3h4v3"/>'),
   live: svg('<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>'),
   math: svg('<path d="M5 5h6M8 2v6M14 5h5M5 16l5 5M10 16l-5 5M14 16h5M14 20h5"/>'),
   analysis: svg('<path d="M4 20V4M4 20h16"/><path d="M7 16l4-5 3 3 5-7"/>'),

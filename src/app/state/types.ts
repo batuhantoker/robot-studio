@@ -3,6 +3,7 @@ import type { Kept } from '../../core/build/checks/measured';
 import type { RobotBuild } from '../../core/build/recipe';
 import type { Contact } from '../../core/collision/hull';
 import type { RobotSpec } from '../../core/robot/schema/types';
+import type { Site } from '../../core/site/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Pace, StopOpts } from '../../core/trajectory/plan';
 import type { Look } from '../../scene/look/types';
@@ -10,7 +11,7 @@ import type { Surroundings } from '../../scene/stage/surroundings';
 import type { Cut } from '../../scene/teardown/materials';
 import type { Section } from '../../scene/teardown/section';
 
-export type Mode = 'pose' | 'motion' | 'pilot' | 'ik' | 'trajectory' | 'physics' | 'workspace' | 'task';
+export type Mode = 'pose' | 'motion' | 'pilot' | 'ik' | 'trajectory' | 'physics' | 'workspace' | 'task' | 'stage';
 
 /** Pick and place: spots on the floor, and which one the gizmo and floor clicks move. */
 export interface TaskState {
@@ -119,6 +120,12 @@ export interface StudioState {
   rendering: boolean;
   /** Backdrop and floor of the stage, saved in the browser. */
   surroundings: Surroundings;
+  /** The stage the user builds, shown where `surroundings.environment` is 'built'. */
+  site: Site;
+  /** The item of it that is picked, by id. */
+  picked: string | null;
+  /** How many seconds of its time go by in one. */
+  sitePace: number;
   touring: boolean;
   /** What the last slider or IK move ran into ("elbow ↔ floor"); null when nothing stopped it. */
   contact: string | null;

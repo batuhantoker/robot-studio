@@ -40,11 +40,15 @@ import { catalog } from '../robots/catalog';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
+import { mountSitePanel } from '../../ui/site/panel';
+import { mountSiteBar } from '../../ui/site/run/bar';
+import { siteReport } from '../../ui/site/run/report';
 import { mountStageSettings } from '../../ui/stage/settings';
 import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
+import { viewCentre } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
 import { bindPhoneView } from './phone-view';
@@ -100,6 +104,7 @@ export function mountPanels(layout: Layout, studio: Studio): void {
     }) },
     { modes: ['physics'], el: physicsPanel(store, studio.bus, studio.analysis, () => studio.session) },
     { modes: ['workspace'], el: workspacePanel(store, studio.analysis) },
+    { modes: ['stage'], el: siteReport(store, studio.site) },
   ]);
   const stack = h('div.toolbar-stack.dock-stack');
   layout.hudBottom.append(stack);
@@ -109,6 +114,7 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   mountTaskBar(stack, store, studio.task);
   mountRubikBar(stack, store, studio.rubik);
   mountPilotBar(stack, store, studio.pilot, studio.bus);
+  mountSiteBar(stack, store, studio.site);
   mountPilotPad(layout.stage, store, studio.pilot);
   mountTrajectoryBar(stack, store, studio.bus, studio.analysis, { list: () => studio.trajectoryPresets(), load: (id) => studio.loadTrajectoryPreset(id) });
   mountMaterialLegend(layout.hudTop, store, () => studio.session?.assembly ?? null);
@@ -116,9 +122,10 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   mountRenderOverlay(layout.stage, studio.recorder);
   mountStageSettings(layout.tools, store);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, sceneControls(studio), (fn) => studio.viewport.onFrame(() => fn()));
+  mountSitePanel(left.stage, store, studio.site, (kind) => studio.site.add(kind.id, viewCentre(studio)));
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));
-  store.on(['surroundings', 'scene', 'activeId'], (s) => studio.viewport.setSurroundings(shownSurroundings(s)));
+  store.on(['surroundings', 'scene', 'activeId', 'mode'], (s) => studio.viewport.setSurroundings(shownSurroundings(s)));
   store.on(['surroundings'], (s) => saveSurroundings(s.surroundings));
 }

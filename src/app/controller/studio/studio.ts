@@ -21,6 +21,8 @@ import { MotionPlayer } from '../motion/player';
 import { PilotController } from '../pilot/controller';
 import { TrajectoryRecorder } from '../render/recorder';
 import { RubikController } from '../rubik/controller';
+import { SiteController } from '../site/controller';
+import { bindSiteEditing } from '../site/edit/editing';
 import { Bystanders } from '../stage/bystanders';
 import { Crew } from '../stage/crew';
 import { MAX_ROBOTS, RobotLoader, type Status } from '../stage/loader';
@@ -48,6 +50,8 @@ export class Studio {
   readonly task: TaskController;
   readonly pilot: PilotController;
   readonly rubik: RubikController;
+  /** The stage the user builds. */
+  readonly site: SiteController;
   readonly recorder: TrajectoryRecorder;
   /** The robots that aren't in control. */
   readonly crew: Crew;
@@ -75,6 +79,7 @@ export class Studio {
     this.task = new TaskController(this);
     this.pilot = new PilotController(this);
     this.rubik = new RubikController(this);
+    this.site = new SiteController(store, this.viewport.site);
     new GraspController(this);
     this.recorder = new TrajectoryRecorder(this);
     const tick = frameLoop({
@@ -90,10 +95,12 @@ export class Studio {
       tick(dt);
       hud(dt);
       this.physics?.tick(dt);
+      this.site.tick(dt);
     });
     wireStore(this);
     watchReach(store, () => this.session);
     bindPicking(host, this.viewport, store);
+    bindSiteEditing(this);
     bindStopDrag(this.viewport, this.overlays, store, () => this.analysis.stopTips(), (i, p) => this.analysis.moveStop(i, p, 40));
     bindLimbDrag(this.viewport, this.overlays, store, (limb, p) => {
       const s = store.state;

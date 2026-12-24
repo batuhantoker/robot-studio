@@ -32,6 +32,7 @@ const SETTING_ICON: Record<EnvironmentId, string> = {
   cell: '<path d="M5 27V8M13 27V8M5 11h8M5 23h8M13 8l7-3M20 5v17"/><path d="M9 14h2M9 18h2" stroke-width="1"/><path d="M18 24h17M18 27h17"/><path d="M27 24v-3h4v3"/>',
   machine: '<path d="M16 27V6h19v21M16 23h19"/><path d="M19 10h13v10H19z"/><path d="M25.5 10v5" stroke-width="1"/><path d="M33 6V3"/><path d="M4 27h8M6 27v-4h4v4M8 23l2-7 5 2"/>',
   warehouse: '<path d="M5 27V5M17 27V5M5 12h12M5 19h12M5 26h12"/><path d="M7 12V9h3v3M11 12V9.5h4V12M8 19v-3h5v3M7 26v-3h4v3" stroke-width="1"/><path d="M21 25.5h13v-3H21zM23 22.5V19h7v3.5"/><path d="M33 22v-1.5" stroke-width="1"/>',
+  built: '<path d="M5 27h30"/><path d="M8 27V13l12-6 12 6v14"/><path d="M20 15v8M16 19h8"/>',
 };
 
 export function mountStageSettings(stage: HTMLElement, store: Store<StudioState>): void {

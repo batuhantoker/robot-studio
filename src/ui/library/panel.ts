@@ -67,8 +67,8 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
       e.preventDefault();
       search.focus();
     }
-    // In Pilot the arrows drive.
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (!typing || e.target === search) && shown.length && store.state.mode !== 'pilot') {
+    // In Pilot the arrows drive, and in Stage they move what is picked.
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (!typing || e.target === search) && shown.length && !['pilot', 'stage'].includes(store.state.mode)) {
       e.preventDefault();
       const i = shown.findIndex((x) => x.id === store.state.activeId);
       const next = shown[Math.min(Math.max((i < 0 ? -1 : i) + (e.key === 'ArrowDown' ? 1 : -1), 0), shown.length - 1)];

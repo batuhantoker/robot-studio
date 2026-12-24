@@ -4,7 +4,7 @@ import type { Snapshot } from '../../app/live/bus';
 import { setStopJoint } from '../../app/controller/trajectory/stops';
 import { limbLabel } from '../../app/robots/body';
 import type { RobotSession } from '../../app/robots/session';
-import { othersPlay } from '../../app/scene/parked';
+import { byHand, othersPlay } from '../../app/scene/parked';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { atLimit } from '../../core/chain/limbs/limits';
@@ -38,7 +38,7 @@ export function jointRows(session: RobotSession, store: Store<StudioState>) {
       // Keep the thumb on the arm: dragging past a contact must not run ahead of the pose.
       slider.value = String(q[k]);
       blocked = contact ? k : -1;
-      store.set({ q, contact, mode: store.state.mode === 'workspace' ? 'workspace' : 'pose', playing: othersPlay(store.state) });
+      store.set({ q, contact, mode: byHand(store.state.mode), playing: othersPlay(store.state) });
     });
     const scale = dofScale(j.type), unit = dofUnit(j.type);
     const range = j.continuous ? 'continuous' : `${num(j.limits[0] * scale, 0)}${unit} … ${num(j.limits[1] * scale, 0)}${unit}`;

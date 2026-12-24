@@ -8,6 +8,7 @@ import { jointLimits } from '../../robots/focus';
 import { type RobotSession, type Touch, pose } from '../../robots/session';
 import { ORIGIN, stageBase } from '../../scene/frame';
 import { nameOf } from '../../scene/names';
+import { byHand } from '../../scene/parked';
 import type { LibraryEntry, RobotBase } from '../../state/types';
 import { pinLimbs } from '../input/targets';
 import { PhysicsMode } from '../modes/physics/mode';
@@ -159,7 +160,7 @@ export class Control {
   standing(): number[] | undefined {
     const { session, bus: { latest }, physics, pilot: { pose: driven }, store: { state }, motion } = this.studio;
     const away = physics?.body || driven.x || driven.y || driven.yaw;
-    if (away || state.mode === 'pose' || state.mode === 'workspace' || !session || latest?.session !== session) return undefined;
+    if (away || byHand(state.mode) === state.mode || !session || latest?.session !== session) return undefined;
     return programOf(session, state, motion) ? undefined : latest.q;
   }
 

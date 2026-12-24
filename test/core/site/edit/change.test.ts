@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { added, called, changed, newId, without } from '@/core/site/edit/change';
+import { begin, did, redone, undone } from '@/core/site/edit/history';
+import { flat } from '@/core/site/frames';
+import type { Kind } from '@/core/site/kind';
+import { kindOf } from '@/core/site/kinds';
+import type { Site } from '@/core/site/types';
+
+const empty: Site = { id: 's', name: 'Test', items: [] };
+const belt = kindOf('belt')!;
+
+describe('changes to a site', () => {
+  it('add an item with only what differs, and leave the old site alone', () => {
+    const [site, id] = added(empty, belt, flat(1, 2), { length: 3, width: 0.5 });
+    expect([id, empty.items.length]).toEqual(['belt-1', 0]);
+    expect(site.items).toEqual([{ id: 'belt-1', kind: 'belt', at: { x: 1, y: 2, yaw: 0 }, set: { length: 3 } }]);
+  });
+
+  it('never give a number twice while the highest is there', () => {
+    let site = empty;
+    for (let i = 0; i < 3; i++) [site] = added(site, belt, flat());
+    expect(newId(without(site, ['belt-2']), 'belt')).toBe('belt-4');
+  });
+
+  it('change one setting, and forget it again once it is how the belt comes', () => {
+    const [site, id] = added(empty, belt, flat());
+    const longer = changed(site, id, { set: { length: 4 } });
+    expect(longer.items[0].set).toEqual({ length: 4 });
+    expect(changed(longer, id, { set: { length: 2 } }).items[0].set).toEqual({});
+  });
+
+  it('give a new one a look that isn’t there yet, and start again once all are', () => {
+    const kind: Kind = { ...belt, id: 'person', fields: { look: { type: 'number', label: 'Look', min: 1, max: 3, step: 1, start: 1, unit: '' } } };
+    let site = empty;
+    for (let i = 0; i < 4; i++) [site] = added(site, kind, flat());
+    expect(site.items.map((i) => i.set.look ?? 1)).toEqual([1, 2, 3, 1]);
+    [site] = added({ ...site, items: [site.items[0], site.items[2]] }, kind, flat());
+    expect(site.items[2].set.look).toBe(2);
+    expect(added(empty, kind, flat(), { look: 3 })[0].items[0].set).toEqual({ look: 3 });
+  });
+
+  it('name an item, and number those without a name', () => {
+    let site = empty;
+    for (let i = 0; i < 3; i++) [site] = added(site, belt, flat());
+    site = changed(site, 'belt-2', { name: ' Main line ' });
+    expect(site.items.map((i) => called(site, i))).toEqual(['Belt conveyor 1', 'Main line', 'Belt conveyor 2']);
+    expect('name' in changed(site, 'belt-2', { name: '' }).items[1]).toBe(false);
+  });
+});
+
+describe('undo', () => {
+  it('goes back and forth, and forgets what was ahead after a new change', () => {
+    const [a] = added(empty, belt, flat()), [b] = added(a, belt, flat(2));
+    const h = did(did(begin(empty), a), b), back = undone(undone(h)!)!;
+    expect(back.now).toBe(empty);
+    expect(undone(back)).toBeNull();
+    expect(redone(back)!.now).toBe(a);
+    expect(redone(did(back, b))).toBeNull();
+    expect(did(h, b)).toBe(h);
+  });
+});

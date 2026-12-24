@@ -12,6 +12,9 @@ const goesOn = (p: Parked | null): boolean => !!p?.q.length && (p.mode === 'traj
 /** Modes with something to watch, which starts when they are entered. */
 export const starts = (mode: Mode): boolean => mode === 'trajectory' || mode === 'motion' || mode === 'task' || mode === 'physics';
 
+/** The mode a robot is in once its joints are set by hand: these two show it whatever its pose. */
+export const byHand = (mode: Mode): Mode => (mode === 'workspace' || mode === 'stage' ? mode : 'pose');
+
 /** Whether the stage plays on for the others once the robot in control holds a pose. */
 export const othersPlay = (s: StudioState): boolean => s.playing && s.scene.some((r) => r.key !== s.activeKey && goesOn(r.parked));
 
@@ -29,7 +32,7 @@ export const park = (s: StudioState, q = s.q): Parked =>
 /** A robot's fields as it takes control, with `tool` the mode in use so far: one that runs goes on, any other holds its pose. */
 export function resumed(parked: Parked | null, tool: Mode): Parked {
   const p = parked ?? freshRobot();
-  const mode = goesOn(parked) ? p.mode : parked && starts(tool) ? 'pose' : tool;
+  const mode = tool === 'stage' ? tool : goesOn(parked) ? p.mode : parked && starts(tool) ? 'pose' : tool;
   // A selected stop, or the pins of an earlier IK visit, would pull the robot back to them.
   return { ...p, mode, selectedStop: null, targets: mode === 'ik' ? p.targets : [] };
 }

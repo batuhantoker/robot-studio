@@ -6,6 +6,8 @@ import type { Assembly } from '../../cad/assembly/types';
 import type { Solid } from '../../cad/common/lowest';
 import type { Transform } from '../../core/math/linear/transform';
 import type { Vec3 } from '../../core/math/linear/vec';
+import { Aim } from '../site/aim';
+import type { SiteView } from '../site/view';
 import type { PropShelf } from '../stage/environment';
 import { createStudio } from '../stage/lights';
 import { type Stage, createStage } from '../stage/renderer';
@@ -38,6 +40,9 @@ export class Viewport {
   private readonly robots: Robots;
   private readonly framing: Framing;
   private readonly loop: RenderLoop;
+  /** The user's own stage as it is drawn, and where the canvas meets it. */
+  readonly site: SiteView = this.studio.site;
+  readonly aim: Aim;
 
   constructor(host: HTMLElement) {
     const began = performance.now();
@@ -45,6 +50,7 @@ export class Viewport {
     this.world = new World(this.stage, this.studio, this.bystanders, this.aoHidden, this.active);
     this.robots = new Robots(this.stage, this.world, this.active, this.others, () => this.activeKey);
     this.framing = new Framing(this.stage, this.active);
+    this.aim = new Aim(this.stage, this.site.group);
     this.aoHidden.push(this.active.contacts.group);
     this.stage.root.add(this.active.holder, this.bystanders);
     this.stage.scene.add(this.teardown.sectionLayer);
@@ -181,6 +187,7 @@ export class Viewport {
 
   private advance(dt: number): Cutaway | null {
     this.studio.update(dt);
+    this.site.look(this.stage.camera.position);
     if (this.active.root) {
       this.active.markContacts(this.settleActive());
       this.framing.fitOpened(this.teardown.view.explode);

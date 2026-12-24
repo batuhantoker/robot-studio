@@ -1,0 +1,91 @@
+/** How an item runs: a small machine that is moved on step by step, and what it can see and do on its site. */
+import type { Good, GoodId } from '../goods';
+import type { Made } from '../kind';
+import type { Layout } from '../layout';
+import type { Pose, Settings, Spot } from '../types';
+
+/** `waits` for something to come, `blocked` when what it has can't go on. */
+export type State = 'works' | 'waits' | 'blocked' | 'off';
+
+export interface Say {
+  state: State;
+  /** As the user reads it: "Milling, 12 s left". */
+  text: string;
+}
+
+export interface Order {
+  id: string;
+  /** On a button: "Start". */
+  label: string;
+}
+
+/** `M`, what it remembers, is plain data that is changed in place: it is copied, compared and sent about. */
+export interface Behaviour<S = Settings, M = unknown> {
+  start(it: Made<S>): M;
+  /** Move on by `now.dt` seconds. */
+  step(now: Now<S, M>): void;
+  says(m: M, it: Made<S>): Say;
+  /** How far the front of a good may come in past a port now (m); for a kind with a port that leads in. */
+  room?(now: Now<S, M>, port: string): number;
+  /** `good` has come in through a port and is this item's now, its middle `over` metres past it. */
+  enter?(now: Now<S, M>, good: Good, port: string, over: number): void;
+  /** Someone sets `good` down at `at`: where it comes to lie, or null where it can't. Without it, goods lie on a `top` as they are put. */
+  lay?(now: Now<S, M>, good: Good, at: Pose): Pose | null;
+  /** Whether a good can be taken away now, which it can without this. */
+  frees?(now: Now<S, M>, good: Good): boolean;
+  /** What it can be told to do as it is now. */
+  orders?(m: M, it: Made<S>): Order[];
+  told?(now: Now<S, M>, order: string): void;
+  /** What it goes on with once its settings are changed; without it, it starts over and its goods are gone. */
+  adapt?(m: M, it: Made<S>): M;
+}
+
+/** Someone on the floor: a person or a robot. */
+export interface Body {
+  id: string;
+  x: number;
+  y: number;
+  /** Of the circle it takes up. */
+  r: number;
+}
+
+export interface Now<S = Settings, M = unknown> {
+  readonly id: string;
+  readonly it: Made<S>;
+  readonly m: M;
+  /** Where it stands on the stage: `out(now.at, p)` brings a pose of its own there, `into` one from there. */
+  readonly at: Spot;
+  /** Seconds this step covers, `MOST` at most, and seconds since the start. */
+  readonly dt: number;
+  readonly time: number;
+  /** From 0 to 1, by the site's own sequence, so that a run can be repeated. */
+  chance(): number;
+  /** The goods it carries; one that was taken away isn't among them any more. */
+  goods(): Good[];
+  /** How far the front of a good may go past one of its ports that lead out (m); 0 where nothing joins it. */
+  ahead(port: string): number;
+  /** Hand a good on through a port that leads out, its middle `over` metres past it. */
+  pass(good: Good, port: string, over: number): void;
+  make(what: GoodId, at: Pose): Good;
+  /** The good leaves the site. */
+  drop(good: Good): void;
+  readonly around: Around;
+}
+
+/** The rest of the site, for those who walk about in it. Spots and poses are on the stage. */
+export interface Around {
+  readonly layout: Layout;
+  /** Everyone else on the floor. */
+  bodies(): Body[];
+  says(item: string): Say | null;
+  /** The goods on an item that can be taken from it now. */
+  offers(item: string): Good[];
+  /** Take a good from the item that carries it; false when it can't be. It is this one's from then on, `at` in its own frame. */
+  take(good: Good): boolean;
+  /** Set a good it carries down on another item, wherever there is room; false when there is none. */
+  put(good: Good, item: string): boolean;
+  tell(item: string, order: string): void;
+}
+
+/** The longest step (s): anything longer is split, so that nothing jumps past what it should meet. */
+export const MOST = 1 / 30;

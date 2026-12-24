@@ -12,7 +12,7 @@ const bottom = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).min.z;
 
 describe('loose parts in the settings', () => {
   it('puts parts to pick up in every setting, standing or bolted', () => {
-    for (const [id] of ENVIRONMENTS.filter(([e]) => e !== 'open')) {
+    for (const [id] of ENVIRONMENTS.filter(([e]) => e !== 'open' && e !== 'built')) {
       for (const stance of [undefined, { standing: true, hand: 0.8, front: 0.2 }]) {
         const env = createEnvironment();
         env.apply(id);

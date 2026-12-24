@@ -1,0 +1,39 @@
+/** A place to work in: what stands where on the stage's floor. Plain data in metres and radians, z up. */
+
+/** On the floor, as a robot's base has it. */
+export interface Spot {
+  x: number;
+  y: number;
+  yaw: number;
+}
+
+/** Upright at a height; `tilt` lifts its front, as on a slope. */
+export interface Pose extends Spot {
+  z: number;
+  tilt?: number;
+}
+
+export type Setting = number | string | boolean;
+export type Settings = Readonly<Record<string, Setting>>;
+
+/** Corners on the floor: of a fence, a lane, the round someone walks. */
+export type Path = readonly (readonly [number, number])[];
+
+export interface Item {
+  /** Its kind and a number, as in `belt-3`; no two on a site are the same. */
+  id: string;
+  kind: string;
+  at: Spot;
+  /** What differs from how its kind comes. */
+  set: Settings;
+  /** Only when the user has given it one. */
+  name?: string;
+  /** In its own frame, for the kinds that are drawn by their corners. */
+  path?: Path;
+}
+
+export interface Site {
+  id: string;
+  name: string;
+  items: readonly Item[];
+}
