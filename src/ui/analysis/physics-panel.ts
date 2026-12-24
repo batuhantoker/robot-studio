@@ -78,7 +78,9 @@ export function physicsPanel(store: Store<StudioState>, bus: LiveBus, ctx: Analy
       l.overloaded.length ? h('p.note.lab-hint.accent', {}, `Too weak to hold itself up: ${l.overloaded[0].name} needs ${l.overloaded[0].needs.toFixed(1)} N·m and has ${l.overloaded[0].has.toFixed(1)}. No gains can fix that; raise its torque in Build.`) : null,
       l.onStand ? h('p.note.lab-hint', {}, block ? `On a test stand: the base is held still. ${block}` : 'On a test stand: the base is held still, so this tunes the joints, not balance.') : null,
       l.onFloor ? h('p.note.lab-hint', {}, 'On the floor: it holds its pose and takes a shove 1.5 s in. A fall ends the run.') : null,
-      l.estimatedLimits ? h('p.note.lab-hint', {}, 'Torque limits are estimates: this model states none, so they come from its masses.') : null,
+      l.estimatedLimits ? h('p.note.lab-hint', {}, l.estimatedLimits === 'all'
+        ? 'Torque limits are estimates: this model states none, so they come from its masses.'
+        : 'Some torque limits are estimates: the model states none for those joints, so they come from its masses.') : null,
       ownMotion ? h('p.note.lab-hint', {}, 'The trajectory leaves these joints still, so the lab runs its own test motion. It may touch where the trajectory wouldn’t.') : null);
     unsubscribe = l.on(() => {
       score.board(l);

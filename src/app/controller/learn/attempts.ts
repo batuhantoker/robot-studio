@@ -1,6 +1,7 @@
 /** Every try at the gains, on a board per limb, and the best of them kept between visits. */
 import type { Pid } from '../../../core/control/gains';
 import type { RunStats } from '../../../core/control/score';
+import { arrays } from '../../../physics/runtime/arrays';
 import type { RobotSession } from '../../robots/session';
 import { type SavedGains, loadGains, saveGains } from './saved';
 
@@ -36,7 +37,10 @@ export class Attempts {
     saveGains(this.saveSlot(), { names: this.session.joints.map((j) => j.name), gains: a.gains, compensate: a.compensate, score: a.stats.score, who: a.who });
   }
 
+  /** A robot built from parts keeps its id when it gets others; what it weighs tells which it had. */
   private saveSlot(): string {
-    return `${this.session.id}:${this.onFloor ? 'floor' : 'stand'}:${this.slot()}`;
+    const { id, builtOn, handle } = this.session;
+    const parts = builtOn ? `:${arrays(handle.model).body_subtreemass[0].toFixed(3)}kg` : '';
+    return `${id}${parts}:${this.onFloor ? 'floor' : 'stand'}:${this.slot()}`;
   }
 }

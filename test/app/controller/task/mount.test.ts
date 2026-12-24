@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Mount, baseShape, covers, liftOver, meets, mountOf } from '@/app/controller/task/mount';
 import type { TaskObject } from '@/core/task/types';
+import { state } from '@/physics/runtime/arrays';
 import { built, fromLibrary } from '../../../support/built';
 import { pack } from '../../../support/pack';
 
@@ -36,6 +37,16 @@ describe.skipIf(!pack)('the base of a robot built from parts', () => {
       s.dispose();
     }
     husky.dispose();
+  });
+
+  it('is measured without moving a simulation that runs on the model', async () => {
+    const s = await built('armor-husky', 'ur5e', 'parallel'), k = s.limbs[s.defaultFocus].index[1];
+    const moving = () => [state(s.handle.data).qpos[s.qposAdr[k]], state(s.handle.data).qvel[s.dofAdr[k]]];
+    state(s.handle.data).qpos[s.qposAdr[k]] = s.home[k] + 0.3;
+    state(s.handle.data).qvel[s.dofAdr[k]] = 1;
+    mountOf(s, s.defaultFocus);
+    expect(moving()).toEqual([s.home[k] + 0.3, 1]);
+    s.dispose();
   });
 
   it('is nothing to an arm that stands on its own foot', async () => {

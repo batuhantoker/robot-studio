@@ -36,8 +36,8 @@ export class TaskController {
     this.scene = new TaskScene(viewport, studio.overlays.effectors.group, () => this.setup, (spot, p, done) => this.move(spot, p, done));
     bindFloorClicks(viewport.stage, () => (store.state.mode === 'task' && this.laidOut && !this.scene.overGizmo ? this.setup : null),
       () => viewport.robotBodies(), (ray) => viewport.sceneryHit(ray), (p) => this.move(store.state.task.moving, p, true));
-    // The viewport fits the setting to a new robot after this event; spots are chosen against that.
-    store.on(['sessionVersion'], () => setTimeout(() => this.load(), 0));
+    // The viewport fits the setting to a new robot after this event; spots are chosen against that. A frame may come first, with no cycle for it yet.
+    store.on(['sessionVersion'], () => ((this.clip = null), (this.laidOut = false), setTimeout(() => this.load(), 0)));
     // On a multi-limb robot the focused arm is the one that works.
     store.on(['focus'], () => this.setup?.limb !== undefined && studio.session && toolLimb(studio.session, store.state.focus) !== this.setup.limb && this.load());
     store.on(['task'], () => (this.refresh(), this.schedule()));
@@ -54,7 +54,7 @@ export class TaskController {
   object = () => this.setup?.object.label ?? null;
   onChange = (fn: () => void) => void this.listeners.push(fn);
   status(): { text: string; bad: boolean; busy?: boolean } {
-    if (this.cancelLayout) return { text: `Finding spots for the ${this.setup?.object.label.toLowerCase()}…`, bad: false, busy: true };
+    if (this.setup && !this.laidOut) return { text: `Finding spots for the ${this.setup.object.label.toLowerCase()}…`, bad: false, busy: true };
     if (this.problem) return { text: this.problem.message, bad: true };
     if (this.noLayout) return { text: this.noLayout, bad: true };
     if (!this.clip) return { text: 'Place both spots', bad: true };

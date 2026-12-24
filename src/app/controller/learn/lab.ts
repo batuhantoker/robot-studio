@@ -54,9 +54,10 @@ export class ControlLab {
     return !!this.rig.stand;
   }
 
-  /** Whether the torque limits in view are our estimate. */
-  get estimatedLimits(): boolean {
-    return this.judged().some((k) => this.rig.plant.estimated[k]);
+  /** Whether the torque limits in view are our estimate: only some are where an arm states its own and the wheels under it don't. */
+  get estimatedLimits(): 'all' | 'some' | null {
+    const guessed = this.judged().map((k) => this.rig.plant.estimated[k]);
+    return !guessed.some(Boolean) ? null : guessed.every(Boolean) ? 'all' : 'some';
   }
 
   /** The base stays where it is. */

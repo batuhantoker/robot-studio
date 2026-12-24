@@ -57,7 +57,7 @@ export class TrajectoryRecorder {
     if (this.job) return null;
     if (!canRenderVideo()) return 'This browser cannot encode video (WebCodecs is missing).';
     const { store, viewport } = this.studio;
-    const session = this.studio.session;
+    const session = this.studio.session, { activeKey } = store.state;
     if (!session || store.state.waypoints[0]?.length !== session.joints.length) return 'No trajectory for this robot yet.';
     const job: Job = { cancelled: false, failure: null, from: null };
     this.job = job;
@@ -184,6 +184,8 @@ export class TrajectoryRecorder {
       controls.update();
       this.job = null;
       store.set({ rendering: false, ...(store.state.mode === 'trajectory' ? { playing: false } : {}) });
+      // One with another base or arm in its place was framed as it came, which the view given back undid.
+      if (store.state.activeKey === activeKey && this.studio.session && this.studio.session !== session) viewport.fit();
       this.listeners.forEach((fn) => fn(null));
     }
   }

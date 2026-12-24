@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { mergeLimbs } from '@/core/chain/limbs/types';
 import { chainFromSpec } from '@/core/chain/model/from-spec';
+import type { ChainJoint } from '@/core/chain/model/types';
 import { compile } from '@/core/trajectory/plan';
 import { buildTrajectoryPreset, trajectoryPresetsFor } from '@/core/trajectory/presets/build';
 import { presetNames, presetSpec } from '../../support/fixtures';
@@ -58,6 +59,20 @@ describe('trajectory presets', () => {
         const off = Math.hypot(...p.map((v, m) => v - (along * ab[m]) / len));
         expect(off).toBeLessThan(0.004);
       }
+    }
+  });
+
+  it('lets the fingers of an arm on a base go where the arm goes', () => {
+    const { robot: { limbs: [{ chain }] } } = robotOf('spatial_6link'), keys = chain.joints.map((j) => j.name);
+    const slide: ChainJoint = { name: 'finger', type: 'slide', fixed: chain.tip, axis: [1, 0, 0], limits: [0, 0.04], q0: 0 };
+    const finger = { ...chain, joints: [...chain.joints, slide] };
+    const robot = mergeLimbs([{ name: 'arm', chain, keys }, { name: 'finger', chain: finger, keys: [...keys, 'finger'] }]);
+    robot.limbs.forEach((l) => (l.role = 'arm'));
+    const home = robot.joints.map((j) => Math.min(Math.max(0, j.limits[0]), j.limits[1]));
+    for (const id of ['square', 'helix']) {
+      const built = buildTrajectoryPreset(id, robot, 0, home);
+      expect(built, id).not.toBeNull();
+      expect(new Set(built!.plan.waypoints.map((q) => q[6]))).toEqual(new Set([home[6]]));
     }
   });
 

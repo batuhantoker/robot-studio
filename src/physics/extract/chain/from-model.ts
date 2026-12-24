@@ -50,15 +50,16 @@ export function chainFromModel(h: ModelHandle, jointNames: string[], tip: TipSpe
       if (info.type === JOINT.free || info.type === JOINT.ball) throw new Error(`${info.name}: free/ball joints are not supported on the chain`);
       if (!order.has(j)) continue;
       if (order.get(j) !== out.length) throw new Error(`chain joints are not in root-to-tip order at ${info.name}`);
-      const hinge = info.type === JOINT.hinge;
+      // Some models state an endless joint as limited to ±1.8e308.
+      const hinge = info.type === JOINT.hinge, limited = info.limited && Number.isFinite(info.range[1] - info.range[0]);
       out.push({
         name: info.name,
         type: hinge ? 'hinge' : 'slide',
         fixed: hinge ? compose(P, translation(info.pos)) : P,
         axis: info.axis,
-        limits: info.limited ? info.range : defaultLimits(info.type),
+        limits: limited ? info.range : defaultLimits(info.type),
         q0: info.q0,
-        continuous: hinge && !info.limited,
+        continuous: hinge && !limited,
       });
       P = hinge ? translation(scale(info.pos, -1)) : identityTransform();
     }

@@ -4,6 +4,7 @@ import { type Mat3, matVec } from '../../../core/math/linear/mat3';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { type P2, convexHull, hullCandidates, offsetPolygon } from '../../../core/math/planar/hull';
 import type { TaskObject } from '../../../core/task/types';
+import { ModelHandle } from '../../../physics/model/handle';
 import { GEOM, OBJ, arrays } from '../../../physics/runtime/arrays';
 import { bodyFor } from '../../robots/body';
 import { type RobotSession, syncModel } from '../../robots/session';
@@ -29,8 +30,10 @@ function halfSize(type: number, [a, b, c]: Vec3): Vec3 {
 
 /** All the robot has at home but the arm, whose bodies are named so in a build. */
 export function baseShape(s: RobotSession): Pick<Mount, 'outline' | 'top'> {
-  syncModel(s, s.home);
-  const m = arrays(s.handle.model), d = s.handle.data as unknown as { geom_xpos: Float64Array; geom_xmat: Float64Array };
+  // Posed on data of its own: a simulation may be running on the session's.
+  const { mj, model } = s.handle, own = new ModelHandle(mj, model, new mj.MjData(model));
+  syncModel({ ...s, handle: own }, s.home);
+  const m = arrays(model), d = own.data as unknown as { geom_xpos: Float64Array; geom_xmat: Float64Array };
   const flat: number[] = [];
   let top = -Infinity;
   for (let g = 0; g < m.ngeom; g++) {
@@ -50,6 +53,7 @@ export function baseShape(s: RobotSession): Pick<Mount, 'outline' | 'top'> {
       for (const x of [-a, a]) for (const y of [-b, b]) for (const z of [-c, c]) put([x, y, z]);
     }
   }
+  own.data.delete();
   return { outline: convexHull(hullCandidates(flat)), top };
 }
 
