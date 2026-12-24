@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { solidBox } from '../../cad/common/lowest';
 import type { Vec3 } from '../../core/math/linear/vec';
+import { fitDistance } from '../stage/fit';
 import type { Stage } from '../stage/renderer';
 import { OPEN_LENS, fitLens } from './explode-fit';
 
@@ -49,11 +50,24 @@ export class Framing {
     if (this.active.root) this.stage.frame(sphere.radius, sphere.center, { box: solidBox(this.active.root), room: this.room() });
   }
 
-  /** Reframe on `frame` plus the robot, but only when one of `check` is off-screen. */
+  /** Straight back from where the camera looks, as far as the whole robot needs to fit into what is uncovered. */
+  backOff(): void {
+    const { camera, controls } = this.stage, { root } = this.active;
+    if (!root) return;
+    const dir = camera.position.clone().sub(controls.target), at = dir.length();
+    const far = fitDistance(solidBox(root), controls.target, dir.normalize(), camera, this.room());
+    if (far <= at) return;
+    camera.position.copy(controls.target).addScaledVector(dir, far);
+    controls.update();
+  }
+
+  /** Reframe on `frame` plus the robot, but only when one of `check` is off-screen or behind what covers it. */
   keepInView(check: THREE.Vector3[], frame = check): void {
+    const { clientWidth: w, clientHeight: h } = this.stage.renderer.domElement, { bottom, left, right } = this.inset;
+    const from = (margin: number, covered: number, size: number) => Math.max(-margin, (2 * covered) / Math.max(size, 1) - 1);
     const off = check.some((p) => {
       const n = p.clone().project(this.stage.camera);
-      return Math.abs(n.x) > 0.92 || Math.abs(n.y) > 0.88 || n.z > 1;
+      return n.x < from(0.92, left, w) || -n.x < from(0.92, right, w) || n.y < from(0.88, bottom, h) || n.y > 0.88 || n.z > 1;
     });
     if (off) this.fitBox(new THREE.Box3().setFromPoints(frame));
   }

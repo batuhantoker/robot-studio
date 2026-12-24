@@ -12,23 +12,23 @@ async function steered(off: [lift: number, elbow: number, wrist: number], ...oth
   if (others.length) put(0.7);
   store.set({ q: home.map((v, i) => v + ([0, ...off][i] ?? 0)) });
   store.set({ mode: 'pilot' });
-  const arm = pilot['pilots'].arm, tool = arm['tool'];
+  const arm = pilot['pilots'].arm.steering, { tool } = arm;
   return {
     pilot, play, put,
     /** How often a joint goes back on the step it made the frame before, over this many: what shaking looks like. */
     shakes(frames: number) {
-      let q = [...arm['q']], was = q.map(() => 0), times = 0;
+      let q = [...arm.q], was = q.map(() => 0), times = 0;
       for (let i = 0; i < frames; i++) {
         play(1);
-        const step = arm['q'].map((v, j) => v - q[j]);
+        const step = arm.q.map((v, j) => v - q[j]);
         times += step.filter((v, j) => v * was[j] < 0 && Math.min(Math.abs(v), Math.abs(was[j])) > 1e-4).length;
-        [q, was] = [[...arm['q']], step];
+        [q, was] = [[...arm.q], step];
       }
       return times;
     },
-    at: () => tool.at(arm['q']).p,
+    at: () => tool.at(arm.q).p,
     /** 1 when the tool points straight down, 0 when it is level. */
-    down: () => dot(matVec(tool.at(arm['q']).R, tool.rig!.tool.approach), [0, 0, -1]),
+    down: () => dot(matVec(tool.at(arm.q).R, tool.rig!.tool.approach), [0, 0, -1]),
   };
 }
 

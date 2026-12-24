@@ -79,7 +79,7 @@ export function pilot(kind: Kind, other: Other | null, { start = { x: 0, y: 0, y
   const viewport = {
     canvas: { addEventListener() {}, style: {} }, overlay: new THREE.Group(), bystanderKeys: () => ['r2'],
     stage: { camera: new THREE.PerspectiveCamera(32), controls: { target: new THREE.Vector3(), update() {} } },
-    setWorldShift() {}, supportBelow: () => -Infinity, sceneryHit: () => null, props: () => ({ near: () => null }),
+    setWorldShift() {}, backOff() {}, supportBelow: () => -Infinity, sceneryHit: () => null, props: () => ({ near: () => null }),
     settleActive: () => ((drawn = height(s.posed)), []), keepView: () => () => {},
   };
   const p = new PilotController({

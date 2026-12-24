@@ -1,7 +1,8 @@
 /**
  * Pilot: drive the active robot with WASD and the mouse at speeds its legs or wheels allow. The robot
  * stays at the origin and the world moves under it; the camera rides behind it or looks out from it.
- * A fixed arm has neither, so Pilot steers its tool instead (arm/); an aerial robot flies (flight/).
+ * A fixed arm has neither, so Pilot steers its tool instead (arm/); a robot built from parts takes both
+ * at once (ground/rider.ts); an aerial robot flies (flight/).
  */
 import type { Command } from '../../../core/motion/locomotion';
 import type { RobotSession } from '../../robots/session';
@@ -77,7 +78,7 @@ export class PilotController {
   speed(): number {
     const { flight, arm, ground } = this.pilots;
     if (flight.active) return flight.state()?.speed ?? 0;
-    return arm.active ? arm.speed : Math.hypot(ground.cmd.forward, ground.cmd.lateral);
+    return arm.active ? arm.steering.speed : Math.hypot(ground.cmd.forward, ground.cmd.lateral);
   }
 
   /** The drives on offer; more than one only for legs that end in wheels. */
@@ -103,26 +104,25 @@ export class PilotController {
     this.pilots.flight.takeOffOrLand();
   }
 
-  /** The arm being steered; null when driving on legs or wheels. */
+  /** The arm being steered, bolted down or on a robot that drives; null without one. */
   armState(): ArmState | null {
-    const { arm } = this.pilots;
-    return arm.active ? arm.state() : null;
+    return this.pilots.steered?.state() ?? null;
   }
 
   armGrip(): void {
-    this.pilots.arm.toggleGrip();
+    this.pilots.steered?.toggleGrip();
   }
 
   armHome(): void {
-    this.pilots.arm.goHome();
+    this.pilots.steered?.goHome();
   }
 
   armDown(): void {
-    this.pilots.arm.pointDown();
+    this.pilots.steered?.pointDown();
   }
 
   armNext(): void {
-    this.pilots.arm.nextArm();
+    this.pilots.steered?.nextArm();
   }
 
   /** Hand moves on offer while piloting (humanoids). */

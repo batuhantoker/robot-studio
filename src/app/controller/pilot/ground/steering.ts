@@ -14,6 +14,8 @@ export class Steering {
   private steerIn = 0;
   /** Yaw still asked for by the mouse (rad). */
   private pending = 0;
+  /** Whether the arrows drive it as well. */
+  arrows = false;
 
   constructor(private readonly input: PilotInput, private readonly camera: DriveCamera, private readonly clearance: Clearance) {}
 
@@ -28,10 +30,12 @@ export class Steering {
       this.pending -= mouse.x * 0.0025;
       this.camera.tilt(mouse.y * 0.0025);
     }
-    const pace = this.input.fast ? 1 : 0.55;
-    const turnIn = Math.min(Math.max(this.input.axis('KeyA', 'KeyD') + this.pending / 0.25, -1), 1);
+    const pace = this.input.fast ? 1 : 0.55, within = (v: number) => Math.min(Math.max(v, -1), 1);
+    const also = (plus: string, minus: string) => (this.arrows ? this.input.axis(plus, minus) : 0);
+    const turnIn = within(this.input.axis('KeyA', 'KeyD') + also('ArrowLeft', 'ArrowRight') + this.pending / 0.25);
+    const ahead = within(this.input.axis('KeyW', 'KeyS') + also('ArrowUp', 'ArrowDown'));
     const accel = (rig.topSpeed / 0.6) * dt;
-    const forward = approach(cmd.forward, this.input.axis('KeyW', 'KeyS') * rig.topSpeed * pace, accel);
+    const forward = approach(cmd.forward, ahead * rig.topSpeed * pace, accel);
     if (rig.drive.kind === 'legs') {
       const lateral = approach(cmd.lateral, this.input.axis('KeyQ', 'KeyE') * 0.5 * rig.topSpeed * pace, accel);
       const turn = approach(cmd.turn, turnIn * rig.topTurn * pace, (rig.topTurn / 0.4) * dt);

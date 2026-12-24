@@ -80,6 +80,7 @@ export class Viewport {
   pick = (x: number, y: number): string | null => this.robots.pick(x, y);
   frameAll = (): void => this.framing.frameAll(this.robotBodies());
   fitBox = (box: THREE.Box3): void => this.framing.fitBox(box);
+  backOff = (): void => this.framing.backOff();
   keepInView = (check: THREE.Vector3[], frame?: THREE.Vector3[]): void => this.framing.keepInView(check, frame);
   keepPlacedInView = (points: Vec3[]): void => this.framing.keepPlacedInView(points);
   setInsets = (bottom: number, left: number): void => this.framing.setInsets(bottom, left);

@@ -19,6 +19,8 @@ export class ToolGoal {
     private readonly input: PilotInput,
     private readonly tool: ArmTool,
     private readonly drag: ToolDrag,
+    /** The way the keys and the stick want it to go: away from the camera, to its left and up, each -1 to 1. */
+    private readonly asks: () => Vec3,
   ) {}
 
   still(): void {
@@ -40,13 +42,13 @@ export class ToolGoal {
     return goal;
   }
 
-  /** The keys and the stick as a velocity in the robot's frame: W away from the camera, D to its right, E up. */
+  /** The keys and the stick as a velocity in the robot's frame. */
   private asked(): Vec3 {
-    const { input } = this, cam = this.viewport.stage.camera;
+    const [away, left, up] = this.asks(), cam = this.viewport.stage.camera;
     const look = cam.getWorldDirection(new THREE.Vector3());
     const ahead = look.clone().setZ(0).lengthSq() > 1e-4 ? look.clone().setZ(0).normalize() : new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion).setZ(0).normalize();
     const right = new THREE.Vector3().crossVectors(ahead, new THREE.Vector3(0, 0, 1));
-    const dir = ahead.multiplyScalar(input.axis('KeyW', 'KeyS')).addScaledVector(right, -input.axis('KeyA', 'KeyD')).add(new THREE.Vector3(0, 0, -input.axis('KeyQ', 'KeyE')));
-    return scale(this.tool.dirLocal(dir), (input.fast ? FAST_JOG : JOG) * this.tool.length);
+    const dir = ahead.multiplyScalar(away).addScaledVector(right, -left).add(new THREE.Vector3(0, 0, up));
+    return scale(this.tool.dirLocal(dir), (this.input.fast ? FAST_JOG : JOG) * this.tool.length);
   }
 }

@@ -1,76 +1,59 @@
 /**
  * Pilot on a touch screen: a stick at the bottom left of the stage drives (up and down) and turns or steers
- * (left and right), with side steps for legs and a run toggle beside it. Shown only for touch, only in Pilot.
+ * (left and right), with side steps for legs and a run toggle beside it. An arm that is driven about has a stick
+ * of its own at the bottom right, for its tool. Shown only for touch, only in Pilot.
  */
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
+import { heldButton, thumbStick } from './stick';
 
 export interface PilotPadView {
   available(): boolean;
   kind(): 'legs' | 'wheels' | 'arm' | 'flight' | null;
   steer(x: number, y: number): void;
   sideStep(v: number): void;
+  armState(): object | null;
+  nudge(dir: [number, number, number] | null): void;
   running: boolean;
   onChange(fn: () => void): void;
 }
 
 const touchFirst = () => document.documentElement.classList.contains('mobile') || matchMedia('(pointer: coarse)').matches;
 
-/** Inside this fraction of the stick's travel nothing moves, so a resting thumb doesn't creep. */
-const DEAD = 0.12;
-
 export function mountPilotPad(stage: HTMLElement, store: Store<StudioState>, view: PilotPadView): void {
-  const knob = h('div.pilot-stick-knob');
-  const stick = h('div.pilot-stick', { title: 'Drag to drive and turn' }, knob);
+  const drive = thumbStick('Drag to drive and turn', (x, y) => view.steer(x, y));
   const side = h('div.pilot-pad-buttons');
-  const pad = h('div.pilot-touch', { style: 'display:none' }, stick, side);
-  stage.append(pad);
+  const left = h('div.pilot-touch', { style: 'display:none' }, drive.el, side);
 
-  let finger: number | null = null;
-  const move = (e: PointerEvent) => {
-    const r = stick.getBoundingClientRect(), R = r.width / 2;
-    let [x, y] = [e.clientX - (r.left + R), e.clientY - (r.top + R)];
-    const n = Math.hypot(x, y), travel = 0.62 * R;
-    if (n > travel) [x, y] = [(x * travel) / n, (y * travel) / n];
-    knob.style.transform = `translate(${x}px, ${y}px)`;
-    const shape = (v: number) => (Math.abs(v) < DEAD ? 0 : Math.sign(v) * (Math.abs(v) - DEAD) / (1 - DEAD));
-    view.steer(shape(x / travel), shape(-y / travel));
+  const ask = { away: 0, left: 0, up: 0 };
+  const nudge = (part: Partial<typeof ask>) => {
+    Object.assign(ask, part);
+    view.nudge(ask.away || ask.left || ask.up ? [ask.away, ask.left, ask.up] : null);
   };
-  const release = () => {
-    finger = null;
-    knob.style.transform = '';
-    view.steer(0, 0);
-  };
-  stick.addEventListener('pointerdown', (e) => {
-    finger = e.pointerId;
-    stick.setPointerCapture(e.pointerId);
-    move(e);
-  });
-  stick.addEventListener('pointermove', (e) => e.pointerId === finger && move(e));
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, release);
+  const tool = thumbStick('Drag to move the tool', (x, y) => nudge({ away: y, left: -x }));
+  const lift = (up: number) => nudge({ up });
+  const right = h('div.pilot-touch.tool', { style: 'display:none' },
+    h('div.pilot-pad-buttons', {}, heldButton('▲', 'Raise the tool', 1, lift), heldButton('▼', 'Lower the tool', -1, lift)), tool.el);
+  stage.append(left, right);
 
-  const hold = (label: string, title: string, v: number) => {
-    const b = h('button.tb.pilot-pad', { title }, label);
-    b.addEventListener('pointerdown', (e) => {
-      b.setPointerCapture(e.pointerId);
-      view.sideStep(v);
-    });
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => view.sideStep(0));
-    return b;
-  };
-  // Just above the stage's bottom dock, under the left thumb; a short landscape stage keeps it on screen.
+  // Just above the stage's bottom dock, under the thumbs; a short landscape stage keeps them on screen.
   const place = () => {
     const dock = (stage.querySelector('.hud.bottom') ?? document.querySelector('.pilot-bar')?.parentElement) as HTMLElement | null;
     const s = stage.getBoundingClientRect(), d = dock?.getBoundingClientRect();
     const above = d && d.height ? s.bottom - d.top + 12 : 12;
-    pad.style.left = '12px';
-    pad.style.bottom = `${Math.max(12, Math.min(above, s.height - pad.offsetHeight - 64))}px`;
+    for (const pad of [left, right]) pad.style.bottom = `${Math.max(12, Math.min(above, s.height - pad.offsetHeight - 64))}px`;
   };
   const watch = new ResizeObserver(place);
+  let shown = '';
   const render = () => {
     const on = store.state.mode === 'pilot' && view.available() && !!view.kind() && touchFirst();
-    pad.style.display = on ? '' : 'none';
+    const both = on && view.kind() !== 'arm' && !!view.armState();
+    left.style.display = on ? '' : 'none';
+    right.style.display = both ? '' : 'none';
+    left.classList.toggle('two', both);
+    right.classList.toggle('two', both);
+    if (!both) tool.drop();
     const dock = stage.querySelector('.hud.bottom') ?? document.querySelector('.pilot-bar');
     if (on && dock) {
       watch.observe(dock);
@@ -78,10 +61,15 @@ export function mountPilotPad(stage: HTMLElement, store: Store<StudioState>, vie
       place();
     }
     if (!on) {
-      if (finger !== null) release();
+      drive.drop();
       view.sideStep(0);
       return;
     }
+    // Made anew under a finger, a held button would let go.
+    const what = `${view.kind()} ${view.running}`;
+    if (what === shown) return;
+    shown = what;
+    const hold = (label: string, title: string, v: number) => heldButton(label, title, v, (x) => view.sideStep(x));
     replace(side,
       h('button.tb', { class: view.running ? 'on' : '', title: 'Run: full speed', onclick: () => (view.running = !view.running) }, 'Run'),
       ...(view.kind() === 'legs' ? [hold('◀', 'Side step left', 1), hold('▶', 'Side step right', -1)] : []),

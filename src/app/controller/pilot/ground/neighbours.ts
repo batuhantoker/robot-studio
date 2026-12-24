@@ -1,13 +1,13 @@
 /** Keeps a robot that drives clear of the others on the stage: what a step would touch, and what it can still do of a command. */
-import type { Contact } from '../../../../core/collision/hull';
 import type { Vec3 } from '../../../../core/math/linear/vec';
 import { type Command, STILL, advanceBase } from '../../../../core/motion/locomotion';
 import { solveWholeBody } from '../../../../core/solvers/ik/multi';
 import type { Viewport } from '../../../../scene/viewport/viewport';
-import { stopper } from '../../../collision/touched';
+import { type Touched, stopper } from '../../../collision/touched';
 import type { RobotSession } from '../../../robots/session';
 import type { RobotBase } from '../../../state/types';
 import type { Clearance } from './clearance';
+import type { Rider } from './rider';
 import type { PilotRig } from './rig';
 
 /** Gap kept to another robot, as a share of the body's height: room for a stride to end in. */
@@ -23,7 +23,7 @@ const CREEP = 0.01;
 const ASIDE = 0.02, GIVE = 0.1;
 
 /** What the robot would touch of another with its base at `at`, in the first of these joint poses that does. */
-export type Look = (at: RobotBase, ...poses: number[][]) => Contact | null;
+export type Look = (at: RobotBase, ...poses: number[][]) => Touched | null;
 
 /** A robot as it stands: its joints and its base. */
 export interface Standing {
@@ -55,9 +55,9 @@ export class Neighbours {
     };
   }
 
-  /** The stances that fit where it stands: any that doesn't fit already must not hold it there. */
-  fitting(look: Look, pose: RobotBase): number[][] {
-    return this.stances.filter((stance) => !look(pose, stance));
+  /** The stances that fit where it stands, an arm it carries held as it is: any that doesn't fit already must not hold it there. */
+  fitting(look: Look, { q, pose }: Standing, rider: Rider): number[][] {
+    return rider.carried(this.stances, q).filter((stance) => !look(pose, stance));
   }
 
   /** Hold back what would run the body into another robot, and keep whatever of the command leads past or away. */
@@ -92,7 +92,7 @@ export class Neighbours {
 }
 
 /** The first contact on the way from where the robot stands to where it would stand. */
-export function meets(look: Look, s: RobotSession, rig: PilotRig, { q, pose }: Standing, to: Standing): Contact | null {
+export function meets(look: Look, s: RobotSession, rig: PilotRig, { q, pose }: Standing, to: Standing): Touched | null {
   const { drive } = rig, base = to.pose, n = q.length;
   // A wheel is as round however far it has rolled.
   const rolls = new Set(drive.kind === 'wheels' ? drive.wheels.map((w) => w.spin) : []);

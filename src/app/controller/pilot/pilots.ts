@@ -3,6 +3,7 @@ import type { RobotSession } from '../../robots/session';
 import type { Studio } from '../studio/studio';
 import { drivesArm } from './arm/limb';
 import { ArmPilot } from './arm/pilot';
+import type { ArmSteering } from './arm/steering';
 import { DriveCamera } from './camera';
 import { canFly } from './flight/craft';
 import { FlightPilot } from './flight/pilot';
@@ -36,13 +37,9 @@ export class Pilots {
     this.flight = new FlightPilot(studio, this.input, changed);
     store.on(['mode'], (s) => {
       if (s.mode === 'pilot') return this.enter();
-      if (this.arm.active) {
-        const q = this.arm.exit();
-        // The arm stays where it was driven to; with another robot taking over, the store has that one's pose by now.
-        if (viewport.activeKey === s.activeKey) store.set({ q });
-      }
+      if (this.arm.active) this.keep(this.arm.exit());
       this.flight.exit();
-      this.exit();
+      this.keep(this.exit());
     });
     store.on(['sessionVersion'], (s) => {
       if (this.arm.active) this.arm.exit();
@@ -64,6 +61,12 @@ export class Pilots {
     return this.flight.active ? 'flight' : this.arm.active ? 'arm' : this.ground.drive;
   }
 
+  /** The arm being steered by its tool: one that is bolted down, or one on a robot that drives. */
+  get steered(): ArmSteering | null {
+    const { steering } = this.arm.active ? this.arm : this.ground.rider;
+    return steering.active ? steering : null;
+  }
+
   /** Looking out from a robot on the ground, with the mouse on the look-out camera. */
   get lookingOut(): boolean {
     return this.studio.store.state.mode === 'pilot' && this.camera.mode === 'pov' && !!this.ground.drive;
@@ -73,7 +76,7 @@ export class Pilots {
   setDrive(drive: Drive): void {
     if (drive === this.kind()) return;
     const { pose } = this.ground;
-    this.exit();
+    this.keep(this.exit());
     this.ground.choose(drive);
     this.enter();
     this.ground.pose = pose;
@@ -94,7 +97,7 @@ export class Pilots {
 
   private press(code: string): void {
     if (this.flight.active) return this.flight.press(code);
-    if (this.arm.active) return this.arm.press(code);
+    if (this.arm.active) return this.arm.steering.press(code);
     this.ground.press(code);
   }
 
@@ -115,11 +118,18 @@ export class Pilots {
     this.ground.enter(s);
   }
 
-  private exit(): void {
+  private exit(): number[] | null {
     this.input.release();
-    this.ground.exit();
+    const q = this.ground.exit();
     this.camera.restore();
     this.changed();
+    return q;
+  }
+
+  /** An arm stays where it was driven to; with another robot taking over, the store has that one's pose by now. */
+  private keep(q: number[] | null): void {
+    const { store, viewport } = this.studio;
+    if (q && viewport.activeKey === store.state.activeKey) store.set({ q });
   }
 
   /** The joint pose for this frame; also moves the world and the camera. */

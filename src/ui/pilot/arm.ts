@@ -1,0 +1,33 @@
+/** What the Pilot bar has for an arm, bolted down or on a robot that drives: its keys, its buttons and what it is up to. */
+import { h } from '../dom/h';
+import { key } from './key';
+import type { ArmReadout, PilotView } from './view';
+
+const button = (code: string, label: string, title: string, onclick: () => void, on = false) =>
+  h('button.tb', { class: on ? 'on' : '', title: `${title} (${code})`, onclick }, h('kbd', {}, code), ` ${label}`);
+
+/** `rides`: on a robot that drives, where home is the pose to drive in. */
+export function armButtons(arm: ArmReadout, view: PilotView, rides: boolean): (HTMLElement | null)[] {
+  return [
+    arm.grips ? button('Space', arm.closed ? 'Release' : 'Grip', 'Close on the part between the jaws, or let go', () => view.armGrip?.(), arm.closed) : null,
+    arm.holds ? button('T', 'Tool down', 'Turn the tool to point straight down', () => view.armDown?.()) : null,
+    rides ? button('R', 'Fold', 'Back to the home pose, for driving', () => view.armHome?.()) : button('R', 'Home', 'Back to the home pose', () => view.armHome?.()),
+    arm.arms > 1 ? button('Tab', 'Other arm', 'Steer the other arm', () => view.armNext?.()) : null,
+  ];
+}
+
+/** The line for the arm on a robot that drives. */
+export const armRow = (arm: ArmReadout, view: PilotView): HTMLElement[] => [
+  h('span.cap', {}, 'Arm'),
+  h('div.row', { style: 'gap:10px' }, key('I K', 'away, back'), key('J L', 'left, right'), key('U O', 'up, down')),
+  h('div.seg', {}, ...armButtons(arm, view, true)),
+];
+
+/** What it holds or lacks; `hint` when there is nothing to say of that. */
+export function armNote(arm: ArmReadout, hint: string, rides: boolean): string {
+  const bare = arm.grips && !arm.loose ? 'Nothing loose here: choose a setting under the gear' : null;
+  if (arm.holding) return `Holding the ${arm.holding.toLowerCase()}`;
+  if (arm.closed) return (rides && bare) || 'Closed on nothing: bring it to a part';
+  // One that drives has more to do than to grip.
+  return (!rides && bare) || hint;
+}

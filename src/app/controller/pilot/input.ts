@@ -2,7 +2,8 @@
  * Keys and mouse for Pilot: WASD (and Q/E) held, Shift for pace, C for the camera, 1–9 for hand moves,
  * I J K L with U O to move a hand, Tab for the other hand, Space to grip, R to rest the hands; pointer-locked look.
  * On a fixed arm the same keys jog the tool: W S A D Q E, Space grips, R goes home, T points the tool down;
- * the arrows and Z X drive an arm's planar base.
+ * the arrows and Z X drive an arm's planar base. An arm on a robot that drives takes I J K L U O, Space, R and T,
+ * and the arrows drive as W A S D do.
  */
 const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyO',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyZ', 'KeyX']);

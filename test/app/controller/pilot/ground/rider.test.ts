@@ -1,0 +1,126 @@
+/** Driving a robot built from parts and moving its arm in the same moment. */
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { setBase } from '@/app/controller/stage/scene';
+import { norm, sub } from '@/core/math/linear/vec';
+import { type Parts, stageBuilt } from '../../../../support/built';
+import { pack } from '../../../../support/pack';
+import { FRAME } from '../../../../support/studio';
+
+/** In Pilot, with its arm in a pose other than home if one is given, and a UR5e beside it if a place is. */
+async function riding(parts: Parts, pose = (home: number[]) => home, near?: { x: number; y: number }) {
+  const stage = await stageBuilt(...parts), { studio, store, settle, s, arm } = stage, { pilot } = studio;
+  if (near) {
+    studio.addRobot('preset:ur5e');
+    await settle();
+    setBase(store, 'r2', { ...near, yaw: 0 });
+    studio.take('main');
+    await settle();
+  }
+  const q = [...s.home];
+  pose(arm.map((i) => s.home[i])).forEach((v, k) => (q[arm[k]] = v));
+  store.set({ q });
+  store.set({ mode: 'pilot' });
+  const { steering } = pilot['pilots'].ground.rider;
+  return {
+    ...stage, pilot, steering,
+    tool: () => steering.tool.at(steering.q).p,
+    of: (joints: number[], pose = steering.q) => joints.map((i) => pose[i]),
+    /** Play on, and count the frames in which it touches itself, the floor or another robot. */
+    touching(seconds: number) {
+      let frames = 0;
+      for (let t = 0; t < seconds; t += FRAME) {
+        stage.play(1);
+        if (s.collision!.hit(steering.q) || s.neighbours?.(steering.q, pilot.pose).length) frames++;
+      }
+      return frames;
+    },
+  };
+}
+
+const HUSKY: Parts = ['armor-husky', 'ur5e', 'parallel'], B2: Parts = ['armor-unitree-b2', 'armor-unitree-z1', 'parallel'];
+
+describe.skipIf(!pack)('an arm on a robot that drives', () => {
+  it.each([HUSKY, B2])('on %s, %s moves its tool while the robot drives and turns', async (...parts) => {
+    const { pilot, tool, touching, of, base } = await riding(parts), [from, stood] = [tool(), of(base)];
+    pilot.steer(-0.5, 1);
+    pilot.nudge([0, 1, 1]);
+    expect(touching(1.5)).toBe(0);
+    expect(Math.hypot(pilot.pose.x, pilot.pose.y)).toBeGreaterThan(0.3);
+    expect(pilot.pose.yaw).toBeGreaterThan(0.2);
+    expect(norm(sub(tool(), from))).toBeGreaterThan(0.08);
+    expect(of(base)).not.toEqual(stood);
+  });
+
+  it.each([HUSKY, B2])('on %s, %s stays as it is while only the robot moves', async (...parts) => {
+    const { pilot, touching, of, arm } = await riding(parts), held = of(arm);
+    pilot.steer(0.5, 1);
+    expect(touching(1)).toBe(0);
+    of(arm).forEach((v, i) => expect(v).toBeCloseTo(held[i], 9));
+  });
+
+  it('stops at the deck, says so, and comes away again', async () => {
+    const { pilot, tool, touching } = await riding(HUSKY, ([pan, ...rest]) => [pan + 2.2, ...rest]);
+    pilot.running = true;
+    pilot.nudge([0, 0, -1]);
+    expect(touching(3)).toBe(0);
+    expect(pilot.armState()!.stop).toMatch(/^Touching/);
+    const [, , low] = tool();
+    pilot.nudge([0, 0, 1]);
+    expect(touching(1)).toBe(0);
+    expect(tool()[2]).toBeGreaterThan(low + 0.1);
+  });
+
+  // From each of these, joints that simply turn back end up against the body.
+  it.each([[-1.38, 2.53, -1.52, -1.24, 0.56, -0.97], [-0.44, 0.37, -0.48, 0.12, -0.67, 2.55], [-0.73, 1.61, -0.8, 1.22, -1.12, -1.33]])('folds home round what is in the way, while the robot walks on', async (...from) => {
+    const { pilot, touching, of, arm, s } = await riding(B2, () => from);
+    pilot.steer(0, 1);
+    pilot.armHome();
+    expect(touching(5)).toBe(0);
+    of(arm).forEach((v, i) => expect(v).toBeCloseTo(s.home[arm[i]], 2));
+    expect(pilot.pose.x).toBeGreaterThan(1);
+  });
+
+  it('stops where its arm would run into another robot, before its body does', async () => {
+    const { pilot, touching } = await riding(HUSKY, undefined, { x: 2, y: 0 });
+    pilot.steer(0, 1);
+    pilot.nudge([1, 0, 0]);
+    expect(touching(4)).toBe(0);
+    expect(pilot.pose.x).toBeGreaterThan(0.5);
+    expect(pilot.pose.x).toBeLessThan(1.6);
+    expect(pilot.blockedBy).toMatch(/^arm_.*UR5e/);
+  });
+
+  it('holds its tool off another robot while it stands still', async () => {
+    // The stand-in camera looks along y: that is the way the tool goes.
+    const { pilot, tool, touching } = await riding(HUSKY, undefined, { x: 0.7, y: 0.6 }), [, from] = tool();
+    pilot.nudge([1, 0, -0.8]);
+    expect(touching(4)).toBe(0);
+    expect(tool()[1]).toBeGreaterThan(from + 0.1);
+    expect(pilot.armState()!.stop).toMatch(/^Touching: .*UR5e/);
+  });
+
+  it('keeps its arm out of the scenery, which the base alone would pass under', async () => {
+    const { pilot, studio, touching, tool } = await riding(HUSKY), at = 1.4;
+    // A beam across the way, above the deck.
+    studio.viewport.sceneryHit = (ray) => {
+      const point = ray.intersectPlane(new THREE.Plane(new THREE.Vector3(-1, 0, 0), at - pilot.pose.x), new THREE.Vector3());
+      return point && point.z > 0.5 ? { point, top: false } : null;
+    };
+    pilot.steer(0, 1);
+    expect(touching(4)).toBe(0);
+    expect(pilot.pose.x + tool()[0]).toBeGreaterThan(at - 0.15);
+    expect(pilot.pose.x + tool()[0]).toBeLessThan(at);
+  });
+
+  it('is left as it was moved, on a base that stands as before', async () => {
+    const { pilot, store, touching, of, arm, base, s } = await riding(B2);
+    pilot.steer(0, 1);
+    pilot.nudge([0, 1, 1]);
+    touching(1);
+    const moved = of(arm);
+    store.set({ mode: 'pose' });
+    expect(of(arm, store.state.q)).toEqual(moved);
+    expect(of(base, store.state.q)).toEqual(of(base, s.home));
+  });
+});

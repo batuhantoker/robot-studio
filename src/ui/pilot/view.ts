@@ -22,8 +22,8 @@ export interface PilotView {
   toggleGrip?(): void;
   restHands?(): void;
   nudge?(dir: [number, number, number] | null): void;
-  /** Steering a fixed arm's tool. */
-  armState?(): { grips: boolean; closed: boolean; holding: string | null; loose: boolean; holds: boolean; arms: number; stop: string | null; dragging: boolean; base: boolean } | null;
+  /** Steering an arm by its tool, bolted down or on a robot that drives. */
+  armState?(): ArmReadout | null;
   armGrip?(): void;
   armHome?(): void;
   armDown?(): void;
@@ -32,6 +32,18 @@ export interface PilotView {
   flightState?(): FlightReadout | null;
   flightRestart?(): void;
   flightTakeOff?(): void;
+}
+
+export interface ArmReadout {
+  grips: boolean;
+  closed: boolean;
+  holding: string | null;
+  loose: boolean;
+  holds: boolean;
+  arms: number;
+  stop: string | null;
+  dragging: boolean;
+  base: boolean;
 }
 
 export interface FlightReadout {

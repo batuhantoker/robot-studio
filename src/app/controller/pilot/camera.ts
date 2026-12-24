@@ -15,6 +15,8 @@ export class DriveCamera {
   /** The look-out camera's tilt, and where on the robot it is. */
   private pitch = -0.4;
   private eye: Vec3 = [0, 0, 1];
+  /** Frames left to fit the robot above the bar, which has its height only once it shows. */
+  private fitting = 0;
   private saved: { back: () => void; near: number; far: number; fov: number } | null = null;
 
   constructor(private readonly viewport: Viewport) {}
@@ -61,9 +63,19 @@ export class DriveCamera {
     camera.position.copy(sphere.center).addScaledVector(f, -0.88 * back).add(new THREE.Vector3(0, 0, 0.42 * back));
     camera.updateProjectionMatrix();
     controls.update();
+    this.fitting = 3;
   }
 
-  lookOut(f: Vec3): void {
+  /** Once a frame, for a robot that faces `forward`. */
+  step(forward: Vec3): void {
+    if (this.mode === 'pov') this.lookOut(forward);
+    else if (this.fitting) {
+      this.fitting--;
+      this.viewport.backOff();
+    }
+  }
+
+  private lookOut(f: Vec3): void {
     const { camera, controls } = this.viewport.stage;
     controls.enabled = false;
     const eye = this.viewport.overlay.localToWorld(new THREE.Vector3(...this.eye));
