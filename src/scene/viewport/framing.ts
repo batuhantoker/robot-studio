@@ -5,6 +5,7 @@ import type { Vec3 } from '../../core/math/linear/vec';
 import { fitDistance } from '../stage/fit';
 import type { Stage } from '../stage/renderer';
 import { OPEN_LENS, fitLens } from './explode-fit';
+import type { SiteCamera } from './site/camera';
 
 /** The robot in control: its model, and the holder that carries its placement. */
 interface Subject {
@@ -20,13 +21,16 @@ export class Framing {
   private inset = { bottom: 0, left: 0, right: 0 };
   private insetNow = { bottom: 0, left: 0, right: 0 };
 
-  constructor(private readonly stage: Stage, private readonly active: Subject) {}
+  constructor(private readonly stage: Stage, private readonly active: Subject, private readonly site: SiteCamera) {}
 
   /** Frame the camera on every robot on the stage. */
   frameAll(models: THREE.Object3D[]): void {
     const box = new THREE.Box3();
     for (const root of models) solidBox(root, box);
-    if (box.isEmpty()) return;
+    if (!box.isEmpty()) this.site.aside(() => this.frameSphere(box), box);
+  }
+
+  private frameSphere(box: THREE.Box3): void {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     // Fit into what panels and sheets leave of the stage; frame() fits the whole canvas.
     const { camera, renderer } = this.stage;
@@ -42,12 +46,14 @@ export class Framing {
     if (!this.active.root || box.isEmpty()) return;
     solidBox(this.active.root, box);
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() });
+    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }));
   }
 
   /** Frame the camera on the robot as currently posed, of which `sphere` is the bounding sphere. */
   fit(sphere: THREE.Sphere): void {
-    if (this.active.root) this.stage.frame(sphere.radius, sphere.center, { box: solidBox(this.active.root), room: this.room() });
+    if (!this.active.root) return;
+    const box = solidBox(this.active.root);
+    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }), box);
   }
 
   /** Straight back from where the camera looks, as far as the whole robot needs to fit into what is uncovered. */
@@ -89,7 +95,7 @@ export class Framing {
   }
 
   /** Share of the canvas the dock, sheets and side panels leave uncovered, by width and height. */
-  private room(): { x: number; y: number } {
+  room(): { x: number; y: number } {
     const { clientWidth: w, clientHeight: h } = this.stage.renderer.domElement;
     const { bottom, left, right } = this.inset;
     return { x: Math.max(0.2, 1 - (left + right) / Math.max(w, 1)), y: Math.max(0.2, 1 - bottom / Math.max(h, 1)) };

@@ -12,6 +12,8 @@ export interface FrameSource {
   advance(dt: number): Cutaway | null;
   /** Ease the view into what the panels leave of the stage, which only a live frame shares with them. */
   applyInset(dt: number): void;
+  /** The camera is where the frame is seen from. */
+  look(): void;
   transparentView(): boolean;
   setShadowSize(size: number): void;
 }
@@ -61,6 +63,7 @@ export class RenderLoop {
     this.post.setSize(o.width, o.height, 1);
     this.advance(dt);
     prepare?.();
+    this.source.look();
     if (this.source.transparentView()) renderer.render(this.stage.scene, camera);
     else this.post.composer.render();
   }
@@ -89,6 +92,7 @@ export class RenderLoop {
     const now = performance.now();
     this.advance((now - this.clock) / 1000);
     this.source.applyInset((now - this.clock) / 1000);
+    this.source.look();
     this.clock = now;
     renderFrame(this.stage, this.post, this.tier, this.source.transparentView());
     const end = performance.now();

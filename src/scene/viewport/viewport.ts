@@ -22,6 +22,7 @@ import type { Grounding } from './floor-lift';
 import { Framing } from './framing';
 import { RenderLoop } from './render-loop';
 import { Robots } from './robots';
+import { SiteCamera } from './site/camera';
 import { World } from './world';
 
 export class Viewport {
@@ -43,14 +44,17 @@ export class Viewport {
   /** The user's own stage as it is drawn, and where the canvas meets it. */
   readonly site: SiteView = this.studio.site;
   readonly aim: Aim;
+  readonly siteCamera: SiteCamera;
 
   constructor(host: HTMLElement) {
     const began = performance.now();
     this.stage = createStage(host);
     this.world = new World(this.stage, this.studio, this.bystanders, this.aoHidden, this.active);
     this.robots = new Robots(this.stage, this.world, this.active, this.others, () => this.activeKey);
-    this.framing = new Framing(this.stage, this.active);
     this.aim = new Aim(this.stage, this.site.group);
+    const company = { robots: this.robotBodies, room: () => this.framing.room() };
+    this.siteCamera = new SiteCamera(this.stage, this.site, this.aim, company, () => this.site.visible && !this.world.flying);
+    this.framing = new Framing(this.stage, this.active, this.siteCamera);
     this.aoHidden.push(this.active.contacts.group);
     this.stage.root.add(this.active.holder, this.bystanders);
     this.stage.scene.add(this.teardown.sectionLayer);
@@ -58,6 +62,7 @@ export class Viewport {
     this.loop = new RenderLoop(this.stage, {
       advance: (dt) => this.advance(dt),
       applyInset: (dt) => this.framing.applyInset(dt),
+      look: () => this.siteCamera.look(),
       transparentView: () => this.teardown.transparentView(),
       setShadowSize: (size) => this.studio.setShadowSize(size),
     }, this.aoHidden, began);
@@ -68,9 +73,7 @@ export class Viewport {
   beginOffline = (width: number, height: number): void => this.loop.beginOffline(width, height);
   stepOffline = (dt: number, prepare?: () => void): void => this.loop.stepOffline(dt, prepare);
   endOffline = (): void => this.loop.endOffline();
-  setSurroundings = (s: Surroundings): void => this.world.setSurroundings(s);
   setWorldShift = (x: number, y: number, yaw: number): void => this.world.setShift(x, y, yaw);
-  keepView = (): (() => void) => this.world.keepView();
   setBodyPose = (pose: Transform | null): void => this.active.setBodyPose(pose);
   radius = (): number => this.active.radius();
   addBystander = (key: string, assembly: Assembly, grounding: Grounding, base: RobotBase): void => this.others.add(key, assembly, grounding, base);
@@ -93,6 +96,20 @@ export class Viewport {
   setPanelInset = (right: number): void => this.framing.setPanelInset(right);
   sectionAxis = (): SectionAxis => this.teardown.sectionAxis();
   flash = (o: THREE.Object3D): void => this.teardown.flash(o);
+  supportBelow = (x: number, y: number, z: number): number => this.studio.supportBelow(x, y, z);
+  props = (): PropShelf => this.studio.props;
+  sceneryHit = (ray: THREE.Ray): { point: THREE.Vector3; top: boolean } | null => this.studio.sceneryHit(ray);
+
+  setSurroundings(s: Surroundings): void {
+    this.world.setSurroundings(s);
+    this.siteCamera.step(0);
+  }
+
+  /** Remember the view; the function returned brings it back, whichever robot is in control by then. */
+  keepView(): () => void {
+    this.siteCamera.settle();
+    return this.world.keepView();
+  }
 
   get canvas(): HTMLCanvasElement {
     return this.stage.renderer.domElement;
@@ -101,21 +118,6 @@ export class Viewport {
   /** The active robot's placement on the stage. */
   get placement(): RobotBase {
     return this.world.placement;
-  }
-
-  /** Highest still scenery top under (x, y) at or below `z`, else the floor; for pick and place spots. */
-  supportBelow(x: number, y: number, z: number): number {
-    return this.studio.supportBelow(x, y, z);
-  }
-
-  /** Loose objects in the setting, for hands and grippers to take. */
-  props(): PropShelf {
-    return this.studio.props;
-  }
-
-  /** Where a ray first meets still scenery, and whether that is a top (a belt, a bench) a spot can stand on. */
-  sceneryHit(ray: THREE.Ray): { point: THREE.Vector3; top: boolean } | null {
-    return this.studio.sceneryHit(ray);
   }
 
   /** Make `base` the active robot's placement; the camera moves with the frame so the view holds still. */
@@ -134,6 +136,7 @@ export class Viewport {
   /** Swap the studio set (lights, floor, backdrop, setting, other robots) for a flight world; null brings it back. */
   setFlight(world: THREE.Object3D | null): void {
     this.world.setFlight(world);
+    this.siteCamera.step(0);
     this.showContacts();
   }
 
@@ -144,7 +147,7 @@ export class Viewport {
 
   setAssembly(assembly: Assembly, grounding: Grounding = 'bolted', stance?: Stance): void {
     // The stage's floor changes to this robot's own; the view stays with the floor.
-    const hold = this.keepView();
+    const hold = this.world.keepView();
     this.active.take(assembly, grounding, stance);
     hold();
     this.framing.reset();
@@ -186,8 +189,8 @@ export class Viewport {
   }
 
   private advance(dt: number): Cutaway | null {
-    this.studio.update(dt);
-    this.site.look(this.stage.camera.position);
+    this.siteCamera.step(dt);
+    this.studio.update(dt, this.siteCamera.working);
     if (this.active.root) {
       this.active.markContacts(this.settleActive());
       this.framing.fitOpened(this.teardown.view.explode);

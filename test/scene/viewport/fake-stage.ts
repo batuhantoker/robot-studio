@@ -24,7 +24,7 @@ vi.mock('@/scene/stage/renderer', async () => {
       const scene = new Scene(), root = new Group(), camera = new PerspectiveCamera(32, 1, 0.01, 50);
       camera.up.set(0, 0, 1);
       scene.add(root);
-      const domElement = { style: {}, clientWidth: 400, clientHeight: 400, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }) };
+      const domElement = { style: {}, clientWidth: 400, clientHeight: 400, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }) };
       return {
         scene, root, camera, controls: { target: new Vector3(), update() {} }, resize() {}, frame() {},
         renderer: { domElement, setAnimationLoop: (fn: () => void) => (loop.frame = fn) },

@@ -51,7 +51,7 @@ import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
-import { viewCentre, viewSite } from '../controller/site/place';
+import { viewCentre, viewThings } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
 import { linkTo } from '../site/sharing';
@@ -130,7 +130,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   const note = noteLine(layout.hudBottom, 'deleted stage-note'), desk: Desk = {
     store, site: studio.site, robots, note,
     add: (kind, set) => studio.site.add(kind, viewCentre(studio), set),
-    show: () => viewSite(studio),
+    show: (...ids) => viewThings(studio, ids),
     share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
   };
   mountSitePanel(left.stage, desk);

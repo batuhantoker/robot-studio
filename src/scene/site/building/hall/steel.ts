@@ -16,6 +16,7 @@ export function girder(parent: THREE.Object3D, m: THREE.Material, from: Vec3, to
     const o = new THREE.Mesh(new THREE.BoxGeometry(length, w, h), m);
     o.quaternion.setFromRotationMatrix(turn);
     o.position.copy(mid).addScaledVector(z, at);
+    o.castShadow = true;
     parent.add(o);
   }
 }

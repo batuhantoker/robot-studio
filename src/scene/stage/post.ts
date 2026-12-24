@@ -8,6 +8,10 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 
+const STRENGTH = 0.85;
+/** Where occlusion fades out, by the camera's near plane (m): that far off it is specks a pixel wide, and costs a second drawing of everything. */
+const FAINT = 7, GONE = 13;
+
 export interface Post {
   composer: EffectComposer;
   ao: GTAOPass;
@@ -22,12 +26,18 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const ao = new GTAOPass(scene, camera, 4, 4);
   ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.5, scale: 1.1, samples: 16 });
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-  ao.blendIntensity = 0.85;
   const render = ao.render.bind(ao);
   ao.render = (...args: Parameters<GTAOPass['render']>) => {
+    ao.blendIntensity = STRENGTH * (1 - THREE.MathUtils.smoothstep(camera.near, FAINT, GONE));
+    // Without a swap the next pass goes on with the picture as it is.
+    ao.needsSwap = ao.blendIntensity > 0;
+    if (!ao.needsSwap) return;
     const shown = hide.map((o) => o.visible);
     hide.forEach((o) => (o.visible = false));
+    // The shadows are those of the picture just drawn.
+    renderer.shadowMap.autoUpdate = false;
     render(...args);
+    renderer.shadowMap.autoUpdate = true;
     hide.forEach((o, i) => (o.visible = shown[i]));
   };
   composer.addPass(ao);
