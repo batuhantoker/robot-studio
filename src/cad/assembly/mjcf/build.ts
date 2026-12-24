@@ -114,6 +114,8 @@ export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: Mod
       g.quaternion.set(d.xquat[4 * i + 1], d.xquat[4 * i + 2], d.xquat[4 * i + 3], d.xquat[4 * i]);
       const o = own[b.id];
       if (o.limb >= 0) g.position.add(shifts[o.limb][o.joint + 1]);
+      // What stands on another robot comes off it whole.
+      if (owner[b.id]) g.position.z += 1.5 * gap * explode;
     });
     // Exploded bodies leave the tendon's path, which MuJoCo only knows assembled.
     if (cables) cables.root.visible = explode < 1e-3;

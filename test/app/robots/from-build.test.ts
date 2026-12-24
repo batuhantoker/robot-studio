@@ -85,6 +85,16 @@ describe.skipIf(!pack)('a robot built from the library', () => {
     [ahead, turned].forEach((s) => s.dispose());
   });
 
+  it('comes off its base in the exploded view', async () => {
+    const s = await open('armor-husky', 'ur5e'), at = (name: string) => s.assembly.root.children.find((g) => g.userData.module === `body:${name}`)!.position.z;
+    pose(s, s.home, 0);
+    const [foot, deck] = [at(`${ARM}base`), at('top_plate_link')];
+    pose(s, s.home, 1);
+    expect(at(`${ARM}base`) - foot).toBeGreaterThan(0.05);
+    expect(at('top_plate_link')).toBeCloseTo(deck, 9);
+    s.dispose();
+  });
+
   it('drives a gripper that came with the arm', async () => {
     const s = await open('armor-husky', 'franka_panda'), { grip, fingers } = s.rigs[s.defaultFocus]!;
     grip!.set(0.05);
