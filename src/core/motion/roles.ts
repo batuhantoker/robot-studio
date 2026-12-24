@@ -22,11 +22,11 @@ export function limbRoles(robot: MotionRobot, q: number[]): LimbRole[] {
     const f = chainFrames(l.chain, limbQ(l, q));
     const pts = [...f.origins, f.tip.p];
     const length = pts.slice(1).reduce((s, p, i) => s + norm(sub(p, pts[i])), 0);
-    return { limb, base: f.origins[0] ?? f.tip.p, tip: f.tip.p, length, joints: l.chain.joints.length, name: l.name };
+    return { limb, base: f.origins[0] ?? f.tip.p, tip: f.tip.p, length, joints: l.chain.joints.length, name: l.name, known: l.role };
   });
   const zs = raw.flatMap((r) => [r.base[2], r.tip[2]]);
   const [zmin, zmax] = [Math.min(...zs), Math.max(...zs)];
-  const isLeg = (r: (typeof raw)[number]) => r.joints >= 2 && r.tip[2] < zmin + 0.3 * (zmax - zmin) && r.tip[2] < r.base[2] - 0.25 * r.length;
+  const isLeg = (r: (typeof raw)[number]) => !r.known && r.joints >= 2 && r.tip[2] < zmin + 0.3 * (zmax - zmin) && r.tip[2] < r.base[2] - 0.25 * r.length;
   const isHead = (r: (typeof raw)[number]) => raw.length > 1 && (HEAD_NAME.test(r.name)
     || (r.tip[2] - r.base[2] > 0.3 * r.length && Math.hypot(r.tip[0] - r.base[0], r.tip[1] - r.base[1]) < 0.25 * r.length));
   const legs = raw.filter(isLeg);
@@ -35,7 +35,7 @@ export function limbRoles(robot: MotionRobot, q: number[]): LimbRole[] {
   return raw.map((r) => ({
     limb: r.limb, base: r.base, tip: r.tip, length: r.length,
     // Two-joint appendages are pan-tilt heads and masts, not manipulators.
-    role: isLeg(r) ? 'leg' : r.joints >= 3 && !isHead(r) ? 'arm' : 'other',
+    role: r.known ?? (isLeg(r) ? 'leg' : r.joints >= 3 && !isHead(r) ? 'arm' : 'other'),
     left: r.tip[1] > cy, front: r.tip[0] > cx,
   }));
 }

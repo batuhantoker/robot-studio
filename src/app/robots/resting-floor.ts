@@ -1,6 +1,6 @@
 /** A bolted robot stands on its floor at home: the floor goes under its lowest solid point there. */
 import type { Assembly } from '../../cad/assembly/types';
-import { lowestSolidZ } from '../../cad/common/lowest';
+import { lowestZ, solids, standing } from '../../cad/common/lowest';
 import type { ChainFrames } from '../../core/chain/model/types';
 import { type Follower, follow } from '../../physics/model/followers';
 import type { ModelHandle } from '../../physics/model/handle';
@@ -8,7 +8,8 @@ import { state } from '../../physics/runtime/arrays';
 
 export function restingFloorZ(assembly: Assembly, home: ChainFrames[]): number {
   assembly.update(home, 0);
-  const z = lowestSolidZ(assembly.root);
+  assembly.root.updateMatrixWorld(true);
+  const z = lowestZ(standing(solids(assembly.root)));
   return Number.isFinite(z) ? z : assembly.floorZ;
 }
 

@@ -18,6 +18,8 @@ export interface Limb {
   chain: Chain;
   /** Whole-robot index of each chain joint. */
   index: number[];
+  /** Known to be an arm, however it happens to stand: one mounted on a base. */
+  role?: 'arm';
 }
 
 export const limbQ = (limb: Limb, q: ArrayLike<number>): number[] => limb.index.map((i) => q[i]);

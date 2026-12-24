@@ -9,6 +9,7 @@ import { nameSide } from '../../core/motion/part-names';
 import { EFFECTOR_KINDS } from '../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../core/robot/schema/types';
 import { type GeomInfo, readGeoms } from '../../physics/extract/geoms';
+import type { Named } from '../../physics/model/attached';
 import type { ModelHandle } from '../../physics/model/handle';
 import { OBJ, arrays } from '../../physics/runtime/arrays';
 import type { CatalogChain, CatalogRobot } from './catalog';
@@ -27,7 +28,7 @@ export interface ToolPlan {
   home?: Record<string, number>;
   /** Added after painting, so a fitted tool keeps its own finish. */
   modules: ModuleInfo[];
-  rig(limb: number, h: ModelHandle, rest: Float64Array): DrivenRig | null;
+  rig(limb: number, h: Named, rest: Float64Array): DrivenRig | null;
 }
 
 /** "Left parallel gripper" on a pair of arms; contact messages name it. */
@@ -50,13 +51,13 @@ export function wakeHull(h: ModelHandle): void {
 }
 
 /** Whether a geom is one of those a tool takes the place of: `pattern` matches its body, its own name or its mesh. */
-export function geomRetires(h: ModelHandle, pattern: string): (g: GeomInfo) => boolean {
+export function geomRetires(h: Named, pattern: string): (g: GeomInfo) => boolean {
   const re = new RegExp(pattern);
   return (g) => [h.name(OBJ.body, g.body), g.name, g.mesh >= 0 ? h.name(OBJ.mesh, g.mesh) : ''].some((n) => re.test(n));
 }
 
 /** A hand the tool replaces stops being drawn and stops colliding; it stays in the model, so qpos and mass don't change. */
-export function retireGeoms(h: ModelHandle, pattern: string): void {
+export function retireGeoms(h: Named, pattern: string): void {
   const retires = geomRetires(h, pattern), m = arrays(h.model) as unknown as Record<'geom_group' | 'geom_contype' | 'geom_conaffinity', number[]>;
   for (const g of readGeoms(h)) {
     if (!retires(g)) continue;

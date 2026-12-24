@@ -71,7 +71,7 @@ const fetched = new Map<string, Map<string, Uint8Array>>();
 /** Robot files, fetched once per page so twin edits rebuild without re-downloading. */
 export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: number, total: number) => void) {
   const cached = fetched.get(robot.id);
-  if (cached) return cached;
+  if (cached) return keep(robot.id, cached);
   const files = new Map<string, Uint8Array>();
   let done = 0;
   const suffix = current?.encoding === 'gzip' ? '.gz' : '';
@@ -81,8 +81,13 @@ export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: n
     files.set(path, await inflate(new Uint8Array(await res.arrayBuffer())));
     onProgress?.(++done, robot.files.length);
   }));
-  // Keep only the latest two robots (a twin and its source share an id).
-  fetched.set(robot.id, files);
+  return keep(robot.id, files);
+}
+
+/** Only the two used last are kept: a twin and its source share an id, and a built robot is a base and an arm. */
+function keep(id: string, files: Map<string, Uint8Array>) {
+  fetched.delete(id);
+  fetched.set(id, files);
   while (fetched.size > 2) fetched.delete(fetched.keys().next().value!);
   return files;
 }

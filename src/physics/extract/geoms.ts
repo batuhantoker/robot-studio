@@ -2,7 +2,7 @@
 import type { Quat } from '../../core/math/linear/transform';
 import type { Vec3 } from '../../core/math/linear/vec';
 import { GEOM, OBJ, arrays } from '../runtime/arrays';
-import type { ModelHandle } from '../model/handle';
+import type { Named } from '../model/attached';
 
 export interface GeomInfo {
   id: number;
@@ -26,7 +26,7 @@ export interface MeshBuffers {
 /** Menagerie convention: groups 0–2 are visual, 3+ collision. */
 export const visibleGeom = (g: GeomInfo) => g.group <= 2 && g.type !== GEOM.plane && g.rgba[3] > 0;
 
-export function readGeoms(h: ModelHandle): GeomInfo[] {
+export function readGeoms(h: Named): GeomInfo[] {
   const m = arrays(h.model);
   return Array.from({ length: m.ngeom }, (_, id) => {
     const mat = m.geom_matid[id];
@@ -47,7 +47,7 @@ export function readGeoms(h: ModelHandle): GeomInfo[] {
   });
 }
 
-export function readMesh(h: ModelHandle, id: number): MeshBuffers {
+export function readMesh(h: Named, id: number): MeshBuffers {
   const m = arrays(h.model);
   const v0 = m.mesh_vertadr[id], nv = m.mesh_vertnum[id];
   const f0 = m.mesh_faceadr[id], nf = m.mesh_facenum[id];

@@ -76,7 +76,7 @@ function gripperSetup(s: RobotSession, limb: number): TaskSetup | null {
   const object = taskObject(rig.kind, rig.size, rig.grip!);
   if (!object) return null;
   const l = s.limbs[limb];
-  const start = rig.ready ? s.joints.map((j, i) => rig.ready![j.name] ?? s.home[i]) : s.home;
+  const start = rig.ready ? s.qposAdr.map((adr, i) => rig.ready!.get(adr) ?? s.home[i]) : s.home;
   const home = s.spec ? s.home : limbQ(l, easeOffLimits(s, start, l.index, 0.05, 0.08));
   const f = chainFrames(l.chain, home);
   const chain = s.spec ? l.chain : armChain(s, limb, home);

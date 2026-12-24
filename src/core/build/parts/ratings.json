@@ -1,0 +1,4 @@
+{
+  "armor-husky": {"mass": 50, "payload": 75, "source": "https://docs.clearpathrobotics.com/docs/robots/outdoor_robots/husky/a200/user_manual_husky/", "note": "75 kg on level ground, 20 kg on all terrain"},
+  "ur5e": {"mass": 20.7, "payload": 5, "box": 12, "source": "https://www.universal-robots.com/manuals/EN/DataSheets/UR5e_techsheet_pdf_online/UR5e_techsheet_en.pdf"}
+}

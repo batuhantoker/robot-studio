@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { lowestSolidZ, solids } from '@/cad/common/lowest';
+import { lowestSolidZ, lowestZ, solids, standing } from '@/cad/common/lowest';
 import { tag } from '@/cad/common/part';
 import { contactPatches } from '@/scene/overlays/contact/patches';
 
@@ -37,6 +37,16 @@ describe('lowest solid point', () => {
     hidden.visible = false;
     root.add(block(0), inertia, hidden);
     expect(lowestSolidZ(root)).toBeCloseTo(0, 6);
+  });
+
+  it('tells what a robot stands on from what it carries, however low that hangs', () => {
+    const root = new THREE.Group(), rider = new THREE.Group(), arm = block(0.4);
+    arm.position.z = -0.3;
+    rider.userData.carried = true;
+    rider.add(new THREE.Group().add(arm));
+    root.add(block(0), rider);
+    expect(lowestSolidZ(root)).toBeCloseTo(-0.3, 6);
+    expect(lowestZ(standing(solids(root)))).toBeCloseTo(0, 6);
   });
 });
 

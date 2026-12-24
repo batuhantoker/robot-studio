@@ -1,5 +1,6 @@
 /** Loads library entries into sessions, one per stage placement; a newer load for a placement replaces the older. */
 import type { Catalog } from '../../robots/catalog';
+import { sessionFromBuild } from '../../robots/from-build';
 import { sessionFromCatalog } from '../../robots/from-catalog';
 import { sessionFromSpec } from '../../robots/from-spec';
 import { sessionFromTwin } from '../../robots/from-twin';
@@ -137,6 +138,7 @@ export class RobotLoader {
       return sessionFromTwin(entry.id, entry.spec, entry.twin, twinSource);
     }
     if (entry.spec) return sessionFromSpec(entry.id, entry.title, entry.spec);
+    if (entry.build) return sessionFromBuild(entry.id, entry.title, entry.build, this.catalog(), (d, t) => onStatus(`Loading ${entry.title} · ${d}/${t} files`));
     const robot = this.catalog()?.robots.find((r) => r.id === entry.catalogId);
     if (!robot) throw new Error(`robot ${entry.catalogId} is not in the catalog`);
     onStatus(`Loading ${robot.title} · ${robot.files.length} files`);

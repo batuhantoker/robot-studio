@@ -7,6 +7,7 @@ import type { ChainFrames } from '../../../core/chain/model/types';
 import type { ModelChain } from '../../../physics/extract/chain/from-model';
 import type { BodyInfo } from '../../../physics/extract/bodies';
 import { readGeoms, readMesh, visibleGeom } from '../../../physics/extract/geoms';
+import { ALONE, type ModelRobot, ownName, ownersOf } from '../../../physics/model/attached';
 import type { ModelHandle } from '../../../physics/model/handle';
 import { OBJ, state } from '../../../physics/runtime/arrays';
 import { tag } from '../../common/part';
@@ -18,7 +19,7 @@ import { inertiaBox } from './inertia';
 import { tendonCables } from './tendons';
 
 /** Each body explodes with the limb in which it sits deepest (the trunk stays with no limb). */
-function owners(bodies: BodyInfo[], limbs: ModelChain[]) {
+function limbsOf(bodies: BodyInfo[], limbs: ModelChain[]) {
   return bodies.map((b) => {
     let best = { limb: -1, joint: -1 };
     limbs.forEach((mc, l) => {
@@ -38,27 +39,35 @@ export interface DrawnTools {
   parts: { body: string; group: THREE.Group }[];
 }
 
-export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: ModelChain[], scale: number, tools?: DrawnTools, crease?: number): Assembly {
-  const own = owners(bodies, limbs);
+export interface AssemblyParts {
+  tools?: DrawnTools;
+  /** The robots in the model, the one that stands on the floor first; `crease` as `meshGeometry` takes it. */
+  robots?: (ModelRobot & { crease?: number })[];
+}
+
+export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: ModelChain[], scale: number, { tools, robots = [ALONE] }: AssemblyParts = {}): Assembly {
+  const own = limbsOf(bodies, limbs), owner = ownersOf(bodies, robots);
   const mats = tools?.mats ?? new MaterialSet();
   const root = new THREE.Group();
   const cache = new Map<number, THREE.BufferGeometry>();
   const groups = bodies.map((b) => {
     const g = new THREE.Group();
     g.userData.module = b.id === 0 ? 'base' : `body:${b.name}`;
+    g.userData.carried = owner[b.id] > 0;
     root.add(g);
     return g;
   });
   const drawn = readGeoms(h).filter(visibleGeom);
-  const opaque = strayAlpha(drawn.map((g) => g.rgba[3]));
+  const opaque = robots.map((_, i) => strayAlpha(drawn.filter((g) => owner[g.body] === i).map((g) => g.rgba[3])));
   for (const geom of drawn) {
+    const body = bodies[geom.body], robot = robots[owner[geom.body]];
+    const part = ownName(robot, geom.mesh >= 0 ? h.name(OBJ.mesh, geom.mesh) : geom.name);
     let geometry = geom.mesh >= 0 ? cache.get(geom.mesh) : primitiveGeometry(geom);
-    if (geom.mesh >= 0 && !geometry) cache.set(geom.mesh, (geometry = meshGeometry(readMesh(h, geom.mesh), crease)));
+    if (geom.mesh >= 0 && !geometry) cache.set(geom.mesh, (geometry = meshGeometry(readMesh(h, geom.mesh), robot.crease)));
     if (!geometry) continue;
-    const body = bodies[geom.body];
-    const { material, cls } = mats.cad(opaque ? [geom.rgba[0], geom.rgba[1], geom.rgba[2], 1] : geom.rgba, `${geom.name} ${body.name} ${geom.mesh >= 0 ? h.name(OBJ.mesh, geom.mesh) : ''}`);
+    const { material, cls } = mats.cad(opaque[owner[geom.body]] ? [geom.rgba[0], geom.rgba[1], geom.rgba[2], 1] : geom.rgba, `${geom.name} ${body.name} ${part}`);
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = geom.mesh >= 0 ? h.name(OBJ.mesh, geom.mesh) : geom.name;
+    mesh.name = part;
     mesh.position.set(...geom.pos);
     mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
     mesh.castShadow = mesh.receiveShadow = true;

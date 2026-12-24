@@ -6,7 +6,7 @@ import { ORIGIN } from '@/app/scene/frame';
 import { freshRobot } from '@/app/scene/parked';
 import { restoreScene, saveScene } from '@/app/scene/storage';
 import { Store } from '@/app/state/store';
-import type { StudioState } from '@/app/state/types';
+import type { LibraryEntry, StudioState } from '@/app/state/types';
 import { library, loaded, memory, studio } from '../../support/scene-store';
 
 describe('scene storage', () => {
@@ -76,6 +76,13 @@ describe('scene storage', () => {
     store.set({ library: [...store.state.library, ...library] });
     stage.addToScene(store, 'cad:go2');
     expect(restoreScene([...store.state.library])!.robots.map((r) => r.entryId)).toEqual(['preset:puma560', 'cad:go2']);
+  });
+
+  it('waits for the catalog with a robot built from its parts too', () => {
+    const built = { id: 'mine:1', title: 'Husky + UR5e', group: 'mine', build: { base: 'armor-husky', arm: 'ur5e' } } as LibraryEntry, preset = { ...library[0], id: 'preset:x' };
+    memory.set('robot-studio.scene.v1', JSON.stringify({ activeKey: 'main', robots: [{ key: 'main', entryId: 'mine:1', base: ORIGIN }, { key: 'r2', entryId: 'preset:x', base: ORIGIN }] }));
+    expect(restoreScene([built, preset])).toBeNull();
+    expect(restoreScene([built, preset, ...library])!.robots.map((r) => r.entryId)).toEqual(['mine:1', 'preset:x']);
   });
 
   it('starts a lone robot fresh, as before', () => {

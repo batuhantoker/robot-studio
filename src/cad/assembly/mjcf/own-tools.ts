@@ -1,7 +1,7 @@
 /** Grippers the catalog's arms already carry: the point between their jaws, and how a jaw opening maps onto finger joints. */
 import * as THREE from 'three';
 import type { Quat } from '../../../core/math/linear/transform';
-import type { ModelHandle } from '../../../physics/model/handle';
+import type { Named } from '../../../physics/model/attached';
 import { OBJ, arrays } from '../../../physics/runtime/arrays';
 import type { EffectorRig } from '../types';
 import type { ToolMount } from './mounts';
@@ -23,8 +23,8 @@ export interface OwnMount extends ToolMount {
 /** A rig that moves model joints: a robot's own gripper, with its fingers by qpos address. */
 export interface DrivenRig extends EffectorRig {
   fingers?: { adr: number; shut: number; per: number }[];
-  /** Joint values Pick & place starts from, where the robot's own home is stowed. */
-  ready?: Record<string, number>;
+  /** Joint values by qpos address that Pick & place starts from, where the robot's own home is stowed. */
+  ready?: Map<number, number>;
 }
 
 export interface OwnTool {
@@ -156,13 +156,13 @@ const FIXED: Record<string, string> = { 'armor-tattotronix': 'tattoo machine' };
 export const fixedTool = (id: string): string | null => FIXED[id] ?? null;
 
 /** Drives a gripper's joints through the session's `rest`; joints that are on a chain go through the pose instead. */
-export function ownRig(own: OwnTool, m: OwnMount, h: ModelHandle, rest: Float64Array): DrivenRig {
-  const a = arrays(h.model);
-  const fingers = m.fingers.map((f) => ({ ...f, adr: a.jnt_qposadr[h.id(OBJ.joint, f.joint)] }));
+export function ownRig(own: OwnTool, m: OwnMount, h: Named, rest: Float64Array): DrivenRig {
+  const a = arrays(h.model), adrOf = (joint: string) => a.jnt_qposadr[h.id(OBJ.joint, joint)];
+  const fingers = m.fingers.map((f) => ({ ...f, adr: adrOf(f.joint) }));
   const set = (gap: number) => fingers.forEach((f) => (rest[f.adr] = f.shut + f.per * gap));
   const home = (rest[fingers[0].adr] - fingers[0].shut) / fingers[0].per;
   return {
-    group: new THREE.Group(), reach: 0, payload: null, kind: 'parallel', size: own.size, fingers, ready: own.ready,
+    group: new THREE.Group(), reach: 0, payload: null, kind: 'parallel', size: own.size, fingers, ready: own.ready && new Map(Object.entries(own.ready).map(([joint, q]) => [adrOf(joint), q])),
     grip: { ...own.grip, rest: home, set }, tool: { approach: [0, 0, 1], side: [1, 0, 0], beyond: 0 },
   };
 }

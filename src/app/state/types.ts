@@ -1,4 +1,5 @@
 /** Everything the UI can change; panels read it, controllers react to it. */
+import type { RobotBuild } from '../../core/build/recipe';
 import type { Contact } from '../../core/collision/hull';
 import type { RobotSpec } from '../../core/robot/schema/types';
 import type { Vec3 } from '../../core/math/linear/vec';
@@ -44,6 +45,8 @@ export interface LibraryEntry {
   catalogId?: string;
   /** Editable twin of a CAD robot: its real meshes stay bound to the links. */
   twin?: TwinRef;
+  /** Put together from a base, an arm and a tool of the library. */
+  build?: RobotBuild;
 }
 
 export interface TwinRef {

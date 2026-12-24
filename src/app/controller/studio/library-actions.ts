@@ -10,7 +10,7 @@ import { blankRobot } from '../../../ui/builder/edit';
 import type { LibraryActions } from '../../../ui/library/panel';
 import { buildEntries, newRobotId, specEntry } from '../../library/entries';
 import { loadCatalog } from '../../robots/catalog';
-import { loadMine, saveMine } from '../../library/storage';
+import { type SavedRobot, loadMine, saveMine } from '../../library/storage';
 import { focusLimb } from '../../robots/focus';
 import type { RobotSession } from '../../robots/session';
 import { bodyFor } from '../../robots/body';
@@ -20,7 +20,7 @@ import type { LibraryEntry, StudioState, TwinRef } from '../../state/types';
 import { download } from '../../../ui/dom/download';
 
 export function persist(library: LibraryEntry[]): void {
-  saveMine(library.filter((e) => e.group === 'mine' && e.spec).map((e) => ({ id: e.id, spec: e.spec!, twin: e.twin })));
+  saveMine(library.filter((e) => e.group === 'mine').flatMap(({ id, title, build, spec, twin }): SavedRobot[] => (build ? [{ id, title, build }] : spec ? [{ id, spec, twin }] : [])));
 }
 
 /** The source's own name, with the limb when it has several, kept apart from twins already made of it. */

@@ -30,6 +30,7 @@ import { wireTeardownHud } from '../tour/wire';
 import { loadPreset, presetsFor } from '../trajectory/presets';
 import { bindStopDrag } from '../trajectory/stop-drag';
 import { StudioAnalysis } from './analysis';
+import { Builds } from './builds';
 import { Control } from './control';
 import { Drafts } from './drafts';
 import { frameLoop } from './frame-loop';
@@ -50,6 +51,7 @@ export class Studio {
   /** The robots that aren't in control. */
   readonly crew: Crew;
   readonly check: StageCheck;
+  readonly builds: Builds;
   private readonly loader: RobotLoader;
   private readonly bystanders: Bystanders;
   private readonly control: Control;
@@ -67,6 +69,7 @@ export class Studio {
     this.bystanders = new Bystanders(store, this.viewport, this.loader, this.crew, this.motion.extras, status);
     this.control = new Control(this, this.loader, this.bystanders, status);
     this.drafts = new Drafts(store, () => this.session, (resized) => void this.activate(false, resized));
+    this.builds = new Builds(store, (afresh) => void this.activate(afresh));
     this.analysis = new StudioAnalysis(this);
     this.task = new TaskController(this);
     this.pilot = new PilotController(this);

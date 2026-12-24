@@ -6,6 +6,8 @@ import { partOf } from './part';
 export interface Solid {
   mesh: THREE.Mesh;
   bound: number;
+  /** Part of a robot that rides on another one, which never stands on the floor itself. */
+  carried: boolean;
 }
 
 const box = new THREE.Box3();
@@ -14,7 +16,7 @@ const corner = new THREE.Vector3();
 /** Visible solid meshes, lowest bound first; kinematic helpers are not solid, nor instanced meshes, whose template sits at the origin. */
 export function solids(root: THREE.Object3D): Solid[] {
   const out: Solid[] = [];
-  root.traverseVisible((o) => {
+  const add = (o: THREE.Object3D, carried: boolean) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || partOf(mesh)?.layer === 'kinematic') return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
@@ -24,10 +26,19 @@ export function solids(root: THREE.Object3D): Solid[] {
       corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
       bound = Math.min(bound, corner.applyMatrix4(mesh.matrixWorld).z);
     }
-    out.push({ mesh, bound });
-  });
+    out.push({ mesh, bound, carried });
+  };
+  const visit = (o: THREE.Object3D, above: boolean) => {
+    if (!o.visible) return;
+    const carried = above || !!o.userData.carried;
+    add(o, carried);
+    for (const c of o.children) visit(c, carried);
+  };
+  visit(root, false);
   return out.sort((a, b) => a.bound - b.bound);
 }
+
+export const standing = (list: Solid[]): Solid[] => list.filter((s) => !s.carried);
 
 /** Bounds of what is drawn. Box3.setFromObject also counts hidden inertia boxes, which can sit far outside the robot. */
 export function solidBox(root: THREE.Object3D, into = new THREE.Box3()): THREE.Box3 {

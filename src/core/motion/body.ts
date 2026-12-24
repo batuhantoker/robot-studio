@@ -74,13 +74,15 @@ function groups(robot: MotionRobot, roles: LimbRole[]): number[][] {
 export function bodyOf(robot: MotionRobot, q: number[], category = ''): Body {
   const roles = limbRoles(robot, q);
   const names = robot.limbs.map((l) => l.name);
-  const named = roles.map((r, i) => ({ r, side: nameSide(names[i]) }));
+  // A mounted arm turns any way, so it doesn't tell where the robot's own middle and sides are.
+  const own = roles.filter((_, i) => !robot.limbs[i].role);
+  const named = own.map((r) => ({ r, side: nameSide(names[r.limb]) }));
   const mean = (pts: Vec3[]): Vec3 => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
   const lefts = named.filter((n) => n.side === 'left').map((n) => n.r.tip), rights = named.filter((n) => n.side === 'right').map((n) => n.r.tip);
   const lateral = lefts.length && rights.length ? flat(sub(mean(lefts), mean(rights))) : ([0, 0, 0] as Vec3);
   const forward = Math.hypot(...lateral) > 1e-3 ? snapAxis(cross(normalize(lateral), UP)) : ([1, 0, 0] as Vec3);
   const left = cross(UP, forward);
-  const centre = mean(roles.map((r) => r.tip));
+  const centre = mean((own.length ? own : roles).map((r) => r.tip));
 
   const legs = roles.filter((r) => r.role === 'leg');
   const ground = Math.min(...(legs.length ? legs : roles).map((r) => r.tip[2]));
@@ -97,19 +99,19 @@ export function bodyOf(robot: MotionRobot, q: number[], category = ''): Body {
         const mid = mean(rs.map((r) => r.tip));
         return nb < na || (nb === na && Math.hypot(...sub(b.tip, mid)) < Math.hypot(...sub(a.tip, mid))) ? b : a;
       });
-    const name = names[lead.limb];
+    const name = names[lead.limb], known = robot.limbs[lead.limb].role;
     const last = robot.limbs[lead.limb].chain.joints.at(-1);
     const spins = !!last?.continuous && last.type === 'hinge' && robot.limbs[lead.limb].index.length <= 2;
     // An aileron or rudder turns freely in many models but is no rotor.
     const surface = category === 'aerial' && SURFACE_NAME.test(name);
     const wheelish = !surface && (WHEEL_NAME.test(name) || (spins && (category === 'mobile' || category === 'aerial')));
     // A fixed dual arm hanging its tools low still has arms, not legs.
-    const kind: PartKind = surface ? 'other' : wheelish && (lead.role !== 'leg' || category === 'mobile') ? 'wheel'
-      : HEAD_NAME.test(name) ? 'head' : lead.role === 'leg' && category !== 'arm' ? 'leg' : lead.role !== 'other' ? 'arm' : 'other';
+    const kind: PartKind = known ?? (surface ? 'other' : wheelish && (lead.role !== 'leg' || category === 'mobile') ? 'wheel'
+      : HEAD_NAME.test(name) ? 'head' : lead.role === 'leg' && category !== 'arm' ? 'leg' : lead.role !== 'other' ? 'arm' : 'other');
     const near = 0.15 * Math.max(lead.length, 1e-3), tip = dot(sub(lead.tip, centre), left);
     // A limb can reach in under the middle from a shoulder that is plainly on one side.
     const lat = Math.abs(tip) < near ? dot(sub(lead.base, centre), left) : tip;
-    const side = nameSide(name) ?? (Math.abs(lat) < near ? 'centre' : lat > 0 ? 'left' : 'right');
+    const side = known ? 'centre' : nameSide(name) ?? (Math.abs(lat) < near ? 'centre' : lat > 0 ? 'left' : 'right');
     return { kind, limb: lead.limb, limbs: members, side, front: dot(sub(lead.tip, centre), forward) > 0, label: '', role: lead };
   });
 

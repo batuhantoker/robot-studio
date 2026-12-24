@@ -135,16 +135,17 @@ function carve(mesh: THREE.Mesh, zones: PaintRule[], assembly: Assembly, made: T
 
 export const creaseOf = (id: string): number | undefined => PAINT[id]?.crease;
 
-export function paintAssembly(assembly: Assembly, robot: { id: string; maker: string }): void {
+/** `own` are the modules that are this robot's, under its own names, where it shares the model with another. */
+export function paintAssembly(assembly: Assembly, robot: { id: string; maker: string }, own = assembly.modules): void {
+  const modules = new Map(own.map((m) => [m.id, m]));
   // Only a body's own meshes: fitted tools sit in nested groups and keep their materials.
   const parts = assembly.root.children.flatMap((body) => body.children)
-    .filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && partOf(o)?.layer === 'housing');
+    .filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && partOf(o)?.layer === 'housing' && modules.has(moduleOf(o) ?? ''));
   // A maker's row is for colourless models: one that already has colour keeps it.
   const scheme = PAINT[robot.id] ?? (parts.some((m) => partOf(m)?.material === 'paint') ? undefined : PAINT[robot.maker]);
   if (!scheme) return;
-  const modules = new Map(assembly.modules.map((m) => [m.id, m]));
   const tips = new Map<number, number>();
-  for (const m of assembly.modules) for (const j of m.joints) tips.set(m.limb ?? 0, Math.max(tips.get(m.limb ?? 0) ?? -1, j));
+  for (const m of own) for (const j of m.joints) tips.set(m.limb ?? 0, Math.max(tips.get(m.limb ?? 0) ?? -1, j));
   const made: THREE.BufferGeometry[] = [];
   for (const mesh of parts) {
     const meta = partOf(mesh);

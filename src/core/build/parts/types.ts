@@ -1,0 +1,63 @@
+/** What is known about the bases and arms a robot can be built from: measured on their models, or stated by their makers. */
+import type { Quat } from '../../math/linear/transform';
+import type { Vec3 } from '../../math/linear/vec';
+
+/** A frame on a body of a part's model, +z up. */
+export interface Seat {
+  body: string;
+  pos: Vec3;
+  quat: Quat;
+}
+
+/** A base's free, flat top. Its frame sits in the middle, +x the way the robot drives. */
+export interface Deck extends Seat {
+  /** Free area, ahead by across (m). */
+  size: [number, number];
+  /** Above the floor, standing (m). */
+  height: number;
+  /** How far the whole robot sticks out from the middle: ahead, behind, left and right (m). */
+  span: [number, number, number, number];
+  /** Where its wheels or feet meet the floor, x and y in the deck's frame, in order round the robot. */
+  stance: [number, number][];
+  /** Its own balance point in the deck's frame. */
+  com: Vec3;
+}
+
+/** An arm's underside. Its frame sits in the middle, +x the way the arm faces at home. */
+export interface Foot extends Seat {
+  /** What its base covers round the middle (m). */
+  radius: number;
+  /** Above the foot: the shoulder, and the highest the flange goes (m). */
+  shoulder: number;
+  top: number;
+  /** Stretched out level, from the foot's upright axis: the flange, and the arm's own balance point (m). */
+  reach: number;
+  lean: number;
+  /** Pointing straight down: how far out the flange gets at each height above the foot, lowest first (m). Heights out of reach are left out. */
+  down: [height: number, out: number][];
+  /** Joint values to stand on a deck with, by name, where the model's own home won't do. */
+  home?: Record<string, number>;
+}
+
+/** The maker's figures (kg), with where they are stated. */
+export interface Rating {
+  mass: number | null;
+  /** On the deck while moving, or at the flange with the arm stretched out. */
+  payload: number | null;
+  /** The control box an arm needs along with it. */
+  box?: number;
+  source: string;
+  note?: string;
+}
+
+export interface BasePart {
+  id: string;
+  deck: Deck;
+  rating: Rating | null;
+}
+
+export interface ArmPart {
+  id: string;
+  foot: Foot;
+  rating: Rating | null;
+}

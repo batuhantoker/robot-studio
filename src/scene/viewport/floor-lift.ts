@@ -5,7 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { Assembly } from '../../cad/assembly/types';
-import { type Solid, lowestZ, solids } from '../../cad/common/lowest';
+import { type Solid, lowestZ, solids, standing } from '../../cad/common/lowest';
 
 export type Grounding = 'bolted' | 'settle' | 'carried';
 
@@ -15,7 +15,7 @@ export function groundRobot(holder: THREE.Object3D, assembly: THREE.Object3D, fl
   holder.updateMatrixWorld(true);
   const list = solids(assembly);
   if (grounding === 'carried' || (grounding === 'bolted' && !exploded)) return list;
-  const min = lowestZ(list);
+  const min = lowestZ(exploded ? list : standing(list));
   if (Number.isFinite(min)) holder.position.z = grounding === 'settle' ? floorZ - min : Math.max(0, floorZ - min);
   return list;
 }
@@ -25,7 +25,7 @@ export function groundBystander(holder: THREE.Object3D, assembly: Assembly, floo
   let low = assembly.floorZ;
   if (grounding === 'settle') {
     holder.updateMatrixWorld(true);
-    low = lowestZ(solids(assembly.root)) - holder.position.z;
+    low = lowestZ(standing(solids(assembly.root))) - holder.position.z;
   }
   if (Number.isFinite(low)) holder.position.z = floorZ - low;
 }

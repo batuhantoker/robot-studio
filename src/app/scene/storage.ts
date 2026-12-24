@@ -17,6 +17,7 @@ const isBase = (b: unknown): b is RobotBase =>
 
 const fromCatalog = (id: unknown): boolean => /^(cad|prosthesis):/.test(String(id));
 const lacksCatalog = (library: LibraryEntry[]): boolean => !library.some((e) => fromCatalog(e.id));
+const needsCatalog = (id: unknown, library: LibraryEntry[]): boolean => fromCatalog(id) || !!library.find((e) => e.id === id)?.build;
 
 /** Whether the saved stage is this tab's: one with a single robot must not clear another tab's. */
 let ours = false;
@@ -32,7 +33,7 @@ export function restoreScene(library: LibraryEntry[]): SavedScene | null {
     return null;
   }
   const stored = Array.isArray(raw?.robots) ? raw.robots : [];
-  waits = lacksCatalog(library) && stored.some((r) => fromCatalog(r?.entryId));
+  waits = lacksCatalog(library) && stored.some((r) => needsCatalog(r?.entryId, library));
   if (waits) return null;
   const ids = new Set(library.map((e) => e.id));
   const keys = new Set<string>();
