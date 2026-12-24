@@ -17,6 +17,7 @@ import { ToolGoal } from './goal';
 import { Gripper } from './gripper';
 import { armLimb, limbAfter } from './limb';
 import { type ArmMove, type Ways, carry } from './move';
+import { Process, wipeWithSetting } from './process';
 import { type ArmState, StopNote } from './state';
 import { ArmTool } from './tool';
 
@@ -32,6 +33,7 @@ export class ArmSteering {
   readonly tool: ArmTool;
   private readonly note: StopNote;
   private readonly gripper: Gripper;
+  private readonly process: Process;
   private readonly handle = new ToolHandle();
   private readonly drag: ToolDrag;
   private readonly goal: ToolGoal;
@@ -43,6 +45,7 @@ export class ArmSteering {
     this.note = new StopNote(changed);
     this.tool = new ArmTool(viewport.overlay);
     this.gripper = new Gripper(viewport, this.tool);
+    this.process = new Process(viewport, this.tool, changed);
     this.drag = new ToolDrag(viewport, this.tool, () => this.tool.toWorld(this.tool.at(this.q).p), (grabbed) => {
       if (grabbed) ways.home.stop();
       changed();
@@ -52,6 +55,7 @@ export class ArmSteering {
       const { s, limb } = this.tool;
       if (s && armLimb(s, st.focus) !== limb) this.seat(s);
     });
+    wipeWithSetting(store, () => this.process.wipe());
   }
 
   get active(): boolean {
@@ -69,6 +73,7 @@ export class ArmSteering {
 
   private seat(s: RobotSession): void {
     this.gripper.letGo();
+    this.process.stop();
     this.tool.seat(s, armLimb(s, this.studio.store.state.focus), this.q, this.base);
     this.gripper.seat();
     this.goal.still();
@@ -80,6 +85,7 @@ export class ArmSteering {
   /** Lets go of the arm and hands back the pose it left it in. */
   exit(): number[] {
     this.gripper.exit();
+    this.process.exit();
     this.handle.group.removeFromParent();
     this.drag.exit();
     this.tool.s = null;
@@ -87,9 +93,9 @@ export class ArmSteering {
   }
 
   state(): ArmState {
-    const { s, hold } = this.tool, { grip, closed, part } = this.gripper;
+    const { s, hold } = this.tool;
     return {
-      grips: !!grip, closed, holding: part?.label ?? null, loose: this.studio.viewport.props().all().length > 0, holds: !!hold,
+      ...this.gripper.state(), ...this.process.state(), holds: !!hold,
       arms: s ? bodyFor(s).parts.filter((p) => p.kind === 'arm').length : 0, stop: this.note.text, dragging: !!this.drag.goal, base: !!this.base,
     };
   }
@@ -98,9 +104,9 @@ export class ArmSteering {
     this.note.say(text);
   }
 
-  /** Close on the loose part between the jaws, or let go. */
+  /** Close on the loose part between the jaws, or let go; start or stop a tool that runs. */
   toggleGrip(): void {
-    if (this.gripper.toggle(this.q)) this.changed();
+    if (this.process.toggle() || this.gripper.toggle(this.q)) this.changed();
   }
 
   /** Back to the robot's home, at the joints' pace. */
@@ -164,6 +170,7 @@ export class ArmSteering {
     if (held) note.say(`Touching: ${contactText(held)}`);
     this.speed += (norm(sub(tool.at(this.q).p, from)) / Math.max(dt, 1e-3) - this.speed) * Math.min(1, 10 * dt);
     this.gripper.follow(this.q);
+    this.process.work(this.q, dt);
   }
 
   /** Mark the tool, and where it is dragged to. */

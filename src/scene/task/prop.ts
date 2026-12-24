@@ -1,23 +1,26 @@
-/** The object a task moves, drawn as a stage prop: a painted block, a drinks can, or a taped carton. */
+/** The object a task moves, drawn as a stage prop: a painted block, a drinks can, a taped carton, a steel plate, or fruit. */
 import * as THREE from 'three';
 import { setFromTransform } from '../../cad/common/orient';
 import { block } from '../../cad/parts/shapes/blocks';
 import type { Transform } from '../../core/math/linear/transform';
 import type { TaskObject } from '../../core/task/types';
 import { PALETTE } from '../stage/palette';
+import { carton } from './carton';
+import { pumpkin, tomato } from './fruit';
+import { matte } from './paint';
+import { steelPlate } from './plate';
 
-const paint = (color: string, roughness: number, metalness = 0) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness });
+const LOOKS = { carton, plate: steelPlate, tomato, pumpkin };
 
 function meshes(o: TaskObject): THREE.Mesh[] {
   const [x, y, z] = o.size;
-  if (o.kind === 'block') return [new THREE.Mesh(block(x, y, z), paint(o.color ?? '#e0782e', 0.45))];
+  if (o.kind === 'block') return [new THREE.Mesh(block(x, y, z), matte(o.color ?? '#e0782e', 0.45))];
   if (o.kind === 'can') {
     const body = new THREE.CylinderGeometry(x / 2, x / 2, z, 40).rotateX(Math.PI / 2);
     const band = new THREE.CylinderGeometry(x / 2 + 1e-4, x / 2 + 1e-4, z * 0.45, 40, 1, true).rotateX(Math.PI / 2);
-    return [new THREE.Mesh(body, paint('#c9ced5', 0.3, 0.85)), new THREE.Mesh(band, paint(PALETTE.accent, 0.5))];
+    return [new THREE.Mesh(body, matte('#c9ced5', 0.3, 0.85)), new THREE.Mesh(band, matte(PALETTE.accent, 0.5))];
   }
-  const tape = new THREE.BoxGeometry(x * 1.002, y * 0.22, z * 0.02).translate(0, 0, z / 2);
-  return [new THREE.Mesh(block(x, y, z, Math.min(x, y, z) * 0.04), paint('#c49a5c', 0.85)), new THREE.Mesh(tape, paint('#9b7440', 0.6))];
+  return LOOKS[o.kind](o.size);
 }
 
 export class TaskProp {

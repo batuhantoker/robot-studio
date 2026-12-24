@@ -8,7 +8,7 @@ import type { RobotDesign } from './design/robot';
 
 export type JointKind = 'revolute' | 'prismatic' | 'cylindrical' | 'universal' | 'spherical' | 'planar';
 export type DofType = 'hinge' | 'slide';
-export type EffectorKind = 'parallel' | 'three_finger' | 'suction' | 'torch' | 'spindle' | 'flange';
+export type EffectorKind = 'parallel' | 'three_finger' | 'soft_gripper' | 'carton_clamp' | 'suction' | 'vacuum_pad' | 'magnet' | 'torch' | 'spindle' | 'screwdriver' | 'sander' | 'dispenser' | 'spray_gun' | 'flange';
 
 /** One elementary degree of freedom; its axis is in the frame left by the previous DOF. */
 export interface DofSpec {

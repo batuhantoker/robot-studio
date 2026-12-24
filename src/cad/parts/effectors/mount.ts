@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { boltCircle } from '../../common/fasteners';
 import { hullBox, hullCylinder } from '../../common/hull';
-import { type Profile, lathe, solidCylinder } from '../../common/lathe';
+import { type Profile, hollowCylinder, lathe, solidCylinder } from '../../common/lathe';
 import { axisFrame } from '../../common/orient';
 import { part } from '../../common/part';
 import type { MaterialSet } from '../../materials/library';
@@ -61,6 +61,18 @@ export function adapterPlate(g: THREE.Group, mats: MaterialSet, s: number): void
     part(pin(s * 0.045, s * 0.12, 'y').translate(-s * 0.42, face, 0), mats, 'steel', { label: 'Dowel pin', layer: 'fastener', explode: at(SCREWS_OPEN) }),
     hullCylinder(s * PLATE_R, 0, face),
   );
+}
+
+/** Under the plate, a tube of `down` tool sizes brings a short tool to a far tool point. Returns where its opened stack begins. */
+export function extension(g: THREE.Group, mats: MaterialSet, s: number, down: number): number {
+  const past = PLATE_FACE + 0.05 + SCREWS_OPEN;
+  if (down < 0.02) return past;
+  const [y0, y1] = [PLATE_FACE * s, (PLATE_FACE + down) * s];
+  g.add(
+    part(lathe(hollowCylinder(0.34 * s, 0.24 * s, y0, y1, 0.02 * s)), mats, 'alu', { label: 'Extension tube', layer: 'structure', explode: opening(s)(past + 0.1 - PLATE_FACE) }),
+    hullCylinder(0.34 * s, y0, y1),
+  );
+  return past + 0.1 + down;
 }
 
 /** Payload is physics, not part of the tool: drawn only in Physics mode, and with no hull of its own. */

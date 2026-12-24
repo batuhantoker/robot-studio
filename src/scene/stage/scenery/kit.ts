@@ -44,9 +44,9 @@ export const cylinder = (r: number, h: number, m: THREE.Material, segments = 32,
 /** Scenery that moves: a click on it does not set a pick or place spot. */
 export const moving = <T extends THREE.Object3D>(o: T): T => ((o.userData.moving = true), o);
 
-/** A loose object a hand or gripper can take away; `size` is its full extent (m). */
-export const prop = <T extends THREE.Object3D>(o: T, label: string, size: [number, number, number]): T =>
-  ((o.userData.prop = { label, size }), o);
+/** A loose object a hand or gripper can take away, a magnet only when it is steel; `size` is its full extent (m). */
+export const prop = <T extends THREE.Object3D>(o: T, label: string, size: [number, number, number], steel = false): T =>
+  ((o.userData.prop = { label, size, steel }), o);
 
 export type PartKind = 'carton' | 'block' | 'can';
 

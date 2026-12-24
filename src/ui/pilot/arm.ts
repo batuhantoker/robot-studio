@@ -9,6 +9,7 @@ const button = (code: string, label: string, title: string, onclick: () => void,
 /** `rides`: on a robot that drives, where home is the pose to drive in. */
 export function armButtons(arm: ArmReadout, view: PilotView, rides: boolean): (HTMLElement | null)[] {
   return [
+    arm.runs ? button('Space', arm.running ? 'Stop' : arm.runs, 'Start or stop the tool', () => view.armGrip?.(), arm.running) : null,
     arm.grips ? button('Space', arm.closed ? 'Release' : 'Grip', 'Close on the part between the jaws, or let go', () => view.armGrip?.(), arm.closed) : null,
     arm.holds ? button('T', 'Tool down', 'Turn the tool to point straight down', () => view.armDown?.()) : null,
     rides ? button('R', 'Fold', 'Back to the home pose, for driving', () => view.armHome?.()) : button('R', 'Home', 'Back to the home pose', () => view.armHome?.()),
@@ -25,9 +26,10 @@ export const armRow = (arm: ArmReadout, view: PilotView): HTMLElement[] => [
 
 /** What it holds or lacks; `hint` when there is nothing to say of that. */
 export function armNote(arm: ArmReadout, hint: string, rides: boolean): string {
-  const bare = arm.grips && !arm.loose ? 'Nothing loose here: choose a setting under the gear' : null;
+  const bare = arm.grips && !arm.loose ? (arm.steel ? 'No steel parts here: choose Machining under the gear' : 'Nothing loose here: choose a setting under the gear') : null;
+  if (arm.running && arm.far) return 'Bring the tip down to a surface';
   if (arm.holding) return `Holding the ${arm.holding.toLowerCase()}`;
-  if (arm.closed) return (rides && bare) || 'Closed on nothing: bring it to a part';
+  if (arm.closed) return arm.why || (rides && bare) || (arm.steel ? 'It only holds steel: bring it to a steel part' : 'Closed on nothing: bring it to a part');
   // One that drives has more to do than to grip.
   return (!rides && bare) || hint;
 }

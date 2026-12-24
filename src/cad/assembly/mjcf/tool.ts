@@ -1,5 +1,6 @@
 /** A studio tool compiled into a CAD arm: procedural parts to draw, its hull as real collision geoms, a site at its working end. */
 import * as THREE from 'three';
+import { toolRating } from '../../../core/robot/effectors/products';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { matToQuat } from '../../../core/math/linear/transform';
 import { hullOf } from '../../common/hull';
@@ -10,7 +11,7 @@ import { EFFECTOR_BUILDERS } from '../../registry/effectors';
 import type { EffectorRig } from '../types';
 import type { ToolMount } from './mounts';
 
-/** An industrial tool's density, averaged over a hull that is mostly housing and air between the jaws. */
+/** An industrial tool's density, averaged over a hull that is mostly housing and air between the jaws: for a tool whose maker's weight isn't known. */
 const DENSITY = 2000;
 
 const list = (v: ArrayLike<number>) => Array.from(v, (x) => +x.toFixed(6)).join(' ');
@@ -45,7 +46,7 @@ export function toolBody(name: string, m: ToolMount, rig: EffectorRig): string {
     // Every attribute spelt out: a childclass above the flange would otherwise restyle these.
     geoms.push(`<geom type="${h.shape}" size="${list(h.size)}" pos="${list(T.p)}" quat="${list(matToQuat(T.R))}" contype="1" conaffinity="1" group="3" rgba="0 0 0 0"/>`);
   });
-  const mass = DENSITY * total;
+  const mass = toolRating(rig.kind, rig.size)?.mass ?? DENSITY * total;
   const inertia = 0.1 * mass * rig.reach ** 2;
   return `<body name="${name}" pos="${list(m.pos)}" quat="${list(m.quat)}">`
     + `<inertial pos="${list(centre.divideScalar(total).toArray())}" mass="${mass.toFixed(5)}" diaginertia="${inertia.toFixed(7)} ${inertia.toFixed(7)} ${inertia.toFixed(7)}"/>`

@@ -17,7 +17,7 @@ export interface PilotView {
   blocked?: boolean;
   blockedBy?: string | null;
   /** Direct hand control (humanoids): which hand, its grip, and what it holds. */
-  handState?(): { side: 0 | 1; closed: boolean; fingers: boolean; holding: string | null; moved: boolean } | null;
+  handState?(): HandReadout | null;
   setHand?(side: 0 | 1): void;
   toggleGrip?(): void;
   restHands?(): void;
@@ -34,13 +34,29 @@ export interface PilotView {
   flightTakeOff?(): void;
 }
 
+export interface HandReadout {
+  side: 0 | 1;
+  closed: boolean;
+  fingers: boolean;
+  holding: string | null;
+  moved: boolean;
+  runs?: string;
+  running?: boolean;
+  far?: boolean;
+}
+
 export interface ArmReadout {
   grips: boolean;
   closed: boolean;
   holding: string | null;
   loose: boolean;
+  steel?: boolean;
+  why?: string | null;
   holds: boolean;
   arms: number;
+  runs?: string;
+  running?: boolean;
+  far?: boolean;
   stop: string | null;
   dragging: boolean;
   base: boolean;

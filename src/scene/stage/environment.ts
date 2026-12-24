@@ -55,6 +55,8 @@ export interface Prop {
   object: THREE.Object3D;
   label: string;
   size: [number, number, number];
+  /** Steel, so a magnet holds it. */
+  steel?: boolean;
 }
 
 export interface PropShelf {

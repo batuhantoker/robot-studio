@@ -5,12 +5,23 @@ import type { RobotSession } from '../../../robots/session';
 /** A stop stays on the bar this long, so creeping along an edge does not flicker it (ms). */
 const STOP_MS = 500;
 
-export interface ArmState {
+/** What a tool does when it runs, for one that does; whether it runs now, and is too far from a surface for that. */
+export interface RunState {
+  runs?: string;
+  running?: boolean;
+  far?: boolean;
+}
+
+export interface ArmState extends RunState {
   grips: boolean;
   closed: boolean;
   holding: string | null;
-  /** Whether the setting has anything loose to pick up. */
+  /** Whether the setting has anything loose the tool can pick up. */
   loose: boolean;
+  /** Takes nothing but steel. */
+  steel?: boolean;
+  /** What kept it from taking the part it closed on. */
+  why?: string | null;
   /** Holds the tool's orientation, so it can be pointed. */
   holds: boolean;
   /** Arms to switch between. */
