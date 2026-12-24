@@ -8,8 +8,18 @@ const DECKS = decks as unknown as Record<string, Deck>;
 const FEET = feet as unknown as Record<string, Foot>;
 const RATINGS = ratings as Record<string, Rating>;
 
-export const basePart = (id: string): BasePart | null => (DECKS[id] ? { id, deck: DECKS[id], rating: RATINGS[id] ?? null } : null);
-export const armPart = (id: string): ArmPart | null => (FEET[id] ? { id, foot: FEET[id], rating: RATINGS[id] ?? null } : null);
+// Ids can come from a link: own keys only, or "constructor" would be a part.
+const own = <T>(table: Record<string, T>, id: string): T | null => (Object.hasOwn(table, id) ? table[id] : null);
+
+export function basePart(id: string): BasePart | null {
+  const deck = own(DECKS, id);
+  return deck && { id, deck, rating: own(RATINGS, id) };
+}
+
+export function armPart(id: string): ArmPart | null {
+  const foot = own(FEET, id);
+  return foot && { id, foot, rating: own(RATINGS, id) };
+}
 
 export const BASE_IDS = Object.keys(DECKS);
 export const ARM_IDS = Object.keys(FEET);

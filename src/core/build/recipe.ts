@@ -20,17 +20,21 @@ export interface RobotBuild {
   load: number;
 }
 
-const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+/** Further than any deck reaches (m), and more than any arm lifts (kg). */
+const FAR = 2, HEAVY = 1000;
+
+/** Within `most` of zero. */
+const num = (v: unknown, fallback: number, most: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, -most), most) : fallback);
 
 /** A recipe read back from storage, a file or a link; null when it names no base or no arm. */
 export function parseBuild(raw: unknown): RobotBuild | null {
   const r = raw as Partial<RobotBuild> | null;
   if (!r || typeof r !== 'object' || typeof r.base !== 'string' || typeof r.arm !== 'string' || !r.base || !r.arm) return null;
-  const at = (r.at ?? {}) as Partial<Place>;
+  const at = (r.at ?? {}) as Partial<Place>, turn = num(at.yaw, 0, 100);
   return {
     base: r.base, arm: r.arm,
     tool: isEffectorKind(r.tool) && r.tool !== 'flange' ? r.tool : null,
-    at: { x: num(at.x, 0), y: num(at.y, 0), yaw: num(at.yaw, 0) },
-    load: Math.max(0, num(r.load, 1)),
+    at: { x: num(at.x, 0, FAR), y: num(at.y, 0, FAR), yaw: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)) },
+    load: Math.max(0, num(r.load, 1, HEAVY)),
   };
 }

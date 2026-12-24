@@ -20,4 +20,4 @@ export const EFFECTOR_KINDS: Record<EffectorKind, EffectorInfo> = {
 
 export const EFFECTOR_LIST = Object.values(EFFECTOR_KINDS);
 export const DEFAULT_EFFECTOR: EffectorKind = 'parallel';
-export const isEffectorKind = (v: unknown): v is EffectorKind => typeof v === 'string' && v in EFFECTOR_KINDS;
+export const isEffectorKind = (v: unknown): v is EffectorKind => typeof v === 'string' && Object.hasOwn(EFFECTOR_KINDS, v);

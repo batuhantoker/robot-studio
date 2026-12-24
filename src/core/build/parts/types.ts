@@ -28,7 +28,7 @@ export interface Deck extends Seat {
  * world: `body` is the first body, and attaching keeps whatever offset that has there.
  */
 export interface Foot extends Seat {
-  /** What its base covers round the middle (m). */
+  /** Half the width of the plate it stands on, leaving out cables and boxes that stick out (m). */
   radius: number;
   /** Above the foot: the shoulder, and the highest the flange goes (m). */
   shoulder: number;

@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { lowestAt, outAt, reaching } from '@/core/build/checks/reach';
+import type { Loadout } from '@/core/build/checks/types';
+import { ARM, BARE, arm, base, loadout } from './parts';
+
+const { down } = ARM.foot;
+const nowhere = { ahead: null, behind: null, left: null, right: null };
+const text = (change: Partial<Loadout>) => reaching(loadout(change)).finding?.text;
+
+describe('reading how far out an arm gets pointing down', () => {
+  it('reads between the heights it was measured at, and nothing beyond them', () => {
+    expect(outAt(down, -0.4)).toBe(0.6);
+    expect(outAt(down, -0.3)).toBeCloseTo(0.65, 12);
+    expect(outAt(down, 0.6)).toBeCloseTo(0.5, 12);
+    expect([outAt(down, -0.61), outAt(down, 0.81), outAt([], 0)]).toEqual([null, null, null]);
+  });
+
+  it('takes a height that is off by rounding only', () => {
+    expect(outAt(down, 0.1 - 0.7)).toBe(0.2);
+    expect(outAt(down, -0.6 - 1e-9)).toBe(0.2);
+    expect(outAt(down, 0.8 + 1e-9)).toBe(0.3);
+  });
+
+  it('finds the lowest height at which it gets that far', () => {
+    expect(lowestAt(down, 0.1)).toBe(-0.6);
+    expect(lowestAt(down, 0.4)).toBeCloseTo(-0.5, 12);
+    expect(lowestAt(down, 0.7)).toBeCloseTo(-0.2, 12);
+    expect([lowestAt(down, 0.81), lowestAt([], 0.1)]).toEqual([null, null]);
+  });
+});
+
+describe('what the tool reaches', () => {
+  it('measures from the edge of the robot, at the floor and at a table', () => {
+    // On the floor the flange is 0.4 m under the foot and gets 0.6 m out; at the table 0.35 m above it, 0.7125 m.
+    const { figure, finding } = reaching(loadout());
+    const near = (got: Record<string, number | null>, want: Record<string, number>) => Object.entries(want).forEach(([side, v]) => expect(got[side]).toBeCloseTo(v, 12));
+    near(figure.floor, { ahead: 0.1, behind: 0.2, left: 0.3, right: 0.3 });
+    near(figure.table, { ahead: 0.2125, behind: 0.3125, left: 0.4125, right: 0.4125 });
+    expect(figure.top).toBeCloseTo(1.9, 12);
+    expect(finding).toBeNull();
+  });
+
+  it('moves with the arm on the deck', () => {
+    const { floor } = reaching(loadout({ at: { x: 0.2, y: -0.1, yaw: 2 } })).figure;
+    expect(floor.ahead).toBeCloseTo(0.3, 12);
+    expect(floor.behind).toBeNull();
+    expect(floor.left).toBeCloseTo(0.2, 12);
+    expect(floor.right).toBeCloseTo(0.4, 12);
+  });
+
+  it('gets lower with a longer tool', () => {
+    expect(reaching(loadout({ tool: { kg: 2, length: 0.3 } })).figure.floor.ahead).toBeCloseTo(0.2, 12);
+    expect(reaching(loadout({ tool: BARE })).figure).toMatchObject({ floor: { ahead: null, left: expect.closeTo(0.1, 12) }, top: 1.8 });
+  });
+
+  it('wants the tool clear of the robot, not just past its edge', () => {
+    // 0.6 m out: 4 cm past the front is too close, 6 cm will do.
+    expect(reaching(loadout({ base: base({ span: [0.56, 0.4, 0.3, 0.3] }) })).figure.floor.ahead).toBeNull();
+    expect(reaching(loadout({ base: base({ span: [0.54, 0.4, 0.3, 0.3] }) })).figure.floor.ahead).toBeCloseTo(0.06, 12);
+  });
+
+  it('says where the floor is within reach when it is not in front', () => {
+    expect(reaching(loadout({ base: base({ span: [0.6, 0.6, 0.3, 0.3] }) })).finding).toEqual({
+      level: 'care', part: 'arm', short: 'Floor out of reach', text: 'The Arm reaches the floor beside the Cart, but not in front of it.',
+    });
+    expect(text({ base: base({ span: [0.6, 0.4, 0.3, 0.3] }) })).toBe('The Arm reaches the floor beside and behind the Cart, but not in front of it.');
+    expect(text({ base: base({ span: [0.6, 0.6, 0.3, 0.6] }) })).toBe('The Arm reaches the floor to the left of the Cart, but not in front of it.');
+    expect(text({ base: base({ span: [0.6, 0.6, 0.6, 0.3] }) })).toBe('The Arm reaches the floor to the right of the Cart, but not in front of it.');
+    expect(text({ base: base({ span: [0.6, 0.4, 0.6, 0.6] }) })).toBe('The Arm reaches the floor behind the Cart, but not in front of it.');
+  });
+
+  it('says how far short it stops, where it comes nearest', () => {
+    // Clear of the sides at 0.65 m out, which it reaches from 0.3 m under the foot up: 0.1 m above the floor.
+    expect(text({ base: base({ span: [0.7, 0.7, 0.6, 0.6] }) })).toBe("The Arm can't reach the floor from above: beside the Cart it stops 10 cm short.");
+    expect(text({ base: base({ span: [0.7, 0.7, 0.6, 0.603] }) })).toMatch(/: beside the Cart it stops 10 cm short\.$/);
+    expect(text({ base: base({ span: [0.6, 0.7, 0.7, 0.7] }) })).toBe("The Arm can't reach the floor from above: in front of the Cart it stops 10 cm short.");
+    expect(text({ base: base({ span: [0.6, 0.6, 0.6, 0.6] }) })).toBe("The Arm can't reach the floor from above: around the Cart it stops 10 cm short.");
+    // 0.3 m out it gets down to 0.55 m under the foot, and the tool takes 0.1 of the 0.9 m.
+    expect(text({ base: base({ height: 0.9, span: [0.5, 0.4, 0.25, 0.25] }) })).toBe("The Arm can't reach the floor from above: beside the Cart it stops 25 cm short.");
+  });
+
+  it('says so when there is no such place at all', () => {
+    const want = "The Arm can't reach the floor from above anywhere around the Cart.";
+    expect(text({ base: base({ span: [0.9, 0.9, 0.8, 0.8] }) })).toBe(want);
+    // It never points down.
+    expect(reaching(loadout({ arm: arm({ down: [] }) }))).toMatchObject({ figure: { floor: nowhere, table: nowhere }, finding: { text: want } });
+    // A tool too long to hold upright over the floor.
+    expect(text({ tool: { kg: 2, length: 1.4 } })).toBe(want);
+  });
+});
