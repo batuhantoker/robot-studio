@@ -1,6 +1,6 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
-import type { GoodId } from './goods';
+import type { Good, GoodId } from './goods';
 import type { Behaviour } from './run/behaviour';
 import type { Path, Pose, Settings, Spot } from './types';
 
@@ -17,6 +17,7 @@ export interface NumberField extends Labelled {
   type: 'number';
   min: number;
   max: number;
+  /** A field with whole steps stays on them: so many levels are never two and a half. */
   step: number;
   start: number;
   unit: '' | 'm' | 'm/s' | 's' | 'kg' | '°' | '/min';
@@ -42,14 +43,18 @@ export interface ItemField extends Labelled {
 
 export type Field = NumberField | ChoiceField | SwitchField | ItemField;
 
-/** An item as its kind reads it: every setting there and within its limits. */
+/** An item as its kind reads it: every setting there and within its limits. It is the same object until the site is changed, so what is worked out from it can be kept by it. */
 export interface Made<S = Settings> {
   readonly set: S;
+  /** At least two corners, none on the one before, for a kind that comes with a path. */
   readonly path: Path;
+  /** For a `wall`: what others open in it, in its own frame. */
+  readonly gaps: readonly Solid[];
 }
 
 /** Where goods cross its edge: the middle of their way, on the surface they ride on, `yaw` being where they go. */
 export interface Port {
+  /** `in` and `out` where one way leads through. */
   id: string;
   way: 'in' | 'out';
   at: Pose;
@@ -70,6 +75,7 @@ export interface Solid {
   size: Vec3;
   /** Goods can lie on it. */
   top?: true;
+  /** It gets out of the way by itself, as doors do: who looks for a way doesn't count it, but waits for it. */
   moves?: true;
   /** Only a mark on the floor, a few millimetres high: it can be clicked, and nobody meets it. */
   mark?: true;
@@ -101,15 +107,20 @@ export interface Kind<S extends Settings = any, M = any> {
   path?: Path;
   /** A site has one at most. */
   single?: true;
+  /** A wall or a fence: it leaves out of its solids, and of how it is drawn, what is in `it.gaps`. */
+  wall?: true;
+  /** What it opens in a `wall` it stands in: a doorway, the way of a belt and the goods on it. */
+  opens?(it: Made<S>): Solid[];
+  /** As it stands now, or without `m` before it has run. */
   solids(it: Made<S>, m?: M): Solid[];
   ports?(it: Made<S>): Port[];
   /** What can be dragged besides the corners of a path. */
   grips?(it: Made<S>): Grip[];
-  /** Where someone stands who works at it, facing it; the best place first. */
+  /** Where someone stands who works at it, facing it, 0.25 m clear of its solids; the best place first. A hand reaches about a metre from there. */
   stands?(it: Made<S>): Spot[];
-  /** Where goods are set down on it, the best place first; without it anywhere on a `top`. */
-  nests?(it: Made<S>): Pose[];
-  /** Goods that lie on it when the site starts. */
+  /** Where a good like this one is set down on it, the best place first; without it anywhere on a `top`. */
+  nests?(it: Made<S>, good: Good): Pose[];
+  /** Goods that lie on it when the site starts. Each is `laid`, after `start`. */
   stock?(it: Made<S>): { what: GoodId; at: Pose }[];
   /** Without it the item only stands there. */
   runs?: Behaviour<S, M>;

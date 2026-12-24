@@ -11,10 +11,11 @@ export interface GoodKind {
 }
 
 export const GOODS = {
-  carton: { label: 'Carton', size: [0.4, 0.3, 0.25], mass: 5 },
-  tote: { label: 'Tote', size: [0.4, 0.3, 0.22], mass: 6 },
+  carton: { label: 'Carton', size: [0.5, 0.4, 0.3], mass: 6 },
+  box: { label: 'Small box', size: [0.3, 0.2, 0.15], mass: 2 },
+  tote: { label: 'Tote', size: [0.6, 0.4, 0.22], mass: 6 },
   blank: { label: 'Metal block', size: [0.12, 0.08, 0.06], mass: 1.6 },
-  bar: { label: 'Round bar', size: [0.06, 0.06, 0.1], mass: 2.2 },
+  bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 0.6 },
 } satisfies Record<string, GoodKind>;
 
 export type GoodId = keyof typeof GOODS;
@@ -36,3 +37,7 @@ export interface Good {
 
 /** How long a good is along a line it is turned `yaw` from. */
 export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math.abs(l * Math.cos(yaw)) + Math.abs(w * Math.sin(yaw));
+
+/** A new good, before it has a place; also to ask whether there is room for one like it. */
+export const newGood = (what: GoodId, id = ''): Good =>
+  ({ id, what, size: [...GOODS[what].size], mass: GOODS[what].mass, done: [], on: null, by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });

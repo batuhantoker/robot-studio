@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LIMITS, readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
+
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [{ ...(await import('../../support/walker')).walker, path: [[0, 0], [1, 0]] }] }));
 
 const at = { x: 1, y: -2, yaw: 0.5 };
 
@@ -23,6 +25,20 @@ describe('a saved site', () => {
       id: 'stage', name: 'My stage',
       items: [{ id: 'belt-1', kind: 'belt', at, set: { length: 12 } }, { id: 'belt-2', kind: 'belt', at, set: {} }, { id: 'belt-3', kind: 'belt', at, set: {} }],
     });
+  });
+
+  it('names only items that are there and that the setting takes', () => {
+    const goes = (to: unknown, ...others: unknown[]) => readSite({ items: [{ id: 'walker-1', kind: 'walker', at, set: { to } }, ...others] })!.items[0].set;
+    const bench = { id: 'bench-4', kind: 'bench', at }, belt = { id: 'belt-2', kind: 'belt', at };
+    expect([goes('bench-4', bench), goes('bench-4', belt), goes('belt-2', belt), goes('walker-1'), goes('x'.repeat(1e6)), goes({ id: 1 }, bench)]).toEqual([{ to: 'bench-4' }, {}, {}, {}, {}, {}]);
+  });
+
+  it('has corners only where it can have them, and no more fence than a site can hold', () => {
+    const paths = (...all: unknown[]) => readSite({ items: all.map((path) => ({ kind: 'walker', at, path })) })!.items.map((i) => i.path);
+    expect(paths([[0, 0], [2, 1]])).toEqual([[[0, 0], [2, 1]]]);
+    expect(paths([[0, 0]], [[0, 0], [NaN, 1]], [[0, 0], [1, 1, 1]], [[0, 0], [1e9, 0]], Array.from({ length: 65 }, () => [0, 0]), 'abc')).toEqual(Array(6).fill(undefined));
+    const zigzag = Array.from({ length: 60 }, (_, i) => [0, i % 2 ? 10 : 0]);
+    expect(paths(zigzag, zigzag, zigzag).length).toBe(1);
   });
 
   it('is nothing when it isn’t a site, and never larger than a site can be', () => {

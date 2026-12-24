@@ -1,7 +1,8 @@
 /** A site worked out: every item with its kind, its shape and ports on the stage, and which conveyor leads into which. */
-import { out, turned } from './frames';
+import { into, out, turned } from './frames';
 import type { Kind, Made, Port, Solid } from './kind';
 import { kindOf, made } from './kinds';
+import { overlap } from './solids';
 import type { Item, Site } from './types';
 
 export interface Placed {
@@ -21,8 +22,9 @@ export interface Joint {
 export interface Layout {
   site: Site;
   items: ReadonlyMap<string, Placed>;
-  /** What a port that leads out leads into, by `end`. */
+  /** What a port that leads out leads into, by `end`, and what leads into one that leads in. */
   next: ReadonlyMap<string, Joint>;
+  from: ReadonlyMap<string, Joint>;
 }
 
 export const end = (item: string, port: string): string => `${item}.${port}`;
@@ -30,34 +32,49 @@ export const end = (item: string, port: string): string => `${item}.${port}`;
 /** How far two ends may be apart and still join: metres on the floor, metres in height, radians. */
 export const JOIN = { gap: 0.03, step: 0.02, turn: 0.1 };
 
+const apart = (from: Port, to: Port): number => Math.hypot(from.at.x - to.at.x, from.at.y - to.at.y);
+
 export const meets = (from: Port, to: Port): boolean =>
-  Math.hypot(from.at.x - to.at.x, from.at.y - to.at.y) <= JOIN.gap && Math.abs(from.at.z - to.at.z) <= JOIN.step && Math.abs(turned(from.at.yaw - to.at.yaw)) <= JOIN.turn;
+  apart(from, to) <= JOIN.gap && Math.abs(from.at.z - to.at.z) <= JOIN.step && Math.abs(turned(from.at.yaw - to.at.yaw)) <= JOIN.turn;
 
 export const solidsOn = ({ item, kind, it }: Pick<Placed, 'item' | 'kind' | 'it'>, m?: unknown): Solid[] =>
   kind.solids(it, m).map((s) => ({ ...s, at: out(item.at, s.at) }));
 
-/** An item of a kind that isn't known here is left out. */
-export function layout(site: Site): Layout {
-  const items = new Map<string, Placed>();
-  for (const item of site.items) {
-    const kind = kindOf(item.kind);
-    if (!kind) continue;
-    const it = made(kind, item);
-    items.set(item.id, { item, kind, it, ports: (kind.ports?.(it) ?? []).map((p) => ({ ...p, at: out(item.at, p.at) })), solids: solidsOn({ item, kind, it }) });
-  }
-  const ends = [...items].flatMap(([item, { ports }]) => ports.map((port) => ({ item, port })));
-  const next = new Map<string, Joint>(), taken = new Set<string>();
-  for (const from of ends) {
-    if (from.port.way !== 'out') continue;
-    const to = ends.find((e) => e.port.way === 'in' && e.item !== from.item && !taken.has(end(e.item, e.port.id)) && meets(from.port, e.port));
-    if (!to) continue;
-    taken.add(end(to.item, to.port.id));
-    next.set(end(from.item, from.port.id), { item: to.item, port: to.port.id });
-  }
-  return { site, items, next };
+function placed(item: Item, kind: Kind, gaps?: readonly Solid[]): Placed {
+  const it = made(kind, item, gaps);
+  return { item, kind, it, ports: (kind.ports?.(it) ?? []).map((p) => ({ ...p, at: out(item.at, p.at) })), solids: solidsOn({ item, kind, it }) };
 }
 
-/** Items in the order they move on: what a conveyor leads into goes first, so that it has made room. People go last. */
+/** An item of a kind that isn't known here is left out. They are kept by id, so that the order a site has them in makes no difference. */
+export function layout(site: Site): Layout {
+  const items = new Map<string, Placed>();
+  for (const item of [...site.items].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const kind = kindOf(item.kind);
+    if (kind) items.set(item.id, placed(item, kind));
+  }
+  const opened = [...items.values()].flatMap(({ item, kind, it }) => (kind.opens?.(it) ?? []).map((s) => ({ ...s, at: out(item.at, s.at) })));
+  for (const [id, { item, kind, solids }] of items) {
+    const gaps = kind.wall ? opened.filter((gap) => solids.some((s) => overlap(s, gap) > 0)) : [];
+    if (gaps.length) items.set(id, placed(item, kind, gaps.map((s) => ({ ...s, at: into(item.at, s.at) }))));
+  }
+  return { site, items, ...joints(items) };
+}
+
+/** Of several ends that could join, the two nearest to each other do. */
+function joints(items: ReadonlyMap<string, Placed>): Pick<Layout, 'next' | 'from'> {
+  const ends = [...items].flatMap(([item, { ports }]) => ports.map((port) => ({ item, port }))), ins = ends.filter((e) => e.port.way === 'in');
+  const pairs = ends.filter((e) => e.port.way === 'out').flatMap((a) => ins.filter((b) => a.item !== b.item && meets(a.port, b.port)).map((b) => ({ a, b, gap: apart(a.port, b.port) })));
+  const next = new Map<string, Joint>(), from = new Map<string, Joint>();
+  for (const { a, b } of pairs.sort((p, q) => p.gap - q.gap)) {
+    const leaves = end(a.item, a.port.id), enters = end(b.item, b.port.id);
+    if (next.has(leaves) || from.has(enters)) continue;
+    next.set(leaves, { item: b.item, port: b.port.id });
+    from.set(enters, { item: a.item, port: a.port.id });
+  }
+  return { next, from };
+}
+
+/** Items in the order they move on: what a conveyor leads into goes first, so that it has made room. People go last, and else it is by id. */
 export function runningOrder({ items, next }: Layout): string[] {
   const order: string[] = [], seen = new Set<string>();
   const visit = (id: string) => {

@@ -39,7 +39,7 @@ const roundBar: DrawGood = ([d, , h]) => {
   return g;
 };
 
-const DRAWN: Record<GoodId, DrawGood> = { carton, tote, blank, bar: roundBar };
+const DRAWN: Record<GoodId, DrawGood> = { carton, box: carton, tote, blank, bar: roundBar };
 
 const kept = new Map<string, THREE.Group>();
 

@@ -1,11 +1,11 @@
 /** A site at work: its goods, what every item remembers, and the clock they all run on. */
 import { rng } from '../../math/random/rng';
 import { into } from '../frames';
-import type { Good, GoodId } from '../goods';
+import { type Good, type GoodId, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
 import type { Pose, Site } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
-import { Turn, newGood } from './turn';
+import { Turn } from './turn';
 
 export class Plant {
   /** Seconds since the start, and how many the step being made covers. */
@@ -27,26 +27,30 @@ export class Plant {
     this.refit(site);
   }
 
-  /** Go on with the site as it is now: what is as it was carries on from where it is. */
+  /** Go on with the site as it is now: what is as it was carries on from where it is. Another site starts from the beginning. */
   refit(site: Site): void {
+    if (site.id !== this.layout.site.id) this.clear();
     this.layout = layout(site);
     this.order = runningOrder(this.layout);
-    for (const id of this.turns.keys()) if (!this.layout.items.has(id)) this.forget(id);
+    for (const id of [...this.turns.keys()]) if (!this.layout.items.has(id)) this.forget(id);
+    const changed: Turn[] = [];
     for (const [id, placed] of this.layout.items) {
-      const was = this.turns.get(id), { runs } = placed.kind;
-      const same = was && was.placed.kind === placed.kind && JSON.stringify(was.it) === JSON.stringify(placed.it);
-      if (same) this.turns.set(id, new Turn(this, id, placed, was.m));
-      else if (was && runs?.adapt) this.turns.set(id, new Turn(this, id, placed, runs.adapt(was.m, placed.it)));
-      else this.begin(id);
+      const was = this.turns.get(id), { kind, it } = placed, alike = was?.placed.kind === kind, same = alike && JSON.stringify(was.it) === JSON.stringify(it);
+      if (!alike || !(same || (kind.runs ? kind.runs.adapt : !kind.stock))) {
+        this.begin(id);
+        continue;
+      }
+      const turn = new Turn(this, id, placed, was.m);
+      this.turns.set(id, turn);
+      if (!same) changed.push(turn);
     }
+    // Once all of them are there to be asked.
+    for (const turn of changed) turn.adapt();
   }
 
   /** Everything from the beginning. */
   restart(): void {
-    this.time = 0;
-    this.chance = rng(this.seed);
-    this.goods.clear();
-    this.carried.clear();
+    this.clear();
     for (const id of this.layout.items.keys()) this.begin(id);
   }
 
@@ -55,10 +59,7 @@ export class Plant {
     for (let i = 0; i < steps; i++) {
       this.dt = seconds / steps;
       this.time += this.dt;
-      for (const id of this.order) {
-        const turn = this.turns.get(id)!;
-        turn.runs?.step(turn);
-      }
+      for (const id of this.order) this.turns.get(id)!.step();
     }
   }
 
@@ -92,11 +93,33 @@ export class Plant {
 
   /** Everyone on the floor: people and robots. */
   bodies(): Body[] {
-    return [...[...this.turns.values()].map((t) => t.body()).filter((b) => b !== null), ...this.robots];
+    return [...[...this.turns.values()].map((t) => t.body).filter((b) => b !== null), ...this.robots];
+  }
+
+  /** Whether a good can be taken: nobody holds it, and what it lies on lets it go. */
+  free(good: Good): boolean {
+    return !good.by && (!good.on || !!this.turns.get(good.on)?.frees(good));
+  }
+
+  /** Into the hands of a person, an item, or of a robot, `by` its key; false when it can't be taken. */
+  take(good: Good, person: string | null, by: string | null = null): boolean {
+    if (!this.free(good)) return false;
+    this.move(good, person, by);
+    return true;
+  }
+
+  /** Where a good would come to lie on an item if it were set down there now, on the stage, the best place first. */
+  places(good: Good, item: string): Pose[] {
+    return this.turns.get(item)?.nestsFor(good) ?? [];
+  }
+
+  /** Out of the hands of whoever has it, on an item at `at` on the stage; false when it can't lie there, and nothing has changed. */
+  put(good: Good, item: string, at: Pose): boolean {
+    return this.turns.get(item)?.receive(good, at) ?? false;
   }
 
   make(what: GoodId, on: string, at: Pose): Good {
-    const good = newGood(`${what}-${++this.made}`, what);
+    const good = newGood(what, `${what}-${++this.made}`);
     this.goods.set(good.id, good);
     this.move(good, on);
     good.at = at;
@@ -122,11 +145,20 @@ export class Plant {
     return (good.on && this.turns.get(good.on)?.onStage(good)) || good.at;
   }
 
+  private clear(): void {
+    [this.time, this.made] = [0, 0];
+    this.chance = rng(this.seed);
+    for (const kept of [this.goods, this.carried, this.turns]) kept.clear();
+  }
+
   private begin(id: string): void {
-    const placed = this.layout.items.get(id)!, { kind, it } = placed;
+    const placed = this.layout.items.get(id)!, { kind, it } = placed, turn = new Turn(this, id, placed, kind.runs?.start(it));
     this.empty(id);
-    this.turns.set(id, new Turn(this, id, placed, kind.runs?.start(it)));
-    for (const { what, at } of kind.stock?.(it) ?? []) this.make(what, id, at);
+    this.turns.set(id, turn);
+    for (const { what, at } of kind.stock?.(it) ?? []) {
+      const good = this.make(what, id, at);
+      kind.runs?.laid?.(turn, good);
+    }
   }
 
   private forget(id: string): void {

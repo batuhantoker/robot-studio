@@ -7,10 +7,11 @@ export interface Spot {
   yaw: number;
 }
 
-/** Upright at a height; `tilt` lifts its front, as on a slope. */
+/** Upright at a height; `tilt` lifts its front and `roll` its left side, as on a slope. */
 export interface Pose extends Spot {
   z: number;
   tilt?: number;
+  roll?: number;
 }
 
 export type Setting = number | string | boolean;
@@ -35,5 +36,6 @@ export interface Item {
 export interface Site {
   id: string;
   name: string;
+  /** Their order makes no difference to how they stand, join or run. */
   items: readonly Item[];
 }

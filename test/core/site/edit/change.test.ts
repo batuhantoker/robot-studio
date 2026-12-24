@@ -11,7 +11,7 @@ const belt = kindOf('belt')!;
 
 describe('changes to a site', () => {
   it('add an item with only what differs, and leave the old site alone', () => {
-    const [site, id] = added(empty, belt, flat(1, 2), { length: 3, width: 0.5 });
+    const [site, id] = added(empty, belt, flat(1, 2), { length: 3, width: 0.6 });
     expect([id, empty.items.length]).toEqual(['belt-1', 0]);
     expect(site.items).toEqual([{ id: 'belt-1', kind: 'belt', at: { x: 1, y: 2, yaw: 0 }, set: { length: 3 } }]);
   });
@@ -43,7 +43,7 @@ describe('changes to a site', () => {
     let site = empty;
     for (let i = 0; i < 3; i++) [site] = added(site, belt, flat());
     site = changed(site, 'belt-2', { name: ' Main line ' });
-    expect(site.items.map((i) => called(site, i))).toEqual(['Belt conveyor 1', 'Main line', 'Belt conveyor 2']);
+    expect(site.items.map((i) => called(site, i))).toEqual(['Belt 1', 'Main line', 'Belt 2']);
     expect('name' in changed(site, 'belt-2', { name: '' }).items[1]).toBe(false);
   });
 });

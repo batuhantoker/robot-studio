@@ -15,6 +15,10 @@ export function into<P extends Spot>(at: Spot, p: P): P {
   return { ...p, x: c * dx + s * dy, y: -s * dx + c * dy, yaw: turned(p.yaw - at.yaw) };
 }
 
+/** How something lies on a slope that rises by `tilt`, when it is turned by `turn` against the way up. */
+export const leaning = (tilt: number, turn: number): Pick<Pose, 'tilt' | 'roll'> =>
+  ({ tilt: Math.asin(Math.sin(tilt) * Math.cos(turn)), roll: Math.atan2(-Math.sin(tilt) * Math.sin(turn), Math.cos(tilt)) });
+
 /** The two ends of something `length` long that lies along x, each looking away from the other. */
 export const endsOf = (length: number): [Spot, Spot] => [{ x: length / 2, y: 0, yaw: 0 }, { x: -length / 2, y: 0, yaw: Math.PI }];
 

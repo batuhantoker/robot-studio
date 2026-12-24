@@ -1,9 +1,10 @@
 /** What holds for every kind of item, whoever wrote it. */
 import { describe, expect, it } from 'vitest';
+import { GOODS, type GoodId, newGood } from '@/core/site/goods';
 import type { Field, Kind, Solid } from '@/core/site/kind';
 import { GROUPS, made } from '@/core/site/kinds';
 import { Plant } from '@/core/site/run/plant';
-import { covers, topOf } from '@/core/site/solids';
+import { covers } from '@/core/site/solids';
 import type { Setting, Site } from '@/core/site/types';
 
 const KINDS = GROUPS.flatMap((g) => g.kinds.map((k) => ({ ...k, of: g.id })));
@@ -42,7 +43,7 @@ describe.each(KINDS)('$id', (kind) => {
         expect(s.at.z).toBeGreaterThanOrEqual(-1e-9);
       }
       for (const p of kind.ports?.(it) ?? []) expect([p.width > 0, p.at.z > 0]).toEqual([true, true]);
-      for (const { x, y } of kind.stands?.(it) ?? []) expect(solids.some((s) => s.at.z < 1.8 && covers(s, x, y, 0.15))).toBe(false);
+      for (const { x, y } of kind.stands?.(it) ?? []) expect(solids.some((s) => s.at.z < 1.8 && covers(s, x, y, 0.25 - 1e-9))).toBe(false);
     }
   });
 
@@ -68,12 +69,21 @@ describe.each(KINDS)('$id', (kind) => {
     }
   });
 
-  it('takes goods where it says they are set down', () => {
-    const plant = new Plant({ id: 's', name: 'Test', items: [...alone(kind).items, { id: 'bench-9', kind: 'bench', at: { x: 90, y: 0, yaw: 0 }, set: {} }] });
-    const { it } = plant.turn(`${kind.id}-1`)!, nests = kind.nests?.(it) ?? [];
-    if (!nests.length || plant.on(`${kind.id}-1`).length) return;
-    const taken = (['carton', 'tote', 'blank', 'bar'] as const).some((what) => plant.turn('bench-9')!.put(plant.make(what, 'bench-9', { x: 0, y: 0, z: 1, yaw: 0 }), `${kind.id}-1`));
-    expect(taken).toBe(true);
-    expect(kind.solids(it).some((s) => s.top || topOf(s) > 0)).toBe(true);
+  it('takes goods exactly where it says they come to lie, within reach of someone who works there', () => {
+    const id = `${kind.id}-1`, stands = kind.stands?.(made(kind, { set: {} })) ?? [];
+    const taken = (Object.keys(GOODS) as GoodId[]).filter((what) => {
+      const plant = new Plant(alone(kind)), good = plant.make(what, id, { x: 50, y: 0, z: 0, yaw: 0 });
+      plant.move(good, null);
+      const places = plant.places(good, id), [at] = places;
+      if (!at) return false;
+      if (stands.length) expect([what, places.some((p) => stands.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 1.1))]).toEqual([what, true]);
+      const off = () => { const p = plant.poseOf(good); return Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z); };
+      expect([what, plant.put(good, id, at), good.on, off() < 1e-4]).toEqual([what, true, id, true]);
+      plant.advance(1 / 60);
+      expect(off()).toBeLessThan(0.05);
+      return true;
+    });
+    const says = kind.nests && !kind.stock ? Object.keys(GOODS).some((what) => kind.nests!(made(kind, { set: {} }), newGood(what as GoodId)).length) : kind.solids(made(kind, { set: {} })).some((s) => s.top) && !kind.nests;
+    if (says) expect(taken).not.toEqual([]);
   });
 });

@@ -5,10 +5,10 @@ import type { Pose } from '../../../core/site/types';
 import { release } from '../shapes';
 import { drawGood, lookOf } from './draw';
 
-/** Stand an object at a pose; a tilt lifts its front. */
-export function stand(o: THREE.Object3D, { x, y, z, yaw, tilt = 0 }: Pose): void {
+/** Stand an object at a pose; a tilt lifts its front, a roll its left side. */
+export function stand(o: THREE.Object3D, { x, y, z, yaw, tilt = 0, roll = 0 }: Pose): void {
   o.position.set(x, y, z);
-  o.rotation.set(0, -tilt, yaw, 'ZYX');
+  o.rotation.set(roll, -tilt, yaw, 'ZYX');
 }
 
 export class GoodsView {

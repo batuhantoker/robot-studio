@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { lengthAlong } from '@/core/site/goods';
-import { goodNear, letGo, take } from '@/core/site/run/hands';
+import { goodNear, take } from '@/core/site/run/hands';
 import { Plant } from '@/core/site/run/plant';
-import type { Item, Site } from '@/core/site/types';
+import { item, site } from '../../../support/site';
 
-const item = (id: string, x = 0, y = 0, yaw = 0, set = {}): Item => ({ id, kind: id.split('-')[0], at: { x, y, yaw }, set });
-const site = (...items: Item[]): Site => ({ id: 's', name: 'Test', items });
 /** In, two belts round a corner of the stage's frame, and out. */
 const line = (yaw = 0, set = {}) => {
   const at = (x: number): [number, number, number] => [x * Math.cos(yaw), x * Math.sin(yaw), yaw];
@@ -21,10 +19,10 @@ describe('a line of conveyors', () => {
   it('brings goods in, on from belt to belt, and out', () => {
     const plant = new Plant(line());
     run(plant, 59);
-    // One every 3 s, and 5.4 m to go at a quarter of a metre a second: 21.6 s.
+    // One every 3 s, and 5.3 m to go at 0.3 m/s: 17.7 s.
     expect(plant.says('infeed-1')?.text).toMatch(/^20 in/);
-    expect(plant.says('outfeed-1')?.text).toBe('13 out');
-    expect(plant.goods.size).toBe(7);
+    expect(plant.says('outfeed-1')?.text).toBe('14 out');
+    expect(plant.goods.size).toBe(6);
   });
 
   it('moves every good smoothly past the joints, whichever way the line lies', () => {
@@ -34,7 +32,7 @@ describe('a line of conveyors', () => {
       for (let i = 0; i < 1500; i++) {
         plant.advance(1 / 60);
         const now = new Map([...plant.goods.keys()].map((id, k) => [id, along(plant, yaw)[k]]));
-        for (const [id, x] of now) if (last.has(id)) expect(Math.abs(x - last.get(id)! - 0.25 / 60)).toBeLessThan(1e-9);
+        for (const [id, x] of now) if (last.has(id)) expect(Math.abs(x - last.get(id)! - 0.3 / 60)).toBeLessThan(1e-9);
         last = now;
       }
       expect(last.size).toBeGreaterThan(3);
@@ -55,24 +53,24 @@ describe('a line of conveyors', () => {
     run(plant, 40);
     expect(plant.says('belt-1')).toEqual({ state: 'blocked', text: 'Goods wait at the end' });
     const goods = [...plant.goods.values()], xs = along(plant);
-    expect(Math.max(...xs)).toBeCloseTo(1 - 0.2, 6);
+    expect(Math.max(...xs)).toBeCloseTo(1 - 0.25, 6);
     const sorted = [...xs].sort((a, b) => a - b);
     sorted.slice(1).forEach((x, i) => expect(x - sorted[i]).toBeGreaterThan(lengthAlong(goods[0], 0)));
-    const first = goodNear(plant, [0.8, 0, 0.9], 0.05)!;
+    const first = goodNear(plant, [0.75, 0, 1], 0.05)!;
     expect(take(plant, first, 'robot')).toBe(true);
     expect(first).toMatchObject({ on: null, by: 'robot' });
     run(plant, 1);
     expect(plant.says('belt-1')?.state).toBe('works');
   });
 
-  it('runs again the same way after a new start', () => {
+  it('runs again the same way after a new start, down to the names of its goods', () => {
     const plant = new Plant(line());
     run(plant, 25);
-    const was = along(plant);
+    const was = JSON.stringify([...plant.goods.values()]);
     plant.restart();
     expect([plant.time, plant.goods.size]).toEqual([0, 0]);
     run(plant, 25);
-    expect(along(plant)).toEqual(was);
+    expect(JSON.stringify([...plant.goods.values()])).toBe(was);
   });
 });
 
@@ -96,30 +94,32 @@ describe('a site changed while it runs', () => {
     expect(plant.goods.size).toBe(all - n);
     expect(plant.memory('belt-1')).toBeUndefined();
   });
-});
 
-describe('a good let go by a robot', () => {
-  const plant = new Plant(site(item('bench-1', 2, 0), item('belt-1', 0, 0, 0, { hold: true })));
-  const good = () => {
-    const g = plant.make('blank', 'bench-1', { x: 0, y: 0, z: 0.85, yaw: 0 });
-    take(plant, g, 'robot');
-    return g;
-  };
-  it('lies on the bench below it, but not in another one', () => {
-    const a = good(), b = good();
-    letGo(plant, a, { x: 2.1, y: 0.2, z: 0.87, yaw: 0.4 });
-    expect([a.on, a.by]).toEqual(['bench-1', null]);
-    expect(plant.poseOf(a).z).toBeCloseTo(0.85, 12);
-    letGo(plant, b, { x: 2.12, y: 0.2, z: 0.87, yaw: 0 });
-    expect(b.on).toBeNull();
-    expect(b.at.z).toBe(0);
+  it('drops the goods past the end of a belt that is made shorter, and its place is free again', () => {
+    const plant = new Plant(line(0, { hold: true }));
+    run(plant, 40);
+    const was = plant.on('belt-1').length;
+    plant.refit(line(0, { hold: true, length: 1 }));
+    const { rides } = plant.memory('belt-1') as { rides: { good: string }[] }, left = plant.on('belt-1').map((g) => g.id);
+    expect(left.length).toBeLessThan(was);
+    expect(rides.map((r) => r.good).sort()).toEqual([...left].sort());
+    expect(left.every((id) => plant.goods.has(id))).toBe(true);
   });
-  it('rides on when it is set down on a belt', () => {
-    const c = good();
-    letGo(plant, c, { x: -0.5, y: 0.05, z: 0.77, yaw: 0 });
-    expect(c.on).toBe('belt-1');
-    run(plant, 2);
-    const { x, y, z } = plant.poseOf(c);
-    [0, 0.05, 0.75].forEach((v, i) => expect([x, y, z][i]).toBeCloseTo(v, 9));
+
+  it('leaves goods lying on a bench that is made higher, and drops those it no longer reaches under', () => {
+    const plant = new Plant(site(item('bench-1')));
+    const [near, far] = [0, 0.6].map((y) => plant.make('blank', 'bench-1', { x: 0, y, z: 0.85, yaw: 0.2 }));
+    plant.refit(site(item('bench-1', 1, 0, 0, { height: 1, length: 1 })));
+    expect(plant.on('bench-1')).toEqual([near]);
+    expect(near.at).toEqual({ x: 0, y: 0, z: 1, yaw: 0.2 });
+    expect(plant.goods.has(far.id)).toBe(false);
+  });
+
+  it('starts from nothing when it is another site, even one with the same items', () => {
+    const plant = new Plant(line());
+    run(plant, 20);
+    plant.refit({ ...line(), id: 'other' });
+    expect([plant.time, plant.goods.size]).toEqual([0, 0]);
+    expect(plant.make('blank', 'belt-1', { x: 0, y: 0, z: 1, yaw: 0 }).id).toBe('blank-1');
   });
 });

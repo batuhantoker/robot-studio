@@ -1,11 +1,11 @@
 /** Every kind of item there is, by group. A new kind goes into the list of its group. */
 import { BELTS } from './belts/all';
 import { BUILDING } from './building/all';
-import type { GroupId, Kind, Made } from './kind';
+import type { GroupId, Kind, Made, NumberField, Solid } from './kind';
 import { MACHINES } from './machines/all';
 import { PEOPLE } from './people/all';
 import { STORAGE } from './storage/all';
-import type { Item, Setting, Settings } from './types';
+import type { Item, Path, Setting, Settings } from './types';
 
 export const GROUPS: readonly { id: GroupId; label: string; kinds: readonly Kind[] }[] = [
   { id: 'belts', label: 'Conveyors', kinds: BELTS },
@@ -19,17 +19,29 @@ const KINDS = new Map(GROUPS.flatMap((g) => g.kinds).map((k) => [k.id, k]));
 
 export const kindOf = (id: string): Kind | undefined => KINDS.get(id);
 
+/** Within its limits; one that goes in whole steps, such as a number of levels, stays on them. */
+function within({ min, max, step }: NumberField, v: number): number {
+  const on = Number.isInteger(step) && Number.isInteger(min) ? min + Math.round((v - min) / step) * step : v;
+  return Math.min(Math.max(on, min), max);
+}
+
 /** A value a field takes, or how the field starts. */
 export function fitting(kind: Kind, key: string, v: unknown): Setting {
   const f = kind.fields[key];
-  if (f.type === 'number') return typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, f.min), f.max) : f.start;
+  if (f.type === 'number') return typeof v === 'number' && Number.isFinite(v) ? within(f, v) : f.start;
   if (f.type === 'switch') return typeof v === 'boolean' ? v : f.start;
   if (f.type === 'choice') return f.options.some(([o]) => o === v) ? (v as string) : f.start;
   return typeof v === 'string' ? v : f.start;
 }
 
+/** Without corners that stand on the one before; at least two are left, or it isn't a path. */
+function corners(path: Path): Path | undefined {
+  const left = path.filter(([x, y], i) => !i || Math.hypot(x - path[i - 1][0], y - path[i - 1][1]) > 0.01);
+  return left.length > 1 ? left : undefined;
+}
+
 /** An item as its kind reads it. */
-export function made(kind: Kind, item: Pick<Item, 'set' | 'path'>): Made {
+export function made(kind: Kind, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
   const set: Settings = Object.fromEntries(Object.keys(kind.fields).map((k) => [k, fitting(kind, k, item.set[k])]));
-  return { set, path: item.path ?? kind.path ?? [] };
+  return { set, path: (item.path && corners(item.path)) ?? kind.path ?? [], gaps };
 }

@@ -27,5 +27,9 @@ export const bench: Kind<Set, undefined> = {
     })),
   ],
   grips: ({ set: { length } }) => [1, -1].map((s, i) => ({ field: 'length', per: 1, at: { x: 0, y: (s * length) / 2, yaw: (s * Math.PI) / 2 }, across: 1 - i })),
-  stands: ({ set: { depth } }) => [{ x: depth / 2 + 0.35, y: 0, yaw: Math.PI }],
+  // The middle first, then along the front, so that all of the top can be reached.
+  stands({ set: { depth, length } }) {
+    const n = Math.floor(length / 1.4);
+    return Array.from({ length: 2 * n + 1 }, (_, i) => ({ x: depth / 2 + 0.35, y: Math.ceil(i / 2) * 0.7 * (i % 2 ? 1 : -1), yaw: Math.PI }));
+  },
 };

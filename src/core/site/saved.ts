@@ -1,10 +1,10 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
 import { differing, newId } from './edit/change';
 import { kindOf } from './kinds';
-import type { Item, Path, Site, Spot } from './types';
+import type { Item, Path, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
-export const LIMITS = { items: 400, corners: 64, far: 500, name: 60 };
+export const LIMITS = { items: 400, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const within = (v: unknown): v is number => typeof v === 'number' && Math.abs(v) <= LIMITS.far;
@@ -17,15 +17,28 @@ function pathOf(v: unknown): Path | undefined {
   return ok ? v.map(([x, y]) => [x, y] as const) : undefined;
 }
 
+const longOf = (path: Path): number => path.reduce((sum, [x, y], i) => sum + (i ? Math.hypot(x - path[i - 1][0], y - path[i - 1][1]) : 0), 0);
+
+/** Its settings without those that name an item which isn't there, or which the field doesn't take. */
+function known(items: readonly Item[], { kind, set }: Item): Settings {
+  const ok = (k: string, v: unknown) => {
+    const f = kindOf(kind)!.fields[k], to = f.type === 'item' && kindOf(items.find((i) => i.id === v)?.kind ?? '');
+    return f.type !== 'item' || (!!to && f.takes(to));
+  };
+  return Object.fromEntries(Object.entries(set).filter(([k, v]) => ok(k, v)));
+}
+
 export function readSite(raw: unknown): Site | null {
   if (!isObject(raw) || !Array.isArray(raw.items)) return null;
   const items: Item[] = [];
+  let long = 0;
   for (const v of raw.items.slice(0, LIMITS.items)) {
     const kind = isObject(v) && typeof v.kind === 'string' ? kindOf(v.kind) : undefined, at = isObject(v) ? spotOf(v.at) : null;
     if (!kind || !at || (kind.single && items.some((i) => i.kind === kind.id))) continue;
     const right = typeof v.id === 'string' && v.id.startsWith(`${kind.id}-`) && /^[1-9]\d{0,5}$/.test(v.id.slice(kind.id.length + 1)) && !items.some((i) => i.id === v.id);
     const name = named(v.name), path = kind.path && pathOf(v.path);
+    if ((long += path ? longOf(path) : 0) > LIMITS.long) break;
     items.push({ id: right ? v.id : newId({ items }, kind.id), kind: kind.id, at, set: isObject(v.set) ? differing(kind, v.set) : {}, ...(name && { name }), ...(path && { path }) });
   }
-  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items };
+  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, i) })) };
 }
