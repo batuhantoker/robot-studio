@@ -1,4 +1,9 @@
-/** The parts of a building, in the order they are offered. */
+/** Halls, fences and what marks the floor. */
 import type { Kind } from '../kind';
+import { area } from './area';
+import { column } from './column';
+import { gate } from './gate';
+import { hall } from './hall';
+import { lane } from './lane';
 
-export const BUILDING: readonly Kind[] = [];
+export const BUILDING: readonly Kind[] = [hall, gate, column, lane, area];

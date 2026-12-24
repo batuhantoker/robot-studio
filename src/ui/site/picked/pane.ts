@@ -18,7 +18,7 @@ export function pickedPane({ store, site }: Desk): HTMLElement {
     const [id, ...more] = store.state.picked, thing = id && !more.length ? site.plant.layout.items.get(id) : undefined;
     replace(el, ...(thing ? [
       h('div.cap.mu', {}, called(thing.item)),
-      ...Object.entries(thing.kind.fields as Record<string, Field>).map(([k, f]) => fieldRow(f, thing.it.set[k], (v) => site.edit(id, { set: { [k]: v } }))),
+      ...Object.entries(thing.kind.fields as Record<string, Field>).filter(([, { when }]) => !when || thing.it.set[when[0]] === when[1]).map(([k, f]) => fieldRow(f, thing.it.set[k], (v) => site.edit(id, { set: { [k]: v } }))),
       h('button.tb', { onclick: () => site.remove(id) }, 'Delete'),
     ] : []));
   };

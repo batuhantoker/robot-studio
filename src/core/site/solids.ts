@@ -35,8 +35,9 @@ export interface Hit {
 }
 
 /** Where a ray enters one solid, as [t, whether through its top]; null when it passes it by or starts inside. */
-function enters({ shape, at, size }: Solid, from: Vec3, dir: Vec3): [number, boolean] | null {
+function enters({ shape, at, size, oneWay }: Solid, from: Vec3, dir: Vec3): [number, boolean] | null {
   const o = into(at, { x: from[0], y: from[1], yaw: 0 }), d = into({ x: 0, y: 0, yaw: at.yaw }, { x: dir[0], y: dir[1], yaw: 0 });
+  if (oneWay && d.x < 0) return null;
   let near = -Infinity, far = Infinity, top = false;
   const slab = (p: number, v: number, lo: number, hi: number, upright = false) => {
     if (Math.abs(v) < 1e-12) return void (p < lo || p > hi ? (far = -Infinity) : 0);

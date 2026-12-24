@@ -10,6 +10,8 @@ interface Labelled {
   label: string;
   /** Said only where the label doesn't say it. */
   hint?: string;
+  /** Only shown while another choice of the item is this one. */
+  when?: readonly [field: string, value: string];
 }
 
 /** Kept in the unit it is shown in, so a turn is in degrees. */
@@ -79,6 +81,8 @@ export interface Solid {
   moves?: true;
   /** Only a mark on the floor, a few millimetres high: it can be clicked, and nobody meets it. */
   mark?: true;
+  /** Part of a wall that is cut away for who looks in from outside, which is the way its x goes: a click from there goes through it. */
+  oneWay?: true;
 }
 
 /** An end the user can drag to make an item longer or wider: the end `across` stays where it is. */

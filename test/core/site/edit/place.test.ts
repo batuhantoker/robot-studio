@@ -23,3 +23,10 @@ describe('a place for a new item', () => {
     expect(onFloor([0, 0, 2], [1, 0, -0.001])).toBeNull();
   });
 });
+
+it('a gate can be put into a wall, but not where a post carries the roof, and a bench cannot', () => {
+  const hall = layout({ id: 's', name: 'Test', items: [{ id: 'hall-1', kind: 'hall', at: flat(), set: { length: 24, width: 14 } }] });
+  const clear = (kind: string, x: number, y: number, yaw = Math.PI / 2) => clearAt(hall, kindOf(kind)!, { x, y, yaw }, [], { stands: 'wall' });
+  // At (12, 2) there is a post that makes room for a gate.
+  expect([clear('gate', 3, 7), clear('gate', 12, 2, 0), clear('gate', 0, 7), clear('bench', 3, 7), clear('bench', 12, 2, 0)]).toEqual([true, true, false, false, false]);
+});

@@ -1,9 +1,9 @@
 /** Where a new item goes: as near to a wanted spot as it stands clear of everything. */
 import type { Vec3 } from '../../math/linear/vec';
-import { out } from '../frames';
+import { into, out } from '../frames';
 import type { Kind } from '../kind';
 import { made } from '../kinds';
-import type { Layout } from '../layout';
+import { type Layout, solidsOn } from '../layout';
 import type { Body } from '../run/behaviour';
 import { covers, overlap } from '../solids';
 import type { Settings, Spot } from '../types';
@@ -17,8 +17,13 @@ const AIR = 0.3;
 export const onGrid = (v: number): number => Math.round(v / GRID) * GRID;
 
 export function clearAt({ items }: Layout, kind: Kind, at: Spot, bodies: readonly Body[], set: Settings = {}): boolean {
-  const solids = kind.solids(made(kind, { set })).map((s) => ({ ...s, at: out(at, s.at) }));
-  return !solids.some((s) => (!s.mark && bodies.some((b) => covers(s, b.x, b.y, b.r + AIR))) || [...items.values()].some((p) => p.solids.some((o) => overlap(s, o) > 0)));
+  const it = made(kind, { set }), [solids, opened] = [kind.solids(it), kind.opens?.(it) ?? []].map((all) => all.map((s) => ({ ...s, at: out(at, s.at) })));
+  // A wall gives way to what opens it.
+  const others = [...items.values()].flatMap((p) => {
+    const gaps = p.kind.wall ? opened.filter((gap) => p.solids.some((s) => overlap(s, gap) > 0)).map((s) => ({ ...s, at: into(p.item.at, s.at) })) : [];
+    return gaps.length ? solidsOn({ ...p, it: { ...p.it, gaps: [...p.it.gaps, ...gaps] } }) : p.solids;
+  });
+  return !solids.some((s) => (!s.mark && bodies.some((b) => covers(s, b.x, b.y, b.r + AIR))) || others.some((o) => overlap(s, o) > 0));
 }
 
 /** Rings around the spot, each a little further out; the spot itself when there is no room anywhere near. */
