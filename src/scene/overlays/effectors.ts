@@ -11,14 +11,16 @@ export class EffectorsOverlay {
   private marks: THREE.Mesh[] = [];
   private focus = 0;
 
-  rebuild(count: number, scale: number): void {
+  /** One for each limb that can be moved, where there are several: a wheel's hub stays where it is. */
+  rebuild(moves: boolean[], scale: number): void {
     this.group.clear();
-    this.marks = Array.from({ length: count }, () => {
+    this.marks = moves.map(() => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(scale * 0.012, 16, 12), new THREE.MeshBasicMaterial({ color: PALETTE.ink, depthTest: false }));
       m.renderOrder = 15;
       return m;
     });
-    if (count > 1) this.group.add(...this.marks);
+    const shown = this.marks.filter((_, i) => moves[i]);
+    if (shown.length > 1) this.group.add(...shown);
   }
 
   update(limbs: ChainFrames[], focus: number): void {
@@ -33,10 +35,10 @@ export class EffectorsOverlay {
 
   /** The unfocused limb whose marker is under the ray, or null. */
   hit(ray: THREE.Raycaster): number | null {
-    if (this.marks.length < 2 || !this.group.visible) return null;
+    if (!this.group.visible) return null;
     let best: number | null = null, bestAngle = GRAB;
     this.marks.forEach((m, i) => {
-      if (i === this.focus) return;
+      if (i === this.focus || !m.parent) return;
       const p = m.getWorldPosition(new THREE.Vector3());
       const angle = ray.ray.distanceToPoint(p) / Math.max(ray.ray.origin.distanceTo(p), 1e-9);
       if (angle < bestAngle) [best, bestAngle] = [i, angle];

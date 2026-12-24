@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { Snapshot } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
 import type { Overlays as Flags, Mode } from '../../app/state/types';
+import { positionJacobian } from '../../core/chain/kinematics/jacobian';
+import { limbQ } from '../../core/chain/limbs/types';
 import type { ChainFrames } from '../../core/chain/model/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Stage } from '../stage/renderer';
@@ -66,7 +68,7 @@ export class OverlaySet {
   rebuild(session: RobotSession, reach: number): void {
     this.reach = reach;
     this.axes.rebuild(session.joints.length, reach);
-    this.effectors.rebuild(session.limbs.length, reach);
+    this.effectors.rebuild(session.limbs.map((l) => positionJacobian(l.chain, limbQ(l, session.home)).flat().some((v) => Math.abs(v) > 1e-6)), reach);
     this.ellipsoids.clear();
     this.ellipsoidList = session.limbs.map(() => {
       const e = new EllipsoidOverlay();
