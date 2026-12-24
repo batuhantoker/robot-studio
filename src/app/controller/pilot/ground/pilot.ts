@@ -126,7 +126,7 @@ export class GroundPilot {
     const { rig, train, steering, neighbours, hands, rider } = this;
     if (!rig || this.rigFor !== s || train.q.length !== s.joints.length) return null;
     const t0 = performance.now();
-    const wanted = steering.ask(s, rig, this.cmd, dt), spared = rider.spare(wanted, rig), asked = spared ?? wanted;
+    const wanted = steering.ask(s, rig, this.cmd, dt), spared = rider.spare(wanted, rig, dt), asked = spared ?? wanted;
     if (spared) this.clearance.stopFor(null);
     const { q } = train, from = { q, pose: this.pose }, playing = hands.playing();
     const look = neighbours.lookout(s, from);

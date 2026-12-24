@@ -17,6 +17,8 @@ export class Pilots {
   readonly ground: GroundPilot;
   readonly arm: ArmPilot;
   readonly flight: FlightPilot;
+  /** Another robot has taken over, and is yet to be taken up. */
+  private due = false;
 
   constructor(private readonly studio: Studio, private readonly changed: () => void) {
     const { store, viewport } = studio;
@@ -47,8 +49,10 @@ export class Pilots {
       this.exit();
       this.ground.prefer = 'wheels';
       if (s.mode !== 'pilot') return;
-      if (this.available()) this.enter();
-      else store.set({ mode: 'pose' });
+      if (!this.available()) return store.set({ mode: 'pose' });
+      this.due = true;
+      // The stage frames a new robot right after it has told of it, and that is the view to come back to.
+      queueMicrotask(() => this.due && this.enter());
     });
   }
 
@@ -72,11 +76,12 @@ export class Pilots {
     return this.studio.store.state.mode === 'pilot' && this.camera.mode === 'pov' && !!this.ground.drive;
   }
 
-  /** Change to another way to get around, from where it is. */
+  /** Change to another way to get around, from where it is. An arm keeps what it holds; hands, which need legs, let go. */
   setDrive(drive: Drive): void {
     if (drive === this.kind()) return;
     const { pose } = this.ground;
-    this.keep(this.exit());
+    this.input.release();
+    this.ground.hands.exit();
     this.ground.choose(drive);
     this.enter();
     this.ground.pose = pose;
@@ -102,6 +107,7 @@ export class Pilots {
   }
 
   private enter(): void {
+    this.due = false;
     const s = this.studio.session;
     if (!s || !this.available()) return;
     this.camera.keep();
@@ -119,6 +125,7 @@ export class Pilots {
   }
 
   private exit(): number[] | null {
+    this.due = false;
     this.input.release();
     const q = this.ground.exit();
     this.camera.restore();

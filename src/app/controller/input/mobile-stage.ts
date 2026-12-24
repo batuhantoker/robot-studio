@@ -28,7 +28,7 @@ export function bindMobileStage(studio: Studio): void {
     const dock = docked ? hud!.offsetHeight - (edit?.offsetParent ? edit.offsetHeight : 0) : 0;
     // One thumb stick takes a corner of the stage, two take its whole width.
     const sticks = mobile && document.querySelector<HTMLElement>('.pilot-touch.two')?.offsetHeight;
-    const bottom = sheet ? Math.min(sheet.offsetHeight, 0.8 * stage) : docked && !side ? Math.min(dock + GAP + (sticks ? sticks + GAP : 0), 0.4 * stage) : 0;
+    const bottom = sheet ? Math.min(sheet.offsetHeight, 0.8 * stage) : docked && !side ? Math.min(dock + GAP + (sticks ? sticks + GAP : 0), 0.5 * stage) : 0;
     // The stage buttons' column on the right takes back part of the left inset; setPanelInset belongs to the On stage panel.
     studio.viewport.setInsets(bottom, side ? Math.max(0, hud!.offsetWidth + 16 - (tools?.offsetWidth ?? 0) - 8) : 0);
   };

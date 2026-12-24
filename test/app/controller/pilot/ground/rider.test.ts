@@ -113,6 +113,32 @@ describe.skipIf(!pack)('an arm on a robot that drives', () => {
     expect(pilot.pose.x + tool()[0]).toBeLessThan(at);
   });
 
+  it('stops at a post that would come between two of its joints, whichever of the two moves', async () => {
+    const { pilot, studio, touching, tool } = await riding(HUSKY), [, side] = tool();
+    // Ahead of its wrist, above the deck; later beside its forearm.
+    let post = [1.1, 0.07];
+    studio.viewport.sceneryHit = (ray) => {
+      const [x, y] = [post[0] - pilot.pose.x, post[1]], box = new THREE.Box3(new THREE.Vector3(x - 0.02, y - 0.02, 0.9), new THREE.Vector3(x + 0.02, y + 0.02, 2));
+      const point = box.containsPoint(ray.origin) ? null : ray.intersectBox(box, new THREE.Vector3());
+      return point && { point, top: false };
+    };
+    pilot.steer(0, 1);
+    touching(2);
+    pilot.steer(0, 0);
+    expect(pilot.pose.x).toBeGreaterThan(0.3);
+    expect(pilot.pose.x).toBeLessThan(0.47);
+    post = [pilot.pose.x + 0.45, 0.1];
+    pilot.nudge([1, 0, 0]);
+    touching(2);
+    const [, held] = tool();
+    expect(pilot.armState()!.stop).toBe('Touching: scenery');
+    expect(held).toBeGreaterThan(side + 0.05);
+    expect(held).toBeLessThan(side + 0.25);
+    pilot.nudge([-1, 0, 0]);
+    touching(1);
+    expect(tool()[1]).toBeLessThan(held - 0.1);
+  });
+
   it('is left as it was moved, on a base that stands as before', async () => {
     const { pilot, store, touching, of, arm, base, s } = await riding(B2);
     pilot.steer(0, 1);

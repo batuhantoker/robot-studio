@@ -37,12 +37,14 @@ export function mountPilotPad(stage: HTMLElement, store: Store<StudioState>, vie
     h('div.pilot-pad-buttons', {}, heldButton('▲', 'Raise the tool', 1, lift), heldButton('▼', 'Lower the tool', -1, lift)), tool.el);
   stage.append(left, right);
 
-  // Just above the stage's bottom dock, under the thumbs; a short landscape stage keeps them on screen.
+  // Just above the stage's bottom dock where it reaches under them; a short landscape stage keeps them on screen.
   const place = () => {
     const dock = (stage.querySelector('.hud.bottom') ?? document.querySelector('.pilot-bar')?.parentElement) as HTMLElement | null;
     const s = stage.getBoundingClientRect(), d = dock?.getBoundingClientRect();
-    const above = d && d.height ? s.bottom - d.top + 12 : 12;
-    for (const pad of [left, right]) pad.style.bottom = `${Math.max(12, Math.min(above, s.height - pad.offsetHeight - 64))}px`;
+    for (const pad of [left, right]) {
+      const clear = !d?.height || (pad === right && d.right < s.right - pad.offsetWidth - 12), above = clear ? 12 : s.bottom - d.top + 12;
+      pad.style.bottom = `${Math.max(12, Math.min(above, s.height - pad.offsetHeight - 64))}px`;
+    }
   };
   const watch = new ResizeObserver(place);
   let shown = '';

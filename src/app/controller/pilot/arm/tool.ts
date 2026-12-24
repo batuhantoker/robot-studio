@@ -55,7 +55,7 @@ export class ArmTool {
     const l = s.limbs[this.limb], rig = this.rig, body = bodyFor(s);
     this.point = rig ? scale(rig.tool.approach, rig.tool.beyond) : [0, 0, 0];
     this.fingers = (rig?.fingers ?? []).map((g) => ({ ...g, at: s.qposAdr.indexOf(g.adr) })).filter((g) => g.at >= 0);
-    const others = body.parts.filter((p) => p.kind === 'arm' && p.limb !== this.limb).flatMap((p) => s.limbs[p.limb].index);
+    const others = body.parts.filter((p) => p.kind === 'arm' && !p.limbs.includes(this.limb)).flatMap((p) => s.limbs[p.limb].index);
     // The arrows drive the base, so jogging the tool leaves it where it stands.
     this.held = new Set([...others, ...this.fingers.map((g) => g.at), ...base ?? []]);
     const f = chainFrames(l.chain, limbQ(l, q));

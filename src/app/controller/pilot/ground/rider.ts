@@ -7,6 +7,7 @@ import { type Contact, contactText } from '../../../../core/collision/hull';
 import { type Vec3, add, norm, scale } from '../../../../core/math/linear/vec';
 import { type Command, STILL } from '../../../../core/motion/locomotion';
 import { carriedArm } from '../../../../core/motion/roles';
+import type { Jog } from '../../../collision/jog';
 import { bodyFor } from '../../../robots/body';
 import type { RobotSession } from '../../../robots/session';
 import type { RobotBase } from '../../../state/types';
@@ -38,17 +39,25 @@ export class Rider {
   private readonly guard = new Guard();
 
   constructor(private readonly studio: Studio, input: PilotInput, private readonly at: () => RobotBase, changed: () => void) {
-    const { jog, clear } = this.guard;
-    this.steering = new ArmSteering(studio, input, { asks: () => input.hand(), jog, home: new WayHome(clear) }, changed);
+    const home = new WayHome((s, q) => this.guard.clear(s, q) && !this.cut(q));
+    this.steering = new ArmSteering(studio, input, { asks: () => input.hand(), jog: this.jog, home }, changed);
   }
+
+  /** As far toward a pose as there is room; never into scenery, but out of it by any way. */
+  private readonly jog = (s: RobotSession, from: number[], to: number[]): Jog => {
+    const moved = this.guard.jog(s, from, to);
+    return this.cut(moved.q) && !this.cut(from) ? { q: from, contact: 'scenery' } : moved;
+  };
 
   /** Takes up the arm as it was left, and returns the pose to start from: `ready` but for the arm. */
   enter(s: RobotSession, ready: number[]): number[] {
     this.joints = carriedArm(s.limbs);
     if (!this.joints.length) return ready;
-    this.here = { ...s, neighbours: (q) => s.neighbours?.(q, this.at()) ?? [] };
-    const q = over(ready, this.joints, enforceLimits(s.joints, this.studio.store.state.q));
+    const on = this.here, q = over(ready, this.joints, on ? this.steering.q : enforceLimits(s.joints, this.studio.store.state.q));
     this.guard.enter(s, q);
+    // Still on it: only what the robot stands on is another.
+    if (on) return q;
+    this.here = { ...s, neighbours: (at) => s.neighbours?.(at, this.at()) ?? [] };
     this.steering.enter(this.here, q);
     return q;
   }
@@ -75,22 +84,44 @@ export class Rider {
   }
 
   /** As much of a command as keeps the arm out of the scenery; null where that is all of it. */
-  spare(cmd: Command, { forward, drive }: PilotRig): Command | null {
-    if (!this.here || !this.runs(cmd, forward)) return null;
+  spare(cmd: Command, { forward, drive }: PilotRig, dt: number): Command | null {
+    if (!this.here || !this.runs(cmd, forward, dt)) return null;
     // Steered wheels turn the body only as they roll.
     const parts = drive.kind === 'wheels' && drive.curvature ? [] : [{ ...cmd, turn: 0 }, { ...STILL, turn: cmd.turn }];
-    return parts.find((c) => !this.runs(c, forward)) ?? { ...STILL };
+    return parts.find((c) => !this.runs(c, forward, dt)) ?? { ...STILL };
   }
 
-  /** Whether the tool or a joint of the arm would run into scenery. */
-  private runs({ forward, lateral, turn }: Command, [x, y]: Vec3): boolean {
-    const { tool, q } = this.steering, l = this.here!.limbs[tool.limb];
-    return [...chainFrames(l.chain, limbQ(l, q)).origins, tool.at(q).p].some((p) => {
+  /** Whether the tool, a joint of the arm or a link between two would run into scenery. */
+  private runs({ forward, lateral, turn }: Command, [x, y]: Vec3, dt: number): boolean {
+    const now = this.line(this.steering.q), after = (time: number) => now.map((p): Vec3 => {
       const v: Vec3 = [x * forward - y * lateral - turn * p[1], y * forward + x * lateral + turn * p[0], 0], speed = norm(v);
-      if (speed < 1e-3) return false;
-      const from = tool.toWorld(p), hit = this.studio.viewport.sceneryHit(new THREE.Ray(from, tool.toWorld(add(p, scale(v, 1 / speed))).sub(from)));
-      return !!hit && hit.point.distanceTo(from) < ROOM + AHEAD * speed;
+      return speed < 1e-3 ? p : add(p, scale(v, time + ROOM / speed));
     });
+    // Any further ahead, a link would look past a post that is already close.
+    const far = after(AHEAD), near = after(dt);
+    return far.some((p, i) => this.between(now[i], p) || (i > 0 && this.between(near[i - 1], near[i]) && !this.between(now[i - 1], now[i])));
+  }
+
+  /** The joints of the arm and its tool, in a row. */
+  private line(q: number[]): Vec3[] {
+    const { tool } = this.steering, l = this.here!.limbs[tool.limb];
+    return [...chainFrames(l.chain, limbQ(l, q)).origins, tool.at(q).p];
+  }
+
+  /** Whether scenery cuts through the arm; loose parts don't count, or it could not take one. */
+  private cut(q: number[]): boolean {
+    const line = this.line(q);
+    return line.some((p, i) => {
+      const at = i > 0 && this.between(line[i - 1], p);
+      return !!at && !this.studio.viewport.props().near(at, 1e-3);
+    });
+  }
+
+  /** Where scenery first stands between two points; null where they see each other. */
+  private between(a: Vec3, b: Vec3): THREE.Vector3 | null {
+    const { tool } = this.steering, from = tool.toWorld(a), way = tool.toWorld(b).sub(from), far = way.length();
+    const hit = far > 1e-6 ? this.studio.viewport.sceneryHit(new THREE.Ray(from, way.divideScalar(far))) : null;
+    return hit && hit.point.distanceTo(from) < far ? hit.point : null;
   }
 
   /** What presses into the arm as the legs or wheels go from `was` to `q`; not what the base touches by itself. */
@@ -113,7 +144,14 @@ export class Rider {
     steering.q = enforceLimits(here.joints, q);
     steering.carryOut(here, steering.plan(here, dt), dt);
     steering.show();
+    this.rest(q);
     return steering.q;
+  }
+
+  /** At rest its pose goes to the store, which is where a robot built anew or left for another is taken from. */
+  private rest(was: number[]): void {
+    const { joints, steering: { q }, studio: { store } } = this;
+    if (joints.every((i) => q[i] === was[i]) && joints.some((i) => q[i] !== store.state.q[i])) store.set({ q: over(store.state.q, joints, q) });
   }
 
   private level(z: number): void {
