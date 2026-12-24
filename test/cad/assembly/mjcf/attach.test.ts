@@ -26,6 +26,17 @@ describe('an arm attached to a base', () => {
     h.dispose();
   });
 
+  it('places the arm’s own world, so an arm drawn above its floor or turned round keeps that', async () => {
+    const lifted = arm.replace('<body name="foot" childclass="link">', '<body name="foot" childclass="link" pos="0 0 0.473" quat="0 0 0 1">');
+    const files = withArm(bytes({ 'base/robot.xml': BASE }), 'base/robot.xml', { file: '../arm/arm.xml', body: 'foot', onto: 'deck', at: { ...TURNED, p: [0.1, 0, 0.05 - 0.473] } });
+    const h = await ModelHandle.fromFiles(new Map([...files, ...bytes({ 'arm/arm.xml': lifted })]), 'base/robot.xml'), d = state(h.data);
+    h.mj.mj_forward(h.model, h.data);
+    const [b, s] = [h.id(OBJ.body, `${ARM}foot`), h.id(OBJ.site, `${ARM}tip`)];
+    expect([0, 1, 2].map((k) => +d.xpos[3 * b + k].toFixed(6))).toEqual([0.1, 0, 0.25]);
+    expect([0, 1, 2].map((k) => +d.site_xpos[3 * s + k].toFixed(6))).toEqual([0.1, -0.3, 0.35]);
+    h.dispose();
+  });
+
   it('leaves the base’s own files alone, and says when there is nothing to stand on', () => {
     const files = bytes({ 'robot.xml': BASE });
     withArm(files, 'robot.xml', { file: 'arm.xml', body: 'foot', onto: 'deck', at: TURNED });

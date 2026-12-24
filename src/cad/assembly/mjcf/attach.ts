@@ -8,7 +8,7 @@ export const ARM = 'arm_';
 export interface Attached {
   /** The arm's MJCF, as seen from the folder of the base's. */
   file: string;
-  /** Its first body, and where that goes in `onto`, a body of the base. */
+  /** Its first body, and where the arm's own world goes in `onto`, a body of the base. */
   body: string;
   onto: string;
   at: Transform;

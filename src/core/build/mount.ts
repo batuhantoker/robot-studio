@@ -5,7 +5,7 @@ import type { Place } from './recipe';
 
 const frameOf = (s: Seat): Transform => ({ R: quatToMat(s.quat), p: s.pos });
 
-/** The arm's first body in the frame of the deck's body. */
+/** Where the arm's own world goes in the frame of the deck's body. */
 export function armSeat(base: BasePart, arm: ArmPart, at: Place): Transform {
   const c = Math.cos(at.yaw), s = Math.sin(at.yaw);
   const place: Transform = { R: [c, -s, 0, s, c, 0, 0, 0, 1], p: [at.x, at.y, 0] };

@@ -2,7 +2,7 @@
 import type { Quat } from '../../math/linear/transform';
 import type { Vec3 } from '../../math/linear/vec';
 
-/** A frame on a body of a part's model, +z up. */
+/** A frame on a part's model, +z up: a deck's in the frame of `body`. */
 export interface Seat {
   body: string;
   pos: Vec3;
@@ -23,7 +23,10 @@ export interface Deck extends Seat {
   com: Vec3;
 }
 
-/** An arm's underside. Its frame sits in the middle, +x the way the arm faces at home. */
+/**
+ * An arm's underside. Its frame sits in the middle, +x the way the arm faces at home. It is given in the arm's own
+ * world: `body` is the first body, and attaching keeps whatever offset that has there.
+ */
 export interface Foot extends Seat {
   /** What its base covers round the middle (m). */
   radius: number;
