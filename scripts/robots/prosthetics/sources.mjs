@@ -38,7 +38,8 @@ export async function fromXacro(hand) {
   fs.writeFileSync(wrap, `<?xml version="1.0"?>\n<robot name="${hand.id}" xmlns:xacro="http://www.ros.org/wiki/xacro">\n` +
     `  <xacro:include filename="$(find ${pkg})/${include}"/>\n  <link name="world"/>\n  ${instance}\n</robot>\n`);
   const urdfPath = path.join(dir, 'hand.urdf');
-  await runHelper('expand_xacro.py', { input: wrap, output: urdfPath, args: {}, packages: { [pkg]: path.join(repoDir(hand.repo), hand.dir) } }, dir);
+  const packageDir = path.join(repoDir(hand.repo), hand.dir);
+  const used = await runHelper('expand_xacro.py', { input: wrap, output: urdfPath, args: {}, packages: { [pkg]: packageDir } }, dir);
   let urdf = fs.readFileSync(urdfPath, 'utf8')
     .replace(/<gazebo[\s\S]*?<\/gazebo>/g, '')
     .replace(/<transmission[\s\S]*?<\/transmission>/g, '')
@@ -52,7 +53,8 @@ export async function fromXacro(hand) {
     urdf = once(urdf, axis, (_, a, xyz, b) => `${a}${xyz.trim().split(/\s+/).map((v) => String(-Number(v))).join(' ')}${b}`, `${joint} axis`);
   }
   const meshes = [...new Set([...urdf.matchAll(/<mesh filename="([^"]+)"/g)].map((m) => m[1]))];
-  copyInto(path.join(repoDir(hand.repo), hand.dir, 'meshes'), path.join(dir, 'meshes'), meshes);
+  copyInto(path.join(packageDir, 'meshes'), path.join(dir, 'meshes'), meshes);
+  const upstream = [...JSON.parse(used.split('\n').at(-1)).filter((f) => f !== wrap), ...meshes.map((rel) => path.join(packageDir, 'meshes', rel))];
 
   loader ??= await createLoader();
   const { mj } = loader;
@@ -75,7 +77,7 @@ export async function fromXacro(hand) {
   if (tendon) xml = withTendon(xml, tendon, hand.tendon);
   // URDF visuals come out in group 1; collision geoms have no group, so this default hides them.
   xml = once(xml, /(<compiler[^>]*\/>)/, '$1\n\n  <default>\n    <geom group="3"/>\n  </default>', 'compiler');
-  return { dir, xml, prosthesis: synergyMotors(hand, xml), from: `${hand.dir}/${include}`, change: `expanded from xacro and compiled by MuJoCo from URDF, every <mimic> kept as an equality${hand.tendon ? '; a tendon routed through the fingers is added for display' : ''}${hand.flipAxes?.length ? `; axis flipped on ${hand.flipAxes.join(', ')} to mirror the right hand` : ''}` };
+  return { dir, xml, upstream, prosthesis: synergyMotors(hand, xml), from: `${hand.dir}/${include}`, change: `expanded from xacro and compiled by MuJoCo from URDF, every <mimic> kept as an equality${hand.tendon ? '; a tendon routed through the fingers is added for display' : ''}${hand.flipAxes?.length ? `; axis flipped on ${hand.flipAxes.join(', ')} to mirror the right hand` : ''}` };
 }
 
 // A hand that already moves through actuators (MuJoCo Menagerie), stood upright inside one mount body.

@@ -11,8 +11,21 @@ const threeFinger = () => group(flange(), box(38, 33, 52, 22, DARK, 8), box(48, 
   line('M64 55V98', 11), line('M64 56V97', 6, METAL), line('M44 53L28 74 46 102', 11), line('M44 53L28 74 46 101', 6, METAL),
   line('M84 53L100 74 82 102', 11), line('M84 53L100 74 82 101', 6, METAL));
 
+const softGripper = () => group(flange(), shape('M42 33H86Q96 44 96 60H32Q32 44 42 33Z', DARK), box(46, 45, 36, 5, BLUE), box(30, 60, 68, 7, METAL, 2),
+  ...['M44 67C26 80 30 95 47 105', 'M64 67V105', 'M84 67C102 80 98 95 81 105'].flatMap((d) => [line(d, 14), line(d, 9, BLUE)]),
+  line('M31 77L40 82M30 87L40 89M36 98L44 95M60 78H68M60 87H68M60 96H68M97 77L88 82M98 87L88 89M92 98L84 95', 2));
+
+const cartonClamp = () => group(flange(), shape('M18 46L46 33H82L110 46V54H18Z', DARK), box(50, 40, 28, 5, BLUE), box(14, 54, 100, 7, INK, 3),
+  shape('M14 61H34V68H23V104H14Z', METAL, INK, 2.5), shape('M114 61H94V68H105V104H114Z', METAL, INK, 2.5), box(24, 74, 5, 29, INK, 1), box(99, 74, 5, 29, INK, 1));
+
 const suction = () => group(flange(), box(54, 33, 20, 24, METAL), box(50, 44, 28, 8, DARK, 3), line('M78 48H98V30', 4, BLUE),
   shape('M52 57H76L82 76H46Z', DARK), shape(`M46 76H82L98 ${GROUND - 4}H30Z`, BLUE, INK, 2.5));
+
+const vacuumPad = () => group(flange(), box(34, 33, 60, 24, DARK, 5), box(48, 41, 32, 5, BLUE), box(12, 57, 104, 9, METAL, 3),
+  ...[24, 44, 64, 84, 104].map((x) => group(box(x - 4, 66, 8, 7, INK, 1), shape(`M${x - 5} 73H${x + 5}L${x + 8} 79 ${x + 5} 84 ${x + 8} 90 ${x + 5} 94 ${x + 9} ${GROUND - 4}H${x - 9}L${x - 5} 94 ${x - 8} 90 ${x - 5} 84 ${x - 8} 79Z`, BLUE, INK, 2))));
+
+const magnet = () => group(flange(), box(36, 33, 56, 38, DARK, 6), box(36, 58, 56, 5, BLUE), box(38, 71, 52, 10, INK, 3),
+  box(44, 80, 14, 25, METAL, 2), box(70, 80, 14, 25, METAL, 2), box(40, 90, 48, 8, INK, 3));
 
 const torch = () => group(flange(), box(48, 33, 32, 26, DARK, 5), line('M64 59V72Q64 82 74 88L82 93', 13), line('M64 60V72Q64 82 74 88L81 92', 8, METAL),
   shape('M78 86L96 98 90 106 73 96Z', '#c27a45', INK, 2), line('M94 103L101 108', 3));
@@ -20,6 +33,18 @@ const torch = () => group(flange(), box(48, 33, 32, 26, DARK, 5), line('M64 59V7
 const spindle = () => group(flange(), box(40, 33, 48, 40, DARK, 6), box(40, 44, 48, 6, BLUE), shape('M48 73H80L74 85H54Z', METAL, INK, 2),
   box(59, 85, 10, 20, LIGHT, 1), line('M59 91L69 87M59 98L69 94M60 104L69 101', 2));
 
+const screwdriver = () => group(flange(), box(43, 32, 42, 36, DARK, 6), box(43, 41, 42, 5, BLUE), box(53, 68, 22, 9, INK, 2), box(58, 77, 12, 8, METAL, 1), line('M64 85V92', 4),
+  box(56, 91, 16, 7, '#c99a3a', 2), line('M64 98V108', 5, '#c99a3a'), line('M60 102L68 100M60 106L68 104', 1.5));
+
+const sander = () => group(flange(), box(84, 44, 26, 22, DARK, 5), shape('M86 72H112V69H122V86H112V82H86Z', INK, INK, 2), box(34, 33, 58, 38, DARK, 7), box(34, 50, 58, 5, BLUE),
+  shape('M32 71H94L102 82V89H24V82Z', INK, INK, 2), shape('M30 90H96L108 99H18Z', METAL, INK, 2.5), box(18, 99, 90, 7, '#c27a45', 1));
+
+const dispenser = () => group(flange(), box(28, 33, 70, 8, INK, 3), box(76, 41, 20, 30, '#d08a2c', 2), box(74, 41, 24, 5, INK, 1), box(48, 41, 22, 24, DARK, 3), box(48, 47, 22, 5, BLUE), box(55, 65, 8, 6, METAL),
+  box(46, 71, 52, 12, METAL, 4), box(53, 83, 16, 6, INK, 1), shape(`M56 89H66L62.5 ${GROUND - 4}H59.5Z`, LIGHT, INK, 2));
+
+const sprayGun = () => group(flange(), box(80, 50, 18, 28, METAL, 3), box(54, 33, 20, 10, INK, 2), box(50, 43, 28, 8, METAL, 2), box(46, 50, 36, 27, BLUE, 5), box(44, 77, 40, 8, INK, 2),
+  shape('M48 85H80V89L74 99H70L72 90H56L58 99H54L48 89Z', METAL, INK, 2), line('M64 93V95M56 102L52 108M64 101V108M72 102L76 108', 3, BLUE));
+
 const none = () => group(box(48, 8, 32, 40, METAL, 3), box(34, 46, 60, 12, INK, 4), line('M44 66V72M64 66V72M84 66V72', 5, LIGHT));
 
-export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, suction, torch, spindle, flange: none };
+export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, flange: none };

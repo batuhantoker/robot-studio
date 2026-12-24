@@ -3,13 +3,15 @@ import { type Vec3, add, scale } from '../../../../core/math/linear/vec';
 import type { Viewport } from '../../../../scene/viewport/viewport';
 import { bodyFor } from '../../../robots/body';
 import type { RobotSession } from '../../../robots/session';
+import type { RunState } from '../arm/state';
 import type { PilotRig } from '../ground/rig';
 import type { PilotInput } from '../input';
 import { type HandAction, blendOf, handActions } from './actions';
 import { Hands, type Side } from './hands';
 import { HandProps } from './props';
+import { HandTools } from './tools';
 
-export interface HandState {
+export interface HandState extends RunState {
   side: Side;
   closed: boolean;
   fingers: boolean;
@@ -24,14 +26,18 @@ export class HandPilot {
   /** Hands driven directly (humanoids): targets nudged by keys or the pad, and a grip. */
   private handCtl: Hands | null = null;
   private readonly props: HandProps;
+  /** What runs on them; it has its turn once the robot stands where a frame will draw it. */
+  readonly tools: HandTools;
 
   constructor(viewport: Viewport, private readonly input: PilotInput, private readonly changed: () => void) {
     this.props = new HandProps(viewport);
+    this.tools = new HandTools(viewport, changed);
   }
 
   enter(s: RobotSession, rig: PilotRig): void {
     this.hands = s.category === 'humanoid' && rig.drive.kind === 'legs' ? handActions(s, rig.ready, bodyFor(s)) : null;
     this.handCtl = this.hands ? new Hands(s, rig.ready, this.hands.frame, bodyFor(s)) : null;
+    if (this.handCtl) this.tools.enter(s, this.handCtl);
     this.act = null;
   }
 
@@ -42,6 +48,7 @@ export class HandPilot {
 
   /** Let go of everything. */
   exit(): void {
+    this.tools.exit();
     this.props.letGo(0);
     this.props.letGo(1);
     if (this.handCtl) this.handCtl.closed[0] = this.handCtl.closed[1] = false;
@@ -69,6 +76,7 @@ export class HandPilot {
     return h && {
       side: h.side, closed: h.closed[h.side], fingers: h.hasFingers(h.side), holding: this.props.held[h.side]?.label ?? null,
       moved: !!(h.targets[0] || h.targets[1]),
+      ...this.tools.state(h.side),
     };
   }
 
@@ -83,9 +91,11 @@ export class HandPilot {
     if (this.handCtl) this.setHand(this.handCtl.side === 0 ? 1 : 0);
   }
 
+  /** Close the hand or open it; a tool that runs starts or stops. */
   toggleGrip(s: RobotSession, q: number[]): void {
     const h = this.handCtl;
     if (!h) return;
+    if (this.tools.toggle(h.side)) return this.changed();
     const side = h.side;
     h.closed[side] = !h.closed[side];
     if (h.closed[side]) this.props.grab(s, h, q, side);

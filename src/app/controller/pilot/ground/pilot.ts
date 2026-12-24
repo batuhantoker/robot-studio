@@ -5,6 +5,7 @@ import { bodyFor } from '../../../robots/body';
 import { type RobotSession, pose as poseModel } from '../../../robots/session';
 import type { RobotBase } from '../../../state/types';
 import type { Studio } from '../../studio/studio';
+import { wipeWithSetting } from '../arm/process';
 import { type DriveCamera, eyeOf } from '../camera';
 import { HandPilot } from '../hands/pilot';
 import type { PilotInput } from '../input';
@@ -40,6 +41,7 @@ export class GroundPilot {
     this.steering = new Steering(input, camera, this.clearance);
     this.train = new Drivetrain(this.hands);
     this.neighbours = new Neighbours(viewport, this.clearance);
+    wipeWithSetting(studio.store, () => this.hands.tools.wipe());
   }
 
   /** What the robot is driven on; null while there is none to drive. */
@@ -156,6 +158,7 @@ export class GroundPilot {
     if (train.q !== q) hands.follow(s, train.q);
     if (hands.playing() !== playing) this.changed();
     this.studio.viewport.setWorldShift(this.pose.x, this.pose.y, this.pose.yaw);
+    hands.tools.work(train.q, dt);
     train.q = rider.step(train.q, dt);
     this.camera.step(rig.forward);
     this.cost = performance.now() - t0;

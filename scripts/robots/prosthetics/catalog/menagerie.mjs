@@ -3,7 +3,7 @@
 const UPRIGHT = [0.5, 0.5, -0.5, 0.5]; // fingers along +x and palm to +z → fingers up, palm to the camera (−y)
 const tipAuto = (body) => ({ body, pos: 'auto' });
 const menagerie = (hand) => ({
-  repo: 'google-deepmind/mujoco_menagerie', licenseInDir: true, actuated: true, src: 'right_hand.xml',
+  repo: 'google-deepmind/mujoco_menagerie', actuated: true, src: 'right_hand.xml',
   prosthesis: { side: 'right', control: 'myoelectric', kind: 'dexterous' },
   ...hand,
   tags: ['dexterous', 'robot hand', ...hand.tags],

@@ -5,13 +5,14 @@ import { ensureRepo, repoDir } from './checkout.mjs';
 import { download } from './download.mjs';
 import { listFiles, packageMap } from './packages.mjs';
 
-// Checks out the robot's repo(s) and returns its source URDF on disk plus the lookup context for meshes.
+// Checks out the robot's repo(s) and returns its source URDF on disk plus the lookup context for meshes; `sources` are
+// the upstream files that the URDF comes from, `places` where they and the meshes lie (see licenses/find.mjs).
 // `repoDirs`: the sparse set for the main repo (the union over all robots sharing it, so it is checked out once).
 export async function resolveSource(robot, workDir, repoDirs = robot.dirs) {
   if (robot.url) {
     const urdf = await download(robot.url, robot.sha256, path.join(workDir, 'source.urdf'));
     const ctx = { urdfDir: workDir, files: [urdf], packages: new Map() };
-    return { repoRoot: workDir, roots: [workDir], repos: [], urdf, licenseDir: workDir, ctx };
+    return { roots: [workDir], repos: [], urdf, sources: [urdf], places: [{ dir: workDir }], ctx };
   }
   const main = await ensureRepo(robot.repo, repoDirs);
   const extras = Object.entries(robot.extra ?? {});
@@ -26,7 +27,7 @@ export async function resolveSource(robot, workDir, repoDirs = robot.dirs) {
   const files = listFiles(roots);
   const packages = packageMap(files, roots);
 
-  let urdf;
+  let urdf, sources;
   if (robot.urdf) urdf = path.join(main, robot.urdf);
   else if (robot.zip) urdf = path.join(roots.at(-1), robot.inner);
   else if (robot.xacro) {
@@ -37,12 +38,12 @@ export async function resolveSource(robot, workDir, repoDirs = robot.dirs) {
       args: robot.args ?? {},
       packages: Object.fromEntries(packages),
     };
-    await runHelper('expand_xacro.py', job, workDir);
+    sources = JSON.parse((await runHelper('expand_xacro.py', job, workDir)).split('\n').at(-1));
   } else throw new Error('catalog entry needs urdf, xacro or zip');
   if (!fs.existsSync(urdf)) throw new Error(`source URDF not found: ${path.relative(main, urdf)}`);
   // Relative mesh paths in a xacro are relative to the xacro, not to the expanded output.
   const urdfDir = path.dirname(robot.xacro ? path.join(main, robot.xacro) : urdf);
-  const licenseDir = path.dirname(path.join(main, robot.urdf ?? robot.xacro ?? robot.zip));
   const repos = [{ key: robot.repo, dir: main }, ...extras.map(([key]) => ({ key, dir: repoDir(key) }))];
-  return { repoRoot: main, roots, repos, urdf, licenseDir, ctx: { urdfDir, files, packages } };
+  const places = robot.zip ? [...repos, { dir: roots.at(-1), zip: path.join(main, robot.zip) }] : repos;
+  return { roots, repos, urdf, sources: sources ?? [urdf], places, ctx: { urdfDir, files, packages } };
 }

@@ -43,7 +43,7 @@ function robot(kind: Kind) {
   const joints = limbs.flatMap((l) => l.chain.joints), home = limbs.flatMap((l) => (kind === 'legs' ? [0, -0.6, 1.2] : l.index.map(() => 0)));
   const root = new THREE.Group();
   root.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.1)));
-  return { id: kind, category: kind === 'legs' ? 'legged' : 'mobile', limbs, joints, home, posed: home, assembly: { root, floorZ: -0.33 } } as unknown as RobotSession & { posed: number[] };
+  return { id: kind, category: kind === 'legs' ? 'legged' : 'mobile', limbs, rigs: [], joints, home, posed: home, assembly: { root, floorZ: -0.33 } } as unknown as RobotSession & { posed: number[] };
 }
 
 /** What stands on the stage: whatever a point of the robot must not get into. `height` is how high its frame is drawn. */
@@ -75,7 +75,7 @@ export function pilot(kind: Kind, other: Other | null, { start = { x: 0, y: 0, y
     return !!other && pts.some((p) => other([base.x + c * p[0] - n * p[1], base.y + n * p[0] + c * p[1], z + p[2]]));
   };
   if (other) s.neighbours = (q, drive = { x: 0, y: 0, yaw: 0 }) => (looks++, touches(q, drive) ? [FOOT] : []);
-  const mode = { mode: 'pilot', explode: 0 };
+  const mode = { mode: 'pilot', explode: 0, surroundings: { environment: 'open' } };
   const viewport = {
     canvas: { addEventListener() {}, style: {} }, overlay: new THREE.Group(), bystanderKeys: () => ['r2'],
     stage: { camera: new THREE.PerspectiveCamera(32), controls: { target: new THREE.Vector3(), update() {} } },

@@ -1,6 +1,6 @@
-/** Instanced hex socket-head bolts on a circle, lying in the local XZ plane facing ±Y. */
+/** Instanced hex socket-head bolts on a circle, lying in the local XZ plane facing ±Y, and other parts that come many times. */
 import * as THREE from 'three';
-import type { MaterialSet } from '../materials/library';
+import type { MaterialRole, MaterialSet } from '../materials/library';
 import { type PartOptions, tag } from './part';
 
 export function boltCircle(
@@ -42,6 +42,15 @@ export function screwsAt(
   points.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p)));
   mesh.castShadow = true;
   tag(mesh, opts, 'steel');
+  return mesh;
+}
+
+/** One part at several places. */
+export function copiesAt(geometry: THREE.BufferGeometry, mats: MaterialSet, role: MaterialRole, points: THREE.Vector3[], opts: PartOptions): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(geometry, mats.get(role), points.length);
+  points.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p)));
+  mesh.castShadow = mesh.receiveShadow = true;
+  tag(mesh, opts, role);
   return mesh;
 }
 

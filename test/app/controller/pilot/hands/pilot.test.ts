@@ -9,7 +9,7 @@ import { humanoid } from '../../../../support/humanoid';
 
 describe('hands in Pilot', () => {
   it('are offered to a humanoid, and are gone when the next robot has none', () => {
-    const { robot, q0 } = humanoid(), session = { ...robot, home: q0, category: 'humanoid' } as unknown as RobotSession;
+    const { robot, q0 } = humanoid(), session = { ...robot, home: q0, category: 'humanoid', rigs: [] } as unknown as RobotSession;
     const hands = new HandPilot({} as Viewport, {} as PilotInput, () => {});
     hands.enter(session, { drive: { kind: 'legs' }, ready: q0 } as unknown as PilotRig);
     hands.play('wave');

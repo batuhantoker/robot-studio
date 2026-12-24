@@ -4,6 +4,7 @@ import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
 import { armButtons, armNote, armRow } from './arm';
+import { handWords } from './hands';
 import { key } from './key';
 import type { FlightReadout, PilotView } from './view';
 
@@ -38,6 +39,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
   const arms = h('div.row.pilot-arm');
   // Its own card in the dock: inside the bar it would trail off the end of a phone's sideways scroll.
   const handsRow = h('div.toolbar.pilot-hands', { style: 'display:none' });
+  const handNote = h('span.mu', { style: 'font-size:11px' });
   let handsOpen = false;
   const readout = h('span.mono', { style: 'font-size:11px;min-width:118px' });
   const note = h('span.mu.pilot-note', { style: 'font-size:11px' });
@@ -55,7 +57,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     const kind = view.kind(), arm = view.armState?.() ?? null, rides = !!arm && kind !== 'arm';
     bar.classList.toggle('rides', rides);
     // Made anew between press and release, a button would miss its click.
-    const what = arm && rides ? [arm.grips, arm.closed, arm.holds, arm.arms].join() : '';
+    const what = arm && rides ? [arm.grips, arm.closed, arm.runs, arm.running, arm.holds, arm.arms].join() : '';
     if (what !== armShown) replace(arms, ...(arm && rides ? armRow(arm, view) : []));
     armShown = what;
     if (!view.available() || !kind) {
@@ -121,6 +123,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     }, 'Hands')] : []));
     handsRow.style.display = hs && handsOpen ? '' : 'none';
     if (hs) {
+      const hand = handWords(hs);
       replace(handsRow,
         h('div.seg', {}, ...(['Left', 'Right'] as const).map((label, i) => h('button.tb', {
           class: hs.side === i ? 'on' : '', title: 'Which hand the pad moves (Tab)', onclick: () => view.setHand?.(i as 0 | 1),
@@ -129,11 +132,10 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
           holdButton('↑', 'Reach forward (I)', [1, 0, 0], view), holdButton('↓', 'Draw back (K)', [-1, 0, 0], view),
           holdButton('←', 'Move left (J)', [0, 1, 0], view), holdButton('→', 'Move right (L)', [0, -1, 0], view),
           holdButton('⤒', 'Raise (U)', [0, 0, 1], view), holdButton('⤓', 'Lower (O)', [0, 0, -1], view)),
-        h('button.tb', { class: hs.closed ? 'on' : '', title: hs.fingers ? 'Close the hand on what it touches, or let go (Space)' : 'No fingers on this arm: it holds what it is pressed to, or lets go (Space)', onclick: () => view.toggleGrip?.() },
-          hs.closed ? 'Release' : hs.fingers ? 'Grip' : 'Hold'),
+        h('button.tb', { class: hand.on ? 'on' : '', title: hand.title, onclick: () => view.toggleGrip?.() }, hand.label),
         h('button.tb', { title: 'Hands back to walking (R)', onclick: () => view.restHands?.() }, 'Rest'),
-        h('span.mu', { style: 'font-size:11px' }, hs.holding ? `Holding the ${hs.holding.toLowerCase()}` : hs.closed ? 'Closed on nothing: move it onto a part' : 'Bring the hand to a part and grip'),
-        key('I J K L U O', 'hand'), key('Tab', 'other hand'), key('Space', hs.fingers ? 'grip' : 'hold'));
+        handNote,
+        key('I J K L U O', 'hand'), key('Tab', 'other hand'), key('Space', hand.does));
     }
     if (view.camera === 'pov') hint = rides ? 'Drag the tool · click beside it to look with the mouse · Esc frees it' : 'Drag, or click to take the mouse, to turn and look · Esc frees it';
     else hint = rides ? 'Drag the tool · wheel or Shift-drag for depth · drag beside it to look around' : 'Drag to look around';
@@ -150,6 +152,8 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
       note.classList.toggle('accent', !!flight.note);
       return;
     }
+    const hs = view.handState?.() ?? null;
+    if (hs) handNote.textContent = handWords(hs).note;
     const deg = ((((view.pose.yaw * 180) / Math.PI) % 360) + 360) % 360;
     const arm = view.armState?.() ?? null, drives = view.kind() !== 'arm';
     readout.textContent = drives ? `${view.speed().toFixed(2)} m/s · ${deg.toFixed(0).padStart(3, ' ')}°` : `${view.speed().toFixed(2)} m/s`;

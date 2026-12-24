@@ -41,7 +41,7 @@ export interface LibraryEntry {
   category: string;
   maker: string;
   tags: string[];
-  /** No upstream license: kept on this machine only. */
+  /** No license that allows publishing it: kept on this machine only. */
   localOnly: boolean;
   spec?: RobotSpec;
   catalogId?: string;

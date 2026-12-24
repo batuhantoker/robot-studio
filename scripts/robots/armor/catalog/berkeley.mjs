@@ -14,5 +14,6 @@ export default [
     description: 'Leg-only research humanoid from UC Berkeley Hybrid Robotics built for learned locomotion.',
     repo: 'HybridRobotics/berkeley_humanoid_description', urdf: 'urdf/robot.urdf',
     dirs: ['meshs', 'urdf'],
+    licenseNote: 'README: "released under a BSD 3-Clause license", with a link to a LICENSE that is not in the repository',
   },
 ];

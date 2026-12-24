@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { copyInto, resetDir } from '../files/output-dir.mjs';
 import { checkLicense } from '../licenses/check.mjs';
+import { writeLicense } from '../licenses/write.mjs';
 import { referencedFiles } from '../mjcf/references.mjs';
 import { ROBOTS_DIR } from '../paths.mjs';
 import { PROSTHETICS_REPOS } from './catalog/repos.mjs';
@@ -32,31 +33,19 @@ function finish(hand, src) {
   return note + xml.replace(/^<\?xml[^>]*\?>\s*/, '');
 }
 
-// A second license that covers part of the files (SoftHand meshes are CC BY 4.0); it must allow republishing.
-function extraLicense(root, extra) {
-  const text = fs.readFileSync(path.join(root, extra.file), 'utf8');
-  if (!extra.expect.test(text) || /NonCommercial|NoDerivatives|ShareAlike/i.test(text)) {
-    throw new Error(`${extra.file} no longer reads as ${extra.spdx}`);
-  }
-  return `\n\n---- ${extra.file} (${extra.spdx}) ----\n\n${text}`;
-}
-
-// Writes one hand's studio MJCF, meshes and LICENSE into public/robots/prosthetics and returns its manifest entry.
+// Writes one hand's studio MJCF, meshes and license into public/robots/prosthetics and returns its manifest entry.
 export async function prosthesisEntry(hand) {
-  const root = repoDir(hand.repo);
-  // Menagerie keeps a LICENSE per robot, not one for the repository.
-  const licenseDir = hand.licenseInDir ? path.join(root, hand.dir) : root;
-  const spdx = checkLicense(licenseDir, { dir: hand.licenseInDir ? hand.dir : hand.repo, spdx: hand.spdx });
-  const extra = hand.extraLicense ? extraLicense(root, hand.extraLicense) : '';
   const src = hand.xacro ? await fromXacro(hand) : hand.actuated ? await fromActuated(hand) : fromMjcf(hand);
   fs.writeFileSync(path.join(src.dir, hand.xml), finish(hand, src));
   const deps = referencedFiles(src.dir, hand.xml);
+  const upstream = src.upstream ?? [hand.src, ...deps.filter((rel) => rel !== hand.xml)].map((rel) => path.join(src.dir, rel));
+  const license = checkLicense(upstream, [{ dir: repoDir(hand.repo) }], { dir: `${hand.repo}/${hand.dir}`, spdx: hand.spdx });
 
   const outRel = `prosthetics/${hand.id}`;
   const dest = path.join(ROBOTS_DIR, outRel);
   resetDir(dest);
   copyInto(src.dir, dest, deps);
-  fs.writeFileSync(path.join(dest, 'LICENSE'), fs.readFileSync(path.join(licenseDir, 'LICENSE'), 'utf8') + extra);
+  const licenseFile = writeLicense(license.texts, dest);
   const commit = PROSTHETICS_REPOS[hand.repo];
   const chains = src.chains ?? hand.chains;
   const [chain] = chains;
@@ -82,9 +71,10 @@ export async function prosthesisEntry(hand) {
     upstream: { repo: hand.repo, commit, path: src.from },
     prosthesis,
     license: {
-      spdx: hand.extraLicense ? `${spdx} AND ${hand.extraLicense.spdx}` : spdx,
-      file: `${outRel}/LICENSE`,
+      spdx: license.spdx,
+      file: `${outRel}/${licenseFile}`,
       source: browse(hand.repo, commit, hand.dir),
+      ...(license.note && { note: license.note }),
     },
   };
 }

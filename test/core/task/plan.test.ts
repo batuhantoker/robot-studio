@@ -30,7 +30,7 @@ async function setup(effector: EffectorKind) {
 }
 
 describe('pick and place planning', () => {
-  for (const effector of ['parallel', 'three_finger', 'suction'] as EffectorKind[]) {
+  for (const effector of ['parallel', 'three_finger', 'suction', 'soft_gripper', 'carton_clamp', 'vacuum_pad', 'magnet'] as EffectorKind[]) {
     it(`${effector}: grasps at A, carries, releases at B, and the loop closes`, async () => {
       const { a, checker, probe, ctx, object, input } = await setup(effector);
       const [pick, place]: Vec3[] = [[0.36, -0.2, a.floorZ], [0.36, 0.2, a.floorZ]];

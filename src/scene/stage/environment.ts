@@ -1,7 +1,4 @@
-/**
- * What stands around the robot, from nothing to a whole warehouse aisle, sized from the robot's own radius.
- * Moving parts run on a scenery clock advanced with each frame, so rendered video shows them too.
- */
+/** What stands around the robot, sized from its own radius. Moving parts run on a clock advanced with each frame, so rendered video shows them too. */
 import * as THREE from 'three';
 import { buildCell } from './scenery/cell';
 import { buildDesk } from './scenery/desk';
@@ -56,6 +53,8 @@ export interface Prop {
   object: THREE.Object3D;
   label: string;
   size: [number, number, number];
+  /** Steel, so a magnet holds it. */
+  steel?: boolean;
 }
 
 export interface PropShelf {

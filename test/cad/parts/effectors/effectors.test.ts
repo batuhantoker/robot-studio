@@ -10,7 +10,7 @@ import { EFFECTOR_BUILDERS } from '@/cad/registry/effectors';
 import { chainFrames, forwardKinematics } from '@/core/chain/kinematics/frames';
 import { chainFromSpec } from '@/core/chain/model/from-spec';
 import { homePose } from '@/core/robot/config/pose';
-import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
+import { EFFECTOR_KINDS, EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
 import { toPythonDict, toStudioDict } from '@/core/robot/io/export';
 import { parseRobot } from '@/core/robot/schema/parse';
 import type { EffectorKind } from '@/core/robot/schema/types';
@@ -81,7 +81,7 @@ describe('end effectors', () => {
     for (const e of EFFECTOR_LIST) {
       const { a } = posed(e.kind);
       const rig = a.effector!;
-      expect(rig.grip !== null).toBe(['parallel', 'three_finger', 'suction'].includes(e.kind));
+      expect(rig.grip !== null).toBe(EFFECTOR_KINDS[e.kind].grips);
       if (e.kind === 'parallel') {
         for (const gap of [rig.grip!.min, rig.grip!.rest, rig.grip!.max]) {
           rig.grip!.set(gap);

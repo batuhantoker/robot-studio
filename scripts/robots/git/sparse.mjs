@@ -25,7 +25,8 @@ export async function sparseCheckout({ url, commit, dir, dirs, label }) {
     await git(['config', 'core.autocrlf', 'false']);
   }
   await git(['sparse-checkout', 'init', '--cone']);
-  await git(['sparse-checkout', 'set', ...dirs]);
+  // LICENSES/ at the top is where REUSE keeps the license texts.
+  await git(['sparse-checkout', 'set', ...dirs, 'LICENSES']);
   if ((await output(dir, ['rev-parse', '--verify', '-q', 'HEAD'])) !== commit) {
     console.log(`fetching ${label}@${commit.slice(0, 12)} (sparse: ${dirs.join(', ')})`);
     await git(['fetch', '--depth', '1', '--no-tags', '--filter=blob:none', 'origin', commit]);

@@ -1,0 +1,115 @@
+{
+  "parallel": {
+    "product": "Robotiq Hand-E",
+    "size": 0.0357,
+    "mass": null,
+    "hold": 7,
+    "width": [0, 0.05],
+    "top": null,
+    "source": "https://robotiq.com/hubfs/Hand-E_Adaptive_Gripper_ProductSheet_EN_2024-11_WEB.pdf",
+    "note": "7 kg when the jaws are shaped to the part; the sheet gives no figure for smooth jaws. The real one weighs 1 kg; here it weighs what its parts add up to."
+  },
+  "three_finger": {
+    "product": "OnRobot 3FG15",
+    "size": 0.08,
+    "mass": null,
+    "hold": 10,
+    "width": [0.004, 0.152],
+    "top": null,
+    "source": "https://onrobot.com/storage/datasheets/3fg15/datasheet_3fg15_v2.1_en.pdf",
+    "note": "10 kg by friction, 15 kg when the fingers reach under the part. Its fingers bolt on in three places, which together take round parts of 4 to 152 mm. The real one weighs 1.15 kg; here it weighs what its parts add up to."
+  },
+  "soft_gripper": {
+    "product": "OnRobot Soft Gripper with SG-b-H",
+    "size": 0.04128,
+    "mass": 0.937,
+    "hold": 1.1,
+    "width": [0.024, 0.118],
+    "top": null,
+    "soft": true,
+    "source": "https://onrobot.com/storage/datasheets/soft/datasheet_sg_base_part_and_sg_silicone_tools_v1.5_en.pdf",
+    "note": "1.1 kg was measured on a 30 mm round bar lying down. Shape, softness and friction change it: 0.5 kg on a 65 mm square, 1 kg on a 65 mm ball."
+  },
+  "carton_clamp": {
+    "product": "OnRobot 2FGP20",
+    "size": 0.0625,
+    "mass": 5.07,
+    "hold": 20,
+    "width": [0.025, 0.285],
+    "top": null,
+    "source": "https://onrobot.com/storage/datasheets/2fgp20/datasheet_2fgp20_v1.9_en.pdf",
+    "note": "Its 260 mm of travel, on plates that nearly meet; the fingers it is sold with take 158 to 418 mm. The weight is with those fingers and their pads."
+  },
+  "suction": {
+    "product": "Robotiq EPick with one cup",
+    "size": 0.0353,
+    "mass": null,
+    "hold": 4.5,
+    "width": null,
+    "top": [0.055, 0.055],
+    "source": "https://robotiq.com/hubfs/Product-sheets/Vacuum%20Grippers/ROBOTIQ_One_Pager_Vacuum_Grippers_10_2024_EN_V3.pdf",
+    "also": ["https://blog.robotiq.com/hubfs/support-files/EPick_Instruction_Manual_e-Series_PDF_20210709.pdf"],
+    "note": "The maker's limit for one cup, tested on ordinary cardboard. The manual lists the cup, 55 mm wide with one and a half folds. The real one weighs 0.71 kg; here it weighs what its parts add up to."
+  },
+  "vacuum_pad": {
+    "product": "OnRobot VGP20",
+    "size": 0.04128,
+    "mass": 2.55,
+    "hold": 10,
+    "width": null,
+    "top": [0.264, 0.184],
+    "source": "https://onrobot.com/storage/datasheets/vgp20/datasheet_vgp20_v1.7_en.pdf",
+    "note": "10 kg is for ordinary cardboard under all the cups; the maker allows 20 kg when it moves gently. Smaller parts hold less, by the cups they cover. It has sixteen cups, drawn as fifteen so that one is in the middle."
+  },
+  "magnet": {
+    "product": "OnRobot MG10",
+    "size": 0.04128,
+    "mass": 0.8,
+    "hold": 10,
+    "width": null,
+    "top": [0.0654, 0.0654],
+    "steel": true,
+    "source": "https://onrobot.com/storage/datasheets/mg10/datasheet_mg10_v1.5_en.pdf",
+    "note": "10 kg straight up, on a flat steel face at least 2.5 mm thick that covers all four poles. On 1 mm sheet it is 6 kg, and 3.4 kg on an upright face."
+  },
+  "screwdriver": {
+    "product": "OnRobot Screwdriver",
+    "size": 0.0596,
+    "mass": 2.5,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://onrobot.com/storage/datasheets/screwdriver/datasheet_screwdriver_v1.7_en.pdf",
+    "note": "Drives screws from M1.6 to M6, up to 50 mm long, at 0.15 to 5 Nm and up to 340 turns a minute."
+  },
+  "sander": {
+    "product": "OnRobot Sander",
+    "size": 0.04128,
+    "mass": 1.2,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://onrobot.com/storage/datasheets/sander/datasheet_sander_v1.5_en.pdf",
+    "note": "A 127 mm pad on a 5 mm orbit, at 1,000 to 10,000 turns a minute. Shown far slower, so that the orbit can be seen."
+  },
+  "dispenser": {
+    "product": "Aim Robotics FD400",
+    "size": 0.04128,
+    "mass": 1.7,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://www.wiredworkers.io/wp-content/uploads/2021/01/FD400_Datasheet_1.2.pdf",
+    "note": "A screw pump fed from a 400 ml cartridge. The weight is without the cartridge. The real one carries it beside the wrist; here it hangs next to the pump."
+  },
+  "spray_gun": {
+    "product": "Sames Kremlin A35 HPA",
+    "size": 0.04128,
+    "mass": 0.856,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://cdn.quable.com/sames/f2f77fcd-d8f2-480d-8a50-front/original/Airspray-A35-gun-SAMES-KREMLIN-instructions-manual-DRT582057110-US-B.pdf",
+    "note": "The weight is for the gun with its base and fittings. The maker measures its spray 20 cm from the part."
+  }
+}

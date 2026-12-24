@@ -27,7 +27,7 @@ export function libraryEntries(manifest, presets) {
       title: r.title,
       maker: r.vendor ?? r.maker,
       joints: r.joints_total ?? r.dof,
-      license: { spdx: r.license.spdx, source: r.license.source },
+      license: { spdx: r.license.spdx, source: r.license.source, text: Boolean(r.license.file) },
       live: live.has(r.id),
     })),
   ];
@@ -35,7 +35,7 @@ export function libraryEntries(manifest, presets) {
 
 function row(e) {
   const name = e.live ? `[${cell(e.title)}](${STUDIO_URL}/?robot=${e.id})` : cell(e.title);
-  const license = !e.license ? '—' : e.license.spdx ? `[${cell(e.license.spdx)}](${e.license.source})` : `[none stated](${e.license.source}), local only`;
+  const license = !e.license ? '—' : e.license.spdx ? `[${cell(e.license.spdx)}](${e.license.source})` : `[${e.license.text ? 'own terms' : 'none stated'}](${e.license.source}), local only`;
   return `| ${name} | ${cell(e.maker)} | ${e.joints} | ${license} |`;
 }
 
@@ -51,7 +51,7 @@ export function renderLibrary(entries) {
     return [`<details>\n<summary><b>${label}</b> (${list.length})</summary>\n\n| Robot | Maker | Joints | License |\n|---|---|--:|---|\n${list.map(row).join('\n')}\n\n</details>`];
   });
   return [
-    `**${entries.length} robots** from ${makers} makers. Click a name to open that robot in the live studio. ${local} models whose upstream states no license are not published: \`npm run robots:fetch\` builds them on your own machine.`,
+    `**${entries.length} robots** from ${makers} makers. Click a name to open that robot in the live studio. ${local} models whose upstream states no license that allows it are not published: \`npm run robots:fetch\` builds them on your own machine.`,
     ...blocks,
   ].join('\n\n');
 }

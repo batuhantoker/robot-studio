@@ -48,6 +48,7 @@ export default [
     mass: { kg: 27, source: 'https://assets.robots.com/robots/Motoman/Handling/Motoman_MH5_Datasheet.pdf' },
     repo: 'yaskawa-global/motoman_ros2_support_packages', xacro: 'motoman_mh5_support/urdf/mh5.xacro',
     dirs: ['motoman_mh5_support/meshes/mh5/collision', 'motoman_mh5_support/meshes/mh5/visual', 'motoman_mh5_support/urdf', 'motoman_resources/urdf'],
+    licenseNote: 'README badges for both Apache-2.0 and BSD-3-Clause',
   },
   {
     slug: 'mr3-mini', title: 'Modena Robotics MR-3 Mini', vendor: 'Modena Robotics', category: 'arm',

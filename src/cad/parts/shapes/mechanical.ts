@@ -1,14 +1,28 @@
-/** Machine elements for tool detail: extruded plates, gears, racks, springs, nuts, finger links, fluted cutters. */
+/** Machine elements for tool detail: extruded plates, gears, racks, belts, pads, springs, nuts, finger links, fluted cutters. */
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Profile } from '../../common/lathe';
 
 // toCreasedNormals welds on a 1 cm grid and tool parts are millimetres: weld in millimetres instead.
 export const creased = (g: THREE.BufferGeometry, angle = Math.PI / 5) =>
   toCreasedNormals(g.scale(1000, 1000, 1000), angle).scale(0.001, 0.001, 0.001);
 
-const circle = (r: number, x = 0, y = 0) => new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, false);
+/** `lathe` for small parts, whose curves come out faceted from its coarser weld. */
+export const turned = (profile: Profile, segments = 48) =>
+  creased(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0), y)), segments));
+
+export const circle = (r: number, x = 0, y = 0) => new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, false);
 
 export const outline = (pts: [number, number][]) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+
+/** A `w` by `h` rectangle about (x, y) with rounded corners, drawn into a shape, or into a path for a hole. */
+export function roundRect<T extends THREE.Path>(path: T, w: number, h: number, r: number, x = 0, y = 0): T {
+  const [a, b] = [w / 2 - r, h / 2 - r];
+  path.moveTo(x - a, y - b - r);
+  for (const [cx, cy, from] of [[a, -b, -0.5], [a, b, 0], [-a, b, 0.5], [-a, -b, 1]]) path.absarc(x + cx, y + cy, r, from * Math.PI, (from + 0.5) * Math.PI, false);
+  path.closePath();
+  return path;
+}
 
 /** An XY outline extruded `depth` thick, centred on z = 0, with chamfered edges. */
 export function plate(shape: THREE.Shape, depth: number, chamfer = depth * 0.08, curve = 10): THREE.BufferGeometry {
@@ -59,6 +73,32 @@ export function rack(length: number, body: number, tooth: number, pitch: number,
   s.lineTo(x0, 0);
   s.closePath();
   return plate(s, thick, thick * 0.08).rotateX(facing * (Math.PI / 2));
+}
+
+/** A belt round two pulleys of radius `r`, `length` apart along X, `wide` along Y. */
+export function beltLoop(length: number, r: number, thick: number, wide: number): THREE.BufferGeometry {
+  const round = <T extends THREE.Path>(path: T, R: number): T => {
+    path.moveTo(-length / 2, -R);
+    path.lineTo(length / 2, -R);
+    path.absarc(length / 2, 0, R, -Math.PI / 2, Math.PI / 2, false);
+    path.lineTo(-length / 2, R);
+    path.absarc(-length / 2, 0, R, Math.PI / 2, Math.PI * 1.5, false);
+    return path;
+  };
+  const s = round(new THREE.Shape(), r + thick);
+  s.holes.push(round(new THREE.Path(), r));
+  return thickAlongY(plate(s, wide, 0, 14));
+}
+
+/** A pad in the YZ plane from y0 to y1, `thick` along +X from its grooved face at x = 0, one groove every `pitch`. */
+export function groovedPad(y0: number, y1: number, wide: number, thick: number, pitch: number): THREE.BufferGeometry {
+  const n = Math.max(2, Math.round((y1 - y0) / pitch)), step = (y1 - y0) / n, deep = Math.min(thick * 0.35, step * 0.3);
+  const pts: [number, number][] = [[thick, y0], [0, y0]];
+  for (let i = 1; i < n; i++) {
+    const y = y0 + i * step;
+    pts.push([0, y - deep], [deep, y], [0, y + deep]);
+  }
+  return plate(outline([...pts, [0, y1], [thick, y1]]), wide, 0);
 }
 
 class Helix extends THREE.Curve<THREE.Vector3> {

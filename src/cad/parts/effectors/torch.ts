@@ -6,6 +6,7 @@ import { type Profile, hollowCylinder, lathe, solidCylinder } from '../../common
 import { part } from '../../common/part';
 import { pin } from '../shapes/blocks';
 import { coil } from '../shapes/mechanical';
+import { arc } from './glow';
 import { adapterPlate, hoseStub, opening, PLATE_FACE, SCREWS_OPEN, stackOpen, toolFrame } from './mount';
 import type { EffectorBuilder } from './types';
 
@@ -42,5 +43,5 @@ export const weldingTorch: EffectorBuilder = (o) => {
     hullCylinder(s * 0.38, s * 0.9, reach),
   );
   adapterPlate(g, mats, s);
-  return { group: g, grip: null, reach, payload: null };
+  return { group: g, grip: null, run: { label: 'Weld', lays: { look: 'weld', wide: 0.16 * s, within: 0.8 * s }, ...arc(s) }, reach, payload: null };
 };

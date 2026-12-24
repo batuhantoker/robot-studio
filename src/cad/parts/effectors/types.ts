@@ -18,13 +18,50 @@ export interface GripControl {
   max: number;
   /** Opening when nothing is being handled. */
   rest: number;
-  set(gap: number): void;
+  /** Two flat jaws take a part by its sides, fingers from all round, cups and poles by its top. Pilot lays it to fit; without this it stays as it lay. */
+  takes?: 'sides' | 'around' | 'top';
+  /** How far a part reaches up between the jaws, from their tips to the tool's body (m). */
+  deep?: number;
+  /** Where the cups or poles are, from the tool's middle: along the jaw axis and across it, and how far the tool reaches around each (m). */
+  cups?: [x: number, z: number, around: number][];
+  /** `across` is for tools with a second pair of fingers at right angles, which can stop at another opening. */
+  set(gap: number, across?: number): void;
+}
+
+/** What a tool leaves on the surface under its tip, all in metres and seconds. */
+export interface Laid {
+  look: 'glue' | 'weld' | 'screw' | 'paint';
+  wide: number;
+  /** How much wider it gets for every metre the surface is off. */
+  spread?: number;
+  /** The farthest from a surface it still lays anything. */
+  within: number;
+  /** For one thing at a time: how long that takes, after which the tool stops by itself. */
+  after?: number;
+}
+
+/** A tool that works on a part instead of holding it; Space in Pilot starts and stops it. */
+export interface RunControl {
+  /** What it does, as its button says it: "Weld". */
+  label: string;
+  lays?: Laid;
+  /** How far it reaches around its tip, where that is wide (m). */
+  foot?: number;
+  /** Light or mist, with its origin at the working end and +y on to the part; drawn by whoever runs the tool. */
+  glow?: THREE.Object3D;
+  /**
+   * Draw it at `power`, which goes from 0 to 1 as it starts and back as it stops, after `t` seconds of full power.
+   * `room` is how far the surface ahead is from the working end (m).
+   */
+  set(power: number, t: number, room: number): void;
 }
 
 export interface Effector {
   group: THREE.Group;
   /** Null for tools that do not grip (torch, spindle, bare flange). */
   grip: GripControl | null;
+  /** Only on tools that run. */
+  run?: RunControl;
   /** Flange to working end (fingertips, cup lip, nozzle) along the approach; may exceed the tool point. */
   reach: number;
   /** The payload marker, shown only in Physics mode. */

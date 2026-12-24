@@ -46,8 +46,8 @@ export function softHand(side) {
     recolor: { from: '0 0 0.8 0.9', to: '0.15 0.16 0.18 1' },
     title: `Pisa/IIT SoftHand (${side})`,
     maker: 'Centro E. Piaggio · IIT',
-    spdx: 'BSD-3-Clause',
-    extraLicense: { file: 'soft_hand_description/meshes/LICENSE', spdx: 'CC-BY-4.0', expect: /CC BY 4\.0/ },
+    // The meshes have a license of their own, in meshes/LICENSE.
+    spdx: 'BSD-3-Clause AND CC-BY-4.0',
     description:
       'Underactuated soft hand behind the SoftHand Pro prosthesis: one motor pulls a single tendon that closes ' +
       'all 19 rolling-contact joints in a natural synergy, so the fingers wrap around whatever they meet.',

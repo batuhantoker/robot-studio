@@ -11,6 +11,7 @@ export default [
     repo: 'UniversalRobots/Universal_Robots_ROS2_Description', xacro: 'urdf/ur.urdf.xacro',
     args: { ur_type: 'ur15', name: 'ur15' },
     dirs: ['config/ur15', 'meshes/ur15/collision', 'meshes/ur15/visual', 'urdf'],
+    licenseNote: 'meshes under Universal Robots’ own terms, which let them go to the public only in a download package that includes a copy of the terms (1.4)',
   },
   {
     slug: 'ur5e', title: 'Universal Robots UR5e (ROS 2 description)', vendor: 'Universal Robots',

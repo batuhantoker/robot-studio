@@ -51,6 +51,7 @@ export default [
     description: 'Small open-source spider-style quadruped with three servo joints per leg.',
     repo: 'Indystrycc/SpdrBot', xacro: 'spyderbot_minimal URDF/SpdrBot_description/urdf/SpdrBot.xacro',
     dirs: ['spyderbot_minimal URDF/SpdrBot_description/meshes', 'spyderbot_minimal URDF/SpdrBot_description/urdf'],
+    licenseNote: 'README: "open for personal and educational use", no license named; the LICENSE in the package is that of the exporter that wrote it',
   },
   {
     slug: 'interbotix-hexapod', title: 'Interbotix PhantomX Hexapod', vendor: 'Trossen Robotics',

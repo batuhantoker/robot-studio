@@ -2,7 +2,7 @@
 import type { Transform } from '../math/linear/transform';
 import type { Vec3 } from '../math/linear/vec';
 
-export type TaskObjectKind = 'block' | 'can' | 'carton';
+export type TaskObjectKind = 'block' | 'can' | 'carton' | 'plate' | 'tomato' | 'pumpkin';
 
 export interface TaskObject {
   kind: TaskObjectKind;

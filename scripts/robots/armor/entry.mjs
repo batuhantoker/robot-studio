@@ -20,13 +20,19 @@ function upstreamOf(robot) {
   };
 }
 
+export const licenseEntry = (robot, { spdx, file, note }) => ({
+  spdx,
+  file: file ? `armor/${robot.slug}/${file}` : null,
+  source: upstreamOf(robot).tree,
+  ...(note || robot.licenseNote ? { note: [robot.licenseNote, note].filter(Boolean).join('; ') } : {}),
+});
+
 // Manifest entry for a prepared robot; the first nine keys are the contract shared with the other collections.
 export function armorEntry(robot, prep) {
   const { facts } = prep;
   const rel = `armor/${robot.slug}`;
   const upstream = upstreamOf(robot);
   const bytes = facts.files.reduce((sum, f) => sum + fs.statSync(path.join(ROBOTS_DIR, f)).size, 0);
-  const lic = prep.license;
   const notes = [...prep.notes];
   if (facts.neq) notes.push(`${facts.neq} mimic joint(s) kept as MuJoCo joint equality constraints`);
   if (prep.maxFaces > 200_000) notes.push(`largest mesh has ${prep.maxFaces.toLocaleString('en-US')} faces (OBJ)`);
@@ -40,12 +46,7 @@ export function armorEntry(robot, prep) {
     xml: `${rel}/robot.xml`,
     files: facts.files,
     chain: facts.chain,
-    license: {
-      spdx: lic.spdx,
-      file: lic.file ? `${rel}/${path.basename(lic.file)}` : null,
-      source: upstream.tree,
-      ...(lic.note || robot.licenseNote ? { note: [robot.licenseNote, lic.note].filter(Boolean).join('; ') } : {}),
-    },
+    license: licenseEntry(robot, prep.license),
     collection: 'armor',
     vendor: robot.vendor,
     category: robot.category,
