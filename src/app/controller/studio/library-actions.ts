@@ -100,8 +100,10 @@ export function libraryActions(store: Store<StudioState>, onError: (m: string) =
       if (spec) download(`${spec.name}.studio.json`, `${JSON.stringify(toStudioDict(spec), null, 2)}\n`);
     },
     refreshCatalog: async () => {
-      const now = await loadCatalog(), fresh = buildEntries(now, mineSaved() ? loadMine() : mineOf(store.state.library));
-      if (fresh.length !== store.state.library.length) store.set({ library: fresh });
+      const now = await loadCatalog(), { library } = store.state, mine = new Map(mineOf(library).map((r) => [r.id, r])), has = new Set(library.map((e) => e.id));
+      // One changed in another tab since stays here as it is shown.
+      const fresh = buildEntries(now, mineSaved() ? loadMine().map((r) => mine.get(r.id) ?? r) : [...mine.values()]);
+      if (fresh.length !== library.length || fresh.some((e) => !has.has(e.id))) store.set({ library: fresh });
     },
     makeEditable: () => {
       const entry = active();

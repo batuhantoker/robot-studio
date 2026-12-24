@@ -18,21 +18,42 @@ export interface SavedBuild {
   build: RobotBuild;
 }
 
-export function loadMine(): SavedRobot[] {
+interface Stored {
+  id: string;
+  spec?: unknown;
+  twin?: TwinRef;
+  title?: string;
+  build?: unknown;
+}
+
+/** What the storage holds, by id; nothing when it can't be read. */
+function stored(): Map<string, Stored> {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as { id: string; spec: unknown; twin?: TwinRef; title?: string; build?: unknown }[];
-    return raw.flatMap((r): SavedRobot[] => {
-      const build = parseBuild(r.build);
-      if (build) return [{ id: r.id, title: String(r.title ?? 'Robot'), build }];
-      try {
-        return [{ id: r.id, spec: parseRobot(r.spec), twin: r.twin }];
-      } catch {
-        return [];
-      }
-    });
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return new Map((Array.isArray(raw) ? raw : []).filter((r): r is Stored => typeof r?.id === 'string').map((r) => [r.id, r]));
+  } catch {
+    return new Map();
+  }
+}
+
+function readRobot(r: Stored): SavedRobot[] {
+  try {
+    const build = parseBuild(r.build);
+    return [build ? { id: r.id, title: String(r.title ?? 'Robot'), build } : { id: r.id, spec: parseRobot(r.spec), twin: r.twin }];
   } catch {
     return [];
   }
+}
+
+const textOf = (r: SavedRobot): string => JSON.stringify('build' in r ? r : { id: r.id, spec: toStudioDict(r.spec), twin: r.twin });
+
+/** The user's robots as this page first read or last saved them, by id. Whatever else the storage holds is from another tab. */
+let own = new Map<string, string>();
+
+export function loadMine(): SavedRobot[] {
+  const robots = [...stored().values()].flatMap(readRobot);
+  own = new Map(robots.map((r) => [r.id, own.get(r.id) ?? textOf(r)]));
+  return robots;
 }
 
 let saved = true;
@@ -40,9 +61,14 @@ let saved = true;
 /** Whether the user's robots are all in the browser's storage. When it is full or blocked they last for this visit. */
 export const mineSaved = (): boolean => saved;
 
+/** Leaves alone what another tab has added or changed, unless it was changed here as well. */
 export function saveMine(robots: SavedRobot[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(robots.map((r) => ('build' in r ? r : { id: r.id, spec: toStudioDict(r.spec), twin: r.twin }))));
+    const there = stored(), mine = new Map(robots.map((r) => [r.id, textOf(r)]));
+    const kept = [...mine].map(([id, text]) => (text === own.get(id) && there.has(id) ? JSON.stringify(there.get(id)) : text));
+    const others = [...there.values()].filter((r) => !mine.has(r.id) && !own.has(r.id)).map((r) => JSON.stringify(r));
+    localStorage.setItem(KEY, `[${[...kept, ...others].join()}]`);
+    own = mine;
     saved = true;
   } catch {
     saved = false;
