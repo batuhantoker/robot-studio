@@ -5,7 +5,7 @@
 import { chainFrames } from '../../chain/kinematics/frames';
 import { type Limb, type RobotJoint, limbQ } from '../../chain/limbs/types';
 import { type Vec3, add, cross, normalize, scale, sub } from '../../math/linear/vec';
-import { type LimbRole, limbRoles } from '../../motion/roles';
+import { type LimbRole, limbRoles, targeted } from '../../motion/roles';
 import { solveWholeBody } from '../../solvers/ik/multi';
 import { type Plan, type StopOpts, compile } from '../plan';
 import * as paths from './paths';
@@ -93,11 +93,11 @@ const toWorld = (f: Frame, p: paths.P3, L: number): Vec3 =>
 
 /** Stops for each point, every other limb's tool pinned; null when a point is out of reach or the arm flips. */
 function solvePath(robot: PresetRobot, focus: number, home: number[], pts: { p: Vec3; via: boolean }[], tol: number): number[][] | null {
-  const pins = robot.limbs.map((l) => tipOf(l, home));
+  const pins = robot.limbs.map((l) => tipOf(l, home)), held = targeted(robot.limbs, focus);
   const out: number[][] = [];
   let q = home;
   for (let k = 0; k < pts.length; k++) {
-    const targets = robot.limbs.map((_, j) => ({ limb: j, point: j === focus ? pts[k].p : pins[j] }));
+    const targets = held.map((j) => ({ limb: j, point: j === focus ? pts[k].p : pins[j] }));
     let r = solveWholeBody(robot.limbs, robot.joints, targets, q, { restarts: 0, maxIter: 120, tol: 1e-6 });
     if (k === 0 && r.residual > tol) r = solveWholeBody(robot.limbs, robot.joints, targets, q, { restarts: 6, seed: 1, maxIter: 200, tol: 1e-6 });
     if (r.residual > tol) return null;

@@ -2,6 +2,7 @@
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../core/chain/limbs/types';
 import type { Vec3 } from '../../../core/math/linear/vec';
+import { targeted } from '../../../core/motion/roles';
 import type { RobotSession } from '../../robots/session';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
@@ -24,7 +25,7 @@ export function pinAll(s: RobotSession, targets: (Vec3 | null)[], q: number[]): 
  */
 export function pinLimbs(store: Store<StudioState>, session: RobotSession | null, s: StudioState, all: boolean): void {
   if (s.mode !== 'ik' || !session) return;
-  const pinned = pinAll(session, s.targets, s.q);
-  const targets = all ? pinned : withTarget(s.targets, s.focus, pinned[s.focus] ?? null);
-  if (targets.some((t, i) => t !== s.targets[i])) store.set({ targets });
+  const pinned = pinAll(session, s.targets, s.q), own = targeted(session.limbs, s.focus);
+  const targets = (all ? pinned : withTarget(s.targets, s.focus, pinned[s.focus] ?? null)).map((t, i) => (own.includes(i) ? t : null));
+  if (targets.some((t, i) => t !== (s.targets[i] ?? null))) store.set({ targets });
 }

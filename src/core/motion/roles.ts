@@ -10,6 +10,10 @@ export const HEAD_NAME = /head|camera|neck|imu|eye|gaze|rgbd|lidar|mast/i;
 /** The joints of the arm a base carries: only a robot built from parts says which limb that is, so none on any other. */
 export const carriedArm = (limbs: Limb[]): number[] => [...new Set(limbs.flatMap((l) => (l.role === 'arm' ? l.index : [])))];
 
+/** The limbs that get a target of their own while `focus` is moved: the fingers and linkages of an arm on a base go where it goes. */
+export const targeted = (limbs: Limb[], focus: number): number[] =>
+  limbs.flatMap((l, i) => (i === focus || !limbs[focus].role || l.role !== limbs[focus].role ? [i] : []));
+
 export interface LimbRole {
   limb: number;
   role: 'leg' | 'arm' | 'other';

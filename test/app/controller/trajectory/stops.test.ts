@@ -6,6 +6,7 @@ import type { StudioState } from '@/app/state/types';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { mergeLimbs } from '@/core/chain/limbs/types';
 import { chainFromSpec } from '@/core/chain/model/from-spec';
+import type { ChainJoint } from '@/core/chain/model/types';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { parseRobot } from '@/core/robot/schema/parse';
 import { solveWholeBody } from '@/core/solvers/ik/multi';
@@ -121,5 +122,17 @@ describe('dragging a stop on a multi-limb robot', () => {
     expect(out[0]).toBe(waypoints[0]);
     expectClose(stopTips(limits, limbs[0], out)[1], goal, 1e-4);
     expectClose(stopTips(limits, limbs[1], out)[1], right, 1e-4);
+  });
+
+  it('takes the fingers of an arm on a base along', () => {
+    const chain = chainFromSpec(presetSpec('spatial_6link')), keys = chain.joints.map((j) => j.name);
+    const slide: ChainJoint = { name: 'finger', type: 'slide', fixed: chain.tip, axis: [1, 0, 0], limits: [0, 0.04], q0: 0 };
+    const { joints, limbs } = mergeLimbs([{ name: 'arm', chain, keys }, { name: 'finger', chain: { ...chain, joints: [...chain.joints, slide] }, keys: [...keys, 'finger'] }]);
+    limbs.forEach((l) => (l.role = 'arm'));
+    const limits = joints.map((j) => j.limits), waypoints = [0, 0.3, -0.3].map((v) => joints.map((j) => (j.name === 'finger' ? 0.02 : v)));
+    const [x, y, z] = stopTips(limits, limbs[0], waypoints)[1], goal: Vec3 = [x + 0.03, y - 0.03, z + 0.03];
+    const out = dragStop(limbs, joints, 0, waypoints, 1, goal);
+    expectClose(stopTips(limits, limbs[0], out)[1], goal, 1e-4);
+    expect(out[1][6]).toBe(0.02);
   });
 });

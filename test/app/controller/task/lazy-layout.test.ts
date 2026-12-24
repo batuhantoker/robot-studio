@@ -113,6 +113,19 @@ describe('the layout search', () => {
   }, 60_000);
 });
 
+it('lets go of its cycle the moment another robot is there, before a frame plays it on that one', async () => {
+  const s = await sessionFromSpec('panda', 'panda', parseRobot(preset('studio/panda'))), { store, studio, task, load } = bench(s);
+  await load();
+  store.set({ mode: 'task' });
+  await vi.waitFor(() => expect(task.clip).not.toBeNull(), { timeout: 20_000, interval: 20 });
+  Object.assign(studio, { session: null });
+  const loaded = load();
+  expect(task.clip).toBeNull();
+  expect(task.status().busy).toBe(true);
+  await loaded;
+  s.dispose();
+}, 60_000);
+
 describe('spots moved by hand', () => {
   /** Moved, then back in Pick & place after a visit to a robot that can't pick anything. */
   async function visited(kept: (task: TaskState) => TaskState) {

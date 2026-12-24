@@ -4,6 +4,7 @@ import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { positionJacobian } from '../../../core/chain/kinematics/jacobian';
 import { type Limb, type RobotJoint, limbQ } from '../../../core/chain/limbs/types';
 import type { Vec3 } from '../../../core/math/linear/vec';
+import { targeted } from '../../../core/motion/roles';
 import { solveWholeBody } from '../../../core/solvers/ik/multi';
 import { type Plan, compile } from '../../../core/trajectory/plan';
 import { quinticAt } from '../../../core/trajectory/quintic/profile';
@@ -68,7 +69,7 @@ export const stopTips = (limits: [number, number][], limb: Limb, waypoints: numb
 export function dragStop(limbs: Limb[], joints: RobotJoint[], focus: number, waypoints: number[][], i: number, point: Vec3, maxIter = 40): number[][] {
   const limb = Math.min(Math.max(focus, 0), limbs.length - 1);
   const w = waypoints[i];
-  const targets = limbs.map((l, j) => ({ limb: j, point: j === limb ? point : chainFrames(l.chain, limbQ(l, w)).tip.p }));
+  const targets = targeted(limbs, limb).map((j) => ({ limb: j, point: j === limb ? point : chainFrames(limbs[j].chain, limbQ(limbs[j], w)).tip.p }));
   const q = solveWholeBody(limbs, joints, targets, w, { restarts: 0, maxIter }).q;
   return waypoints.map((v, j) => (j === i ? q : v));
 }

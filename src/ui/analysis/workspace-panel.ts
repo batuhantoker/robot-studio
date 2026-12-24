@@ -16,7 +16,7 @@ function statsOf(st: WorkspaceStudy) {
     h('dl.kv', {}, ...([
       ['Limbs sampled', `${st.limbs} · ${s.samples} poses`],
       ['Volume (voxel est.)', `${num(s.volume * 1e3, 2)} L`],
-      ['Reach from base', `${mm(s.reachMin, 0)} – ${mm(s.reachMax, 0)} mm`],
+      [st.mounted ? 'Reach from the arm’s foot' : 'Reach from base', `${mm(s.reachMin, 0)} – ${mm(s.reachMax, 0)} mm`],
       ['Height', `${mm(s.zMin, 0)} – ${mm(s.zMax, 0)} mm`],
       ['Near-singular', pct(s.nearSingular)],
       ['Beyond torque limit', pct(s.overTorque)],
