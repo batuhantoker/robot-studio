@@ -1,0 +1,19 @@
+/** What a robot that MuJoCo can't open says, whatever MuJoCo calls it. */
+import { expect, it, vi } from 'vitest';
+import { compileRobot } from '@/app/robots/compile';
+
+let says = '';
+vi.mock('@/physics/runtime/loader', () => ({
+  mujoco: async () => ({ FS: { mkdirTree() {}, writeFile() {} }, MjModel: { from_xml_path: () => { throw new Error(says); } } }),
+}));
+const open = () => compileRobot('x', new Map(), 'x.xml');
+
+it.each(['std::bad_alloc', 'Could not allocate memory'])('puts "%s" in plain words', async (e) => {
+  says = e;
+  await expect(open()).rejects.toThrow('Not enough memory left to open this robot. Reload the page and try again.');
+});
+
+it('leaves every other error as it is', async () => {
+  says = 'XML parse error 3';
+  await expect(open()).rejects.toThrow('XML parse error 3');
+});

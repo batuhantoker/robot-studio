@@ -8,6 +8,9 @@ import { mujoco } from '../../physics/runtime/loader';
 /** Size of each asset already in place. A fetched-again copy is the same file, and rewriting it would drop it from the cache. */
 const written = new Map<string, number>();
 
+/** What MuJoCo says when its 2 GB don't hold the model. The heap never shrinks, so only a fresh page helps. */
+const FULL = /bad_alloc|allocate/;
+
 /** `robots` are files by catalog id, each kept in a folder of that name; `entry` starts with one. */
 export async function compileRobots(robots: Map<string, Map<string, Uint8Array>>, entry: string): Promise<ModelHandle> {
   const mj = await mujoco();
@@ -21,8 +24,12 @@ export async function compileRobots(robots: Map<string, Map<string, Uint8Array>>
       written.set(full, bytes.length);
     }
   }
-  const model = mj.MjModel.from_xml_path(`/catalog/${entry}`);
-  return new ModelHandle(mj, model, new mj.MjData(model));
+  try {
+    const model = mj.MjModel.from_xml_path(`/catalog/${entry}`);
+    return new ModelHandle(mj, model, new mj.MjData(model));
+  } catch (e) {
+    throw FULL.test((e as Error).message) ? new Error('Not enough memory left to open this robot. Reload the page and try again.') : e;
+  }
 }
 
 export const compileRobot = (id: string, files: Map<string, Uint8Array>, entry: string): Promise<ModelHandle> =>
