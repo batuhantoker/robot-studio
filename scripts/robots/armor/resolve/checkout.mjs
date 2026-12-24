@@ -47,7 +47,8 @@ async function checkout(key, dirs) {
   }
   const listed = (await out(['sparse-checkout', 'list'])) ?? '';
   const current = listed.split('\n').filter(Boolean);
-  const wanted = [...new Set([...current, ...dirs])].sort();
+  // A cone of subfolders leaves out LICENSES/ at the top, where REUSE keeps the license texts.
+  const wanted = [...new Set([...current, ...dirs, 'LICENSES'])].sort();
   const head = await out(['rev-parse', '--verify', '-q', 'HEAD']);
   if (head === commit && wanted.length === current.length) return dir;
 

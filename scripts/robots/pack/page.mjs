@@ -29,7 +29,7 @@ export function attributionPage(robots, droppedCount) {
 <h1><i></i>Robot Studio · robot CAD pack</h1>
 <p>These ${robots.length} robot models are loaded by <a href="${STUDIO_URL}">Robot Studio</a>. Each is converted for MuJoCo from its
 upstream source at a pinned commit and stored gzipped, and is redistributed under its own license, linked below.
-${droppedCount} robots whose upstream states no license are not published here.</p>
+${droppedCount} robots whose upstream states no license that allows it are not published here.</p>
 <table><thead><tr><th>Robot</th><th>Maker</th><th>License</th><th>Upstream</th></tr></thead>
 <tbody>
 ${sorted.map(row).join('\n')}

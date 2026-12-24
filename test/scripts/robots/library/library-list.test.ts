@@ -39,6 +39,11 @@ describe('robot library in the README', () => {
     expect(out).not.toContain('?robot=cad:spot');
   });
 
+  it('tells a model with terms of its own from one that states none', () => {
+    const out = renderLibrary(libraryEntries([robot('ur15', { license: { spdx: null, file: 'ur15/LICENSE', source: 'u' } })], []));
+    expect(out).toContain('| UR15 | Maker | 6 | [own terms](u), local only |');
+  });
+
   it('keeps a pipe in a name from breaking the table', () => {
     expect(renderLibrary(libraryEntries([robot('a|b')], []))).toContain('A\\|B');
   });

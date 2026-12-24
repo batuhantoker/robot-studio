@@ -9,9 +9,13 @@ const BUILD_KEYS = ['repo', 'urdf', 'xacro', 'zip', 'url', 'inner', 'args', 'dir
 // Only where set: joining BUILD_KEYS would make every stamp stale and rebuild the whole catalog.
 const OPTIONAL_KEYS = ['home', 'limits', 'maxChains', 'extraGeoms', 'dropGeoms', 'polycoef', 'exclude', 'mass', 'tips', 'rev'];
 const buildKey = (robot) => JSON.stringify([...BUILD_KEYS.map((k) => robot[k] ?? null), ...OPTIONAL_KEYS.filter((k) => robot[k] !== undefined).map((k) => [k, robot[k]])]);
+// Bump when licenses/ reads differently: finished builds then have their license read again, and nothing else.
+const LICENSE_RULES = 1;
+const licenseKey = (robot) => JSON.stringify([LICENSE_RULES, robot.spdx ?? null, robot.licenseNote ?? null]);
 const stampFile = (robot) => path.join(ARMOR_OUT, robot.slug, 'entry.json');
 
-// A previous build of this robot whose inputs are unchanged and whose files are all on disk.
+// A previous build of this robot whose inputs are unchanged and whose files are all on disk, and whether its license
+// was read by today's rules.
 export function cachedEntry(robot) {
   try {
     const stamp = JSON.parse(fs.readFileSync(stampFile(robot), 'utf8'));
@@ -20,13 +24,14 @@ export function cachedEntry(robot) {
     const files = [...stamp.entry.files, stamp.entry.license.file].filter(Boolean);
     if (!fresh || !files.every((f) => fs.existsSync(path.join(ROBOTS_DIR, f)))) return null;
     const { title, vendor, description, base, tags } = robot;
-    return { ...stamp.entry, title, maker: vendor, vendor, description, base, tags };
+    const entry = { ...stamp.entry, title, maker: vendor, vendor, description, base, tags };
+    return { entry, licensed: stamp.license === licenseKey(robot) };
   } catch {
     return null;
   }
 }
 
 export function saveEntry(robot, entry) {
-  const stamp = { pipeline: PIPELINE, commit: pinOf(robot), build: buildKey(robot), entry };
+  const stamp = { pipeline: PIPELINE, commit: pinOf(robot), build: buildKey(robot), license: licenseKey(robot), entry };
   fs.writeFileSync(stampFile(robot), `${JSON.stringify(stamp, null, 2)}\n`);
 }

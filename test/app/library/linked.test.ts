@@ -61,3 +61,13 @@ describe('a link to a built robot', () => {
     expect(openLinked(library, q('build=cart.arm'), null)).toBeNull();
   });
 });
+
+describe('a link to one robot of the library', () => {
+  it('says so when the robot isn’t there, as with those the published site leaves out', () => {
+    const says = (search: string, now: Catalog | null = catalog) => linkIssue(q(search), now);
+    expect(says('robot=cad:ur15')).toBe('This link is for a robot that isn’t in the library.');
+    expect(says('robot=prosthesis:gone')).toMatch(/isn’t in the library/);
+    expect(says('robot=cad:arm', null)).toMatch(/didn’t load/);
+    for (const search of ['robot=cad:arm', 'robot=arm', 'robot=preset:x', 'robot=mine:1', 'robot=', '']) expect(says(search), search).toBeNull();
+  });
+});

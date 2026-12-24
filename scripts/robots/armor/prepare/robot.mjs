@@ -3,7 +3,7 @@ import path from 'node:path';
 import { resetDir } from '../../files/output-dir.mjs';
 import { ARMOR_CACHE, ARMOR_OUT } from '../../paths.mjs';
 import { compileInChild } from '../compile/spawn.mjs';
-import { findLicense } from '../licenses/find.mjs';
+import { readLicense } from '../licenses/read.mjs';
 import { pullLfs } from '../resolve/lfs.mjs';
 import { resolveMesh } from '../resolve/mesh-path.mjs';
 import { resolveSource } from '../resolve/source.mjs';
@@ -52,8 +52,7 @@ export async function prepareRobot(robot, repoDirs = robot.dirs) {
   if (facts.error) throw new Error(`MuJoCo: ${facts.error}`);
   if (facts.errors?.length) throw new Error(facts.errors.join('; '));
 
-  const license = robot.spdx ? { spdx: robot.spdx, file: null } : findLicense(src.licenseDir, src.repoRoot);
-  if (license.file) fs.copyFileSync(license.file, path.join(out, path.basename(license.file)));
+  const license = readLicense(robot, src, srcs, out);
   const maxFaces = Math.max(0, ...[...meshes.values()].map((m) => m.faces ?? 0));
   return { facts, notes, license, links: model.links, maxFaces };
 }

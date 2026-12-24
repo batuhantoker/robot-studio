@@ -6,6 +6,7 @@ export default [
     description: 'Desktop expressive robot head from Pollen Robotics moved by a Stewart platform, with a rotating body and two antennas.',
     repo: 'pollen-robotics/reachy_mini', urdf: 'src/reachy_mini/descriptions/reachy_mini/urdf/robot.urdf',
     dirs: ['src/reachy_mini/descriptions/reachy_mini/urdf'],
+    licenseNote: 'README: "Hardware design files are licensed under Creative Commons BY-SA-NC", without saying whether the meshes are meant',
   },
   {
     slug: 'reachy2', title: 'Pollen Robotics Reachy 2', vendor: 'Pollen Robotics', category: 'humanoid',
