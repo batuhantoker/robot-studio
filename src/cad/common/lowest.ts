@@ -21,6 +21,8 @@ export function solids(root: THREE.Object3D): Solid[] {
     if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || partOf(mesh)?.layer === 'kinematic') return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     box.copy(mesh.geometry.boundingBox!);
+    // An empty mesh has no bound, and one without would upset the order.
+    if (box.isEmpty()) return;
     let bound = Infinity;
     for (let i = 0; i < 8; i++) {
       corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);

@@ -27,6 +27,15 @@ describe('lowest solid point', () => {
     expect(solids(root)[0].bound).toBeLessThan(exact - 0.02);
   });
 
+  it('is found among parts with nothing in them', () => {
+    const root = new THREE.Group(), at = (z: number) => { const b = block(0); b.position.z = z; return b; };
+    const empty = () => new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)));
+    root.add(at(3), empty(), at(2), at(5), empty(), at(1), at(4));
+    root.updateMatrixWorld(true);
+    expect(solids(root).map((s) => Math.round(s.bound))).toEqual([1, 2, 3, 4, 5]);
+    expect(lowestZ(solids(root))).toBeCloseTo(1, 6);
+  });
+
   it('ignores hidden parts and kinematic helpers such as inertia boxes', () => {
     const root = new THREE.Group();
     const inertia = block(0);

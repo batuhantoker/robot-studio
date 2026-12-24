@@ -30,4 +30,10 @@ describe('a dog with an arm on its back', () => {
     expect(body.forward).toEqual(bodyOf({ joints: [], limbs: legs }, q, 'legged').forward);
     expect(body.labels.slice(0, 4)).toEqual(bodyOf({ joints: [], limbs: legs }, q, 'legged').labels);
   });
+
+  it('counts the rods of its linkage as the same arm', () => {
+    const main = limb('tool0', 12, [0, 0, 0.6], [0, 0, 0.3], { role: 'arm' }), rod = limb('lever', 15, [0, 0, 0.6], [0.1, 0, 0.05], { role: 'arm' });
+    const body = bodyOf({ joints: [], limbs: [...legs, main, rod] }, Array(18).fill(0), 'legged');
+    expect(body.parts.filter((p) => p.kind === 'arm').map((p) => [p.label, p.limb, p.limbs])).toEqual([['Arm', 4, [4, 5]]]);
+  });
 });

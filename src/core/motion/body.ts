@@ -58,7 +58,9 @@ function groups(robot: MotionRobot, roles: LimbRole[]): number[][] {
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   for (let a = 0; a < roles.length; a++) {
     for (let b = a + 1; b < roles.length; b++) {
-      const [ra, rb] = [roles[a], roles[b]];
+      const [ra, rb] = [roles[a], roles[b]], known = robot.limbs[a].role;
+      // A mounted arm is one arm, whatever rods and fingers are chains in its model.
+      if (known && known === robot.limbs[b].role) parent[find(b)] = find(a);
       if (ra.role !== rb.role || ra.role === 'other') continue;
       const ia = robot.limbs[a].index, ib = new Set(robot.limbs[b].index);
       const shared = ia.filter((i) => ib.has(i)).length;
@@ -89,17 +91,18 @@ export function bodyOf(robot: MotionRobot, q: number[], category = ''): Body {
   const hip = legs.length ? legs.reduce((s, r) => s + r.base[2], 0) / legs.length : Math.max(...roles.map((r) => r.base[2]));
 
   const parts: BodyPart[] = groups(robot, roles).map((members) => {
-    const rs = members.map((i) => roles[i]);
+    const rs = members.map((i) => roles[i]), known = robot.limbs[members[0]].role;
     // Feet are the lowest tip, the palm over a claw finger that hangs level with it; elsewhere the branch with fewest joints of its own (a wrist over a fingertip).
     const level = (a: LimbRole, b: LimbRole) => Math.abs(b.tip[2] - a.tip[2]) <= Math.max(1e-3, 0.03 * a.length);
-    const lead = rs[0].role === 'leg'
+    // A mounted arm's main chain comes first.
+    const lead = known ? rs[0] : rs[0].role === 'leg'
       ? rs.reduce((a, b) => (level(a, b) ? (robot.limbs[b.limb].index.length < robot.limbs[a.limb].index.length ? b : a) : b.tip[2] < a.tip[2] ? b : a))
       : rs.reduce((a, b) => {
         const [na, nb] = [robot.limbs[a.limb].index.length, robot.limbs[b.limb].index.length];
         const mid = mean(rs.map((r) => r.tip));
         return nb < na || (nb === na && Math.hypot(...sub(b.tip, mid)) < Math.hypot(...sub(a.tip, mid))) ? b : a;
       });
-    const name = names[lead.limb], known = robot.limbs[lead.limb].role;
+    const name = names[lead.limb];
     const last = robot.limbs[lead.limb].chain.joints.at(-1);
     const spins = !!last?.continuous && last.type === 'hinge' && robot.limbs[lead.limb].index.length <= 2;
     // An aileron or rudder turns freely in many models but is no rotor.
