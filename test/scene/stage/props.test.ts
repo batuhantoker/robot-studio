@@ -47,4 +47,17 @@ describe('loose parts in the settings', () => {
     env.props.put(part);
     expect(bottom(part.object)).toBeCloseTo(0, 3);
   });
+
+  it('sets it down below the hand when the setting has moved, as it does round a robot that drives', () => {
+    const env = createEnvironment(), hand = new THREE.Group(), middle = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    env.apply('desk');
+    env.fit(0.5, 0, { standing: true, hand: 0.8, front: 0.2 });
+    env.group.position.set(-1, 0.5, 0);
+    env.group.rotation.z = 0.3;
+    env.group.updateMatrixWorld(true);
+    const part = env.props.all()[0], from = middle(part.object);
+    env.props.take(part, hand);
+    env.props.put(part);
+    expect(middle(part.object).distanceTo(from)).toBeLessThan(0.01);
+  });
 });

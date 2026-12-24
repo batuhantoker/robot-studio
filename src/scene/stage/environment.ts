@@ -112,7 +112,7 @@ export function createEnvironment(): Environment {
       box.setFromObject(o).getCenter(spot);
       o.removeFromParent();
       const below = env.supportBelow(spot.x, spot.y, box.min.z);
-      group.attach(o);
+      group.add(o);
       o.position.z += (below - box.min.z) / Math.max(group.getWorldScale(spot).z, 1e-9);
     },
   };
