@@ -56,7 +56,7 @@ export interface Figures {
   /** With the tool pointing straight down, how far past the robot's own edge it touches the floor, and a table 0.75 m high (m); null on a side where it can't. */
   floor: Record<Side, number | null>;
   table: Record<Side, number | null>;
-  /** The highest the tool gets above the floor, pointing up (m). */
+  /** The highest the tool gets above the floor, pointing up where it can (m). */
   top: number;
   /** The whole robot without its load (kg); null when a weight isn't known. */
   weight: number | null;

@@ -94,14 +94,23 @@ export function spotsAt(r: Reaching, heights: number[], tries = TRIES): (Spot | 
   return spots;
 }
 
-/** Rows of height and way out, lowest first, at steps that suit the arm's size. `lowest` and `top` are how far the flange goes pointing any way. */
-export function downOf(r: Reaching, lowest: number, top: number): [height: number, out: number][] {
+type Row = [height: number, out: number];
+const rowsAt = (r: Reaching, heights: number[]): Row[] => spotsAt(r, heights).flatMap((s, i): Row[] => (s ? [[heights[i], s.out]] : []));
+
+/** Where the arm stops between the last height of the table, on the way up or down, and the next one: to a tenth of a step, and not past `most`. */
+function endOf(r: Reaching, from: number, step: number, most: number): Row[] {
+  const heights = Array.from({ length: 9 }, (_, i) => from + ((i + 1) * step) / 10).filter((h) => (step > 0 ? h <= most : h >= most));
+  return rowsAt(r, heights).slice(-1);
+}
+
+/** Rows of height and way out, lowest first, at steps that suit the arm's size and at both ends. `lowest` and `top` are how far the flange goes pointing any way. */
+export function downOf(r: Reaching, lowest: number, top: number): Row[] {
   const rows = (step: number) => {
     const first = Math.ceil(lowest / step), heights = Array.from({ length: Math.floor(top / step) - first + 1 }, (_, i) => (first + i) * step);
-    return spotsAt(r, heights).flatMap((s, i): [number, number][] => (s ? [[heights[i], s.out]] : []));
+    return rowsAt(r, heights);
   };
   let k = STEPS.findIndex((s) => s > 0.09 * r.reach), found = rows(STEPS[k]);
   while (found.length < FEW && k > 0) found = rows(STEPS[--k]);
   while (found.length > MANY && k < STEPS.length - 1) found = rows(STEPS[++k]);
-  return found;
+  return [...endOf(r, found[0][0], -STEPS[k], lowest), ...found, ...endOf(r, found[found.length - 1][0], STEPS[k], top)];
 }

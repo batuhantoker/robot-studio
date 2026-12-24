@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tipping } from '@/core/build/checks/tipping';
 import type { Loadout } from '@/core/build/checks/types';
+import type { BasePart } from '@/core/build/parts/types';
 import { ARM, BARE, arm, base, loadout, rating } from './parts';
 
 const text = (change: Partial<Loadout>) => tipping(loadout(change)).finding?.text;
@@ -33,6 +34,14 @@ describe('tipping over', () => {
     const { figure } = tipping(loadout({ base: base({ com: [-0.2, 0, -0.2] }) }));
     expect(figure).toMatchObject({ side: 'behind' });
     expect(figure.margin).toBeCloseTo(0.3 - (60 * 0.2) / 95 - 11 / 95, 12);
+  });
+
+  it('leaves the casting where it stands when the arm turns', () => {
+    // The table's 0.3 m hold ahead. Behind, a casting that pulls 0.05 m that way counts twice: 0.4 m.
+    const heavy = arm({ cast: [-0.05, 0] }), margin = (b: BasePart, yaw = 0) => tipping(loadout({ arm: heavy, base: b, at: { x: 0, y: 0, yaw } })).figure.margin;
+    const ahead = 0.2 - (20 * 0.3 + 5) / 85, behind = 0.2 - (20 * 0.4 + 5) / 85;
+    expect([margin(small(0.2, 0.5, 0.5)), margin(small(0.5, 0.2, 0.5))]).toEqual([expect.closeTo(ahead, 12), expect.closeTo(behind, 12)]);
+    expect([margin(small(0.2, 0.5, 0.5), Math.PI), margin(small(0.5, 0.2, 0.5), Math.PI)]).toEqual([expect.closeTo(behind, 12), expect.closeTo(ahead, 12)]);
   });
 
   it('has the control box lying in the middle of the deck, wherever the arm stands', () => {

@@ -1,5 +1,6 @@
 /** How far past the robot's own edge the tool touches the floor or a table, pointing straight down, and how high it gets. */
 import type { Foot } from '../parts/types';
+import { turned } from '../place';
 import { care } from './answer';
 import type { Checked, Figures, Finding, Loadout, Side } from './types';
 import { cm, list } from './words';
@@ -13,6 +14,7 @@ const NEAR = 1e-3;
 type Around = Record<Side, number | null>;
 /** In the order of a deck's `span`. */
 const SIDES: Side[] = ['ahead', 'behind', 'left', 'right'];
+const WAYS: Record<Side, number> = { ahead: 0, behind: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
 
 /** How far out the flange gets at a height above the foot, pointing down; null at a height out of reach. */
 export function outAt(down: Foot['down'], height: number): number | null {
@@ -39,12 +41,19 @@ function edgesOf({ base, at }: Loadout): Record<Side, number> {
   return { ahead: ahead - at.x, behind: behind + at.x, left: left - at.y, right: right + at.y };
 }
 
+/** How much of its reach the arm gets toward a side: less where its first joint stops before it points there. */
+function shareTo(side: Side, { arm: { foot: { turns } }, at }: Loadout): number {
+  if (!turns) return 1;
+  const way = turned(WAYS[side] - at.yaw), short = [way - 2 * Math.PI, way, way + 2 * Math.PI].map((a) => Math.max(turns[0] - a, a - turns[1], 0));
+  return Math.cos(Math.min(...short, Math.PI / 2));
+}
+
 /** The flange above the foot, with the tool's end this high above the floor. */
 const flangeAt = ({ base, tool }: Loadout, height: number): number => height + tool.length - base.deck.height;
 
 function past(l: Loadout, height: number): Around {
   const out = outAt(l.arm.foot.down, flangeAt(l, height)), edges = edgesOf(l);
-  const beyond = (s: Side) => (out !== null && out - edges[s] >= CLEAR ? out - edges[s] : null);
+  const beyond = (s: Side) => (out !== null && out * shareTo(s, l) - edges[s] >= CLEAR ? out * shareTo(s, l) - edges[s] : null);
   return { ahead: beyond('ahead'), behind: beyond('behind'), left: beyond('left'), right: beyond('right') };
 }
 
@@ -61,7 +70,7 @@ function findingOf(l: Loadout, floor: Around): Finding | null {
   const { arm, base } = l.names, say = (text: string) => care('arm', 'Floor out of reach', text);
   const within = SIDES.filter((s) => floor[s] !== null);
   if (within.length) return say(`The ${arm} reaches the floor ${where(within)} the ${base}, but not in front of it.`);
-  const edges = edgesOf(l), short = (s: Side) => (lowestAt(l.arm.foot.down, edges[s] + CLEAR) ?? Infinity) - flangeAt(l, 0);
+  const edges = edgesOf(l), short = (s: Side) => (lowestAt(l.arm.foot.down, (edges[s] + CLEAR) / shareTo(s, l)) ?? Infinity) - flangeAt(l, 0);
   const least = Math.min(...SIDES.map(short));
   if (least <= 0 || least === Infinity) return say(`The ${arm} can't reach the floor from above anywhere around the ${base}.`);
   const nearest = SIDES.filter((s) => short(s) < least + 0.01);
@@ -69,6 +78,6 @@ function findingOf(l: Loadout, floor: Around): Finding | null {
 }
 
 export function reaching(l: Loadout): Checked<Pick<Figures, 'floor' | 'table' | 'top'>> {
-  const floor = past(l, 0), { deck } = l.base;
-  return { figure: { floor, table: past(l, TABLE), top: deck.height + l.arm.foot.top + l.tool.length }, finding: findingOf(l, floor) };
+  const floor = past(l, 0), { base: { deck }, arm: { foot }, tool } = l;
+  return { figure: { floor, table: past(l, TABLE), top: deck.height + foot.top + (foot.hangs ? -tool.length : tool.length) }, finding: findingOf(l, floor) };
 }

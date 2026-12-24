@@ -38,10 +38,16 @@ export interface Foot extends Seat {
   /** Above the foot: the shoulder, and the highest the flange goes (m). */
   shoulder: number;
   top: number;
-  /** Stretched out level, from the foot's upright axis: the flange, and the arm's own balance point (m). */
+  /** The flange never points up, so a tool hangs from it. */
+  hangs?: true;
+  /** Stretched out level ahead, from the foot's upright axis: the flange, and the arm's own balance point (m). */
   reach: number;
   lean: number;
-  /** Pointing straight down: how far out the flange gets at each height above the foot, lowest first (m). Heights out of reach are left out. */
+  /** What its casting, which stays when the arm turns, adds to that balance point: ahead and to the left (m). */
+  cast: [number, number];
+  /** How far round its first joint takes it from facing ahead, to the right and to the left (rad); left out when all the way. */
+  turns?: [number, number];
+  /** Pointing straight down: how far out the flange gets at each height above the foot, lowest first (m). The first and last are as low and as high as it goes. */
   down: [height: number, out: number][];
   /** Joint values to stand on a deck with, by name, where the model's own home won't do. */
   home?: Record<string, number>;

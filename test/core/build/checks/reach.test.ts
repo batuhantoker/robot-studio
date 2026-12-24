@@ -48,9 +48,26 @@ describe('what the tool reaches', () => {
     expect(floor.right).toBeCloseTo(0.4, 12);
   });
 
+  it('counts on no more than the first joint allows', () => {
+    // 30° short of pointing backwards, it gets 0.6 × cos 30° = 0.5196 m that way.
+    const short = 0.6 * Math.cos(Math.PI / 6), turns: [number, number] = [(-5 * Math.PI) / 6, (5 * Math.PI) / 6], limited = arm({ turns });
+    const { floor } = reaching(loadout({ arm: limited })).figure;
+    expect([floor.ahead, floor.left, floor.behind]).toEqual([0.1, 0.3, short - 0.4].map((v) => expect.closeTo(v, 12)));
+    // Turned to the left, its right is where it can't point.
+    const turned = reaching(loadout({ arm: limited, at: { x: 0, y: 0, yaw: Math.PI / 2 } })).figure.floor;
+    expect([turned.ahead, turned.behind, turned.right]).toEqual([0.1, 0.2, short - 0.3].map((v) => expect.closeTo(v, 12)));
+    // More to one side than to the other, but round the back it is the same gap.
+    expect(reaching(loadout({ arm: arm({ turns: [turns[0] - 1, turns[1] - 1] }) })).figure.floor.behind).toBeCloseTo(0.2, 12);
+    expect(text({ arm: arm({ turns: [-1, 1] }), base: base({ span: [0.6, 0.1, 0.6, 0.6] }) })).toBe("The Arm can't reach the floor from above: in front of the Cart it stops 10 cm short.");
+  });
+
   it('gets lower with a longer tool', () => {
     expect(reaching(loadout({ tool: { kg: 2, length: 0.3 } })).figure.floor.ahead).toBeCloseTo(0.2, 12);
     expect(reaching(loadout({ tool: BARE })).figure).toMatchObject({ floor: { ahead: null, left: expect.closeTo(0.1, 12) }, top: 1.8 });
+  });
+
+  it('gets less high with a longer tool when it can only hang', () => {
+    expect(reaching(loadout({ arm: arm({ hangs: true }), tool: { kg: 2, length: 0.3 } })).figure.top).toBeCloseTo(1.5, 12);
   });
 
   it('wants the tool clear of the robot, not just past its edge', () => {

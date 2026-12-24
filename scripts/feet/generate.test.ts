@@ -7,7 +7,7 @@ import { applyTransform, invert } from '@/core/math/linear/transform';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { type Arm, balanceAt, flangeAt, loadArm } from './arm';
 import { downOf } from './down';
-import { type Stand, seatOf, standOf } from './foot';
+import { type Stand, castOf, seatOf, standOf, turnsOf } from './foot';
 import { compact, trouble } from './home';
 import { farthest } from './reach';
 
@@ -38,11 +38,14 @@ async function footOf(r: CatalogRobot): Promise<Foot> {
   const foot = standOf(arm, home), bad = trouble(arm, foot, reach, home);
   if (bad) throw new Error(`${r.id} can't stand like this: ${bad}`);
 
-  const { body, pos, quat } = seatOf(arm, foot), [lowest, top] = [-1, 1].map((up) => flangeAt(arm, farthest(arm, [0, 0, up])).p[2] - foot.frame.p[2]);
+  const { body, pos, quat } = seatOf(arm, foot), [low, high] = [-1, 1].map((up) => flangeAt(arm, farthest(arm, [0, 0, up])));
+  const [lowest, top] = [low, high].map(({ p }) => p[2] - foot.frame.p[2]), turns = turnsOf(arm, stretched);
   const out: Foot = {
     body, pos: pos.map((v) => round(v, 5)) as Foot['pos'], quat: quat.map((v) => round(v, 5)) as Foot['quat'],
-    radius: round(foot.radius), shoulder: round(foot.shoulder), top: round(top), reach: round(reach),
+    radius: round(foot.radius), shoulder: round(foot.shoulder), top: round(top), hangs: high.R[8] < 0 || undefined, reach: round(reach),
     lean: round(level(foot, balanceAt(arm, stretched))),
+    cast: castOf(arm, foot, home).map((v) => round(v)) as Foot['cast'],
+    turns: turns && [round(turns[0]), round(turns[1])],
     down: downOf({ arm, foot, reach }, lowest, top).map(([h, o]) => [round(h), round(o)]),
     home: moved(arm, home),
   };

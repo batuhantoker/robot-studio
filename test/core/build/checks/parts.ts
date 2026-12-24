@@ -26,6 +26,7 @@ export const ARM: ArmPart = {
     top: 1.3,
     reach: 0.9,
     lean: 0.3,
+    cast: [0, 0],
     down: [[-0.6, 0.2], [-0.4, 0.6], [0, 0.8], [0.4, 0.7], [0.8, 0.3]],
   },
   rating: rating(20, 12, 10),

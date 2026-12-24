@@ -9,10 +9,10 @@ import { kg, list } from './words';
 const SLIGHT = Math.sin(Math.PI / 8);
 
 function massesOf({ base: { deck, rating }, arm: { foot, rating: own }, at, tool }: Loadout, load: number): Mass[] {
-  const place: P2 = [at.x, at.y], level = deck.height + foot.shoulder;
+  const place: P2 = [at.x, at.y], level = deck.height + foot.shoulder, [x, y] = foot.cast, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
   return [
     { kg: rating?.mass ?? 0, at: [deck.com[0], deck.com[1]], out: 0, up: deck.height + deck.com[2] },
-    { kg: own?.mass ?? 0, at: place, out: foot.lean, up: level },
+    { kg: own?.mass ?? 0, at: [at.x + c * x - s * y, at.y + s * x + c * y], out: foot.lean - x, up: level },
     // Nobody says where the control box rides: taken as lying in the middle of the deck.
     { kg: own?.box ?? 0, at: deck.middle ?? [0, 0], out: 0, up: deck.height },
     { kg: tool.kg + load, at: place, out: foot.reach + tool.length, up: level },

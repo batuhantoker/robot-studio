@@ -7,7 +7,7 @@ import { ownTool } from '@/cad/assembly/mjcf/own-tools';
 import { lowestSolidZ } from '@/cad/common/lowest';
 import feet from '@/core/build/parts/feet.json';
 import type { Foot } from '@/core/build/parts/types';
-import { type Quat, type Transform, compose, invert, quatToMat } from '@/core/math/linear/transform';
+import { type Quat, type Transform, applyTransform, compose, invert, quatToMat } from '@/core/math/linear/transform';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { OBJ, state } from '@/physics/runtime/arrays';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
@@ -17,10 +17,17 @@ const FEET = feet as unknown as Record<string, Foot>;
 const NO_PART = ['aloha', 'armor-abb-yumi', 'armor-epson-rs4-c351s', 'armor-jaka-k1', 'armor-kawasaki-duaro2', 'armor-openarm', 'google_robot'];
 /** Joint values the search found: stretched out level, stretched up, and pointing down at one height of the table. */
 const REACHED: [id: string, level: number[], up: number[], height: number, down: number[]][] = [
-  ['ur5e', [-1.733, 0, 0, -2.337, -1.339, 0], [0, -1.571, 0, -2.351, -1.571, 0], -0.7, [-1.9, 1.202, 0.004, -2.774, -1.57, 0]],
+  ['ur5e', [-1.733, 0, 0, -2.337, -1.339, 0], [0, -1.571, 0, -2.351, -1.571, 0], -0.75, [-2.193, 1.463, 0.001, -3.026, -1.57, 0]],
   ['franka_panda', [0.023, 1.316, -0.092, -0.467, 0, 2.972, -1.241], [0, -0.255, 0, -0.467, 0, 2.972, -1.241], -0.4, [0, 1.763, 0, -1.26, 0, 3.021, 2.37]],
   ['armor-epson-gx8-c452s', [1.571, 0, 0, 0], [0, 0, 0, 0], 0.1, [1.571, 0, -0.199, 0]],
 ];
+
+/** Where the arm balances, ahead of its foot and to the left. */
+function balance(s: RobotSession, foot: Foot, q: number[]): number[] {
+  syncModel(s, q);
+  const [x, y, z] = state(s.handle.data).subtree_com;
+  return applyTransform(invert({ R: quatToMat(foot.quat), p: foot.pos }), [x, y, z]).slice(0, 2);
+}
 
 /** The flange, or the point between an arm's own jaws, from its foot: as MuJoCo has it. */
 function flange(s: RobotSession, foot: Foot, q: number[]): Transform {
@@ -45,15 +52,22 @@ describe('how the arms stand and reach', () => {
     }
   });
 
+  it('has the casting pull less than the whole arm, and the arm face ahead within its turn', () => {
+    for (const [id, { lean, cast, turns }] of Object.entries(FEET)) {
+      expect(Math.hypot(...cast), id).toBeLessThan(0.25 * lean);
+      if (turns) expect(turns[0] < -1 && turns[1] > 1 && turns[1] - turns[0] < 2 * Math.PI, id).toBe(true);
+    }
+  });
+
   it('keeps the balance point, and the tool pointing down, within reach', () => {
     for (const [id, { reach, lean, top, down }] of Object.entries(FEET)) {
-      const heights = down.map(([h]) => h), step = (heights[heights.length - 1] - heights[0]) / (heights.length - 1);
+      const heights = down.map(([h]) => h), steps = heights.slice(1).map((h, i) => h - heights[i]), step = steps[1];
       expect(lean, id).toBeGreaterThan(0);
       expect(lean, id).toBeLessThan(reach);
       expect(down.length, id).toBeGreaterThanOrEqual(8);
-      expect(down.length, id).toBeLessThanOrEqual(16);
-      expect(step, id).toBeGreaterThan(0);
-      heights.forEach((h, i) => expect(h, id).toBeCloseTo(heights[0] + i * step, 6));
+      expect(down.length, id).toBeLessThanOrEqual(18);
+      // The first and last are where the arm stops, between two steps.
+      steps.forEach((d, i) => (i && i < steps.length - 1 ? expect(d, id).toBeCloseTo(step, 6) : expect(d > 0 && d < step + 1e-6, id).toBe(true)));
       expect(Math.max(...heights), id).toBeLessThanOrEqual(top);
       for (const [h, out] of down) expect(out > 0 && out < reach + 2e-3, `${id} at ${h}`).toBe(true);
     }
@@ -78,6 +92,15 @@ describe.skipIf(!pack)('the arms themselves', () => {
     expect(high.p[2]).toBeCloseTo(foot.top, 2);
     expect([Math.abs(low.p[0] - row[1]), Math.abs(low.p[2] - height)].map((off) => off < 2e-3)).toEqual([true, true]);
     expect(low.R[8]).toBeLessThan(-Math.cos(Math.PI / 60));
+
+    // It never points up, or it does; and joint 1 at its stops turns it as far as the table says.
+    expect(high.R[8] < 0).toBe(!!foot.hangs);
+    const [least, most] = s.joints[0].limits, ends = [least, most].map((v) => flange(s, foot, [v, ...level.slice(1)]).p).map(([x, y]) => Math.atan2(y, x));
+    if (most - least < 2 * Math.PI) ends.forEach((v, k) => expect(foot.turns![k]).toBeCloseTo(v, 2));
+    else expect(foot.turns).toBeUndefined();
+    // Half a turn apart, all but the casting cancels out.
+    const [there, back] = [0, Math.PI].map((turn) => balance(s, foot, [level[0] + turn, ...level.slice(1)]));
+    foot.cast.forEach((v, k) => expect(Math.abs((there[k] + back[k]) / 2 - v)).toBeLessThan(1e-3));
 
     const anywhere = poses(s, 2000).map((q) => flange(s, foot, q).p);
     expect(Math.max(...anywhere.map(([x, y]) => Math.hypot(x, y)))).toBeLessThan(foot.reach + 1e-3);

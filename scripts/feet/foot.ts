@@ -1,8 +1,8 @@
 /** What stays put when an arm moves: where it stands, what that covers, and how high it swings from. */
-import { pose } from '@/app/robots/session';
+import { pose, syncModel } from '@/app/robots/session';
 import { lowestZ, solids, vertexArray } from '@/cad/common/lowest';
 import type { Seat } from '@/core/build/parts/types';
-import { type Transform, matToQuat } from '@/core/math/linear/transform';
+import { type Transform, applyTransform, invert, matToQuat } from '@/core/math/linear/transform';
 import { type Vec3, cross, dot, norm, normalize, scale, sub } from '@/core/math/linear/vec';
 import { OBJ, arrays } from '@/physics/runtime/arrays';
 import { type Arm, jointsAt } from './arm';
@@ -93,6 +93,27 @@ export function standOf(arm: Arm, home: number[]): Stand {
   const front = ahead(arm, home, plate), [c, s] = front;
   const [along, across] = [front, [-s, c, 0] as Vec3].map((u) => spanOf(plate, u)).map(([lo, hi]) => hi - lo);
   return { frame: { R: [c, -s, 0, s, c, 0, 0, 0, 1], p: [x0, y0, low] }, radius: Math.min(along, across) / 2, shoulder: shoulderZ(arm, home, turret) - low };
+}
+
+/** How far the casting pulls the whole arm's balance point from the foot's axis, ahead and to the left: its connectors weigh behind it, and it stays when the arm turns. */
+export function castOf(arm: Arm, { frame }: Stand, q: number[]): [number, number] {
+  syncModel(arm.s, arm.whole(q));
+  const { still } = bodiesOf(arm), { model, data } = arm.s.handle, { xipos } = data as unknown as { xipos: ArrayLike<number> }, m = arrays(model), sum = [0, 0];
+  let kg = 0;
+  for (let b = 1; b < m.nbody; b++) {
+    kg += m.body_mass[b];
+    if (!still.includes(b)) continue;
+    const at = applyTransform(invert(frame), [0, 1, 2].map((k) => xipos[3 * b + k]) as Vec3);
+    sum.forEach((_, k) => (sum[k] += m.body_mass[b] * at[k]));
+  }
+  return [sum[0] / kg, sum[1] / kg];
+}
+
+/** How far round its first joint takes the arm from `stretched` out ahead, to the right and to the left (rad); undefined when all the way. At home a SCARA's elbow is bent, and that joint points elsewhere. */
+export function turnsOf(arm: Arm, stretched: number[]): [number, number] | undefined {
+  const { limits: [least, most], continuous } = arm.joints[0], up = jointsAt(arm, stretched).axes[0][2] > 0, [q] = stretched;
+  if (continuous || most - least > 2 * Math.PI - 0.02) return undefined;
+  return up ? [least - q, most - q] : [q - most, q - least];
 }
 
 /** The foot as the table states it: in the arm's own world, since `<attach>` keeps the pose its first body has there. */
