@@ -16,6 +16,8 @@ export interface Deck extends Seat {
   middle?: [number, number];
   /** The top is a pair of rails, so an arm needs a plate across them. */
   rails?: true;
+  /** On legs, which step to catch what would tip wheels over. */
+  legs?: true;
   /** Above the floor, standing (m). */
   height: number;
   /** How far the whole robot sticks out from the middle: ahead, behind, left and right (m). */

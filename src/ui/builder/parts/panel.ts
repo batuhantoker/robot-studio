@@ -44,7 +44,7 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
   };
   const judge = (build: RobotBuild) => {
     const l = loadoutOf(build, partsInfo(catalog())), found = l && checkBuild(l);
-    strip.update(found?.findings ?? [NO_LONGER]);
+    strip.update(found?.findings ?? [NO_LONGER], !!found && found.figures.tip.jolted !== null);
     if (found) figures.update(found.figures, l.arm.foot.reach);
     return l;
   };

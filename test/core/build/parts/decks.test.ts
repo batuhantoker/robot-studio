@@ -73,5 +73,5 @@ describe.skipIf(!pack)('on the robot itself', () => {
 function outdated(deck: Deck, s: RobotSession): string[] {
   const now = deckOf(s)!, list = (d: Deck, key: typeof FIELDS[number]) => [d[key] ?? [0, 0]].flat(2);
   const moved = FIELDS.filter((key) => list(deck, key).length !== list(now, key).length || maxAbsDiff(list(deck, key), list(now, key)) > CHANGED);
-  return [...moved, ...(deck.body === now.body ? [] : ['body']), ...(deck.rails === now.rails ? [] : ['rails'])];
+  return [...moved, ...(deck.body === now.body ? [] : ['body']), ...(['rails', 'legs'] as const).filter((key) => deck[key] !== now[key])];
 }

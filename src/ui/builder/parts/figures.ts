@@ -53,7 +53,7 @@ function reachText({ floor, table, top, weight }: Figures): string {
     floor.ahead === null ? '' : 'On the floor, from its own edge.',
     table.ahead === null ? '' : `On a table ${cm(table.ahead)}.`,
     `Up to ${top.toFixed(1)} m high.`,
-    weight === null ? '' : `Weighs ${sum(weight)}.`,
+    weight === null ? '' : `Weighs ${sum(weight)} by the makers’ figures.`,
   ];
   return parts.filter(Boolean).join(' ');
 }

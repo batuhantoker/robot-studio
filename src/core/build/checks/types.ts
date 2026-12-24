@@ -43,7 +43,7 @@ export interface Tip extends Gauge {
   margin: number | null;
   /** The way it would go over. */
   side: Side | null;
-  /** The margin in a hard stop or turn (m). */
+  /** The margin in a hard stop or turn (m). None on legs, which step to catch it. */
   jolted: number | null;
 }
 

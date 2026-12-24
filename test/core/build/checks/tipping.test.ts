@@ -95,6 +95,13 @@ describe('tipping over', () => {
     expect(text({ base: base({ height: 1.5 }) })).toBe('Stretched out it stands, but a hard stop or turn tips it over even without a load.');
   });
 
+  it('leaves a hard stop to the legs, which step to catch it', () => {
+    const { figure, finding } = tipping(loadout({ load: 8, base: base({ legs: true }) }));
+    expect([figure.level, figure.jolted, finding]).toEqual(['ok', null, null]);
+    expect(figure.margin).toBeCloseTo(0.09, 12);
+    expect(tipping(loadout({ load: 50, base: base({ legs: true }) })).finding).toMatchObject({ level: 'stop', short: 'Tips over' });
+  });
+
   it('is more easily jolted the higher it carries its weight', () => {
     const [low, high] = [0.1, 0.9].map((height) => tipping(loadout({ base: base({ height }) })).figure);
     expect(high.margin).toBeCloseTo(low.margin!, 12);

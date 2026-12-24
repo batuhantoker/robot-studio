@@ -1,4 +1,4 @@
-/** Whether the robot tips over with its arm stretched out level: standing still, and in a hard stop or turn. */
+/** Whether the robot tips over with its arm stretched out level: standing still, and on wheels in a hard stop or turn. */
 import type { P2 } from '../../math/planar/hull';
 import { care, gauge, stop } from './answer';
 import { type Mass, type Stand, holds, margin, standing } from './balance';
@@ -35,8 +35,8 @@ function pointing(over: P2[], edges: number): string {
   return ` ${list(phrases, 'or')}`;
 }
 
-function findingOf(load: number, empty: Stand[], full: Stand[]): Finding | null {
-  for (const jolted of [false, true]) {
+function findingOf(load: number, empty: Stand[], full: Stand[], legs = false): Finding | null {
+  for (const jolted of legs ? [false] : [false, true]) {
     for (const stands of load ? [empty, full] : [empty]) {
       const over = stands.filter((s) => margin(s, jolted) < 0).sort((a, b) => margin(a) - margin(b));
       if (!over.length) continue;
@@ -59,8 +59,8 @@ export function tipping(l: Loadout): Checked<Tip> {
     const finding = armMass === null ? null : care('base', 'Weight unknown', text);
     return { figure: { ...gauge(null, null, 'care'), margin: null, side: null, jolted: null }, finding };
   }
-  const { stance } = l.base.deck, empty = standing(stance, massesOf(l, 0)), full = standing(stance, massesOf(l, l.load));
+  const { stance, legs } = l.base.deck, empty = standing(stance, massesOf(l, 0)), full = standing(stance, massesOf(l, l.load));
   const all = [...full, ...empty], worst = all.reduce((a, b) => (margin(b) < margin(a) ? b : a));
-  const finding = findingOf(l.load, empty, full), jolted = Math.min(...all.map((s) => margin(s, true)));
+  const finding = findingOf(l.load, empty, full, legs), jolted = legs ? null : Math.min(...all.map((s) => margin(s, true)));
   return { figure: { ...gauge(worst.out, worst.room, finding?.level), margin: margin(worst), side: sideOf(worst.normal), jolted }, finding };
 }

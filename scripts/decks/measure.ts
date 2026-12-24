@@ -53,6 +53,7 @@ export function deckOf(s: RobotSession): Deck | null {
     size: [round(whole.x[1] - whole.x[0]), round(whole.y[1] - whole.y[0])],
     ...(middle.some(Boolean) ? { middle } : {}),
     ...(flat.rails ? { rails: true } : {}),
+    ...(s.category === 'legged' ? { legs: true } : {}),
     height: round(flat.z - floor),
     span: [round(hi[0] - mid[0]), round(mid[0] - lo[0]), round(hi[1] - mid[1]), round(mid[1] - lo[1])],
     stance: contacts(parts, floor, onTrunk).map(([x, y]) => [round(x - mid[0]), round(y - mid[1])]),
