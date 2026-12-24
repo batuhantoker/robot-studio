@@ -1,9 +1,13 @@
 // ARMOR gallery robots (unitree), resolved to their upstream repositories.
+// Zero leaves the feet well ahead of the hips, as the knees can't go straight: standing, the hip takes back half the knee.
+const standing = (knee, hip = -knee / 2) => Object.fromEntries(['FL', 'FR', 'RL', 'RR'].flatMap((l) => [[`${l}_thigh_joint`, hip], [`${l}_calf_joint`, knee]]));
+
 export default [
   {
     slug: 'unitree-a1', title: 'Unitree A1', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
     rev: 2,
     tags: ['quadruped'],
+    home: standing(-0.92),
     description: 'Agile mid-size quadruped from Unitree with three actuated joints per leg.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/a1_description/urdf/a1.urdf',
     dirs: ['robots/a1_description/meshes', 'robots/a1_description/urdf'],
@@ -12,6 +16,7 @@ export default [
     slug: 'unitree-aliengo', title: 'Unitree AlienGo', vendor: 'Unitree Robotics', category: 'legged',
     rev: 1,
     base: 'floating', tags: ['quadruped'],
+    home: standing(-0.65),
     description: 'Unitree research quadruped larger than the A1, with three actuated joints per leg.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/aliengo_description/urdf/aliengo.urdf',
     dirs: ['robots/aliengo_description/meshes', 'robots/aliengo_description/urdf'],
@@ -20,6 +25,7 @@ export default [
     slug: 'unitree-b1', title: 'Unitree B1', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
     rev: 1,
     tags: ['quadruped', 'industrial'],
+    home: standing(-0.61),
     description: 'Heavy-duty industrial quadruped from Unitree with three actuated joints per leg.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/b1_description/xacro/b1.urdf',
     dirs: ['robots/b1_description/meshes', 'robots/b1_description/xacro'],
@@ -28,6 +34,7 @@ export default [
     slug: 'unitree-b2', title: 'Unitree B2', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
     rev: 1,
     tags: ['quadruped', 'industrial'],
+    home: standing(-0.44),
     description: 'Large industrial quadruped from Unitree built for payload and rough terrain.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/b2_description/urdf/b2_description.urdf',
     dirs: ['robots/b2_description/meshes', 'robots/b2_description/urdf'],
@@ -44,6 +51,7 @@ export default [
     slug: 'unitree-go1', title: 'Unitree Go1', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
     rev: 1,
     tags: ['quadruped'],
+    home: standing(-0.89),
     description: 'Consumer and research quadruped from Unitree that preceded the Go2.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/go1_description/urdf/go1.urdf',
     dirs: ['robots/go1_description/meshes', 'robots/go1_description/urdf'],
@@ -52,6 +60,7 @@ export default [
     slug: 'unitree-go2', title: 'Unitree Go2', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
     rev: 2,
     tags: ['quadruped'],
+    home: standing(-0.84),
     description: 'Compact quadruped from Unitree with three actuated joints per leg and a head-mounted lidar.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/go2_description/urdf/go2_description.urdf',
     dirs: ['robots/go2_description/dae', 'robots/go2_description/urdf'],
@@ -60,6 +69,7 @@ export default [
     slug: 'unitree-go2w', title: 'Unitree Go2-W', vendor: 'Unitree Robotics', category: 'legged',
     rev: 2,
     base: 'floating', tags: ['quadruped', 'wheel-legged'],
+    home: standing(-0.84, 0.434),
     description: 'Wheel-legged version of the Unitree Go2 with a driven wheel in place of each foot.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/go2w_description/urdf/go2w_description.urdf',
     dirs: ['robots/go2w_description/dae', 'robots/go2w_description/urdf'],

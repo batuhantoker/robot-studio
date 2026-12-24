@@ -94,6 +94,8 @@ export default [
   {
     slug: 'spot', title: 'Boston Dynamics Spot', vendor: 'Boston Dynamics', category: 'legged',
     base: 'floating', tags: ['quadruped', 'inspection'],
+    // Zero leaves the feet 11 cm ahead of the hips.
+    home: Object.fromEntries(['fl', 'fr', 'hl', 'hr'].flatMap((l) => [[`${l}.hy`, 0.172], [`${l}.kn`, -0.26]])),
     description: 'Agile industrial quadruped from Boston Dynamics, here the base model without an arm.',
     mass: { kg: 32.7, source: 'https://bostondynamics.com/wp-content/uploads/2020/10/spot-specifications.pdf' },
     // Its feet are no links of their own: the balls they stand on, straight down from the knees.
