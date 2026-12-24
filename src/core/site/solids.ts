@@ -78,6 +78,7 @@ const corners = ({ at, size: [l, w] }: Solid): [number, number][] => {
 /** How deep two solids stand in each other on the floor plan (m); 0 when they are clear, one is above the other, or one is a mark. A drum counts as the square round it. */
 export function overlap(a: Solid, b: Solid): number {
   if (a.mark || b.mark || topOf(a) <= b.at.z + 1e-6 || topOf(b) <= a.at.z + 1e-6) return 0;
+  if (Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) >= (Math.hypot(a.size[0], a.size[1]) + Math.hypot(b.size[0], b.size[1])) / 2) return 0;
   const [p, q] = [corners(a), corners(b)];
   let least = Infinity;
   for (const yaw of [a.at.yaw, a.at.yaw + Math.PI / 2, b.at.yaw, b.at.yaw + Math.PI / 2]) {

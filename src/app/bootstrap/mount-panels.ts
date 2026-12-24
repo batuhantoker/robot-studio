@@ -129,7 +129,10 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
   const note = noteLine(layout.hudBottom, 'deleted stage-note'), desk: Desk = {
     store, site: studio.site, robots, note,
-    add: (kind, set) => studio.site.add(kind, viewCentre(studio), set),
+    add: (kind, set) => {
+      const more = studio.site.add(kind, viewCentre(studio), set);
+      if (more) note(more);
+    },
     show: (...ids) => viewThings(studio, ids),
     share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
   };

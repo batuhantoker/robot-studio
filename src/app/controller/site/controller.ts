@@ -1,7 +1,8 @@
 /** The stage the user builds: what is changed on it, how it runs, and how it is drawn. */
-import { type Patch, added, changed, without } from '../../../core/site/edit/change';
+import { type Patch, changed, without } from '../../../core/site/edit/change';
 import { type History, begin, did, redone, undone } from '../../../core/site/edit/history';
-import { roomFor } from '../../../core/site/edit/place';
+import { landed } from '../../../core/site/edit/land';
+import type { Robots } from '../../../core/site/edit/place';
 import { kindOf } from '../../../core/site/kinds';
 import { Plant } from '../../../core/site/run/plant';
 import type { Standing } from '../../../core/site/solids';
@@ -98,13 +99,22 @@ export class SiteController {
     this.store.set({ picked: ids });
   }
 
-  /** Put a new item on the stage, as near to a spot as there is room, and pick it. */
-  add(kind: string, near: Spot, set?: Settings): void {
+  /** Put a new item where it belongs and pick it; says what else changed, or why nothing did. */
+  add(kind: string, view: Spot, set?: Settings): string | undefined {
     const known = kindOf(kind);
     if (!known) return;
-    const [site, id] = added(this.history.now, known, roomFor(this.plant.layout, known, near, this.robots.bodies(), set), set);
+    const { site, id, note } = landed(this.plant.layout, known, { view, picked: this.store.state.picked, robots: this.standings() }, set);
     this.change(site);
-    this.pick(id);
+    if (id) this.pick(id);
+    return note;
+  }
+
+  /** The robots as they stand, by their key. */
+  private standings(): Robots {
+    return new Map((this.store.state.site.robots ?? []).flatMap(({ key }) => {
+      const there = this.standing(key);
+      return there ? [[key, there] as const] : [];
+    }));
   }
 
   edit(id: string, patch: Patch): void {
