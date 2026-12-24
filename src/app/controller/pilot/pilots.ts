@@ -23,7 +23,7 @@ export class Pilots {
       viewport.canvas,
       () => store.state.mode === 'pilot' && (!!this.ground.drive || this.arm.active || this.flight.active),
       () => this.toggleCamera(),
-      () => this.camera.mode === 'pov' && !this.flight.active,
+      () => this.lookingOut,
       (n) => {
         const a = this.ground.hands.actions()[n - 1];
         if (a) this.ground.hands.play(a.id);
@@ -36,8 +36,11 @@ export class Pilots {
     this.flight = new FlightPilot(studio, this.input, changed);
     store.on(['mode'], (s) => {
       if (s.mode === 'pilot') return this.enter();
-      // The arm stays where it was driven to.
-      if (this.arm.active) store.set({ q: this.arm.exit() });
+      if (this.arm.active) {
+        const q = this.arm.exit();
+        // The arm stays where it was driven to; with another robot taking over, the store has that one's pose by now.
+        if (viewport.activeKey === s.activeKey) store.set({ q });
+      }
       this.flight.exit();
       this.exit();
     });
@@ -61,6 +64,11 @@ export class Pilots {
     return this.flight.active ? 'flight' : this.arm.active ? 'arm' : this.ground.drive;
   }
 
+  /** Looking out from a robot on the ground, with the mouse on the look-out camera. */
+  get lookingOut(): boolean {
+    return this.studio.store.state.mode === 'pilot' && this.camera.mode === 'pov' && !!this.ground.drive;
+  }
+
   /** Change to another way to get around, from where it is. */
   setDrive(drive: Drive): void {
     if (drive === this.kind()) return;
@@ -73,6 +81,8 @@ export class Pilots {
 
   toggleCamera(): void {
     if (this.flight.active) return this.flight.toggleCamera();
+    // An arm has nowhere to look out from.
+    if (this.arm.active) return;
     const { camera } = this;
     camera.mode = camera.mode === 'chase' ? 'pov' : 'chase';
     if (camera.mode === 'chase') {

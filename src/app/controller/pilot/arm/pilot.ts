@@ -4,11 +4,12 @@
  */
 import * as THREE from 'three';
 import { enforceLimits } from '../../../../core/chain/limbs/limits';
-import { norm, sub } from '../../../../core/math/linear/vec';
-import { rotationError } from '../../../../core/motion/stepping/limb-pose';
+import { contactText } from '../../../../core/collision/hull';
+import type { Mat3 } from '../../../../core/math/linear/mat3';
+import { type Vec3, norm, sub } from '../../../../core/math/linear/vec';
 import { type Stop, servo } from '../../../../core/solvers/ik/servo';
 import { ToolHandle } from '../../../../scene/overlays/tool-handle';
-import { jog } from '../../../collision/jog';
+import { type Jog, jog } from '../../../collision/jog';
 import { bodyFor } from '../../../robots/body';
 import type { RobotSession } from '../../../robots/session';
 import type { Studio } from '../../studio/studio';
@@ -135,30 +136,38 @@ export class ArmPilot {
     const { tool, note } = this, from = tool.at(this.q);
     const goal = this.goal.next(from.p, dt);
     if (goal) this.homing = false;
-    const turning = !!tool.hold && norm(rotationError(tool.hold, from.R)) > 0.004;
-    let to: number[] | null = null, stop: Stop = null, surface = false;
+    const turning = !this.homing && tool.turning(from.R, rate * dt, !!goal);
+    let to: number[] | null = null, first: number[] | null = null, stop: Stop = null, surface = false;
     if (this.homing) to = this.towardHome(s, rate * dt);
     else if (goal || turning) {
       const clear = this.gripper.offScenery(goal ?? from.p, this.q);
       surface = clear.met;
-      const r = servo(s.limbs[tool.limb], s.joints, this.q, { p: clear.goal, R: tool.hold ?? undefined }, { maxStep: rate * dt, point: tool.point, held: tool.held, posture: s.home });
+      const toward = (R: Mat3 | null, p: Vec3, damp?: number) => servo(s.limbs[tool.limb], s.joints, this.q, { p, R: R ?? undefined }, { maxStep: rate * dt, point: tool.point, held: tool.held, posture: s.home, damp });
+      const r = toward(tool.hold, clear.goal, tool.damp);
       to = r.q;
       stop = r.stop;
+      if (goal && turning) first = (tool.gives ? toward(tool.hold, from.p, tool.damp) : toward(from.R, clear.goal)).q;
+      if (first && tool.aim && !tool.gives) to = tool.sharing(from.p, clear.goal, first, to);
     }
     const driven = this.base.drive(tool.s!, this.q, to ?? this.q, dt);
     if (driven) {
       this.homing = false;
       to = driven;
+      if (turning) {
+        first ??= [...this.q];
+        for (const i of this.base.joints!) first[i] = to[i];
+      }
     }
     if (to) {
-      const moved = jog(s, this.q, to);
+      const moved = this.jog(s, to, first);
       this.camera.ride(this.base.joints, this.q, moved.q);
       this.q = moved.q;
       if (moved.contact) note.say(`Touching: ${moved.contact}`);
       else if (surface) note.say('Stopped at the surface');
       else if (stop) note.sayStop(tool.s!, stop);
     }
-    this.gripper.jaws(this.q, dt);
+    const held = this.gripper.jaws(this.q, dt);
+    if (held) note.say(`Touching: ${contactText(held)}`);
     const now = tool.at(this.q);
     this.speed += (norm(sub(now.p, from.p)) / Math.max(dt, 1e-3) - this.speed) * Math.min(1, 10 * dt);
     this.gripper.follow(this.q);
@@ -167,12 +176,22 @@ export class ArmPilot {
     return this.q;
   }
 
+  /** As far as there is room. Where a move and a turn have none together, `first` goes before the rest: the move, or the turn giving way to it. */
+  private jog(s: RobotSession, to: number[], first: number[] | null): Jog {
+    const whole = jog(s, this.q, to);
+    if (!whole.contact || !first) return whole;
+    const part = jog(s, this.q, first), rest = jog(s, part.q, to);
+    // None for that alone either: from now on the other goes first.
+    if (part.contact && this.tool.aim) this.tool.gives = !this.tool.gives;
+    return { q: rest.q, contact: part.contact ?? rest.contact };
+  }
+
   private towardHome(s: RobotSession, step: number): number[] {
     const { tool } = this, own = s.limbs[tool.limb].index, to = [...this.q];
     for (const i of own) if (!tool.fingers.some((g) => g.at === i)) to[i] = this.q[i] + Math.min(Math.max(s.home[i] - this.q[i], -step), step);
     if (own.every((i) => Math.abs(to[i] - s.home[i]) < 1e-3 || tool.fingers.some((g) => g.at === i))) {
       this.homing = false;
-      if (tool.hold) tool.hold = tool.at(to).R;
+      if (tool.hold) [tool.hold, tool.aim] = [tool.at(to).R, null];
     }
     return to;
   }

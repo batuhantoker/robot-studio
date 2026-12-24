@@ -5,8 +5,9 @@ import { addToScene, removeFromScene } from '@/app/controller/stage/scene';
 import { ORIGIN } from '@/app/scene/frame';
 import { freshRobot } from '@/app/scene/parked';
 import { restoreScene, saveScene } from '@/app/scene/storage';
+import { Store } from '@/app/state/store';
 import type { StudioState } from '@/app/state/types';
-import { library, memory, studio } from '../../support/scene-store';
+import { library, loaded, memory, studio } from '../../support/scene-store';
 
 describe('scene storage', () => {
   beforeEach(() => memory.clear());
@@ -27,7 +28,7 @@ describe('scene storage', () => {
     const store = studio(), path = { q: [1, 2], mode: 'trajectory', waypoints: [[0, 0], [1, 1]], stopOpts: [{}, {}], duration: 9 } as unknown as Partial<StudioState>;
     store.set({ library: initialState(null).library, activeId: 'preset:ur5e' });
     addToScene(store, 'preset:puma560');
-    store.set(path);
+    loaded(store, path);
     saveScene(store.state);
     expect(initialState(null)).toMatchObject({ activeId: 'preset:puma560', activeKey: store.state.activeKey, playing: false, ...path });
     store.set({ mode: 'ik', targets: [[0, 0, 1]] });
@@ -57,6 +58,24 @@ describe('scene storage', () => {
     expect(memory.get('robot-studio.scene.v1')).not.toBe(saved);
     tab.saveScene(one);
     expect(memory.size).toBe(0);
+  });
+
+  it('keeps a stage that needs the catalog for the next visit when that cannot be read', async () => {
+    addToScene(studio(), 'cad:panda');
+    const saved = memory.get('robot-studio.scene.v1');
+    vi.stubGlobal('location', { search: '' });
+    vi.resetModules();
+    const visit = await import('@/app/bootstrap/initial-state'), stage = await import('@/app/controller/stage/scene');
+    const store = new Store(visit.initialState(null));
+    stage.bindScene(store);
+    expect(store.state.scene.map((r) => r.entryId)).toEqual(['preset:puma560']);
+    stage.addToScene(store, 'preset:ur5e');
+    stage.removeFromScene(store, 'r2');
+    expect(memory.get('robot-studio.scene.v1')).toBe(saved);
+    // The catalog is back, and a stage put together with it is one to keep.
+    store.set({ library: [...store.state.library, ...library] });
+    stage.addToScene(store, 'cad:go2');
+    expect(restoreScene([...store.state.library])!.robots.map((r) => r.entryId)).toEqual(['preset:puma560', 'cad:go2']);
   });
 
   it('starts a lone robot fresh, as before', () => {

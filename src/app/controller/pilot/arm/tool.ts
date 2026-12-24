@@ -8,10 +8,14 @@ import { limbQ } from '../../../../core/chain/limbs/types';
 import { type Mat3, matMul, matVec, rodrigues } from '../../../../core/math/linear/mat3';
 import { applyTransform } from '../../../../core/math/linear/transform';
 import { type Vec3, cross, dot, norm, normalize, scale, sub } from '../../../../core/math/linear/vec';
+import { rotationError } from '../../../../core/motion/stepping/limb-pose';
 import { bodyFor } from '../../../robots/body';
 import type { RobotSession } from '../../../robots/session';
 
 const DOWN: Vec3 = [0, 0, -1];
+/** A turn on the spot leads by this many joint steps, and is damped more than a move: it meets the poses an arm shakes in. */
+const LEAD = 2;
+const TURN_DAMP = 0.04;
 
 /** The rotation that takes the tool's approach axis straight down, the shortest way round. */
 function pointedDown(R: Mat3, approach: Vec3): Mat3 {
@@ -32,6 +36,11 @@ export class ArmTool {
   length = 1;
   /** The orientation kept while the tool moves; null short of six joints. */
   hold: Mat3 | null = null;
+  /** The one it is being turned to; null once it has it. */
+  aim: Mat3 | null = null;
+  /** The one it had before that turn, and whether it goes back to it for now, to make room for a move. */
+  private was: Mat3 | null = null;
+  gives = false;
 
   constructor(private readonly overlay: THREE.Object3D) {}
 
@@ -52,6 +61,7 @@ export class ArmTool {
     const f = chainFrames(l.chain, limbQ(l, q));
     this.length = Math.max(0.05, [...f.origins, f.tip.p].slice(1).reduce((sum, p, i) => sum + norm(sub(p, f.origins[i])), 0));
     this.hold = l.index.filter((i) => !this.held.has(i)).length >= 6 ? f.tip.R : null;
+    this.aim = null;
   }
 
   /** Where a joint pose puts it, in the robot's frame. */
@@ -74,7 +84,38 @@ export class ArmTool {
 
   /** Turn the tool to point straight down, where it holds an orientation. */
   pointDown(q: number[]): void {
-    if (this.hold) this.hold = pointedDown(this.at(q).R, this.rig?.tool.approach ?? this.flangeAxis(q));
+    if (!this.hold) return;
+    if (!this.aim) this.was = this.hold;
+    this.aim = pointedDown(this.at(q).R, this.rig?.tool.approach ?? this.flangeAxis(q));
+  }
+
+  /** The servo's damping; undefined leaves it to that. */
+  get damp(): number | undefined {
+    return this.aim ? TURN_DAMP : undefined;
+  }
+
+  /**
+   * Whether it has yet to turn from `R`, by joint steps of `step`; it gives way only to a tool that is `moving`. The
+   * orientation kept leads by a little at a time: asked for all at once, a turn swings the tool off its place.
+   */
+  turning(R: Mat3, step: number, moving: boolean): boolean {
+    this.gives &&= moving && !!this.aim;
+    const want = this.gives ? this.was : (this.aim ?? this.hold);
+    if (!want) return false;
+    const e = rotationError(want, R), left = norm(e), lead = LEAD * step;
+    this.hold = this.aim && left > lead ? matMul(rodrigues(scale(e, 1 / left), lead), R) : want;
+    if (left > 0.004) return true;
+    if (!this.gives) this.aim = null;
+    return false;
+  }
+
+  /** `to`, a move that turns the tool too, with only so much of the turn that half the way of the move alone, `first`, is left. */
+  sharing(from: Vec3, goal: Vec3, first: number[], to: number[]): number[] {
+    const way = (q: number[]) => norm(sub(from, goal)) - norm(sub(this.at(q).p, goal));
+    const alone = way(first), both = way(to), least = alone > 0 ? alone / 2 : alone;
+    if (both >= least) return to;
+    const share = (alone - least) / (alone - both);
+    return first.map((v, i) => v + share * (to[i] - v));
   }
 
   /** A bare flange faces along the last joint's axis, away from the wrist; CAD tip frames agree on nothing else. */

@@ -22,8 +22,9 @@ export const freshRobot = (): Parked => ({
   motion: { preset: null, speed: 1, size: 1 },
 });
 
-export const park = (s: StudioState): Parked =>
-  Object.fromEntries((Object.keys(FIELDS) as (keyof Parked)[]).map((k) => [k, s[k]])) as Parked;
+/** The fields of the robot in control, which stays in the pose `q`. One picked and yet to load has none of its own. */
+export const park = (s: StudioState, q = s.q): Parked =>
+  s.fieldsOf === s.activeId ? { ...(Object.fromEntries((Object.keys(FIELDS) as (keyof Parked)[]).map((k) => [k, s[k]])) as Parked), q } : freshRobot();
 
 /** A robot's fields as it takes control, with `tool` the mode in use so far: one that runs goes on, any other holds its pose. */
 export function resumed(parked: Parked | null, tool: Mode): Parked {

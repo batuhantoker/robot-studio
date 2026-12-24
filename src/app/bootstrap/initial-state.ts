@@ -18,6 +18,7 @@ export function initialState(catalog: Catalog | null): StudioState {
   return {
     library,
     activeId: active.id,
+    fieldsOf: saved?.own?.q.length ? active.id : null,
     ...resumed(saved?.own ?? null, 'pose'),
     draft: active.spec ?? null,
     draftError: null,

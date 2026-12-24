@@ -52,7 +52,7 @@ function robot(colours: Partial<Record<string, MaterialClass>> = {}) {
   body('arm', 0, [0]);
   const cover = body('forearm', 0, [1], 'gear_cover');
   const tip = body('wrist', 0, [2]);
-  const assembly = { kind: 'cad', root, mats, modules, indicators: [], floorZ: 0, update() {}, dispose() {} } as Assembly;
+  const assembly = { kind: 'cad', root, mats, modules, indicators: [], drawn: [], floorZ: 0, update() {}, dispose() {} } as Assembly;
   return { assembly, meshes, cover, tip };
 }
 

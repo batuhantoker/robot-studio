@@ -131,7 +131,9 @@ export class RubikController {
   }
 
   private refresh(): void {
-    this.presentation.follow(this.studio.session);
+    const s = this.studio.session;
+    // A hand left for a robot that has yet to load lies there until it has.
+    if (s) this.presentation.follow(s);
     if (this.active() && !this.solved) this.request();
     if (this.active()) this.presentation.begin();
     this.listeners.forEach((fn) => fn());

@@ -18,8 +18,11 @@ export const library = ['cad:ur5e', 'cad:panda', 'cad:go2'].map(entry);
 
 export function studio(): Store<StudioState> {
   const store = new Store({
-    library, activeId: 'cad:ur5e', ...freshRobot(), scene: [{ key: 'main', entryId: 'cad:ur5e', base: { ...ORIGIN }, parked: null }], activeKey: 'main',
+    library, activeId: 'cad:ur5e', fieldsOf: 'cad:ur5e', ...freshRobot(), scene: [{ key: 'main', entryId: 'cad:ur5e', base: { ...ORIGIN }, parked: null }], activeKey: 'main',
   } as StudioState);
   bindScene(store);
   return store;
 }
+
+/** The robot picked or taken has loaded, and does this. */
+export const loaded = (store: Store<StudioState>, own: Partial<StudioState>) => store.set({ fieldsOf: store.state.activeId, ...own });

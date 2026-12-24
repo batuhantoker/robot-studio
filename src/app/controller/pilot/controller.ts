@@ -60,6 +60,10 @@ export class PilotController {
     this.pilots.toggleCamera();
   }
 
+  get lookingOut(): boolean {
+    return this.pilots.lookingOut;
+  }
+
   /** Something stands in the way of the commanded motion, or did a moment ago. */
   get blocked(): boolean {
     return this.pilots.ground.clearance.blocked;

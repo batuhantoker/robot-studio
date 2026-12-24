@@ -50,6 +50,32 @@ describe('a team of spec robots', () => {
       rig.checker.dispose();
     });
 
+    it('does not hide how close two others are that only touch', () => {
+      const t = team(4), put = (gap: number) => [0, 0, 5, 5 + gap].forEach((x, r) => t.place(r, arm.home, spot(x)));
+      const [deep, light] = [0, 1].map((i) => () => t.touching()[i]);
+      // Up against each other, and then a millimetre nearer at a time.
+      let [gap, clear] = [0, 2];
+      while (clear - gap > 1e-6) {
+        const mid = (gap + clear) / 2;
+        put(mid);
+        if (t.touching().length > 1) gap = mid;
+        else clear = mid;
+      }
+      put(gap);
+      expect(deep()).toMatchObject({ a: 0, b: 1, dist: -Infinity });
+      expect(light()).toMatchObject({ a: 2, b: 3 });
+      const near = light().dist;
+      expect(near).toBeGreaterThan(0.0019);
+      expect(near).toBeLessThan(0.002);
+      for (const mm of [1, 2, 3]) {
+        put(gap - 0.001 * mm);
+        const { dist } = light();
+        expect(dist).toBeLessThan(near - 0.0004 * mm);
+        expect(dist).toBeGreaterThan(near - 0.00101 * mm);
+      }
+      t.dispose();
+    });
+
     /** A team whose MuJoCo has next to no memory for contacts. */
     const cramped = (n: number) => {
       const t = team(n), { mj, model, data } = t['handle'];

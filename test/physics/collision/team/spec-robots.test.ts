@@ -7,7 +7,7 @@ import { TeamChecker } from '@/physics/collision/team';
 import { arrays } from '@/physics/runtime/arrays';
 import { presetSpec } from '../../../support/fixtures';
 import { withEffector } from '../../../support/robots';
-import { type Robot, anyPose, anyTurn, pairs, robot, spot, stand, studio } from './robots';
+import { type Robot, anyPose, anyTurn, anyYaw, pairs, robot, spot, stand, studio } from './robots';
 
 describe('a team of spec robots', () => {
   let arm: Robot, small: Robot;
@@ -95,6 +95,21 @@ describe('a team of spec robots', () => {
     expect(t['shapes'].filter((s) => s.on).length).toBeGreaterThanOrEqual(4);
     t.dispose();
     pair.forEach((r) => r.checker.dispose());
+  });
+
+  it('stands one that is on its feet on its lowest point, turned as it is, whatever height it comes with', () => {
+    const next = rng(8), t = team(2);
+    const lowest = (r: number) => Math.min(...corners(t).filter((_, g) => t['owner'][g] === r).flat().map((v) => v[2]));
+    for (const z of [0, 0.3, -0.2]) {
+      const q = anyPose(arm, next), turn = anyYaw(next);
+      t.place(0, q, stand([0, 0, z], turn).at, true);
+      t.place(1, q, stand([5, 0, z], turn).at);
+      t.touching();
+      expect(lowest(0)).toBeCloseTo(0, 5);
+      const [own, held] = [0, 1].map((r) => corners(t).filter((_, g) => t['owner'][g] === r)), up = lowest(1);
+      own.forEach((shape, g) => expect(furthest(shape, held[g].map((v): Vec3 => [v[0] - 5, v[1], v[2] - up]))).toBeLessThan(2e-6));
+    }
+    t.dispose();
   });
 
   it('keeps a robot where it was when its pose is no number', () => {

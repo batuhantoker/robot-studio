@@ -8,9 +8,9 @@ import type { Store } from '../../state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '../../state/types';
 import type { MotionPlayer } from '../motion/player';
 import type { Crew } from './crew';
-import type { RobotLoader } from './loader';
+import type { RobotLoader, Status } from './loader';
 import { programOf } from './program';
-import { SPACING, setBase } from './scene';
+import { SPACING, setBase, setEntry, switchTo } from './scene';
 
 export class Bystanders {
   /** Bystanders loading, or that couldn't be loaded, by placement, so a sync doesn't start them again. */
@@ -22,7 +22,7 @@ export class Bystanders {
 
   constructor(
     private readonly store: Store<StudioState>, private readonly viewport: Viewport, private readonly loader: RobotLoader, private readonly crew: Crew,
-    private readonly extras: MotionPlayer['extras'], private readonly status: (s: string | null) => void,
+    private readonly extras: MotionPlayer['extras'], private readonly status: Status,
   ) {
     this.frameNext = store.state.scene.length > 1;
   }
@@ -38,16 +38,23 @@ export class Bystanders {
     if (this.adding.has(key)) this.makeRoom(key);
   }
 
-  /** A robot that couldn't be loaded waits until it is taken. */
-  failed(key: string, entry: LibraryEntry): void {
+  /** A robot that couldn't be loaded waits until it is taken; one picked in the place of another leaves it to that one. */
+  failed(key: string, entry: LibraryEntry, why: string): void {
+    const { store } = this, there = this.loader.entry(key);
+    if (!store.state.scene.some((r) => r.key === key)) return;
     this.loading.set(key, entry);
+    if (there && there.id !== entry.id && store.state.library.some((e) => e.id === there.id)) setEntry(store, key, there.id);
+    // The robot driven so far is still in the holder.
+    if (store.state.activeKey === key) switchTo(store, this.viewport.activeKey);
+    store.set({ draftError: why });
+    this.status(`${entry.title} could not be loaded: ${why}`, true);
   }
 
-  /** `time` and `motion` carry on what the robot was just doing in control. */
-  standBy(r: SceneRobot, s: RobotSession, time?: number, motion?: MotionPlayer): void {
+  /** `time` and `motion` carry on what the robot was just doing in control; one with no fields of its own holds `q`. */
+  standBy(r: SceneRobot, s: RobotSession, time?: number, motion?: MotionPlayer, q = s.home): void {
     const parked = r.parked?.q.length === s.joints.length ? r.parked : null;
     this.viewport.addBystander(r.key, s.assembly, groundingOf(s), r.base);
-    this.crew.join(r.key, { session: s, program: parked && programOf(s, parked, motion, this.extras), q: parked?.q ?? s.home, focus: parked?.focus ?? s.defaultFocus }, time);
+    this.crew.join(r.key, { session: s, program: parked && programOf(s, parked, motion, this.extras), q: parked?.q ?? q, focus: parked?.focus ?? s.defaultFocus }, time);
   }
 
   /** The usual spacing suits arms; a bigger robot stands clear of the others by its size, in steps of 50 mm. */
@@ -113,10 +120,10 @@ export class Bystanders {
     try {
       await this.loader.load(entry, this.status, key);
     } catch (e) {
-      this.store.set({ draftError: (e as Error).message });
+      this.failed(key, entry, (e as Error).message);
       return;
     }
-    if (this.loading.get(key) === entry) this.loading.delete(key);
+    if (this.loader.has(key, entry) && this.loading.get(key) === entry) this.loading.delete(key);
     this.syncBystanders();
   }
 }

@@ -14,21 +14,38 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('an arm on its way to an IK target', () => {
-  it('stops for a robot that has moved into the way, whatever it touches already', () => {
-    const ik = new IkMode(), touch = (robot: string) => ({ a: 'hand', b: `${robot} · arm`, robot });
+  const ik = new IkMode(), touch = (robot: string, dist?: number) => ({ a: 'hand', b: `${robot} · arm`, robot, dist });
+  const solve = () => {
     const [x, y, z] = chainFrames(a.limbs[0].chain, a.home).tip.p;
-    const run = () => {
-      const seen: number[][] = [];
-      for (let r = ik.next(a); r; r = ik.next(a)) seen.push(r.q);
-      return seen;
-    };
     ik.solve(a, [[x, y + 0.4, z - 0.2]], a.home);
+  };
+  const run = () => {
+    const seen: number[][] = [];
+    for (let r = ik.next(a); r; r = ik.next(a)) seen.push(r.q);
+    return seen;
+  };
+  /** The way with nobody in it, and how far along it a pose is. */
+  const way = () => {
+    a.neighbours = undefined;
+    solve();
     const free = run();
     expect(free.length).toBeGreaterThan(3);
-    ik.solve(a, [[x, y + 0.4, z - 0.2]], a.home);
-    a.neighbours = (q) => [touch('r2'), ...(free.indexOf(free.find((f) => f.every((v, k) => v === q[k]))!) > 1 ? [touch('r3')] : [])];
+    return { free, step: (q: number[]) => free.findIndex((f) => f.every((v, k) => v === q[k])) };
+  };
+
+  it('stops for a robot that has moved into the way, whatever it touches already', () => {
+    const { free, step } = way();
+    solve();
+    a.neighbours = (q) => [touch('r2'), ...(step(q) > 1 ? [touch('r3')] : [])];
     expect(run().at(-1)).toEqual(free[1]);
     expect(ik.blocked).toBe('hand ↔ r3 · arm');
-    a.neighbours = undefined;
+  });
+
+  it('goes no further into a robot that has moved up against it', () => {
+    const { free, step } = way();
+    solve();
+    a.neighbours = (q) => [touch('r2', 0.0015 - 0.0004 * step(q))];
+    expect(run().at(-1)).toEqual(free[2]);
+    expect(ik.blocked).toBe('hand ↔ r2 · arm');
   });
 });

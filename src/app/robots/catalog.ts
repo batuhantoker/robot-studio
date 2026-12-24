@@ -54,15 +54,16 @@ let current: Catalog | null = null;
 
 export const catalog = (): Catalog | null => current;
 
+/** The catalog as it is now, or as last known when it can't be read. */
 export async function loadCatalog(): Promise<Catalog | null> {
   try {
     const res = await fetch(`${BASE}index.json`, { cache: 'no-store' });
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
-    current = (await res.json()) as Catalog;
-    return current;
+    const read: Catalog | null = res.ok && (res.headers.get('content-type') ?? '').includes('json') ? await res.json() : null;
+    if (Array.isArray(read?.robots)) current = read;
   } catch {
-    return current;
+    // Offline, or cut short while it was being written.
   }
+  return current;
 }
 
 const fetched = new Map<string, Map<string, Uint8Array>>();

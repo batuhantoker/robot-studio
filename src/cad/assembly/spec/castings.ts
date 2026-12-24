@@ -106,9 +106,10 @@ export function castingBody(spec: RobotSpec, mats: MaterialSet, root: THREE.Grou
     modules.push({ id: `link:${link.name}`, label: `${link.name} link`, kind: 'Link', joints: [] });
   };
   spec.links.forEach((_, k) => castLink(k));
-  // A body can be nothing but its bar.
+  // A body can be nothing but a bar: its own quill, or the rail the next one rides.
   plan.joints.forEach((j, k) => {
-    if (j.slide?.form === 'quill' && !modules.some((m) => m.id === moduleOfBody(k))) modules.push({ id: moduleOfBody(k), label: `${j.link.name} link`, kind: 'Link', joints: [] });
+    const owner = j.slide?.form === 'rail' ? k - 1 : k;
+    if (j.slide && owner >= 0 && !modules.some((m) => m.id === moduleOfBody(owner))) modules.push({ id: moduleOfBody(owner), label: `${spec.links[owner].name} link`, kind: 'Link', joints: [] });
   });
   const run = spec.design?.conduit;
   const conduit = run ? buildConduit(mats, run.r, run.rise) : null;

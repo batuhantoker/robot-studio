@@ -59,7 +59,8 @@ export function mountBuilder(el: HTMLElement, store: Store<StudioState>, commit:
     }
     const raw = rawOf(s.draft);
     const set = (patch: Record<string, unknown>) => commit({ ...raw, ...patch } as Raw);
-    const focus = s.isolate?.startsWith('joint:') ? s.isolate.slice(6) : null;
+    // Until the robot shown here has loaded, the part singled out is still the last one's.
+    const focus = s.fieldsOf === s.activeId && s.isolate?.startsWith('joint:') ? s.isolate.slice(6) : null;
     const twin = s.library.find((e) => e.id === s.activeId)?.twin;
     const count = s.draft.links.length;
     const effector = select(EFFECTOR_LIST.map((e) => [e.kind, e.label]), s.draft.effector, (kind) => set({ effector: kind }));

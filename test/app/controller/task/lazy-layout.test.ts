@@ -1,4 +1,4 @@
-/** Loading a robot must not search for spots: that can take seconds, and it waits for Pick & place, in slices. */
+/** Loading a robot must not search for spots: that can take seconds, and it waits for Pick & place, in slices. Spots moved by hand stay. */
 import fs from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskController } from '@/app/controller/task/controller';
@@ -7,7 +7,7 @@ import type { Studio } from '@/app/controller/studio/studio';
 import { sessionFromSpec } from '@/app/robots/from-spec';
 import type { RobotSession } from '@/app/robots/session';
 import { Store } from '@/app/state/store';
-import type { StudioState } from '@/app/state/types';
+import type { StudioState, TaskState } from '@/app/state/types';
 import { parseRobot } from '@/core/robot/schema/parse';
 
 vi.mock('@/scene/overlays/task-pads', () => ({
@@ -110,5 +110,39 @@ describe('the layout search', () => {
     expect(probe).not.toHaveBeenCalled();
     expect(task.status().busy).toBe(true);
     s.dispose();
+  }, 60_000);
+});
+
+describe('spots moved by hand', () => {
+  /** Moved, then back in Pick & place after a visit to a robot that can't pick anything. */
+  async function visited(kept: (task: TaskState) => TaskState) {
+    const s = await sessionFromSpec('panda', 'panda', parseRobot(preset('studio/panda'))), { store, studio, task, load } = bench(s);
+    const laidOut = () => vi.waitFor(() => expect(task.clip).not.toBeNull(), { timeout: 20_000, interval: 20 });
+    await load();
+    store.set({ mode: 'task' });
+    await laidOut();
+    const first = store.state.task, [x, y, z] = first.pick!, mine = { ...first, pick: [x - 0.02, y + 0.03, z] as [number, number, number] };
+    const bare = await sessionFromSpec('planar_3r', 'planar_3r', parseRobot(preset('studio/planar_3r')));
+    Object.assign(studio, { session: bare });
+    store.set({ mode: 'pose', task: { pick: null, place: null, moving: 'pick' } });
+    await load();
+    expect(task.available()).toBe(false);
+    Object.assign(studio, { session: s });
+    store.set({ task: kept(mine) });
+    await load();
+    store.set({ mode: 'task' });
+    await laidOut();
+    for (const robot of [s, bare]) robot.dispose();
+    return { first, mine, now: store.state.task };
+  }
+
+  it('are kept', async () => {
+    const { mine, now } = await visited((task) => task);
+    expect(now).toEqual(mine);
+  }, 60_000);
+
+  it('are found anew on a stage saved before their height was', async () => {
+    const { first, now } = await visited(({ z: _, ...task }) => task);
+    expect(now).toEqual(first);
   }, 60_000);
 });

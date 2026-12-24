@@ -35,6 +35,11 @@ export class HandPilot {
     this.act = null;
   }
 
+  /** The robot in control has no hands to move. */
+  forget(): void {
+    this.hands = this.handCtl = this.act = null;
+  }
+
   /** Let go of everything. */
   exit(): void {
     this.props.letGo(0);

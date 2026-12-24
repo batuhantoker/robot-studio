@@ -5,6 +5,7 @@ import type { Contact } from '../../core/collision/hull';
 import type { BodyShape } from '../../core/collision/shape';
 import { type Transform, compose } from '../../core/math/linear/transform';
 import { TeamChecker } from '../../physics/collision/team';
+import { groundingOf } from '../robots/body';
 import { moduleLabel } from '../robots/contact';
 import type { RobotSession } from '../robots/session';
 
@@ -21,23 +22,32 @@ export interface Stand {
   simulated?: boolean;
 }
 
-/** `at` is its own frame on the stage. */
-export type Placed = Stand & { at: Transform };
+/** `at` is its own frame on the stage, `jaws` where the parts are that move without a joint. */
+export type Placed = Stand & { at: Transform; jaws?: number[] };
 
-/** Two robots that touch, by key. */
+/** Two robots that touch, by key, and the air between them (m), as `Touch` has it. */
 export interface Meeting {
   a: string;
   b: string;
   contact: Contact;
+  dist: number;
 }
 
 /** Worked out the first time a robot shares the stage. */
 const known = new WeakMap<Assembly, BodyShape[]>();
 
 function shapesOf({ assembly }: RobotSession): BodyShape[] {
-  const shapes = known.get(assembly) ?? bodyShapes(assembly.drawn ?? [], moduleLabel(assembly));
+  const shapes = known.get(assembly) ?? bodyShapes(assembly.drawn, moduleLabel(assembly));
   known.set(assembly, shapes);
   return shapes;
+}
+
+const jaws = new WeakMap<Assembly, (() => Transform)[]>();
+
+function jawsOf({ assembly }: RobotSession): number[] {
+  const own = jaws.get(assembly) ?? [...new Set(assembly.drawn.flatMap((d) => d.on ?? []))];
+  jaws.set(assembly, own);
+  return own.map((at) => at()).flatMap(({ p, R }) => [...p, ...R]);
 }
 
 export class StageCheck {
@@ -50,7 +60,7 @@ export class StageCheck {
   placed(stands: Stand[]): Placed[] {
     return stands.flatMap((r) => {
       const at = this.placeOf(r.key);
-      return at ? [{ ...r, at: r.body ? compose(at, r.body) : at }] : [];
+      return at ? [{ ...r, at: r.body ? compose(at, r.body) : at, jaws: jawsOf(r.session) }] : [];
     });
   }
 
@@ -68,10 +78,11 @@ export class StageCheck {
     for (const r of solid) {
       const i = this.robots.indexOf(r.session);
       keys[i] = r.key;
-      team.place(i, r.q, r.at);
+      // As drawn, the height of a robot on its feet is still that of the frame before.
+      team.place(i, r.q, r.at, !r.body && groundingOf(r.session) === 'settle');
     }
     try {
-      return team.touching().map(({ a, b, contact }) => ({ a: keys[a], b: keys[b], contact }));
+      return team.touching().map((t) => ({ ...t, a: keys[t.a], b: keys[t.b] }));
     } catch (e) {
       this.fail(e);
       return [];
@@ -100,6 +111,7 @@ export class StageCheck {
   /** The stage goes on without the check until its robots change. */
   private fail(e: unknown): void {
     console.error('contact between the robots on the stage', e);
+    this.team?.dispose();
     this.team = null;
     this.failed(true);
   }

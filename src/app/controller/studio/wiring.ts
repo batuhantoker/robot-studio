@@ -12,16 +12,12 @@ import type { Studio } from './studio';
 export function wireStore(studio: Studio): void {
   const { store, viewport, analysis, ik, motion } = studio;
   // A switch changes activeKey (and usually activeId) in one update; a library pick changes only activeId.
-  store.on(['activeId', 'activeKey'], (s, changed) => void (changed.has('activeKey') ? studio.activate(s.q.length === 0, false, true) : studio.activate(true)));
-  store.on(['scene', 'library'], () => studio.syncBystanders());
-  // A fitted tool is compiled into the model, so it arrives as a new session, never a swap inside the live one.
-  store.on(['library'], (s) => {
-    const id = s.library.find((e) => e.id === s.activeId)?.catalogId;
-    // An arm whose home moves with its tool restarts from it: the old pose would leave the tool buried.
-    if (id && studio.session && studio.session.fitted !== fittedTool(id)) {
-      void studio.activate(!!armFit(id)?.home, false).then(() => studio.session && settleTool(store, id, studio.session.fitted));
-    }
+  store.on(['activeId', 'activeKey'], (s, changed) => {
+    const switched = changed.has('activeKey'), fresh = s.fieldsOf !== s.activeId;
+    if (switched || !studio.goOn()) void studio.activate(fresh, fresh && !switched, true).then(() => changeTool(studio));
   });
+  store.on(['scene', 'library'], () => studio.syncBystanders());
+  store.on(['library'], () => changeTool(studio));
   store.on(['focus'], (s) => {
     analysis.refreshProfile();
     pinLimbs(store, studio.session, s, false);
@@ -51,6 +47,14 @@ export function wireStore(studio: Studio): void {
     const was = motion.clip, clip = motion.ensure(studio.session, s.motion.preset, s.motion.size, s.q);
     if (clip?.body && clip !== was) keepClipInView(viewport, studio.session, clip, clip.body);
   });
+}
+
+/** A fitted tool is compiled into the model, so it arrives as a new session, never a swap inside the live one. */
+function changeTool(studio: Studio): void {
+  const { store, session } = studio, { library, activeId } = store.state, id = library.find((e) => e.id === activeId)?.catalogId;
+  if (!id || session?.id !== id || session.fitted === fittedTool(id)) return;
+  // An arm whose home moves with its tool restarts from it: the old pose would leave the tool buried.
+  void studio.activate(!!armFit(id)?.home, false).then((arm) => arm?.id === id && settleTool(store, id, arm.fitted));
 }
 
 /** The drag gizmo always edits the focused limb's target. */

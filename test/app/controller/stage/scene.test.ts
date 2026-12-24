@@ -5,7 +5,7 @@ import { freshRobot } from '@/app/scene/parked';
 import type { Store } from '@/app/state/store';
 import type { StudioState } from '@/app/state/types';
 import { enterMode } from '@/ui/shell/modes';
-import { library, memory, studio } from '../../../support/scene-store';
+import { library, loaded, memory, studio } from '../../../support/scene-store';
 
 const placement = (store: Store<StudioState>, key: string) => store.state.scene.find((r) => r.key === key)!;
 
@@ -18,7 +18,7 @@ describe('scene state', () => {
     store.set(own as unknown as Partial<StudioState>);
     const key = addToScene(store, 'cad:panda');
     expect(store.state).toMatchObject({ activeKey: key, activeId: 'cad:panda', ...freshRobot() });
-    store.set({ q: [5, 5, 5] });
+    loaded(store, { q: [5, 5, 5] });
     switchTo(store, 'main');
     expect(store.state).toMatchObject({ activeKey: 'main', activeId: 'cad:ur5e', ...own });
     expect(placement(store, key).parked!.q).toEqual([5, 5, 5]);
@@ -41,7 +41,7 @@ describe('scene state', () => {
     const twin = addToScene(store, 'cad:ur5e');
     expect(twin).not.toBe('main');
     expect(store.state.activeId).toBe('cad:ur5e');
-    store.set({ q: [2] });
+    loaded(store, { q: [2] });
     switchTo(store, 'main');
     expect(store.state.q).toEqual([1]);
     expect(placement(store, twin).parked!.q).toEqual([2]);
@@ -76,7 +76,7 @@ describe('scene state', () => {
     store.set({ q: [1], mode: 'task' });
     const key = addToScene(store, 'cad:panda', [2]);
     expect(placement(store, 'main').parked!.q).toEqual([2]);
-    store.set({ q: [3] });
+    loaded(store, { q: [3] });
     switchTo(store, 'main', [4]);
     expect(placement(store, key).parked!.q).toEqual([4]);
     expect(store.state).toMatchObject({ mode: 'pose', q: [2] });
@@ -92,6 +92,27 @@ describe('scene state', () => {
     enterMode(store, 'motion');
     switchTo(store, key);
     expect(store.state.mode).toBe('pose');
+  });
+
+  it('leaves a robot picked and not yet loaded nothing of the one before it', () => {
+    const store = studio();
+    store.set({ q: [1], mode: 'trajectory', waypoints: [[0], [1]], duration: 9 });
+    store.set({ activeId: 'cad:go2' });
+    const key = addToScene(store, 'cad:panda');
+    expect(placement(store, 'main')).toMatchObject({ entryId: 'cad:go2', parked: freshRobot() });
+    loaded(store, { q: [2] });
+    switchTo(store, 'main');
+    expect(store.state).toMatchObject({ activeId: 'cad:go2', fieldsOf: null, ...freshRobot() });
+    switchTo(store, key);
+    expect(store.state).toMatchObject({ activeId: 'cad:panda', fieldsOf: 'cad:panda', q: [2] });
+  });
+
+  it('keeps what a robot was doing when it is taken and left before it has loaded', () => {
+    const store = studio(), own = { ...freshRobot(), q: [7], mode: 'trajectory' as const, waypoints: [[7], [8]] };
+    store.set({ q: [1], scene: [...store.state.scene, { key: 'r2', entryId: 'cad:panda', base: { x: 0, y: 1, yaw: 0 }, parked: own }] });
+    switchTo(store, 'r2');
+    switchTo(store, 'main');
+    expect(placement(store, 'r2').parked).toEqual(own);
   });
 
   it('plays on for the others while one of them is posed', () => {

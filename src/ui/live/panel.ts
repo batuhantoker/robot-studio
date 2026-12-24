@@ -54,7 +54,10 @@ export function mountLive(el: HTMLElement, store: Store<StudioState>, bus: LiveB
       h('button.tb', { onclick: random }, 'Random pose'))),
   );
   let current: RobotSession | null = null;
+  // While the robot taken loads, all this still shows the one before it.
+  store.on(['activeKey', 'activeId'], () => (el.inert = !bus.latest));
   bus.on((s) => {
+    el.inert = false;
     if (s.session !== current) {
       current = s.session;
       const motors = s.session.prosthesis;

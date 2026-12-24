@@ -23,13 +23,14 @@ export function mountSceneRobots(stageEl: HTMLElement, stage: Stage, store: Stor
   const status = stageStatus(button, store, scene, list.rows);
   const picker = robotPicker(store, scene);
   const moveButton = h('button.tb', { title: 'Show arrows and a ring on the robot to slide and turn it' }, 'Move');
+  const units = h('span', {}, ' Positions are in mm and degrees.');
   const panel = h('div.stage-settings.scene-panel', { hidden: true, role: 'dialog', 'aria-label': 'On stage' },
     h('div.stage-settings-head', {}, h('div.row', {}, h('h4', {}, 'On stage'), count), status.run),
     list.el,
     status.note,
     h('div.row.scene-actions', {}, picker.addButton, moveButton, h('button.tb', { onclick: () => scene.frameAll(), title: 'Fit every robot in view' }, 'Frame all')),
     picker.el,
-    h('p.hint', {}, 'Click a robot to control it; one left in Trajectory or Motion keeps going. Positions are in mm and degrees.'));
+    h('p.hint', {}, 'Click a robot to control it; one left in Trajectory or Motion keeps going.', units));
   stageEl.append(button, panel);
 
   let moving = false;
@@ -51,7 +52,7 @@ export function mountSceneRobots(stageEl: HTMLElement, stage: Stage, store: Stor
   const setMoving = (on: boolean) => {
     moving = on && !piloting();
     moveButton.classList.toggle('on', moving);
-    moveButton.hidden = piloting();
+    moveButton.hidden = list.fields.hidden = units.hidden = piloting();
     gizmo.show(moving ? activeKey(scene) : null);
   };
   moveButton.addEventListener('click', () => setMoving(!moving));

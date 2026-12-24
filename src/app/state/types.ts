@@ -15,6 +15,8 @@ export interface TaskState {
   pick: Vec3 | null;
   place: Vec3 | null;
   moving: 'pick' | 'place';
+  /** Height the spots were chosen for; a stage saved before it was kept has none. */
+  z?: number;
 }
 
 export interface MotionState {
@@ -73,6 +75,8 @@ export interface PendulumStatus {
 export interface StudioState {
   library: LibraryEntry[];
   activeId: string;
+  /** The entry whose robot the per-robot fields (`Parked`) belong to: one picked gets its own once it has loaded. Null when it has none yet. */
+  fieldsOf: string | null;
   /** Limb (leg, arm) the math panel explains; every limb stays live. */
   focus: number;
   /** Draft spec being edited in the builder (null for CAD robots). */

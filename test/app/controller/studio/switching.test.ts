@@ -1,4 +1,5 @@
 /** Control handed from one robot to another: nobody jumps, stops or starts over. */
+import { Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { identityTransform } from '@/core/math/linear/transform';
 import { FRAME, moved, openStudio } from '../../../support/studio';
@@ -63,6 +64,23 @@ describe('a robot left for another', () => {
     expect(moved(was, drawn('main'))).toBeLessThan(STILL);
   });
 
+  it('opens its jaws after Pick & place, and puts its test load away after Physics', async () => {
+    const { studio, store } = await openStudio('ur5e', 'planar_3r'), rig = studio.session!.rigs.find((r) => r?.grip)!, jaws = vi.spyOn(rig.grip!, 'set');
+    const load = (rig.payload = new Object3D());
+    store.set({ mode: 'physics' });
+    expect(load.visible).toBe(true);
+    studio.take('r2');
+    expect(load.visible).toBe(false);
+    studio.take('main');
+    store.set({ mode: 'task' });
+    jaws.mockClear();
+    studio.take('r2');
+    expect(jaws).toHaveBeenLastCalledWith(rig.grip!.rest);
+    // Later tests are given the same arm.
+    rig.payload = null;
+    jaws.mockRestore();
+  });
+
   /** Posed by hand, then steered 0.1 rad off that in Pilot. */
   async function inPilot() {
     const stage = await openStudio('ur5e', 'planar_3r'), { studio, store, play, drawn } = stage, main = studio.session!, q = main.home.map((v) => v + 0.05);
@@ -80,6 +98,19 @@ describe('a robot left for another', () => {
     play(3);
     expect(moved(was, drawn('main'))).toBeLessThan(STILL);
     expect(moved(set, drawn('main'))).toBeGreaterThan(0.05);
+  });
+
+  it('does not hand its pose in Pilot to the robot taken', async () => {
+    const { studio, store, play } = await openStudio('ur5e', 'puma560');
+    studio.take('r2');
+    const own = studio.session!.home.map((v) => v + 0.1);
+    store.set({ q: own });
+    store.set({ mode: 'trajectory' });
+    studio.take('main');
+    store.set({ mode: 'pilot' });
+    play(3);
+    studio.take('r2');
+    expect(store.state).toMatchObject({ mode: 'trajectory', q: own });
   });
 
   it('goes back to its place in the pose set by hand, once Pilot has driven it away', async () => {

@@ -33,8 +33,8 @@ export class Drafts {
       return;
     }
     const library = this.store.state.library.map((e) => (e.id === entry.id ? specEntry(e.id, 'mine', spec, e.twin) : e));
-    // Only a new or removed link changes the robot's size enough to move the camera for.
-    const resized = spec.links.length !== this.session()?.spec?.links.length;
+    // Only a new or removed link changes the robot's size enough to move the camera for, and one still loading has yet to be framed.
+    const now = this.session(), resized = now?.id !== entry.id || spec.links.length !== now.spec?.links.length;
     persist(library);
     this.store.set({ library, draft: spec, draftError: null });
     clearTimeout(this.rebuildTimer);

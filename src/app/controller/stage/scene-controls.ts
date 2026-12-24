@@ -24,8 +24,9 @@ export function sceneControls(studio: Studio): SceneControls {
       return scene.map((r) => ({ key: r.key, name: names.get(r.key)!, base: r.base, active: r.key === activeKey }));
     },
     doing: (key) => {
+      const loaded = key === store.state.activeKey ? studio.session : key === viewport.activeKey || crew.session(key);
+      if (!loaded) return { label: 'Not loaded', plays: false };
       if (key === store.state.activeKey) return inControl();
-      if (!crew.session(key)) return { label: 'Not loaded', plays: false };
       const label = crew.doing(key);
       return label === null ? null : { label, plays: true };
     },
@@ -45,7 +46,8 @@ export function sceneControls(studio: Studio): SceneControls {
     setBase: (key, base) => setBase(store, key, base),
     frameAll: () => viewport.frameAll(),
     inset: (right) => viewport.setPanelInset(right),
-    robotAt: (x, y) => viewport.robotAt(x, y),
+    // Looking out, a click is for the camera.
+    robotAt: (x, y) => (studio.pilot.lookingOut ? null : viewport.robotAt(x, y)),
     robotRoot: (key) => viewport.robotRoot(key),
     onChange: (fn) => void store.on(['scene', 'activeKey'], fn),
     onStatus: (fn) => {

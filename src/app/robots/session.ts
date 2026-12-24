@@ -59,8 +59,8 @@ export interface RobotSession {
   dispose(): void;
 }
 
-/** Contact with another robot on the stage; `robot` is its placement. */
-export type Touch = Contact & { robot: string };
+/** Contact with another robot on the stage; `robot` is its placement, `dist` the air between them (m), below 0 in each other. */
+export type Touch = Contact & { robot: string; dist?: number };
 
 export interface Posed {
   /** Frames of every limb, and of the focused one. */

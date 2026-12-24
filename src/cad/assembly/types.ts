@@ -38,7 +38,7 @@ export interface Assembly {
   /** Collision volumes per chain frame; imported CAD uses its model's own geoms instead. */
   hull?: HullVolume[];
   /** All that other robots must not touch. */
-  drawn?: DrawnPart[];
+  drawn: DrawnPart[];
   /** Procedural robots; on imported CAD the session's `rigs` hold the tools. */
   effector?: EffectorRig;
   /** Pose every slot for each limb's frames and an explode factor (0..1). */

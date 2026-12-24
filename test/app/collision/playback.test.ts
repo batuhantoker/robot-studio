@@ -40,6 +40,15 @@ describe('how far a step goes', () => {
     expect(r.u).toBeLessThanOrEqual(0.7);
   });
 
+  it('lets two that touch come a little closer, but not into each other', () => {
+    const at = (dist: number): Touches => new Map([['a|b', { ...pair, dist }]]), air = (u: number) => 0.0015 - 0.01 * u;
+    const r = advance((u) => at(air(u)), at(0.0015), 4);
+    expect(r.stop).toMatchObject(pair);
+    expect(air(r.u)).toBeGreaterThanOrEqual(0.0005 - 1e-8);
+    expect(air(r.u)).toBeLessThan(0.0006);
+    expect(advance((u) => at(0.0015 + 0.0005 * Math.sin(6 * u)), at(0.0015), 9)).toMatchObject({ u: 1, stop: null });
+  });
+
   it('holds still when the step begins in a new contact, and then knows it', () => {
     const r = advance(beyond(-1), none, 5);
     expect(r).toMatchObject({ u: 0, stop: pair });
@@ -82,6 +91,48 @@ describe('the stage guard', () => {
       expect(run('one').stop).toEqual(met('a', 'b'));
     }
     expect(x).toBeLessThanOrEqual(0.4);
+  });
+
+  it('does not go through a robot that settled against another after the stop, however often it is resumed', () => {
+    const measured = {
+      meetings: ([p, q]: Placed[]) => {
+        const dist = Math.hypot(q.q[0] - p.q[0], q.at.p[2]) - 0.1;
+        return dist < 0.002 ? [{ a: p.key, b: q.key, contact: { a: 'hand', b: 'arm' }, dist }] : [];
+      },
+    } as unknown as StageCheck;
+    const g = stageGuard(measured, (key) => key);
+    let x = 0, z = 0.0147;
+    const run = (name: string | null, step = 0.05) => {
+      const from = x, r = g((u) => [stand('a', a, from + u * step), stand('b', b, 0.5, { at: translation([0, 0, z]) })], 1 / 60, name);
+      x = from + r.u * (name ? step : 0);
+      return r;
+    };
+    while (!run('one').stop) expect(x).toBeLessThan(1);
+    z = 0;
+    expect(run(null).touching).toBe('a ↔ b');
+    for (let i = 0; i < 200; i++) {
+      expect(run('one').stop).toEqual(met('a', 'b'));
+      run(null);
+    }
+    expect(x).toBeLessThanOrEqual(0.39951);
+    expect(run('two', -0.05)).toMatchObject({ u: 1, stop: null, touching: null });
+  });
+
+  it('looks again when only the jaws of a gripper have moved', () => {
+    const wide = { meetings: ([p]: Placed[]) => (p.jaws![0] > 0.05 ? [{ a: 'a', b: 'b', contact: { a: 'finger', b: 'arm' }, dist: 0.001 }] : []) } as unknown as StageCheck;
+    const g = stageGuard(wide, (key) => key), at = (gap: number) => () => [stand('a', a, 0, { jaws: [gap] }), stand('b', b, 0)];
+    expect(g(at(0.1), 0, null).touching).toBe('a ↔ b');
+    expect(g(at(0.02), 0, null)).toMatchObject({ touching: null, still: false });
+    expect(g(at(0.02), 0, null).still).toBe(true);
+  });
+
+  it('follows a robot that settles while the stage plays with nobody on the move', () => {
+    const low = { meetings: ([p]: Placed[]) => (p.at.p[2] < 0.5 ? [{ a: 'a', b: 'b', contact: { a: 'hand', b: 'arm' }, dist: 0.001 }] : []) } as unknown as StageCheck;
+    const g = stageGuard(low, (key) => key), rests = { running: false };
+    const at = (z: number) => () => [stand('a', a, 0, { ...rests, at: translation([0, 0, z]) }), stand('b', b, 0, rests)];
+    expect(g(at(1), 1 / 60, 'run').touching).toBeNull();
+    expect(g(at(0.4), 1 / 60, 'run')).toMatchObject({ touching: 'a ↔ b', stop: null });
+    expect(g(at(1), 1 / 60, 'run')).toMatchObject({ touching: null, stop: null });
   });
 
   it('says who touches as they stand, and lets them part', () => {

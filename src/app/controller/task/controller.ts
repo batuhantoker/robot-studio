@@ -4,6 +4,7 @@ import { isClip, planTask } from '../../../core/task/plan/check';
 import type { PlanProblem, TaskClip } from '../../../core/task/types';
 import type { Spot } from '../../../scene/overlays/task-pads';
 import type { Snapshot } from '../../live/bus';
+import type { RobotSession } from '../../robots/session';
 import type { Studio } from '../studio/studio';
 import { bindFloorClicks } from './floor-click';
 import { layoutJob } from './layout-job';
@@ -23,9 +24,9 @@ export class TaskController {
   private cancelLayout: (() => void) | null = null;
   /** A load that asked for fresh spots, waiting for its layout. */
   private fresh = false;
-  /** Height the current spots were chosen for. */
-  private spotsZ: number | undefined;
   private timer = 0;
+  /** The tools of the robot last in control: one just left still has its jaws to open and its test load to put away. */
+  private rigs: RobotSession['rigs'] = [];
   private readonly scene: TaskScene;
   private readonly listeners: (() => void)[] = [];
 
@@ -66,7 +67,6 @@ export class TaskController {
     this.cancelLayout = null;
     const s = this.studio.session;
     this.setup = s ? taskSetup(s, this.studio.store.state.focus) : null;
-    if (!this.setup) this.spotsZ = undefined;
     this.laidOut = false;
     this.fresh ||= reset;
     this.clip = this.problem = this.noLayout = null;
@@ -79,7 +79,7 @@ export class TaskController {
   /** Starts the search for spots once the user is in Pick & place. */
   private layOut(): void {
     const t = this.setup, s = this.studio.session;
-    if (!t || this.laidOut || this.cancelLayout || this.studio.store.state.mode !== 'task') return;
+    if (!t || !s || this.laidOut || this.cancelLayout || this.studio.store.state.mode !== 'task') return;
     this.cancelLayout = layoutJob(t, (p) => this.clear(p, t), () => this.studio.session === s, (found) => this.settle(found));
     this.listeners.forEach((fn) => fn());
   }
@@ -103,14 +103,13 @@ export class TaskController {
     const { task } = this.studio.store.state;
     this.plan();
     // Spots kept from a robot that worked at another height would hang in the air or sink into the floor.
-    const stale = !task.pick || !task.place || this.spotsZ === undefined || Math.abs(this.spotsZ - t.surfaceZ) > 1e-9;
-    this.spotsZ = t.surfaceZ;
+    const stale = !task.pick || !task.place || task.z === undefined || Math.abs(task.z - t.surfaceZ) > 1e-9;
     this.noLayout = !arranged.spots
       ? `No floor or stand height gives this arm a clear grasp from above on the ${t.object.label.toLowerCase()}; click the floor to try a spot`
       : null;
     if (!this.clip || stale || reset) {
       const spots = arranged.spots;
-      this.studio.store.set({ task: { ...task, pick: spots?.[0] ?? null, place: spots?.[1] ?? null } });
+      this.studio.store.set({ task: { ...task, pick: spots?.[0] ?? null, place: spots?.[1] ?? null, z: t.surfaceZ } });
       // Now, not after the debounce: the panel would flash "Place both spots" as a fault.
       this.plan();
     }
@@ -161,7 +160,8 @@ export class TaskController {
 
   private refresh(): void {
     const { store, session } = this.studio;
-    this.scene.refresh(store.state, this.laidOut ? this.setup : null, this.clip, this.problem, session?.rigs ?? []);
+    if (session) this.rigs = session.rigs;
+    this.scene.refresh(store.state, this.laidOut ? this.setup : null, this.clip, this.problem, this.rigs);
   }
 
   private sync(snap: Snapshot): void {

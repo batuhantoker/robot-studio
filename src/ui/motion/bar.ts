@@ -4,23 +4,27 @@ import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
 
-function slider(label: string, min: number, max: number, value: number, onInput: (v: number) => void) {
-  const input = h('input', { type: 'range', min: String(min), max: String(max), step: '0.05', value: String(value), style: 'width:80px' });
-  const out = h('span.mono.mu', { style: 'font-size:10.5px;width:34px' }, `${value.toFixed(2)}×`);
-  input.addEventListener('input', () => {
-    out.textContent = `${Number(input.value).toFixed(2)}×`;
-    onInput(Number(input.value));
-  });
-  return h('label.row', { style: 'gap:4px' }, h('span.cap.mu', {}, label), input, out);
+function slider(label: string, min: number, max: number, onInput: (v: number) => void) {
+  const input = h('input', { type: 'range', min: String(min), max: String(max), step: '0.05', style: 'width:80px' });
+  const out = h('span.mono.mu', { style: 'font-size:10.5px;width:34px' });
+  input.addEventListener('input', () => onInput(Number(input.value)));
+  return {
+    el: h('label.row', { style: 'gap:4px' }, h('span.cap.mu', {}, label), input, out),
+    show(v: number) {
+      input.value = String(v);
+      out.textContent = `${v.toFixed(2)}×`;
+    },
+  };
 }
 
 export function mountMotionBar(el: HTMLElement, store: Store<StudioState>, presets: () => MotionPreset[]): void {
   const bar = h('div.toolbar.motion-bar');
   el.prepend(bar);
-  let sliders: HTMLElement | null = null;
   const chips = h('div.seg');
   const play = h('button.tb');
   play.addEventListener('click', () => store.set({ playing: !store.state.playing, mode: 'motion' }));
+  const speed = slider('Speed', 0.25, 2, (v) => store.set({ motion: { ...store.state.motion, speed: v } }));
+  const size = slider('Size', 0.25, 1.75, (v) => store.set({ motion: { ...store.state.motion, size: v } }));
   const render = (s: StudioState) => {
     const list = presets();
     bar.style.display = list.length && (s.mode === 'pose' || s.mode === 'motion') ? '' : 'none';
@@ -32,11 +36,10 @@ export function mountMotionBar(el: HTMLElement, store: Store<StudioState>, prese
     const active = s.mode === 'motion' && !!s.motion.preset;
     play.textContent = active && s.playing ? '❚❚' : '▶';
     play.disabled = !active;
+    speed.show(s.motion.speed);
+    size.show(s.motion.size);
   };
-  sliders ??= h('div.row', {},
-    slider('Speed', 0.25, 2, store.state.motion.speed, (speed) => store.set({ motion: { ...store.state.motion, speed } })),
-    slider('Size', 0.25, 1.75, store.state.motion.size, (size) => store.set({ motion: { ...store.state.motion, size } })));
-  bar.append(h('span.cap', {}, 'Motion'), chips, play, sliders);
+  bar.append(h('span.cap', {}, 'Motion'), chips, play, h('div.row', {}, speed.el, size.el));
   store.on(['sessionVersion', 'mode', 'motion', 'playing'], render);
   render(store.state);
 }

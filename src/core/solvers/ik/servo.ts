@@ -26,6 +26,8 @@ export interface ServoOptions {
   held?: ReadonlySet<number>;
   /** A whole-robot pose spare joints drift back toward, so a 7-axis arm keeps its elbow. */
   posture?: number[];
+  /** Damping to begin with: more of it holds a limb steadier near a singularity, and its tool less exactly to the goal. */
+  damp?: number;
 }
 
 export type Stop = { kind: 'limit'; joint: number } | { kind: 'reach' } | null;
@@ -59,7 +61,7 @@ function dampedStep(J: number[][], e: number[], free: boolean[], damp: number): 
   return { dq: solve(e), solve };
 }
 
-export function servo(limb: Limb, joints: RobotJoint[], q: number[], goal: ToolGoal, { maxStep, point = [0, 0, 0], held, posture }: ServoOptions): ServoResult {
+export function servo(limb: Limb, joints: RobotJoint[], q: number[], goal: ToolGoal, { maxStep, point = [0, 0, 0], held, posture, damp: least = DAMP }: ServoOptions): ServoResult {
   const { chain, index } = limb, n = index.length;
   const cap = index.map((i) => (joints[i].type === 'hinge' ? maxStep : 0.25 * maxStep));
   const start = limbQ(limb, q), cur = [...start];
@@ -77,7 +79,7 @@ export function servo(limb: Limb, joints: RobotJoint[], q: number[], goal: ToolG
     const { Jv, Jw } = jacobianAt(chain, f, at);
     const J = goal.R ? [...Jv, ...Jw.map((r) => r.map((v) => v * TURN))] : Jv;
     const free = index.map((i) => !held?.has(i));
-    let damp = DAMP, step = dampedStep(J, e, free, damp);
+    let damp = least, step = dampedStep(J, e, free, damp);
     const wild = () => step.dq.some((v, k) => Math.abs(v) > WILD * cap[k]);
     for (let i = 0; i < 6 && wild(); i++) step = dampedStep(J, e, free, (damp *= 3));
     // A joint pushing into its stop gets nowhere and drags the rest with it: solve again without it.

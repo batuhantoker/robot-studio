@@ -4,6 +4,7 @@ import { solveWholeBody } from '../../../core/solvers/ik/multi';
 import type { IkResult } from '../../../core/solvers/ik/types';
 import { contactText } from '../../../core/collision/hull';
 import { guardPath } from '../../collision/jog';
+import { stopper } from '../../collision/touched';
 import type { RobotSession } from '../../robots/session';
 
 export class IkMode {
@@ -32,8 +33,7 @@ export class IkMode {
     if (this.cursor >= this.frames.length) return null;
     // Solved against where the other robots stood; one may have moved into the way since.
     const met = (this.cursor && s.neighbours?.(this.frames[this.cursor])) || [];
-    const already = met.length ? s.neighbours!(this.frames[this.cursor - 1]).map((c) => c.robot) : [];
-    const hit = met.find((c) => !already.includes(c.robot));
+    const hit = met.length ? stopper(s.neighbours!(this.frames[this.cursor - 1]))(met) : null;
     if (hit) {
       this.blocked = contactText(hit);
       this.frames.length = this.cursor;

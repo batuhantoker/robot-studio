@@ -34,7 +34,7 @@ bindScene(store);
 // What the robot in control does changes every frame, so it is saved on the way out.
 document.addEventListener('visibilitychange', () => document.hidden && saveScene(store.state));
 const layout = createLayout(document.getElementById('app')!);
-const studio = new Studio(layout.stage, store, catalog, (s) => layout.setLoading(s));
+const studio = new Studio(layout.stage, store, catalog, layout.setLoading);
 mountPanels(layout, studio);
 mountFolding(layout);
 mountMobileDock(layout, store);

@@ -81,7 +81,7 @@ export function libraryActions(store: Store<StudioState>, onError: (m: string) =
       const entry = active();
       const s = session();
       const limb = s && focusLimb(s, store.state.focus);
-      if (!entry?.catalogId || !s || !limb || s.source !== 'cad' || !limb.chain.joints.length) return onError('Open a CAD robot with movable joints first.');
+      if (!entry?.catalogId || s?.id !== entry.catalogId || !limb || s.source !== 'cad' || !limb.chain.joints.length) return onError('Open a CAD robot with movable joints first.');
       const { parts, partOf } = bodyFor(s);
       const part = partOf[s.limbs.indexOf(limb)];
       // An arm listed through several chains is cut at the one that ends on its flange.

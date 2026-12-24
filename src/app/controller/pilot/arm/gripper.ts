@@ -1,8 +1,10 @@
 /** The gripper of the arm being steered: jaws that move at their own pace, the loose part they carry, and how low that lets the tool go. */
 import * as THREE from 'three';
+import type { Contact } from '../../../../core/collision/hull';
 import type { Vec3 } from '../../../../core/math/linear/vec';
 import type { Prop } from '../../../../scene/stage/environment';
 import type { Viewport } from '../../../../scene/viewport/viewport';
+import { stopper } from '../../../collision/touched';
 import type { ArmTool } from './tool';
 
 /** How far the working end stays off a surface (m). */
@@ -85,14 +87,23 @@ export class Gripper {
     return { goal: tool.toLocal(w), met: true };
   }
 
-  /** Move the jaws on, with the finger joints of `q` that make them. */
-  jaws(q: number[], dt: number): void {
-    const { grip } = this;
-    if (!grip) return;
+  /** Move the jaws on, with the finger joints of `q` that make them; returns what another robot keeps them from. */
+  jaws(q: number[], dt: number): Contact | null {
+    const { grip, gap: was } = this;
+    if (!grip) return null;
     const size = this.part ? Math.min(this.part.size[0], this.part.size[1]) : grip.min;
     const to = this.closed ? Math.min(Math.max(size, grip.min), grip.max) : grip.rest, step = ((grip.max - grip.min) / JAWS) * dt;
-    this.gap += Math.min(Math.max(to - this.gap, -step), step);
-    grip.set(this.gap);
-    for (const g of this.tool.fingers) q[g.at] = g.shut + g.per * this.gap;
+    const next = was + Math.min(Math.max(to - was, -step), step), touches = () => this.tool.s?.neighbours?.(q) ?? [];
+    const stops = next === was ? null : stopper(touches());
+    this.open(q, next);
+    const hit = stops && stops(touches());
+    if (hit) this.open(q, was);
+    return hit;
+  }
+
+  private open(q: number[], gap: number): void {
+    this.gap = gap;
+    this.grip!.set(gap);
+    for (const g of this.tool.fingers) q[g.at] = g.shut + g.per * gap;
   }
 }

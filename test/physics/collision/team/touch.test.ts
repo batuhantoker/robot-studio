@@ -34,6 +34,9 @@ describe('two robots touch exactly when one ordinary model holding both says so'
       // Where the pose before had them deep in each other, it may still name the parts from then, as long as those touch.
       expect(want).toContainEqual(expect.objectContaining(got[0].contact));
       expect(anew[0].contact).toEqual({ a: want[0].a, b: want[0].b });
+      // Robots with that many contacts stand in each other, and MuJoCo measures the others to a micrometre.
+      if (want.length > 100) expect(anew[0].dist).toBe(-Infinity);
+      else expect(Math.abs(anew[0].dist + want[0].depth)).toBeLessThan(2e-6);
     }
     expect(touched).toBeGreaterThan(100);
     expect(touched).toBeLessThan(300);

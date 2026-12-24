@@ -19,17 +19,20 @@ export interface Touch {
   a: number;
   b: number;
   contact: Contact;
+  /** Air between those parts (m), below 0 in each other; -Infinity for robots that stand in each other. */
+  dist: number;
 }
 
-/** The deepest contact of a pair of robots, the geom of the lower one first. */
+/** The deepest of the `count` contacts of a pair of robots, the geom of the lower one first. */
 interface Meeting {
   pair: number;
   g1: number;
   g2: number;
   dist: number;
+  count: number;
 }
 
-/** A look with more contacts than this found robots standing in each other. */
+/** Two robots with more contacts than this stand in each other. */
 const CROWD = 100;
 /** An arena of this many bytes doesn't grow any more. */
 const ROOMY = 32 * 2 ** 20;
@@ -38,6 +41,16 @@ const ROOMY = 32 * 2 ** 20;
 function ride(pose: Float64Array, o: number, t: Transform): void {
   const { R, p } = compose({ R: quatToMat(pose.subarray(o + 3, o + 7)), p: [pose[o], pose[o + 1], pose[o + 2]] }, t);
   pose.set([...p, ...matToQuat(R)], o);
+}
+
+/** The lowest point (m) of the shapes on bodies in these poses. */
+function lowest(bodies: TeamBody[], pose: Float64Array): number {
+  let low = Infinity;
+  bodies.forEach(({ shapes }, n) => {
+    const [h, w, x, y, z] = pose.subarray(7 * n + 2, 7 * n + 7), a = 2 * (x * z - w * y), b = 2 * (y * z + w * x), c = 1 - 2 * (x * x + y * y);
+    for (const { points: p } of shapes) for (let i = 0; i < p.length; i += 3) low = Math.min(low, h + a * p[i] + b * p[i + 1] + c * p[i + 2]);
+  });
+  return low;
 }
 
 export class TeamChecker {
@@ -66,8 +79,8 @@ export class TeamChecker {
     });
   }
 
-  /** Put robot `i` in pose `q`, its own frame at `at`. */
-  place(i: number, q: number[], at: Transform): void {
+  /** Put robot `i` in pose `q`, its own frame at `at`; on its `feet`, whatever that height is, its lowest point is on the floor (z = 0). */
+  place(i: number, q: number[], at: Transform, feet = false): void {
     const { xpos, xquat } = this.robots[i].checker.frames(q);
     const { bodies, pose, adr } = this.slots[i], { R, p } = at, [w, x, y, z] = matToQuat(R);
     bodies.forEach(({ body, on }, n) => {
@@ -80,6 +93,8 @@ export class TeamChecker {
       pose[7 * n + 6] = w * bz + x * by - y * bx + z * bw;
       if (on) ride(pose, 7 * n, on());
     });
+    const low = feet ? lowest(bodies, pose) : 0;
+    for (let n = 0; n < bodies.length; n++) pose[7 * n + 2] -= low;
     // To MuJoCo a shape at NaN is near every other one, so such a pose is left out and the last good one stays.
     if (pose.every(Number.isFinite)) state(this.handle.data).qpos.set(pose, adr);
   }
@@ -96,14 +111,17 @@ export class TeamChecker {
     for (let looks = pairs + 3; looks > 0 && met.length < pairs; looks--) {
       this.leaveOut(met);
       const all = this.collide();
-      const found = this.deepest().filter((m) => !met.some((x) => x.pair === m.pair));
-      met.push(...found);
-      if (this.handle.data.ncon > CROWD) this.crowd.push(...found);
+      const found = this.deepest().filter((m) => !met.some((x) => x.pair === m.pair)), crowds = found.filter((m) => m.count > CROWD);
+      // Only these two parts are followed from now on, and others may go deeper.
+      for (const m of crowds) m.dist = -Infinity;
+      this.crowd.push(...crowds);
+      // Where contacts are missing, the other pairs may go deeper than found: the next look, without the crowds, tells.
+      met.push(...(all || !crowds.length ? found : crowds));
       if (all || (!found.length && !this.enlarge())) break;
     }
     const part = (g: number) => this.shapes[g].part;
     return met.sort((x, y) => x.pair - y.pair)
-      .map(({ g1, g2 }) => ({ a: this.owner[g1], b: this.owner[g2], contact: { a: part(g1), b: part(g2) } }));
+      .map(({ g1, g2, dist }) => ({ a: this.owner[g1], b: this.owner[g2], contact: { a: part(g1), b: part(g2) }, dist }));
   }
 
   dispose(): void {
@@ -142,7 +160,12 @@ export class TeamChecker {
     const { owner } = this, met = new Map<number, Meeting>();
     eachContact(this.handle.data, (i, j, dist) => {
       const [g1, g2] = owner[i] < owner[j] ? [i, j] : [j, i], pair = owner[g1] * this.robots.length + owner[g2];
-      if (dist < (met.get(pair)?.dist ?? Infinity)) met.set(pair, { pair, g1, g2, dist });
+      const m = met.get(pair);
+      if (!m) met.set(pair, { pair, g1, g2, dist, count: 1 });
+      else {
+        m.count++;
+        if (dist < m.dist) Object.assign(m, { g1, g2, dist });
+      }
     });
     return [...met.values()];
   }

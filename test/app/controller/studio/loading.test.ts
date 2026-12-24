@@ -1,5 +1,6 @@
 /** Robots that load late, not at all, or again after an edit: the one in control goes on, and each finds its place. */
 import { describe, expect, it, vi } from 'vitest';
+import { removeFromScene } from '@/app/controller/stage/scene';
 import { rawOf } from '@/ui/builder/edit';
 import { FRAME, moved, openStudio } from '../../../support/studio';
 
@@ -76,6 +77,15 @@ describe('a robot that cannot be loaded', () => {
     expect(store.state).toMatchObject({ activeKey: 'r2', draftError: null });
   });
 
+  it('is nobody’s business any more once it has been taken off the stage', async () => {
+    const { studio, store, hold, said } = await openStudio('ur5e'), broken = hold('stanford_arm');
+    studio.addRobot('preset:stanford_arm');
+    removeFromScene(store, 'r2');
+    await broken.fail('no such mesh');
+    expect(said).toEqual([]);
+    expect(store.state.draftError).toBeNull();
+  });
+
   it('stands by when it loads after all, though another has been taken meanwhile', async () => {
     const { studio, hold } = await openStudio('ur5e'), broken = hold('stanford_arm');
     studio.addRobot('preset:stanford_arm');
@@ -85,6 +95,58 @@ describe('a robot that cannot be loaded', () => {
     studio.take('main');
     await late.arrive();
     expect(studio.viewport.bystanderKeys()).toEqual(['r2']);
+  });
+});
+
+describe('a robot left while it loads', () => {
+  it('is opened once, and takes over when it is taken again', async () => {
+    const { studio, hold, loads, freed } = await openStudio('ur5e'), late = hold('stanford_arm');
+    studio.addRobot('preset:stanford_arm');
+    studio.take('main');
+    studio.take('r2');
+    await late.arrive();
+    expect(loads).toEqual(['preset:ur5e', 'preset:stanford_arm']);
+    expect(freed).toEqual([]);
+    expect(studio.session!.id).toBe('preset:stanford_arm');
+    expect(studio.viewport.bystanderKeys()).toEqual(['main']);
+  });
+
+  it('takes over only once, however often it was taken', async () => {
+    const { studio, store, hold } = await openStudio('ur5e'), late = hold('stanford_arm');
+    studio.addRobot('preset:stanford_arm');
+    studio.take('main');
+    studio.take('r2');
+    const { sessionVersion } = store.state;
+    await late.arrive();
+    expect(store.state.sessionVersion).toBe(sessionVersion + 1);
+  });
+
+  it('is freed when it was taken off the stage meanwhile, and used when it was put back', async () => {
+    const { studio, store, hold, play, loads, freed } = await openStudio('ur5e'), gone = hold('stanford_arm');
+    studio.addRobot('preset:stanford_arm');
+    removeFromScene(store, 'r2');
+    await gone.arrive();
+    play(20);
+    expect(freed).toEqual(['preset:stanford_arm']);
+    const back = hold('planar_3r');
+    studio.addRobot('preset:planar_3r');
+    removeFromScene(store, 'r2');
+    studio.addRobot('preset:planar_3r');
+    await back.arrive();
+    play(20);
+    expect(loads).toEqual(['preset:ur5e', 'preset:stanford_arm', 'preset:planar_3r']);
+    expect(freed).toEqual(['preset:stanford_arm']);
+    expect(studio.session!.id).toBe('preset:planar_3r');
+  });
+
+  it('is freed when another was picked in its place meanwhile', async () => {
+    const { studio, store, hold, loads, freed } = await openStudio('ur5e'), late = hold('stanford_arm');
+    store.set({ activeId: 'preset:stanford_arm' });
+    store.set({ activeId: 'preset:planar_3r' });
+    await late.arrive();
+    expect(loads).toEqual(['preset:ur5e', 'preset:stanford_arm', 'preset:planar_3r']);
+    expect(freed).toEqual(['preset:stanford_arm']);
+    expect(studio.session!.id).toBe('preset:planar_3r');
   });
 });
 

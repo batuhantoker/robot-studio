@@ -48,7 +48,7 @@ export function robot(tall = 0.5): Assembly {
     const leg = new THREE.CylinderGeometry(0.05, 0.05, length, 24).rotateX(Math.PI / 2).translate(x, 0, 0.5 - tall - length / 2);
     root.add(part(leg, mats, 'shell', { label: 'leg', layer: 'housing' }));
   }
-  return { kind: 'procedural', root, mats, modules: [], indicators: [], floorZ: -tall, update() {}, dispose() {} };
+  return { kind: 'procedural', root, mats, modules: [], indicators: [], drawn: [], floorZ: -tall, update() {}, dispose() {} };
 }
 
 export const turned = (axis: Vec3, angle: number, p: Vec3): Transform => ({ R: rodrigues(axis, angle), p });

@@ -64,7 +64,7 @@ export class Presentation {
   }
 
   /** Another robot takes the stage: a hand left lying down stands back up. */
-  follow(s: RobotSession | null): void {
+  follow(s: RobotSession): void {
     if (this.laid && this.laid !== s) this.standUp(this.laid);
   }
 

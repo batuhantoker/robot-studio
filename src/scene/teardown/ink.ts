@@ -2,8 +2,6 @@
 import * as THREE from 'three';
 import { partOf } from '../../cad/common/part';
 
-const INK = new THREE.LineBasicMaterial({ color: '#16181b', transparent: true, opacity: 0.28 });
-
 /** Procedural parts are clean; scanned/decimated CAD needs a sharper crease and a smaller budget. */
 const POLICY = {
   procedural: { angle: 35, maxTriangles: 90_000 },
@@ -21,6 +19,8 @@ function creases(geometry: THREE.BufferGeometry, angle: number): THREE.EdgesGeom
 
 export function addInk(root: THREE.Object3D, kind: keyof typeof POLICY = 'procedural'): THREE.LineSegments[] {
   const { angle, maxTriangles } = POLICY[kind];
+  // Each robot's own: a section clips it.
+  const ink = new THREE.LineBasicMaterial({ color: '#16181b', transparent: true, opacity: 0.28 });
   const lines: THREE.LineSegments[] = [];
   const meshes: THREE.Mesh[] = [];
   root.traverse((o) => {
@@ -31,7 +31,7 @@ export function addInk(root: THREE.Object3D, kind: keyof typeof POLICY = 'proced
   for (const mesh of meshes) {
     const tris = (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
     if (tris > maxTriangles) continue;
-    const line = new THREE.LineSegments(creases(mesh.geometry, angle), INK);
+    const line = new THREE.LineSegments(creases(mesh.geometry, angle), ink);
     line.raycast = () => {};
     mesh.add(line);
     lines.push(line);

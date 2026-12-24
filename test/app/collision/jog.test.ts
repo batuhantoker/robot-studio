@@ -27,6 +27,15 @@ describe('jogging near another robot', () => {
     expect(r.q[0]).toBeCloseTo(0.4, 4);
   });
 
+  it('leaves a hair of air to a robot it touches already, and comes away freely', () => {
+    const s = { ...robot(), neighbours: (q: number[]) => (q[0] > -0.002 ? [{ a: 'hand', b: 'r2 · arm', robot: 'r2', dist: -q[0] }] : []) };
+    const r = jog(s, [-0.0012], [1]);
+    expect(r.contact).toBe('hand ↔ r2 · arm');
+    expect(r.q[0]).toBeCloseTo(-0.0005, 5);
+    expect(jog(s, r.q, [1]).q[0]).toBeCloseTo(r.q[0], 6);
+    expect(jog(s, r.q, [-1])).toEqual({ q: [-1], contact: null });
+  });
+
   it('draws random poses clear of the others', () => {
     const draws = [0.9, 0.6, 0.1];
     expect(randomFree(near(5, 0.2), [0], () => [draws.shift()!])).toEqual({ q: [0.1], contact: null });

@@ -22,6 +22,7 @@ function handover(s: StudioState, scene: SceneRobot[], key: string, outgoing: Pa
     scene: scene.map((r) => (r.key === key ? { ...r, parked: null } : r.key === s.activeKey ? { ...r, parked: outgoing } : r)),
     activeKey: key,
     activeId: incoming.entryId,
+    fieldsOf: incoming.parked?.q.length ? incoming.entryId : null,
     ...resumed(incoming.parked, s.mode),
   };
 }
@@ -29,7 +30,7 @@ function handover(s: StudioState, scene: SceneRobot[], key: string, outgoing: Pa
 /** `left` is the pose the robot driven so far stays in, where that isn't the one set by hand. */
 export function switchTo(store: S, key: string, left = store.state.q): void {
   const s = store.state;
-  if (key !== s.activeKey && s.scene.some((r) => r.key === key)) store.set(handover(s, s.scene, key, { ...park(s), q: left }));
+  if (key !== s.activeKey && s.scene.some((r) => r.key === key)) store.set(handover(s, s.scene, key, park(s, left)));
 }
 
 /** Put a library entry on the stage and drive it; returns its placement key. */
@@ -37,7 +38,7 @@ export function addToScene(store: S, entryId: string, left = store.state.q): str
   const s = store.state;
   const key = nextKey(s.scene);
   const base = { x: 0, y: Math.max(...s.scene.map((r) => r.base.y)) + SPACING, yaw: 0 };
-  store.set(handover(s, [...s.scene, { key, entryId, base, parked: null }], key, { ...park(s), q: left }));
+  store.set(handover(s, [...s.scene, { key, entryId, base, parked: null }], key, park(s, left)));
   return key;
 }
 
@@ -48,6 +49,12 @@ export function removeFromScene(store: S, key: string): void {
   if (i < 0 || s.scene.length < 2) return;
   const scene = s.scene.filter((r) => r.key !== key);
   store.set(key === s.activeKey ? handover(s, scene, scene[Math.max(0, i - 1)].key, null) : { scene });
+}
+
+/** Have a placement name another library entry; for the one in control that is a library pick. */
+export function setEntry(store: S, key: string, entryId: string): void {
+  const { scene, activeKey } = store.state;
+  store.set(key === activeKey ? { activeId: entryId } : { scene: scene.map((r) => (r.key === key ? { ...r, entryId } : r)) });
 }
 
 export function setBase(store: S, key: string, base: RobotBase): void {

@@ -84,6 +84,53 @@ describe('robot loader', () => {
     expect(kept!.dispose).toHaveBeenCalledOnce();
   });
 
+  it('keeps the robot it has when the load is called off, and opens the other only once if it is asked for again', async () => {
+    const loader = new RobotLoader(() => null), status = vi.fn(), one = entry('called off'), had = await loaded(loader, 'had');
+    const first = loader.load(one, status);
+    loader.cancel('main');
+    expect(status).toHaveBeenLastCalledWith(null);
+    const again = loader.load(one, status);
+    loader.cancel('main');
+    opened.find((o) => o.id === one.id)!.release();
+    expect([await first, await again]).toEqual([null, null]);
+    expect(loader.current).toBe(had);
+    const { session } = opened.find((o) => o.id === one.id)!;
+    expect(session.dispose).toHaveBeenCalledOnce();
+
+    const next = entry('wanted after all'), early = loader.load(next, status);
+    loader.cancel('main');
+    const late = loader.load(next, status);
+    expect(opened.filter((o) => o.id === next.id)).toHaveLength(1);
+    opened.find((o) => o.id === next.id)!.release();
+    expect(await early).toBeNull();
+    expect((await late)!.id).toBe(next.id);
+    expect(loader.current!.dispose).not.toHaveBeenCalled();
+  });
+
+  it('never hands out a robot it has freed, however close to its arrival it is asked for again', async () => {
+    for (let ticks = 0; ticks < 8; ticks++) {
+      const loader = new RobotLoader(() => null), one = entry(`after ${ticks}`), first = loader.load(one, () => {});
+      loader.cancel('main');
+      opened.at(-1)!.release();
+      for (let i = 0; i < ticks; i++) await Promise.resolve();
+      const again = loader.load(one, () => {});
+      opened.at(-1)!.release();
+      expect(await first).toBeNull();
+      expect((await again)!.dispose).not.toHaveBeenCalled();
+    }
+  });
+
+  it('tells only the newest request that a load has failed', async () => {
+    const loader = new RobotLoader(() => null), broken = { ...entry('broken'), spec: undefined }, kept = loader.load(entry('kept'), () => {});
+    await expect(loader.load(broken, () => {}, 'other')).rejects.toThrow('not in the catalog');
+    const early = loader.load(broken, () => {}), newest = loader.load(entry('newest'), () => {});
+    expect(await early).toBeNull();
+    opened.find((o) => o.id === 'newest')!.release();
+    expect((await newest)!.id).toBe('newest');
+    opened.find((o) => o.id === 'kept')!.release();
+    expect(await kept).toBeNull();
+  });
+
   it('clears the status only when the last load settles', async () => {
     const loader = new RobotLoader(() => null);
     const status = vi.fn();

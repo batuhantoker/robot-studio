@@ -48,5 +48,5 @@ export function robotList(scene: SceneControls) {
       });
     });
   };
-  return { el: list, rows, render };
+  return { el: list, rows, fields, render };
 }

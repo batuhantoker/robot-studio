@@ -168,6 +168,7 @@ export class Cutaway {
     for (const line of this.ink) {
       line.removeFromParent();
       line.geometry.dispose();
+      (line.material as THREE.Material).dispose();
     }
     for (const [mesh, original] of this.originals) mesh.material = original;
     this.section.removeFromParent();

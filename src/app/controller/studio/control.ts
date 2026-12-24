@@ -2,64 +2,101 @@
 import { rodrigues } from '../../../core/math/linear/mat3';
 import { TOOL_MODES, isPendulum } from '../../../core/robot/config/pendulum';
 import { misplacedJoint } from '../../../core/robot/joints/placement';
+import { state } from '../../../physics/runtime/arrays';
 import { groundingOf, stanceOf } from '../../robots/body';
 import { jointLimits } from '../../robots/focus';
 import { type RobotSession, type Touch, pose } from '../../robots/session';
 import { ORIGIN, stageBase } from '../../scene/frame';
 import { nameOf } from '../../scene/names';
-import type { RobotBase } from '../../state/types';
+import type { LibraryEntry, RobotBase } from '../../state/types';
 import { pinLimbs } from '../input/targets';
 import { PhysicsMode } from '../modes/physics/mode';
 import type { Bystanders } from '../stage/bystanders';
 import type { Crew } from '../stage/crew';
-import type { RobotLoader } from '../stage/loader';
+import type { RobotLoader, Status } from '../stage/loader';
 import { programOf } from '../stage/program';
-import { switchTo } from '../stage/scene';
 import { DEFAULT_DURATION, defaultPlan } from '../trajectory/presets';
 import type { Studio } from './studio';
 
+/** What Build shows of a robot. */
+const design = ({ spec }: LibraryEntry) => ({ draft: spec ?? null, draftError: spec ? misplacedJoint(spec) : null });
+
+const drawnPose = ({ handle, qposAdr }: RobotSession) => qposAdr.map((a) => state(handle.data).qpos[a]);
+
 export class Control {
-  constructor(private readonly studio: Studio, private readonly loader: RobotLoader, private readonly bystanders: Bystanders, private readonly status: (s: string | null) => void) {}
+  /** The robot in the holder: where it stands, its entry, and its simulation. */
+  private held: { key: string; id: string; session: RobotSession; physics: PhysicsMode } | null = null;
+
+  constructor(private readonly studio: Studio, private readonly loader: RobotLoader, private readonly bystanders: Bystanders, private readonly status: Status) {}
+
+  /** The robot in control: the one in the holder, as long as the per-robot fields are its own. Null while another has yet to load. */
+  get current() {
+    const { held } = this, { activeKey, fieldsOf } = this.studio.store.state;
+    return held?.key === activeKey && held.id === fieldsOf && this.loader.get(activeKey) === held.session ? held : null;
+  }
+
+  private get named(): LibraryEntry | undefined {
+    const { library, activeId } = this.studio.store.state;
+    return library.find((e) => e.id === activeId);
+  }
+
+  /** The robot in control goes on when it is picked again before another has loaded in its place; false when it isn't the one picked. */
+  goOn(): boolean {
+    const { store } = this.studio, key = store.state.activeKey, entry = this.named;
+    if (!entry || !this.current || !this.loader.has(key, entry)) return false;
+    this.loader.cancel(key);
+    store.set(design(entry));
+    return true;
+  }
 
   /**
    * Drive the active placement's robot. `refit` starts it from its defaults (else from the restored fields), `frame`
-   * fits the camera to it, and `switched` means it wasn't the one driven before.
+   * fits the camera to it, and `switched` means it wasn't the one driven before. Resolves with the robot in control
+   * then, or null when another was wanted meanwhile.
    */
-  async activate(refit: boolean, frame = refit, switched = false): Promise<void> {
+  async activate(refit: boolean, frame = refit, switched = false): Promise<RobotSession | null> {
     const { studio } = this, { store, viewport, overlays, analysis } = studio;
-    const key = store.state.activeKey;
-    const entry = store.state.library.find((e) => e.id === store.state.activeId);
-    if (!entry) return;
+    const key = store.state.activeKey, entry = this.named;
+    if (!entry) return null;
     const keep = store.state.q;
-    // It never left: a Build edit's timer, or the way back from a robot that hadn't loaded.
-    const stayed = viewport.activeKey === key && this.loader.has(key, entry);
+    // The fields of the robot before it are no start for this one.
+    refit ||= store.state.fieldsOf !== entry.id;
     this.loader.activeKey = key;
+    store.set(design(entry));
+    if (!this.current) {
+      studio.bus.latest = null;
+      this.held?.physics.release();
+    }
     let session = this.loader.has(key, entry) ? this.loader.get(key) : null;
-    if (!session) {
+    if (session) this.loader.cancel(key);
+    else {
       try {
         session = await this.loader.load(entry, this.status, key);
       } catch (e) {
-        this.bystanders.failed(key, entry);
-        // The robot driven so far is still in place.
-        if (store.state.activeKey === key) switchTo(store, viewport.activeKey);
-        store.set({ draftError: (e as Error).message });
-        return;
+        this.bystanders.failed(key, entry, (e as Error).message);
+        return this.current?.session ?? null;
       }
     }
-    if (!session) return;
+    if (!session) return null;
     // Another robot took over while this one loaded: it stands by instead.
-    if (store.state.activeKey !== key) return studio.syncBystanders();
+    if (store.state.activeKey !== key) {
+      studio.syncBystanders();
+      return null;
+    }
     studio.bus.latest = null;
     const limits = jointLimits(session);
     const n = limits.length;
     const q = !refit && keep.length === n ? keep.map((v, k) => Math.min(Math.max(v, limits[k][0]), limits[k][1])) : [...session.home];
     const focus = refit ? session.defaultFocus : Math.min(store.state.focus, session.limbs.length - 1);
     const left = this.swapIn(key, session);
+    // It never left: a Build edit's timer, or the way back from a robot that hadn't loaded.
+    const stayed = this.held?.session === session;
     const kept = stayed ? { time: store.state.time, clip: studio.motion.clip } : left?.session === session ? left : null;
     const went = refit ? null : kept;
     analysis.clearWorkspace();
-    studio.physics?.dispose();
-    studio.physics = new PhysicsMode(session, () => store.state.focus, {
+    this.held?.physics.dispose();
+    this.held = null;
+    const physics = new PhysicsMode(session, () => store.state.focus, {
       newRun: () => overlays.trail.clear(),
       addRun: (path, score) => overlays.runs.add(path, score),
       clearRuns: () => overlays.runs.clear(),
@@ -73,8 +110,9 @@ export class Control {
     const fresh = refit || store.state.waypoints[0]?.length !== n;
     // A preset's length doesn't suit the default path that replaces it.
     const duration = fresh && store.state.pace === 'distance' ? DEFAULT_DURATION : store.state.duration;
+    this.held = { key, id: entry.id, session, physics };
     store.set({
-      q, draft: entry.spec ?? null, draftError: entry.spec ? misplacedJoint(entry.spec) : null, time: went?.time ?? 0, contact: null, sessionVersion: store.state.sessionVersion + 1,
+      fieldsOf: entry.id, q, time: went?.time ?? 0, contact: null, sessionVersion: store.state.sessionVersion + 1,
       selectedStop: fresh ? null : store.state.selectedStop,
       ...(fresh ? defaultPlan(session, duration) : {}),
       ...(isPendulum(session.spec) && TOOL_MODES.includes(store.state.mode) ? { mode: 'pose' as const } : {}),
@@ -91,6 +129,7 @@ export class Control {
     analysis.refreshStops();
     pinLimbs(store, studio.session, store.state, true);
     studio.syncBystanders();
+    return session;
   }
 
   /**
@@ -108,7 +147,9 @@ export class Control {
     const placed = store.state.scene.find((r) => r.key === outgoing);
     if (previous) previous.neighbours = undefined;
     session.neighbours = (q, drive) => this.neighbours(q, drive);
-    if (previous && placed) this.bystanders.standBy(placed, previous, store.state.time, motion);
+    // Left before the one picked in its place has loaded, it stands there until then.
+    const last = previous && this.held?.session === previous ? drawnPose(previous) : undefined;
+    if (previous && placed) this.bystanders.standBy(placed, previous, store.state.time, motion, last);
     else if (outgoing !== key) this.loader.remove(outgoing);
     viewport.setAnchor(store.state.scene.find((r) => r.key === key)?.base ?? ORIGIN);
     return left;
@@ -134,7 +175,7 @@ export class Control {
     }
     return check.meetings([me, ...check.placed(crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
       const { a, b } = m.contact, [mine, theirs, robot] = m.a === key ? [a, b, m.b] : [b, a, m.a];
-      return { a: mine, b: `${nameOf(store.state, robot)} · ${theirs}`, robot };
+      return { a: mine, b: `${nameOf(store.state, robot)} · ${theirs}`, robot, dist: m.dist };
     });
   }
 }

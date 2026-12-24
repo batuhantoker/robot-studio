@@ -22,6 +22,7 @@ export function proceduralLink(link: LinkSpec, k: number, mats: MaterialSet, sta
     if (tube) {
       tube.userData.module = `link:${link.name}`;
       m.stages.at(-1)!.add(tube);
+      modules.push({ id: tube.userData.module, label: `${link.name} link`, kind: 'Link (procedural)', joints: [] });
     }
   }
   return { stages: m.stages, size: m.size, indicators: link.dofs.map((_, i) => m.indicators[i] ?? null) };

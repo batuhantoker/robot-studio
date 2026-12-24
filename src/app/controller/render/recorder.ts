@@ -93,7 +93,7 @@ export class TrajectoryRecorder {
     output.addVideoTrack(source, { frameRate: fps });
 
     const { camera, controls } = viewport.stage;
-    const view = { position: camera.position.clone(), target: controls.target.clone(), near: camera.near, far: camera.far };
+    const view = { back: viewport.keepView(), near: camera.near, far: camera.far };
     const shown = viewport.overlay.children.map((c) => [c, c.visible] as const);
     const tool = this.studio.analysis.profile()?.tool;
     const tube = settings.path && tool ? pathTube(tool, Math.max(this.studio.overlays.reach, 0.05) * 0.0045) : null;
@@ -140,7 +140,7 @@ export class TrajectoryRecorder {
     if (settings.orbit) {
       const subject = solidBox(session.assembly.root);
       if (tube) subject.expandByObject(tube);
-      orbit = turntable(subject, view, camera.fov);
+      orbit = turntable(subject, { position: camera.position, target: controls.target }, camera.fov);
       camera.near = orbit.distance / 200;
       camera.far = orbit.distance * 20;
     }
@@ -177,10 +177,9 @@ export class TrajectoryRecorder {
         (tube.material as THREE.Material).dispose();
       }
       for (const [c, v] of shown) c.visible = v;
-      camera.position.copy(view.position);
+      view.back();
       camera.near = view.near;
       camera.far = view.far;
-      controls.target.copy(view.target);
       controls.update();
       this.job = null;
       store.set({ rendering: false, ...(store.state.mode === 'trajectory' ? { playing: false } : {}) });

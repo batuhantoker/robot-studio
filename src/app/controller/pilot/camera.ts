@@ -15,14 +15,14 @@ export class DriveCamera {
   /** The look-out camera's tilt, and where on the robot it is. */
   private pitch = -0.4;
   private eye: Vec3 = [0, 0, 1];
-  private saved: { back: () => void; near: number; fov: number } | null = null;
+  private saved: { back: () => void; near: number; far: number; fov: number } | null = null;
 
   constructor(private readonly viewport: Viewport) {}
 
   /** Remember the stage's view, unless it is kept already. */
   keep(): void {
     const { viewport } = this, { camera } = viewport.stage;
-    this.saved ??= { back: viewport.keepView(), near: camera.near, fov: camera.fov };
+    this.saved ??= { back: viewport.keepView(), near: camera.near, far: camera.far, fov: camera.fov };
   }
 
   /** Go back to the view that was kept. */
@@ -32,6 +32,7 @@ export class DriveCamera {
     if (this.saved) {
       this.saved.back();
       camera.near = this.saved.near;
+      camera.far = this.saved.far;
       camera.fov = this.saved.fov;
       camera.updateProjectionMatrix();
       this.saved = null;

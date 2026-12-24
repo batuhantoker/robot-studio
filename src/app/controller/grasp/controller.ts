@@ -76,7 +76,8 @@ export class GraspController {
   }
 
   private refresh(): void {
-    if (this.surface && this.surface.session !== this.studio.session) {
+    const s = this.studio.session;
+    if (s && this.surface && this.surface.session !== s) {
       this.surface.shape.dispose();
       this.surface = null;
     }

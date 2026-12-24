@@ -1,5 +1,4 @@
 /** Pilot on the ground: drives a robot on its legs or its wheels, a frame at a time, and takes back a step that would touch another robot. */
-import * as THREE from 'three';
 import type { Contact } from '../../../../core/collision/hull';
 import { type Command, STILL, advanceBase } from '../../../../core/motion/locomotion';
 import { bodyFor } from '../../../robots/body';
@@ -60,14 +59,14 @@ export class GroundPilot {
   /** Let go of the rig: the robot in control is not one to drive. */
   forget(): void {
     this.rig = this.rigFor = null;
+    this.hands.forget();
   }
 
   enter(s: RobotSession): void {
     const { overlay } = this.studio.viewport;
     if (this.rigFor !== s) {
       // The world floor sits at the assembly's resting floor, not at z = 0.
-      const ground = overlay.worldToLocal(new THREE.Vector3(0, 0, s.assembly.floorZ)).z;
-      this.rig = pilotRig(s, bodyFor(s), ground, this.prefer);
+      this.rig = pilotRig(s, bodyFor(s), s.assembly.floorZ, this.prefer);
       this.rigFor = s;
     }
     const rig = this.rig;

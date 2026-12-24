@@ -1,6 +1,6 @@
 /** Pilot among other robots: it never drives into one, and never gets stuck on one. */
 import { describe, expect, it } from 'vitest';
-import { FAR, FRAME, type Other, pilot, plate, wall } from '../../../../support/pilot';
+import { FAR, FOOT, FRAME, type Other, pilot, plate, wall } from '../../../../support/pilot';
 
 describe('Pilot with another robot in the way', () => {
   for (const kind of ['legs', 'skid', 'steered'] as const) {
@@ -41,6 +41,18 @@ describe('Pilot with another robot in the way', () => {
       hold('KeyS', 3);
       expect(touches(q(), p.pose)).toBe(false);
       expect(hold('KeyW', 12)).toBe(true);
+    });
+
+    it(`pushes no further into one it has settled against, and can leave it (${kind})`, () => {
+      const { p, s, hold } = pilot(kind, wall(100), { start: { x: 0.6988, y: 0, yaw: 0 } });
+      // Its nose is 0.3 m ahead, 1.2 mm off the other.
+      const air = (x: number) => 0.7 - x;
+      s.neighbours = (_, at) => (air(at!.x) < 0.002 ? [{ ...FOOT, dist: air(at!.x) }] : []);
+      hold('KeyW ShiftLeft', 6);
+      expect(air(p.pose.x)).toBeGreaterThan(0.00049);
+      expect(p.blockedBy).toBe('foot ↔ UR5e · wrist_2');
+      hold('KeyS', 3);
+      expect(air(p.pose.x)).toBeGreaterThan(0.2);
     });
 
     it(`drives as ever when nothing is near (${kind})`, () => {

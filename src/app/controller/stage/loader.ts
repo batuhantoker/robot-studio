@@ -16,13 +16,24 @@ export function heldBytes(s: RobotSession): number {
   return model.nbuffer + 2 * (data.nbuffer + data.narena);
 }
 
+/** Says over the stage what is loading, until it is null, or what has `failed`. */
+export type Status = (text: string | null, failed?: boolean) => void;
+
+interface Opening {
+  entry: LibraryEntry;
+  session: Promise<RobotSession>;
+  onStatus: Status;
+  /** Not once the placement has gone another way: it is freed on arrival then, unless it is asked for again. */
+  wanted: boolean;
+}
+
 export class RobotLoader {
   /** The placement the studio drives. */
   activeKey = 'main';
   private readonly sessions = new Map<string, RobotSession>();
   private readonly entries = new Map<string, LibraryEntry>();
   private readonly tokens = new Map<string, number>();
-  private pending = 0;
+  private readonly opening = new Map<string, Opening>();
 
   constructor(private readonly catalog: () => Catalog | null) {}
 
@@ -32,6 +43,11 @@ export class RobotLoader {
 
   get(key: string): RobotSession | null {
     return this.sessions.get(key) ?? null;
+  }
+
+  /** The entry the placement's robot was loaded from, which isn't the one it names while another loads. */
+  entry(key: string): LibraryEntry | null {
+    return this.entries.get(key) ?? null;
   }
 
   /** Whether the placement already holds this entry; an edited robot is a new entry object, so it loads again. */
@@ -51,32 +67,56 @@ export class RobotLoader {
     return held > HELD_BUDGET ? 'Not enough memory for another robot; remove one first.' : null;
   }
 
-  /** Resolve the newest request per placement only; older in-flight loads are disposed on arrival. */
-  async load(entry: LibraryEntry, onStatus: (s: string | null) => void, key = this.activeKey): Promise<RobotSession | null> {
-    const token = this.bump(key);
-    this.pending++;
-    let session: RobotSession;
-    try {
-      session = await this.open(entry, onStatus);
-    } finally {
-      if (--this.pending === 0) onStatus(null);
-    }
-    if (token !== this.tokens.get(key)) {
-      session.dispose();
-      return null;
-    }
+  /** Only the newest request for a placement gets the robot, or hears that it failed; the others get null. */
+  async load(entry: LibraryEntry, onStatus: Status, key = this.activeKey): Promise<RobotSession | null> {
+    const token = this.bump(key), newest = () => token === this.tokens.get(key);
+    const session = await this.opened(entry, onStatus, key).catch((e) => {
+      if (newest()) throw e;
+    });
+    if (!session || !newest()) return null;
     this.retire(this.sessions.get(key));
     this.sessions.set(key, session);
     this.entries.set(key, entry);
     return session;
   }
 
+  /** The placement keeps the robot it has; one still on its way isn't wanted any more. */
+  cancel(key: string): void {
+    this.bump(key);
+    const now = this.opening.get(key);
+    if (!now?.wanted) return;
+    now.wanted = false;
+    this.hush(now);
+  }
+
   /** Drop a placement, and any load still in flight for it. */
   remove(key: string): void {
-    this.bump(key);
+    this.cancel(key);
     this.retire(this.sessions.get(key));
     this.sessions.delete(key);
     this.entries.delete(key);
+  }
+
+  /** A robot asked for again while it opens isn't opened twice. */
+  private opened(entry: LibraryEntry, onStatus: Status, key: string): Promise<RobotSession> {
+    const now = this.opening.get(key);
+    if (now) now.wanted = now.entry === entry;
+    if (now?.wanted) return now.session;
+    const mine = { entry, onStatus, wanted: true } as Opening;
+    mine.session = this.open(entry, (text) => mine.wanted && onStatus(text)).finally(() => {
+      if (this.opening.get(key) === mine) this.opening.delete(key);
+      if (mine.wanted) this.hush(mine);
+    }).then((s) => {
+      if (!mine.wanted) s.dispose();
+      return s;
+    });
+    this.opening.set(key, mine);
+    return mine.session;
+  }
+
+  /** What is said over the stage goes with the last robot still wanted. */
+  private hush({ onStatus }: Opening): void {
+    if (![...this.opening.values()].some((o) => o.wanted)) onStatus(null);
   }
 
   private bump(key: string): number {
@@ -90,7 +130,7 @@ export class RobotLoader {
     if (session) setTimeout(() => session.dispose(), 250);
   }
 
-  private async open(entry: LibraryEntry, onStatus: (s: string | null) => void): Promise<RobotSession> {
+  private async open(entry: LibraryEntry, onStatus: Status): Promise<RobotSession> {
     const twinSource = entry.twin && this.catalog()?.robots.find((r) => r.id === entry.twin!.catalogId);
     if (entry.spec && entry.twin && twinSource) {
       onStatus(`Binding ${twinSource.title} CAD`);

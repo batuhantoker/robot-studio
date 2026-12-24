@@ -2,9 +2,10 @@
 import { probeSteps } from '../../core/collision/move';
 import type { Stop } from '../state/types';
 import type { Placed, StageCheck } from './stage';
+import { closest } from './touched';
 
-/** What touches, by who: a robot's key for itself or the floor, `a|b` for two robots. A simulation `passes`: nothing can hold it back. */
-export type Touches = ReadonlyMap<string, Stop & { passes?: true }>;
+/** What touches, by who: a robot's key for itself or the floor, `a|b` for two robots, `dist` apart (m). A simulation `passes`: nothing can hold it back. */
+export type Touches = ReadonlyMap<string, Stop & { dist?: number; passes?: true }>;
 
 export interface Advance {
   /** How much of the step was made, 0 to 1. */
@@ -19,10 +20,11 @@ const REFINE = 8;
 
 /**
  * Go up to `to` of a step, and stop before anything touches that didn't in `known`. What touches already may
- * go on, or it could never come apart; once it has, it counts again.
+ * go on, or it could never come apart, but two robots not into each other; once they part, it counts again.
  */
 export function advance(touches: (u: number) => Touches, known: Touches, steps: number, to = 1): Advance {
-  const fresh = (now: Touches) => [...now].find(([id, t]) => !t.passes && !known.has(id))?.[1] ?? null;
+  const limit = (id: string) => (known.has(id) ? closest(known.get(id)!.dist) : Infinity);
+  const fresh = (now: Touches) => [...now].find(([id, t]) => !t.passes && (t.dist ?? 0) < limit(id))?.[1] ?? null;
   let free = 0;
   for (let i = 1; i <= steps; i++) {
     const u = (to * i) / steps, now = touches(u);
@@ -58,7 +60,7 @@ const near = (a: number[], b: number[]) => a.length === b.length && a.every((v, 
 
 const unmoved = (a: Placed[], b: Placed[]) => a.length === b.length && a.every((r) => {
   const was = b.find((x) => x.key === r.key);
-  return was?.session === r.session && near(r.q, was.q) && near(r.at.p.slice(0, 2), was.at.p.slice(0, 2)) && near(r.at.R, was.at.R);
+  return was?.session === r.session && near(r.q, was.q) && near(r.at.p.slice(0, 2), was.at.p.slice(0, 2)) && near(r.at.R, was.at.R) && near(r.jaws ?? [], was.jaws ?? []);
 });
 
 /** A robot on its feet is settled after its pose is drawn, so its height follows a frame later. */
@@ -84,8 +86,8 @@ export function stageGuard(check: StageCheck, name: (key: string) => string) {
 
   const meetings = (stage: Placed[]): Touches => {
     const simulated = new Set(stage.filter((r) => r.simulated).map((r) => r.key));
-    return new Map(check.meetings(stage).map(({ a, b, contact }) =>
-      [[a, b].sort().join('|'), { robots: [a, b], contact, ...(simulated.has(a) || simulated.has(b) ? { passes: true } : {}) }]));
+    return new Map(check.meetings(stage).map(({ a, b, contact, dist }) =>
+      [[a, b].sort().join('|'), { robots: [a, b], contact, dist, ...(simulated.has(a) || simulated.has(b) ? { passes: true } : {}) }]));
   };
   const alone = (stage: Placed[]): Touches => new Map(stage.flatMap(({ key, q, running, session }): [string, Stop][] => {
     const contact = running ? session.collision?.hit(q) : null;
@@ -95,22 +97,21 @@ export function stageGuard(check: StageCheck, name: (key: string) => string) {
 
   return (stage: (u: number) => Placed[], dt: number, run: string | null): Halt => {
     const from = stage(0);
-    if (run === null) {
-      const still = unmoved(from, last);
-      if (!still || !level(from, last)) pairs = meetings(from);
-      [last, running] = [from, null];
+    if (run !== null && run !== running) own = alone(from);
+    running = run;
+    const to = run === null ? from : stage(1), still = unmoved(to, last);
+    if (run === null || (still && !to.some((r) => r.running))) {
+      if (!still || !level(to, last)) pairs = meetings(to);
+      last = to;
       return { u: 1, stop: null, touching: touching(), still };
     }
-    if (run !== running) own = alone(from);
-    running = run;
-    const to = stage(1);
-    if (!to.some((r) => r.running) && unmoved(to, last)) return { u: 1, stop: null, touching: touching(), still: true };
     const met = advance((u) => meetings(stage(u)), pairs, looks(from, to, dt));
     const step = advance((u) => alone(stage(u)), own, 1, met.u);
     const { u } = step;
     last = stage(u);
     own = step.touches;
     pairs = u < met.u ? meetings(last) : met.touches;
-    return { u, stop: step.stop ?? met.stop, touching: touching(), still: false };
+    const stop = step.stop ?? met.stop;
+    return { u, stop: stop && { robots: stop.robots, contact: stop.contact }, touching: touching(), still: false };
   };
 }

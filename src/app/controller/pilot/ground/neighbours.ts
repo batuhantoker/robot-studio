@@ -4,6 +4,7 @@ import type { Vec3 } from '../../../../core/math/linear/vec';
 import { type Command, STILL, advanceBase } from '../../../../core/motion/locomotion';
 import { solveWholeBody } from '../../../../core/solvers/ik/multi';
 import type { Viewport } from '../../../../scene/viewport/viewport';
+import { stopper } from '../../../collision/touched';
 import type { RobotSession } from '../../../robots/session';
 import type { RobotBase } from '../../../state/types';
 import type { Clearance } from './clearance';
@@ -40,14 +41,14 @@ export class Neighbours {
     this.stances = measureStances(s, rig);
   }
 
-  /** How a step looks out for the other robots, but for those it touches already, or it could never leave them; null without any. */
+  /** How a step looks out for the other robots; null without any. */
   lookout(s: RobotSession, { q: now, pose }: Standing): Look | null {
     const { neighbours } = s;
     if (!neighbours || !this.viewport.bystanderKeys().length) return null;
-    const already = new Set(neighbours(now, pose).map((c) => c.robot));
+    const stops = stopper(neighbours(now, pose));
     return (at, ...poses) => {
       for (const q of poses) {
-        const hit = neighbours(q, at).find((c) => !already.has(c.robot));
+        const hit = stops(neighbours(q, at));
         if (hit) return hit;
       }
       return null;

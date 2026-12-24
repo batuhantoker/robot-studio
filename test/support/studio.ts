@@ -70,7 +70,8 @@ export async function openStudio(first: string, ...others: string[]) {
   Object.assign(page, { loads: [], freed: [], held: new Map() });
   const store = new Store(initialState(null));
   bindScene(store);
-  const studio = new Studio(page.element() as unknown as HTMLElement, store, () => null, () => {}), { viewport, crew } = studio;
+  const said: string[] = [], says = (text: string | null) => void (text && said.push(text));
+  const studio = new Studio(page.element() as unknown as HTMLElement, store, () => null, says), { viewport, crew } = studio;
   await studio.activate(true, true, true);
   for (const id of others) {
     studio.addRobot(`preset:${id}`);
@@ -82,6 +83,8 @@ export async function openStudio(first: string, ...others: string[]) {
     studio, store, settle,
     /** Every robot asked for, and every one freed, in order. */
     loads: page.loads, freed: page.freed,
+    /** What was shown over the stage, in order. */
+    said,
     play(frames: number) {
       for (let i = 0; i < frames; i++) {
         vi.advanceTimersByTime(1000 * FRAME);
@@ -101,11 +104,12 @@ export async function openStudio(first: string, ...others: string[]) {
         return out;
       });
     },
-    /** Keep a preset from loading until it arrives, or fails. */
-    hold(id: string) {
+    /** Keep a preset, or one of my own robots, from loading until it arrives, or fails. */
+    hold(name: string) {
+      const id = name.includes(':') ? name : `preset:${name}`;
       let done!: () => void, broken!: (e: Error) => void;
-      page.held.set(`preset:${id}`, new Promise((ok, no) => ([done, broken] = [ok, no])));
-      const release = (how: () => void) => (page.held.delete(`preset:${id}`), how(), settle());
+      page.held.set(id, new Promise((ok, no) => ([done, broken] = [ok, no])));
+      const release = (how: () => void) => (page.held.delete(id), how(), settle());
       return { arrive: () => release(done), fail: (why: string) => release(() => broken(new Error(why))) };
     },
   };

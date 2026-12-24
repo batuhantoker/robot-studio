@@ -25,7 +25,7 @@ function split(polygon: number[], axis: number, at: number): [number[], number[]
 }
 
 /** The points of each piece: its share of the surface's, and those where triangles cross a cut. */
-function shares({ points: p, faces: f }: Surface, { lo, step, ijk, of }: Cells, whole: Piece): Float32Array[] {
+function shares({ points: p, faces: f }: Surface, { grid, ijk, of }: Cells, whole: Piece): Float32Array[] {
   if (!whole.halves) return [p];
   const crossings: number[][] = [], number = new Map<Piece, number>(), home = new Uint8Array(ijk.length / 3);
   const visit = (piece: Piece): void => {
@@ -38,7 +38,7 @@ function shares({ points: p, faces: f }: Surface, { lo, step, ijk, of }: Cells, 
   const deal = (piece: Piece, polygon: number[]): void => {
     if (!polygon.length) return;
     if (!piece.halves) return void crossings[number.get(piece)!].push(...polygon);
-    split(polygon, piece.axis, lo[piece.axis] + piece.at * step).forEach((side, i) => deal(piece.halves![i], side));
+    split(polygon, piece.axis, grid[piece.axis] + piece.at * grid[3]).forEach((side, i) => deal(piece.halves![i], side));
   };
   for (let t = 0; t < f.length; t += 3) {
     const at = home[of[f[t]]], a = 3 * f[t], b = 3 * f[t + 1], c = 3 * f[t + 2];

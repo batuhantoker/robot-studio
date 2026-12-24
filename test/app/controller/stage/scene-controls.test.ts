@@ -17,7 +17,7 @@ function stage(patch: Partial<StudioState> = {}, parts: object = {}) {
   const studio = {
     store, crew: { doing: () => null, session: () => ({}), onChange: () => {} }, take: vi.fn(), task: { clip: null, onChange: () => {} },
     motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: null }, physics: null,
-    analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), ...parts,
+    analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), session: {}, viewport: { activeKey: 'r2' }, ...parts,
   };
   return { store, studio, controls: sceneControls(studio as unknown as Studio) };
 }
@@ -38,6 +38,13 @@ describe('the robots in the panel', () => {
     expect(controls.doing('r4')).toEqual({ label: 'Not loaded', plays: false });
   });
 
+  it('says of a robot added that it is the one to load, while the one before it still stands', () => {
+    const crew = { doing: () => null, session: (key: string) => (key === 'r1' ? {} : null), onChange: () => {} };
+    const { controls } = stage({}, { crew, session: null, viewport: { activeKey: 'r3' } });
+    expect(controls.doing('r3')).toBeNull();
+    expect(controls.doing('r2')).toEqual({ label: 'Not loaded', plays: false });
+  });
+
   it('says of the robot in control whether its mode has anything to play', () => {
     const { store, controls } = stage();
     expect(controls.doing('r2')).toEqual({ label: 'Pose', plays: false });
@@ -47,6 +54,15 @@ describe('the robots in the panel', () => {
     expect(controls.doing('r2')).toEqual({ label: 'Trajectory', plays: true });
     const moving = stage({ mode: 'motion', motion: { preset: 'eight', speed: 1, size: 1 } }, { motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: {} } });
     expect(moving.controls.doing('r2')).toEqual({ label: 'Figure 8', plays: true });
+  });
+});
+
+describe('a robot under the pointer', () => {
+  it('is not taken by a click that is for the camera looking out', () => {
+    const pilot = { lookingOut: true }, { controls } = stage({}, { pilot, viewport: { robotAt: () => 'r3' } });
+    expect(controls.robotAt(1, 2)).toBeNull();
+    pilot.lookingOut = false;
+    expect(controls.robotAt(1, 2)).toBe('r3');
   });
 });
 

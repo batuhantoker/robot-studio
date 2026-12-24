@@ -2,8 +2,8 @@
 import type { Surface } from './surface';
 
 export interface Cells {
-  lo: [number, number, number];
-  step: number;
+  /** Where it starts and how wide a cell is. In one list: V8 13.6 (Node 24, Chrome 136) can swap a lone number between results. */
+  grid: [x: number, y: number, z: number, step: number];
   /** Column, row and layer of each cell the surface passes through, and a point of the surface in it. */
   ijk: Uint8Array;
   points: Float32Array;
@@ -16,7 +16,7 @@ export const ACROSS = 32;
 const LEAST = 0.002;
 
 export function cellsOf({ points: p, faces: f }: Surface): Cells {
-  const lo: Cells['lo'] = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) {
     const v = p[i + k];
     if (v < lo[k]) lo[k] = v;
@@ -47,5 +47,5 @@ export function cellsOf({ points: p, faces: f }: Surface): Cells {
     const n = Math.ceil(Math.sqrt(long) * per);
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) cellAt(p[a] + (ux * i + vx * j) / n, p[a + 1] + (uy * i + vy * j) / n, p[a + 2] + (uz * i + vz * j) / n);
   }
-  return { lo: [x0, y0, z0], step, ijk: Uint8Array.from(ijk), points: Float32Array.from(points), of };
+  return { grid: [x0, y0, z0, step], ijk: Uint8Array.from(ijk), points: Float32Array.from(points), of };
 }

@@ -8,7 +8,7 @@ import { guardMove, probeSteps } from '@/core/collision/move';
 import { homePose, reachEstimate } from '@/core/robot/config/pose';
 import { parseRobot } from '@/core/robot/schema/parse';
 import { hullChecker } from '@/physics/collision/from-hull';
-import { addLink, blankRobot } from '@/ui/builder/edit';
+import { addLink, blankRobot, patchLink } from '@/ui/builder/edit';
 import { contactProbe } from '../../../support/casting-gate/contact';
 
 const specOf = (raw: Record<string, unknown>, design?: object) => parseRobot({ ...raw, ...(design ? { design } : {}) });
@@ -49,6 +49,14 @@ describe('a Builder robot draft', () => {
       expect(d.pair).not.toBeNull();
       d.q.forEach((v, k) => expect(Math.abs(v - full[i].q[k])).toBeLessThan(0.2));
     });
+  });
+
+  it('has a name for every body, one that is only the rail the next slides on too', () => {
+    const lift = patchLink(addLink(patchLink(blankRobot(), 2, { axis: [0, 0, 1], offset: [0, 0, 0] }), 'prismatic'), 3, { axis: [0, 0, 1] });
+    const a = buildSpecAssembly(specOf(lift)), label = moduleLabel(a);
+    expect(a.hull!.map((v) => label(v.module))).toContain('elbow link');
+    for (const v of a.hull!) expect(label(v.module)).not.toMatch(/:/);
+    a.dispose();
   });
 
   for (const [name, raw] of [['blank', blankRobot()], ['with a revolute', addLink(blankRobot(), 'revolute')], ['with a planar joint', addLink(blankRobot(), 'planar')], ['with a spherical joint', addLink(blankRobot(), 'spherical')]] as const) {

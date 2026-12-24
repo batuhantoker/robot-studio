@@ -23,7 +23,7 @@ import { TrajectoryRecorder } from '../render/recorder';
 import { RubikController } from '../rubik/controller';
 import { Bystanders } from '../stage/bystanders';
 import { Crew } from '../stage/crew';
-import { MAX_ROBOTS, RobotLoader } from '../stage/loader';
+import { MAX_ROBOTS, RobotLoader, type Status } from '../stage/loader';
 import { addToScene, nextKey, switchTo } from '../stage/scene';
 import { TaskController } from '../task/controller';
 import { wireTeardownHud } from '../tour/wire';
@@ -50,13 +50,12 @@ export class Studio {
   /** The robots that aren't in control. */
   readonly crew: Crew;
   readonly check: StageCheck;
-  physics: PhysicsMode | null = null;
   private readonly loader: RobotLoader;
   private readonly bystanders: Bystanders;
   private readonly control: Control;
   private readonly drafts: Drafts;
 
-  constructor(host: HTMLElement, readonly store: Store<StudioState>, catalog: () => Catalog | null, status: (s: string | null) => void) {
+  constructor(host: HTMLElement, readonly store: Store<StudioState>, catalog: () => Catalog | null, status: Status) {
     this.viewport = new Viewport(host);
     this.overlays = new OverlaySet(this.viewport.stage, (point) => store.set({ targets: withTarget(store.state.targets, store.state.focus, point) }));
     this.viewport.overlay.add(this.overlays.group);
@@ -98,8 +97,13 @@ export class Studio {
     });
   }
 
+  /** The robot in control; null while it loads, though the one before it still stands there. */
   get session(): RobotSession | null {
-    return this.loader.current;
+    return this.control.current?.session ?? null;
+  }
+
+  get physics(): PhysicsMode | null {
+    return this.control.current?.physics ?? null;
   }
 
   trajectoryPresets(): TrajectoryPreset[] {
@@ -117,8 +121,13 @@ export class Studio {
   }
 
   /** Drive the active placement's robot; `Control.activate` says what the arguments do. */
-  activate(refit: boolean, frame = refit, switched = false): Promise<void> {
+  activate(refit: boolean, frame = refit, switched = false): Promise<RobotSession | null> {
     return this.control.activate(refit, frame, switched);
+  }
+
+  /** Keep the robot in control when it is the one picked again; false when it isn't. */
+  goOn(): boolean {
+    return this.control.goOn();
   }
 
   /** Drive another robot on the stage. */
