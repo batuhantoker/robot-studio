@@ -42,11 +42,25 @@ function scale(body, k) {
   attrs.diaginertia = list(attrs.diaginertia.trim().split(/\s+/).map(Number), k);
 }
 
+// Links keep their masses, and their shapes say where those sit. A link without a mass is as dense as the others.
+function centre(bodies, shapes) {
+  const shape = (body) => shapes.get(body.attrs.name);
+  const seen = bodies.filter((b) => weighs(shape(b).mass)), stated = seen.filter((b) => weighs(massOf(b)));
+  const density = total(stated) / stated.reduce((sum, b) => sum + shape(b).mass, 0);
+  for (const body of seen) {
+    const k = weighs(massOf(body)) ? massOf(body) / shape(body).mass : density;
+    setInertial(body, shape(body));
+    scale(body, k);
+  }
+}
+
 // `kg` is the whole robot, `links` what single links weigh where that is known, `byVolume` for a model whose own
-// masses are no good; `measure` compiles a model and returns its bodies' masses by name (measure.mjs).
-export function weigh(root, { kg, links = {}, byVolume = false }, measure) {
+// masses are no good, `centresByVolume` for one whose masses are right but sit in the wrong place; `measure` compiles
+// a model and returns its bodies' masses by name (measure.mjs).
+export function weigh(root, { kg, links = {}, byVolume = false, centresByVolume = false }, measure) {
   const bodies = bodiesIn(firstChild(root, 'worldbody'));
-  if (byVolume || !bodies.some((b) => weighs(massOf(b)))) {
+  if (centresByVolume) centre(bodies, measure(solid(root)));
+  else if (byVolume || !bodies.some((b) => weighs(massOf(b)))) {
     const shapes = measure(solid(root));
     for (const body of bodies) setInertial(body, shapes.get(body.attrs.name));
   }

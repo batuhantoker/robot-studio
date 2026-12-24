@@ -75,6 +75,8 @@ export default [
     slug: 'techman-tm5-900', title: 'Techman TM5-900', vendor: 'Techman Robot', category: 'arm', base: 'fixed',
     tags: ['cobot', '6-axis', 'vision'],
     description: 'Six-axis Techman cobot with a built-in wrist camera and 900 mm reach.',
+    // The URDF puts every centre of mass at the joint.
+    mass: { kg: 22.6, centresByVolume: true, source: 'https://assets.omron.com/m/51e5aefd34c8f75e/original/TM-Series-Collaborative-Robot-Datasheet.pdf' },
     repo: 'TechmanRobotInc/tmr_ros2', urdf: 'tm_description/urdf/tm5-900-nominal.urdf',
     dirs: ['tm_description/meshes/tm5-900/collision', 'tm_description/meshes/tm5-900/visual', 'tm_description/urdf'],
   },

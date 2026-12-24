@@ -15,8 +15,8 @@ import { parseXml } from '../../../../../scripts/robots/mjcf/parse-xml.mjs';
 // @ts-expect-error The build scripts are plain JavaScript.
 import { createLoader } from '../../../../../scripts/robots/verify/compile.mjs';
 
-interface Body { mass: number; inertia: number[] }
-interface Mass { kg: number; byVolume?: boolean; links?: Record<string, number> }
+interface Body { mass: number; pos: number[]; inertia: number[] }
+interface Mass { kg: number; byVolume?: boolean; centresByVolume?: boolean; links?: Record<string, number> }
 
 let loader: { mj: any; compile: (file: string) => { model?: any; error?: string } };
 beforeAll(async () => { loader = await createLoader(); });
@@ -28,8 +28,8 @@ function compiled(text: string, file: string) {
   return model;
 }
 
-const box = (tag: string, length: number) => `<${tag}><geometry><box size="${length} 1 1"/></geometry></${tag}>`;
-const part = (length: number) => box('visual', length) + box('collision', length);
+const box = (tag: string, length: number, x = 0) => `<${tag}><origin xyz="${x} 0 0"/><geometry><box size="${length} 1 1"/></geometry></${tag}>`;
+const part = (length: number, x = 0) => box('visual', length, x) + box('collision', length, x);
 const stated = (kg: number) => `<inertial><mass value="${kg}"/><inertia ixx="${kg}" iyy="${kg}" izz="${kg}" ixy="0" ixz="0" iyz="0"/></inertial>`;
 
 // Two links on one joint, taken the way compile/child.mjs takes a robot.
@@ -55,6 +55,12 @@ describe('a robot whose URDF states its weights', () => {
   it("keeps their proportions when scaled to its maker's figure", () => {
     const { base, arm } = weighed(stated(1) + part(5), stated(3) + part(1), { kg: 8 });
     expect([base.mass, arm.mass, arm.inertia[0]]).toEqual([2, 6, 6].map((v) => expect.closeTo(v, 4)));
+  });
+
+  it.each([['of its own', stated(1) + part(5), 2], ['of none', part(1), 2]])('puts them where the shapes are, beside a base %s', (_, own, kg) => {
+    const { base, arm } = weighed(own, stated(3) + part(3, 4), { kg: 8, centresByVolume: true });
+    expect([base.mass, arm.mass, ...arm.pos]).toEqual([kg, 6, 4, 0, 0].map((v) => expect.closeTo(v, 4)));
+    expect([...arm.inertia].sort((a, b) => a - b)).toEqual([1, 5, 5].map((v) => expect.closeTo(v, 4)));
   });
 });
 
