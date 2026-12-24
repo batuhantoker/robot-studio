@@ -51,6 +51,8 @@ export interface MotionPreset {
   id: string;
   label: string;
   hint: string;
+  /** Handles an object, which only the robot in control has. */
+  prop?: true;
   /** Build a clip around pose q0; `size` scales step lengths, radii and amplitudes (1 = default). */
   build(robot: MotionRobot, q0: number[], size: number): MotionClip;
 }

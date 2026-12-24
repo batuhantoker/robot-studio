@@ -1,4 +1,5 @@
 /** Everything the UI can change; panels read it, controllers react to it. */
+import type { Contact } from '../../core/collision/hull';
 import type { RobotSpec } from '../../core/robot/schema/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Pace, StopOpts } from '../../core/trajectory/plan';
@@ -109,12 +110,24 @@ export interface StudioState {
   /** Backdrop and floor of the stage, saved in the browser. */
   surroundings: Surroundings;
   touring: boolean;
-  /** What the last move ran into ("elbow ↔ floor"); null when nothing stopped it. */
+  /** What the last slider or IK move ran into ("elbow ↔ floor"); null when nothing stopped it. */
   contact: string | null;
+  /** What stopped playback, for as long as everyone stands where it stopped them. */
+  stopped: Stop | null;
+  /** Robots that touch each other as they stand; null when they are all clear. */
+  touching: string | null;
+  /** The check between robots has failed, so nothing keeps them apart. */
+  unchecked: boolean;
   task: TaskState;
   /** Robots on the stage; the active one's state lives in the flat fields above. */
   scene: SceneRobot[];
   activeKey: string;
+}
+
+/** Who ran into what, by key: one robot into itself or the floor, or two into each other, each with its part. */
+export interface Stop {
+  robots: [string] | [string, string];
+  contact: Contact;
 }
 
 /** Where a robot stands on the stage: metres, and radians about the vertical. */
@@ -125,7 +138,7 @@ export interface RobotBase {
 }
 
 /** The fields that belong to one robot, kept aside while another robot is active. */
-export type Parked = Pick<StudioState, 'q' | 'focus' | 'waypoints' | 'stopOpts' | 'pace' | 'duration' | 'targets' | 'task' | 'motion' | 'selectedStop'>;
+export type Parked = Pick<StudioState, 'mode' | 'q' | 'focus' | 'waypoints' | 'stopOpts' | 'pace' | 'duration' | 'targets' | 'task' | 'motion' | 'selectedStop'>;
 
 export interface SceneRobot {
   /** One placement; the same library entry can stand on the stage twice. */

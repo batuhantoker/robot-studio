@@ -2,6 +2,7 @@
 import { jog } from '../../app/collision/jog';
 import type { Snapshot } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
+import { othersPlay } from '../../app/scene/parked';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { gripMotors, jointsFor, type MotorMap, motorsOf, type ProsthesisMotor } from '../../core/prosthesis/motors';
@@ -16,7 +17,7 @@ export function motorRows(session: RobotSession, map: MotorMap, store: Store<Stu
   const move = (motors: number[], i: number) => {
     const { q, contact } = jog(session, store.state.q, jointsFor(map, motors, store.state.q));
     blocked = contact ? i : -1;
-    store.set({ q, contact, mode: 'pose', playing: false });
+    store.set({ q, contact, mode: 'pose', playing: othersPlay(store.state) });
     return q;
   };
   const rows = map.motors.map((m, i) => {

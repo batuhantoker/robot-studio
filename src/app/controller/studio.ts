@@ -2,6 +2,7 @@
 import { chainFrames } from '../../core/chain/kinematics/frames';
 import { limbQ } from '../../core/chain/limbs/types';
 import { applyTransform } from '../../core/math/linear/transform';
+import { rodrigues } from '../../core/math/linear/mat3';
 import type { MotionClip } from '../../core/motion/types';
 import { misplacedJoint } from '../../core/robot/joints/placement';
 import { parseRobot } from '../../core/robot/schema/parse';
@@ -10,19 +11,24 @@ import { compile } from '../../core/trajectory/plan';
 import { OverlaySet } from '../../scene/overlays';
 import { Viewport } from '../../scene/viewport/viewport';
 import type { Raw } from '../../ui/builder/edit';
+import { solidBox } from '../../cad/common/lowest';
+import { StageCheck } from '../collision/stage';
 import { specEntry } from '../library/entries';
 import { LiveBus } from '../live/bus';
 import type { Catalog } from '../robots/catalog';
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { fittedTool, settleTool } from '../robots/fitted';
 import { jointLimits } from '../robots/focus';
-import { type RobotSession, pose } from '../robots/session';
+import { type RobotSession, type Touch, pose } from '../robots/session';
 import { stanceOf } from '../robots/body';
-import { ORIGIN, relativeBase } from '../scene/frame';
+import { ORIGIN, relativeBase, stageBase } from '../scene/frame';
+import { stageNames } from '../scene/names';
 import { pinAll, withTarget } from './targets';
 import type { Store } from '../state/store';
 import type { LibraryEntry, RobotBase, SceneRobot, StudioState } from '../state/types';
-import { addToScene } from './scene';
+import { Crew } from './crew';
+import { programOf } from './program';
+import { SPACING, addToScene, nextKey, setBase, switchTo } from './scene';
 import { barsOf } from '../../core/motion/generators/double-pendulum';
 import { TOOL_MODES, isPendulum } from '../../core/robot/config/pendulum';
 import { frameLoop } from './frame-loop';
@@ -58,13 +64,18 @@ export class Studio {
   readonly pilot: PilotController;
   readonly rubik: RubikController;
   readonly recorder: TrajectoryRecorder;
+  /** The robots that aren't in control. */
+  readonly crew: Crew;
+  readonly check: StageCheck;
   physics: PhysicsMode | null = null;
   private readonly loader: RobotLoader;
   private rebuildTimer = 0;
-  /** Bystanders still loading, by placement, so a sync doesn't start them twice. */
+  /** Bystanders loading, or that couldn't be loaded, by placement, so a sync doesn't start them again. */
   private readonly loading = new Map<string, LibraryEntry>();
   /** Frame every robot once they all stand: after an add, and when a saved stage comes back. */
   private frameNext: boolean;
+  /** Placements just added, until their robots have loaded and found room. */
+  private readonly adding = new Set<string>();
 
   constructor(host: HTMLElement, readonly store: Store<StudioState>, catalog: () => Catalog | null, private readonly status: (s: string | null) => void) {
     this.viewport = new Viewport(host);
@@ -74,6 +85,8 @@ export class Studio {
     this.loader.activeKey = store.state.activeKey;
     this.viewport.activeKey = store.state.activeKey;
     this.frameNext = store.state.scene.length > 1;
+    this.crew = new Crew((key, body) => this.viewport.settleBystander(key, body));
+    this.check = new StageCheck((key) => this.viewport.placeOf(key), (unchecked) => store.set({ unchecked }));
     this.analysis = new StudioAnalysis(this);
     this.task = new TaskController(this);
     this.pilot = new PilotController(this);
@@ -86,6 +99,7 @@ export class Studio {
       body: (pose) => this.viewport.setBodyPose(pose),
       pilot: (s, dt) => this.pilot.step(s, dt),
       focusJoint: () => this.analysis.focusJoint(),
+      crew: this.crew, check: this.check, name: (key) => this.nameOf(key),
     });
     const hud = wireTeardownHud(this, host);
     this.viewport.onFrame((dt) => {
@@ -124,7 +138,7 @@ export class Studio {
     store.on(['playing', 'mode'], (s) => s.selectedStop !== null && (s.playing || s.mode !== 'trajectory') && store.set({ selectedStop: null }));
     // Deferred: leaving Workspace mode switches the cloud off in a later listener of the same change.
     store.on(['overlays', 'mode', 'focus'], () => queueMicrotask(() => store.state.overlays.workspace && this.analysis.ensureWorkspace()));
-    store.on(['mode'], (s) => this.enterMode(s));
+    store.on(['mode'], (s, changed) => this.enterMode(s, changed.has('activeKey')));
     store.on(['motion', 'mode'], (s) => {
       if ((s.mode === 'motion' || s.mode === 'physics') && this.session) this.keepSwingInView();
       if (s.mode !== 'motion' || !this.session) return;
@@ -202,19 +216,24 @@ export class Studio {
 
   /**
    * Drive the active placement's robot. `refit` starts it from its defaults (else from the restored fields), `frame`
-   * fits the camera to it, and `switched` means another robot was driven before.
+   * fits the camera to it, and `switched` means it wasn't the one driven before.
    */
   async activate(refit: boolean, frame = refit, switched = false): Promise<void> {
     const key = this.store.state.activeKey;
     const entry = this.store.state.library.find((e) => e.id === this.store.state.activeId);
     if (!entry) return;
     const keep = this.store.state.q;
+    // It never left: a Build edit's timer, or the way back from a robot that hadn't loaded.
+    const stayed = this.viewport.activeKey === key && this.loader.has(key, entry);
     this.loader.activeKey = key;
     let session = this.loader.has(key, entry) ? this.loader.get(key) : null;
     if (!session) {
       try {
         session = await this.loader.load(entry, this.status, key);
       } catch (e) {
+        this.loading.set(key, entry);
+        // The robot driven so far is still in place.
+        if (this.store.state.activeKey === key) switchTo(this.store, this.viewport.activeKey);
         this.store.set({ draftError: (e as Error).message });
         return;
       }
@@ -227,7 +246,9 @@ export class Studio {
     const n = limits.length;
     const q = !refit && keep.length === n ? keep.map((v, k) => Math.min(Math.max(v, limits[k][0]), limits[k][1])) : [...session.home];
     const focus = refit ? session.defaultFocus : Math.min(this.store.state.focus, session.limbs.length - 1);
-    this.swapIn(key, session);
+    const left = this.swapIn(key, session);
+    const kept = stayed ? { time: this.store.state.time, clip: this.motion.clip } : left?.session === session ? left : null;
+    const went = refit ? null : kept;
     this.analysis.clearWorkspace();
     this.physics?.dispose();
     this.physics = new PhysicsMode(session, () => this.store.state.focus, {
@@ -239,11 +260,13 @@ export class Studio {
       status: (pendulum) => this.store.set({ pendulum }),
     });
     this.motion.load(session, q);
+    const { motion } = this.store.state;
+    if (went?.clip && motion.preset) this.motion.adopt(session, motion.preset, motion.size, q, went.clip);
     const fresh = refit || this.store.state.waypoints[0]?.length !== n;
     // A preset's length doesn't suit the default path that replaces it.
     const duration = fresh && this.store.state.pace === 'distance' ? DEFAULT_DURATION : this.store.state.duration;
     this.store.set({
-      q, draft: entry.spec ?? null, draftError: entry.spec ? misplacedJoint(entry.spec) : null, time: 0, contact: null, sessionVersion: this.store.state.sessionVersion + 1,
+      q, draft: entry.spec ?? null, draftError: entry.spec ? misplacedJoint(entry.spec) : null, time: went?.time ?? 0, contact: null, sessionVersion: this.store.state.sessionVersion + 1,
       selectedStop: fresh ? null : this.store.state.selectedStop,
       ...(fresh ? defaultPlan(session, duration) : {}),
       ...(isPendulum(session.spec) && TOOL_MODES.includes(this.store.state.mode) ? { mode: 'pose' as const } : {}),
@@ -251,7 +274,9 @@ export class Studio {
       section: refit || switched ? { axis: this.viewport.sectionAxis(), offset: 0 } : this.store.state.section,
     });
     this.analysis.refreshProfile();
+    if (this.store.state.mode === 'motion') this.motion.ensure(session, motion.preset, motion.size, q);
     pose(session, q, this.store.state.explode, focus);
+    if (this.adding.has(key)) this.makeRoom(key);
     if (frame) this.viewport.fit();
     else this.viewport.refitStage();
     this.overlays.rebuild(session, this.viewport.radius());
@@ -260,45 +285,105 @@ export class Studio {
     this.syncBystanders();
   }
 
-  /** Put `session` in the holder; the robot it replaces stands by at its placement, if it is still on the stage. */
-  private swapIn(key: string, session: RobotSession): void {
+  /**
+   * Put `session` in the holder; the robot it replaces stands by at its placement, if it is still on the stage.
+   * Returns how far `key` had got on its own.
+   */
+  private swapIn(key: string, session: RobotSession): ReturnType<Crew['leave']> {
     const outgoing = this.viewport.activeKey;
     const previous = outgoing !== key ? this.loader.get(outgoing) : null;
     this.viewport.removeBystander(key);
+    const left = this.crew.leave(key);
     this.viewport.setAssembly(session.assembly, groundingOf(session), stanceOf(session));
     this.viewport.activeKey = key;
     const placed = this.store.state.scene.find((r) => r.key === outgoing);
-    if (previous && placed) this.standBy(placed, previous);
+    if (previous) previous.neighbours = undefined;
+    session.neighbours = (q, drive) => this.neighbours(q, drive);
+    if (previous && placed) this.standBy(placed, previous, this.store.state.time, this.motion);
     else if (outgoing !== key) this.loader.remove(outgoing);
     this.viewport.setAnchor(this.store.state.scene.find((r) => r.key === key)?.base ?? ORIGIN);
+    return left;
   }
 
-  private standBy(r: SceneRobot, s: RobotSession): void {
-    const q = r.parked?.q.length === s.joints.length ? r.parked.q : s.home;
-    pose(s, q, 0, r.parked?.focus ?? s.defaultFocus);
+  /** `time` and `motion` carry on what the robot was just doing in control. */
+  private standBy(r: SceneRobot, s: RobotSession, time?: number, motion?: MotionPlayer): void {
+    const parked = r.parked?.q.length === s.joints.length ? r.parked : null;
     this.viewport.addBystander(r.key, s.assembly, groundingOf(s), r.base);
+    this.crew.join(r.key, { session: s, program: parked && programOf(s, parked, motion, this.motion.extras), q: parked?.q ?? s.home, focus: parked?.focus ?? s.defaultFocus }, time);
+  }
+
+  /** Drive another robot on the stage. */
+  take(key: string): void {
+    switchTo(this.store, key, this.standing());
+  }
+
+  /** The pose the robot in control is left in: as drawn, unless it was set by hand, goes on by itself or has to go back to its place. */
+  private standing(): number[] | undefined {
+    const { session, bus: { latest }, physics, pilot: { pose: driven }, store: { state } } = this;
+    const away = physics?.body || driven.x || driven.y || driven.yaw;
+    if (away || state.mode === 'pose' || state.mode === 'workspace' || !session || latest?.session !== session) return undefined;
+    return programOf(session, state, this.motion) ? undefined : latest.q;
+  }
+
+  private nameOf(key: string): string {
+    const { scene, library } = this.store.state;
+    return stageNames(scene, library).get(key) ?? key;
+  }
+
+  /** What the robot in control would touch of the others as they stand, itself `drive` from its placement. */
+  private neighbours(q: number[], drive?: RobotBase): Touch[] {
+    const key = this.viewport.activeKey, session = this.loader.get(key);
+    const me = session && this.check.placed([{ key, session, q, body: null, running: false }])[0];
+    if (!me) return [];
+    if (drive) {
+      const { x, y, yaw } = stageBase(this.viewport.placement, drive);
+      me.at = { R: rodrigues([0, 0, 1], yaw), p: [x, y, me.at.p[2]] };
+    }
+    return this.check.meetings([me, ...this.check.placed(this.crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
+      const { a, b } = m.contact, [mine, theirs, robot] = m.a === key ? [a, b, m.b] : [b, a, m.a];
+      return { a: mine, b: `${this.nameOf(robot)} · ${theirs}`, robot };
+    });
+  }
+
+  /** The usual spacing suits arms; a bigger robot stands clear of the others by its size, in steps of 50 mm. */
+  private makeRoom(key: string): void {
+    this.adding.delete(key);
+    const { scene } = this.store.state, me = scene.find((r) => r.key === key);
+    const reach = (k: string) => {
+      const s = this.loader.get(k);
+      return s ? solidBox(s.assembly.root).getBoundingSphere(new THREE.Sphere()).radius : 0;
+    };
+    if (!me) return;
+    const y = Math.max(...scene.filter((r) => r !== me).map((r) => r.base.y + Math.max(SPACING, reach(r.key) + reach(key))));
+    if (y > me.base.y) setBase(this.store, key, { ...me.base, y: Math.ceil(y * 20) / 20 });
   }
 
   /** Bring the robots that aren't driven in line with the scene: load, stand, move and remove them. */
   syncBystanders(): void {
     const s = this.store.state;
     const others = s.scene.filter((r) => r.key !== s.activeKey);
-    for (const key of this.viewport.bystanderKeys()) if (!others.some((r) => r.key === key)) this.viewport.removeBystander(key);
+    for (const key of this.viewport.bystanderKeys()) {
+      if (others.some((r) => r.key === key)) continue;
+      this.viewport.removeBystander(key);
+      this.crew.leave(key);
+    }
     // The robot still in the holder goes when the next one swaps in.
     for (const key of this.loader.keys()) if (key !== this.viewport.activeKey && !s.scene.some((r) => r.key === key)) this.loader.remove(key);
+    for (const key of this.loading.keys()) if (!s.scene.some((r) => r.key === key)) this.loading.delete(key);
     let moved = false;
     for (const r of others) {
       const entry = s.library.find((e) => e.id === r.entryId);
       if (!entry || r.key === this.viewport.activeKey) continue;
       if (!this.loader.has(r.key, entry)) {
         void this.loadBystander(r.key, entry);
-      } else if (this.viewport.bystanderKeys().includes(r.key)) {
-        this.viewport.placeBystander(r.key, r.base);
-        moved = true;
-      } else {
-        this.standBy(r, this.loader.get(r.key)!);
-        moved = true;
+        continue;
       }
+      const session = this.loader.get(r.key)!;
+      // An edited robot comes back as a new session, which takes over where the old one was.
+      if (this.crew.session(r.key) === session) this.viewport.placeBystander(r.key, r.base);
+      else this.standBy(r, session, this.crew.leave(r.key)?.time);
+      moved = true;
+      if (this.adding.has(r.key)) this.makeRoom(r.key);
     }
     const active = s.scene.find((r) => r.key === s.activeKey);
     const here = this.viewport.placement;
@@ -324,9 +409,9 @@ export class Studio {
       await this.loader.load(entry, this.status, key);
     } catch (e) {
       this.store.set({ draftError: (e as Error).message });
-    } finally {
-      if (this.loading.get(key) === entry) this.loading.delete(key);
+      return;
     }
+    if (this.loading.get(key) === entry) this.loading.delete(key);
     this.syncBystanders();
   }
 
@@ -336,13 +421,21 @@ export class Studio {
     else this.viewport.placeBystander(key, base);
   }
 
+  /** Everyone on the stage from the beginning. */
+  restartStage(): void {
+    this.crew.restart();
+    this.store.set({ time: 0, contact: null, selectedStop: null });
+  }
+
   /** Put another robot on the stage and drive it; returns why not, if it can't. */
   addRobot(entryId: string): string | null {
     if (this.store.state.scene.length >= MAX_ROBOTS) return `The stage holds up to ${MAX_ROBOTS} robots.`;
     const why = this.loader.roomForAnother();
     if (why) return why;
     this.frameNext = true;
-    addToScene(this.store, entryId);
+    // The robot may be loaded, and placed, before addToScene returns.
+    this.adding.add(nextKey(this.store.state.scene));
+    addToScene(this.store, entryId, this.standing());
     return null;
   }
 
@@ -374,7 +467,7 @@ export class Studio {
     this.rebuildTimer = window.setTimeout(() => void this.activate(false, resized), 120);
   }
 
-  private enterMode(s: StudioState): void {
+  private enterMode(s: StudioState, switched: boolean): void {
     if (s.mode === 'physics') {
       this.physics?.reset(planOf(s));
       this.analysis.refreshProfile();
@@ -386,7 +479,7 @@ export class Studio {
     this.overlays.trail.clear();
     if (s.mode === 'trajectory') {
       this.analysis.refreshProfile();
-      if (!s.touring) this.keepStopsInView();
+      if (!s.touring && !switched) this.keepStopsInView();
     }
     if (s.mode === 'workspace') this.store.set({ tab: 'analysis', overlays: { ...s.overlays, workspace: true } });
   }

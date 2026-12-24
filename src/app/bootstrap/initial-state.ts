@@ -3,7 +3,7 @@ import { buildEntries } from '../library/entries';
 import { loadMine } from '../library/storage';
 import type { Catalog } from '../robots/catalog';
 import { ORIGIN } from '../scene/frame';
-import { freshRobot } from '../scene/parked';
+import { resumed } from '../scene/parked';
 import { MAIN_KEY, restoreScene } from '../scene/storage';
 import type { StudioState } from '../state/types';
 import { loadSurroundings } from '../../scene/stage/surroundings';
@@ -18,12 +18,11 @@ export function initialState(catalog: Catalog | null): StudioState {
   return {
     library,
     activeId: active.id,
-    ...freshRobot(),
+    ...resumed(saved?.own ?? null, 'pose'),
     draft: active.spec ?? null,
     draftError: null,
     loading: null,
     sessionVersion: 0,
-    mode: 'pose',
     tab: 'live',
     cut: 'solid',
     look: 'studio',
@@ -38,6 +37,9 @@ export function initialState(catalog: Catalog | null): StudioState {
     surroundings: loadSurroundings(),
     touring: false,
     contact: null,
+    stopped: null,
+    touching: null,
+    unchecked: false,
     scene: saved?.robots ?? [{ key: MAIN_KEY, entryId: active.id, base: { ...ORIGIN }, parked: null }],
     activeKey: saved?.activeKey ?? MAIN_KEY,
   };

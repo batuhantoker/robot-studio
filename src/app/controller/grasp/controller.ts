@@ -43,6 +43,7 @@ export class GraspController {
       id: `grasp-${g.name}`,
       label: g.label,
       hint: g.hint,
+      prop: true,
       build: (_robot, q0, size) => this.clip(s, g, q0, size),
     }));
     const counted = (q: number[], start: number[]) => countClip(map, s.limbs, q, start, COUNT_TUCK[s.id]);

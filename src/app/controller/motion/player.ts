@@ -30,26 +30,34 @@ export function clearClip(s: RobotSession, p: MotionPreset, q: number[], size: n
   return clip;
 }
 
+const keyOf = (s: RobotSession, preset: string, size: number, q: number[]) => `${s.id}|${preset}|${size.toFixed(2)}|${q.map((v) => v.toFixed(3)).join(',')}`;
+
 export class MotionPlayer {
   presets: MotionPreset[] = [];
   clip: MotionClip | null = null;
-  /** Presets other controllers offer for robots they can drive, such as the Rubik's cube for a Shadow hand. */
-  readonly extras: ((s: RobotSession) => MotionPreset[])[] = [];
   private built = '';
+
+  /** `extras` are presets other controllers offer for robots they can drive, such as the Rubik's cube for a Shadow hand. */
+  constructor(readonly extras: ((s: RobotSession) => MotionPreset[])[] = []) {}
 
   load(s: RobotSession, q: number[]): void {
     // A hand's motions come from the grasp controller, as extras.
-    this.presets = this.offered(s, q);
-    this.presets.push(...this.extras.flatMap((f) => f(s)));
+    this.presets = [...this.offered(s, q), ...this.extras.flatMap((f) => f(s))];
     this.clip = null;
     this.built = '';
+  }
+
+  /** Go on with a clip already playing, for a robot that comes back under control. */
+  adopt(s: RobotSession, preset: string, size: number, q: number[], clip: MotionClip): void {
+    this.clip = clip;
+    this.built = keyOf(s, preset, size, q);
   }
 
   /** Build once per (preset, size, starting pose); a new pose or size makes a new clip. */
   ensure(s: RobotSession, preset: string | null, size: number, q: number[]): MotionClip | null {
     const p = this.presets.find((x) => x.id === preset);
     if (!p) return (this.clip = null);
-    const key = `${s.id}|${p.id}|${size.toFixed(2)}|${q.map((v) => v.toFixed(3)).join(',')}`;
+    const key = keyOf(s, p.id, size, q);
     if (key !== this.built) {
       this.built = key;
       try {

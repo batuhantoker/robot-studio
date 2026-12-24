@@ -4,15 +4,17 @@
  * A fixed arm has neither, so Pilot steers its tool instead (arm.ts); an aerial robot flies (flight.ts).
  */
 import * as THREE from 'three';
-import { type Vec3, add, norm, scale } from '../../../core/math/linear/vec';
-import { type Command, STILL, Stepper, advanceBase, fitCommand, wheelState } from '../../../core/motion/locomotion';
+import { type Contact, contactText } from '../../../core/collision/hull';
+import { type Vec3, add, norm, scale, sub } from '../../../core/math/linear/vec';
+import { type Command, STILL, Stepper, advanceBase, fitCommand, gaitTopSpeed, wheelState } from '../../../core/motion/locomotion';
 import { solidBox } from '../../../cad/common/lowest';
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../core/chain/limbs/types';
 import { type IkTarget, solveWholeBody } from '../../../core/solvers/ik/multi';
 import type { Prop } from '../../../scene/stage/environment';
 import { bodyFor } from '../../robots/body';
-import type { RobotSession } from '../../robots/session';
+import { type RobotSession, pose as poseModel } from '../../robots/session';
+import type { RobotBase } from '../../state/types';
 import type { Studio } from '../studio';
 import { type HandAction, blendOf, handActions } from './actions';
 import { ArmPilot, type ArmState, drivesArm } from './arm';
@@ -26,6 +28,24 @@ export type PilotCamera = 'chase' | 'pov';
 /** The studio lens is a narrow 32°; looking out needs a driver's field of view. */
 const POV_FOV = 66;
 
+/** Gap kept to another robot, as a share of the body's height: room for a stride to end in. */
+const GAP = 0.03;
+
+/** Between two looks for another robot on the way: how far the body goes or slides (m), and it or a joint turns (rad). */
+const TRAVEL = 0.02, TURN = 0.05;
+
+/** How far a robot goes in a frame where it is tight (m); the full step of a slow frame would never fit. */
+const CREEP = 0.01;
+
+/** To scrape past a robot that has moved up against it: how far to the side the way must be clear (m), and how fast it gives way (m/s). */
+const ASIDE = 0.02, GIVE = 0.1;
+
+/** What the robot would touch of another with its base at `at`, in the first of these joint poses that does. */
+type Look = (at: RobotBase, ...poses: number[][]) => Contact | null;
+
+/** How the joints go along with a step: striding or rolling, held as they are, or straight back to where the feet rest. */
+type Joints = 'drive' | 'hold' | 'set down';
+
 const approach = (v: number, to: number, step: number) => (Math.abs(to - v) <= step ? to : v + Math.sign(to - v) * step);
 
 export class PilotController {
@@ -35,8 +55,10 @@ export class PilotController {
   cmd: Command = { ...STILL };
   /** Milliseconds the last step took, for keeping an eye on the frame budget. */
   cost = 0;
-  /** When scenery last stood in the way of the commanded motion (ms). */
+  /** When something last stood in the way of the commanded motion (ms). */
   private blockedAt = -Infinity;
+  /** The contact it would have made, when that was another robot. */
+  private met: string | null = null;
   private hands: ReturnType<typeof handActions> = null;
   private act: { action: HandAction; t: number } | null = null;
   /** Hands driven directly (humanoids): targets nudged by keys or the pad, and a grip. */
@@ -47,6 +69,8 @@ export class PilotController {
   /** Ground radius the body sweeps, and its height, for stopping short of scenery. */
   private footprint = 0.3;
   private height = 1;
+  /** On legs, the joint poses at rest and at the top of a step on the spot: where these fit it can stop, and set off again. */
+  private stances: number[][] = [];
   private rig: PilotRig | null = null;
   private prefer: Drive = 'wheels';
   private rigFor: RobotSession | null = null;
@@ -58,7 +82,7 @@ export class PilotController {
   private pending = 0;
   private pitch = -0.4;
   private eye: Vec3 = [0, 0, 1];
-  private saved: { position: THREE.Vector3; target: THREE.Vector3; near: number; fov: number } | null = null;
+  private saved: { back: () => void; near: number; fov: number } | null = null;
   private readonly input: PilotInput;
   private readonly listeners: (() => void)[] = [];
   private readonly arm: ArmPilot;
@@ -94,6 +118,11 @@ export class PilotController {
   /** Held a moment past the last block: creeping up to an edge would otherwise flicker it. */
   get blocked(): boolean {
     return performance.now() - this.blockedAt < 400;
+  }
+
+  /** The contact another robot is in the way with; null for scenery. */
+  get blockedBy(): string | null {
+    return this.blocked ? this.met : null;
   }
 
   /** Legs or wheels to move on; flying robots and fixed arms have neither. */
@@ -292,6 +321,8 @@ export class PilotController {
   private enter(): void {
     const s = this.studio.session;
     if (!s || !this.available()) return;
+    const { viewport } = this.studio, { camera } = viewport.stage;
+    this.saved ??= { back: viewport.keepView(), near: camera.near, fov: camera.fov };
     if (canFly(s)) {
       this.rig = this.rigFor = null;
       this.flight.enter(s);
@@ -299,14 +330,12 @@ export class PilotController {
     }
     if (!this.onGround(s)) {
       this.rig = this.rigFor = null;
-      const { camera, controls } = this.studio.viewport.stage;
-      this.saved ??= { position: camera.position.clone(), target: controls.target.clone(), near: camera.near, fov: camera.fov };
       this.arm.enter(s);
       return;
     }
     if (this.rigFor !== s) {
       // The world floor sits at the assembly's resting floor, not at z = 0.
-      const ground = this.studio.viewport.overlay.worldToLocal(new THREE.Vector3(0, 0, s.assembly.floorZ)).z;
+      const ground = viewport.overlay.worldToLocal(new THREE.Vector3(0, 0, s.assembly.floorZ)).z;
       this.rig = pilotRig(s, bodyFor(s), ground, this.prefer);
       this.rigFor = s;
     }
@@ -324,10 +353,9 @@ export class PilotController {
     this.handCtl = this.hands ? new Hands(s, rig.ready, this.hands.frame, bodyFor(s)) : null;
     this.act = null;
     this.blockedAt = -Infinity;
-    this.footprint = this.measureFootprint(rig);
-    const { camera, controls } = this.studio.viewport.stage;
-    this.saved ??= { position: camera.position.clone(), target: controls.target.clone(), near: camera.near, fov: camera.fov };
     this.measureEye(s);
+    this.footprint = this.measureFootprint(rig);
+    this.stances = this.measureStances(s, rig);
     if (this.camera === 'chase') this.chase();
     this.listeners.forEach((fn) => fn());
   }
@@ -344,8 +372,7 @@ export class PilotController {
     const { camera, controls } = this.studio.viewport.stage;
     controls.enabled = true;
     if (this.saved) {
-      camera.position.copy(this.saved.position);
-      controls.target.copy(this.saved.target);
+      this.saved.back();
       camera.near = this.saved.near;
       camera.fov = this.saved.fov;
       camera.updateProjectionMatrix();
@@ -361,48 +388,69 @@ export class PilotController {
     const rig = this.rig;
     if (!rig || this.rigFor !== s || this.q.length !== s.joints.length) return null;
     const t0 = performance.now();
-    const look = this.input.takeLook();
+    const mouse = this.input.takeLook();
     if (this.camera === 'pov') {
-      this.pending -= look.x * 0.0025;
-      this.pitch = Math.min(Math.max(this.pitch - look.y * 0.0025, -1.1), 0.8);
+      this.pending -= mouse.x * 0.0025;
+      this.pitch = Math.min(Math.max(this.pitch - mouse.y * 0.0025, -1.1), 0.8);
     }
     const pace = this.input.fast ? 1 : 0.55;
     const turnIn = Math.min(Math.max(this.input.axis('KeyA', 'KeyD') + this.pending / 0.25, -1), 1);
     const accel = (rig.topSpeed / 0.6) * dt;
     const forward = approach(this.cmd.forward, this.input.axis('KeyW', 'KeyS') * rig.topSpeed * pace, accel);
-    let cmd: Command;
+    let asked: Command, curvature = 0;
     if (rig.drive.kind === 'legs') {
       const lateral = approach(this.cmd.lateral, this.input.axis('KeyQ', 'KeyE') * 0.5 * rig.topSpeed * pace, accel);
       const turn = approach(this.cmd.turn, turnIn * rig.topTurn * pace, (rig.topTurn / 0.4) * dt);
-      cmd = this.clear(s, rig, fitCommand(rig.drive.gait, { forward, lateral, turn }));
-      this.legs(s, rig, cmd, dt);
+      asked = this.clear(s, rig, fitCommand(rig.drive.gait, { forward, lateral, turn }));
     } else {
       this.steerIn = approach(this.steerIn, turnIn, 2.5 * dt);
-      const curvature = this.steerIn * rig.drive.curvature;
+      curvature = this.steerIn * rig.drive.curvature;
       const free = this.clear(s, rig, { forward, lateral: 0, turn: 0 }).forward;
-      const turn = rig.drive.curvature > 0 ? free * curvature : this.steerIn * rig.topTurn;
-      cmd = { forward: free, lateral: 0, turn };
-      this.wheels(rig, free, curvature, turn, dt);
+      asked = { forward: free, lateral: 0, turn: rig.drive.curvature > 0 ? free * curvature : this.steerIn * rig.topTurn };
     }
-    this.cmd = cmd;
-    this.pending = Math.abs(this.pending) < 1e-3 ? 0 : this.pending - cmd.turn * dt;
-    this.pose = advanceBase(this.pose, cmd, rig.forward, dt);
+    const look = this.lookout(s), { q } = this, playing = this.playing();
+    // Any that doesn't fit already must not hold it there.
+    const stances = look && (asked.forward || asked.lateral || asked.turn) ? this.stances.filter((stance) => !look(this.pose, stance)) : [];
+    const cmd = look ? this.keepOff(look, stances, rig, asked, dt) : asked;
+    /** One step, taken back when it would touch. */
+    const go = (c: Command, joints: Joints = 'drive'): Contact | null => {
+      const undo = this.snapshot(), base = advanceBase(this.pose, c, rig.forward, dt);
+      if (joints !== 'hold') this.legs(s, rig, c, dt, joints === 'set down');
+      if (joints === 'drive') this.wheels(rig, c.forward, curvature, c.turn, dt);
+      const hit = look && (this.meets(look, s, rig, q, base) ?? look(base, ...stances) ?? (this.q === q ? null : this.lands(look, s, base)));
+      if (!hit) {
+        [this.cmd, this.pose] = [c, base];
+        return null;
+      }
+      undo();
+      this.stand(s);
+      return hit;
+    };
+    const hit = go(cmd);
+    if (hit) {
+      this.stopFor(hit);
+      // Its legs or wheels would touch, but as it stands it may still get away, or else put its feet down.
+      const moving = cmd.forward || cmd.lateral || cmd.turn;
+      if ((!moving || go(cmd, 'hold')) && go(STILL, 'set down')) this.cmd = { ...STILL };
+    }
+    // A turn that was held back must not have to be unwound before turning away.
+    if (asked.turn && !this.cmd.turn) [this.pending, this.steerIn] = [0, curvature && this.steerIn];
+    if (this.q !== q) this.followHands(s);
+    if (this.playing() !== playing) this.listeners.forEach((fn) => fn());
+    this.pending = Math.abs(this.pending) < 1e-3 ? 0 : this.pending - this.cmd.turn * dt;
     this.studio.viewport.setWorldShift(this.pose.x, this.pose.y, this.pose.yaw);
     if (this.camera === 'pov') this.lookOut(rig);
     this.cost = performance.now() - t0;
     return this.q;
   }
 
-  private legs(s: RobotSession, rig: PilotRig, cmd: Command, dt: number): void {
+  private legs(s: RobotSession, rig: PilotRig, cmd: Command, dt: number, down: boolean): void {
     const drive = rig.drive;
     if (drive.kind !== 'legs' || !this.stepper) return;
     const was = this.stepper.walking;
-    const feet = this.stepper.step(cmd, dt);
+    const feet = down ? this.setDown(this.stepper, dt) : this.stepper.step(cmd, dt);
     const act = this.act;
-    if (act && (act.t += dt) >= act.action.period) {
-      this.act = null;
-      this.listeners.forEach((fn) => fn());
-    }
+    if (act && (act.t += dt) >= act.action.period) this.act = null;
     const ctl = this.handCtl, nudge = this.input.hand();
     if (ctl && (nudge[0] || nudge[1] || nudge[2])) {
       ctl.move(this.q, nudge, dt, this.input.fast ? 0.45 : 0.22);
@@ -429,10 +477,15 @@ export class PilotController {
     const working = !!this.act || !!ctl?.targets[0] || !!ctl?.targets[1];
     const fixed = new Set([...(working && this.hands ? this.hands.frame.shared : []), ...(ctl?.fingerJoints() ?? [])]);
     this.q = solveWholeBody(s.limbs, s.joints, targets, this.q, { restarts: 0, maxIter: working ? 10 : 6, tol: 5e-5, fixed }).q;
-    if (ctl) {
-      this.q = ctl.fingers(this.q, dt);
-      this.followHands(s);
-    }
+    if (ctl) this.q = ctl.fingers(this.q, dt);
+  }
+
+  /** Bring the feet straight back to rest, at the pace of a stride, for where swinging one there would touch. */
+  private setDown({ g, feet }: Stepper, dt: number): Vec3[] {
+    const ways = feet.map((f, i) => sub(g.legs[i].home, f)), k = (gaitTopSpeed(g) * dt) / Math.max(...ways.map(norm));
+    if (!(k < 1)) this.stepper = new Stepper(g);
+    else this.stepper!.feet = feet.map((f, i) => add(f, scale(ways[i], k)));
+    return this.stepper!.feet;
   }
 
   private wheels(rig: PilotRig, v: number, curvature: number, turn: number, dt: number): void {
@@ -456,8 +509,99 @@ export class PilotController {
     const left: Vec3 = [-rig.forward[1], rig.forward[0], 0];
     const v = add(scale(rig.forward, cmd.forward), scale(left, cmd.lateral)), speed = norm(v);
     if (speed < 1e-4 || !this.obstructed(s, scale(v, 1 / speed), this.footprint + 0.25 * speed + 0.02)) return cmd;
-    this.blockedAt = performance.now();
+    this.stopFor(null);
     return { ...cmd, forward: 0, lateral: 0 };
+  }
+
+  /** How a step looks out for the other robots, but for those it touches already, or it could never leave them; null without any. */
+  private lookout(s: RobotSession): Look | null {
+    const { neighbours } = s;
+    if (!neighbours || !this.studio.viewport.bystanderKeys().length) return null;
+    const already = new Set(neighbours(this.q, this.pose).map((c) => c.robot));
+    return (at, ...poses) => {
+      for (const q of poses) {
+        const hit = neighbours(q, at).find((c) => !already.has(c.robot));
+        if (hit) return hit;
+      }
+      return null;
+    };
+  }
+
+  /** Hold back what would run the body into another robot, and keep whatever of the command leads past or away. */
+  private keepOff(look: Look, stances: number[][], rig: PilotRig, cmd: Command, dt: number): Command {
+    const speed = (c: Command) => Math.hypot(c.forward, c.lateral) + Math.abs(c.turn) * this.footprint;
+    const near = (c: Command, way: 1 | -1 = 1, from = this.pose) =>
+      speed(c) > 1e-4 ? look(advanceBase(from, c, rig.forward, way * (dt + (GAP * this.height) / speed(c))), this.q, ...stances) : null;
+    const hit = near(cmd);
+    if (!hit) return cmd;
+    this.stopFor(hit);
+    let free: Command | null = null;
+    // Steered wheels turn the body only as they roll.
+    if (rig.drive.kind === 'legs' || !rig.drive.curvature) {
+      for (const part of ['forward', 'lateral', 'turn'] as const) {
+        const more: Command = { ...(free ?? STILL), [part]: cmd[part] };
+        if (cmd[part] && !near(more)) free = more;
+      }
+    }
+    if (free) return free;
+    const k = Math.min(1, CREEP / (speed(cmd) * dt)), hemmed = !!near(cmd, -1);
+    const slow: Command = { forward: k * cmd.forward, lateral: k * cmd.lateral, turn: k * cmd.turn };
+    if (hemmed || cmd.forward || cmd.lateral) {
+      for (const side of ['lateral', 'forward'] as const) for (const way of cmd[side] ? [] : [1, -1]) {
+        const beside = advanceBase(this.pose, { ...STILL, [side]: way * ASIDE }, rig.forward, 1);
+        if (!look(beside, this.q, ...stances) && !near(cmd, 1, beside)) return { ...slow, [side]: way * Math.min(GIVE, CREEP / dt) };
+      }
+    }
+    // Hemmed in the other way too, it may use what room there is, or it would be stuck.
+    return hemmed ? slow : { ...STILL };
+  }
+
+  /** The first contact on the way from joint pose `q` where the robot stands to its pose now at `base`. */
+  private meets(look: Look, s: RobotSession, rig: PilotRig, q: number[], base: RobotBase): Contact | null {
+    const { pose } = this, { drive } = rig, n = q.length;
+    // A wheel is as round however far it has rolled.
+    const rolls = new Set(drive.kind === 'wheels' ? drive.wheels.map((w) => w.spin) : []);
+    const steps = [...s.joints.map((j, i) => (rolls.has(i) ? Infinity : j.type === 'hinge' ? TURN : TRAVEL)), TRAVEL, TRAVEL, TURN];
+    const from = [...q, pose.x, pose.y, pose.yaw], goal = [...this.q, base.x, base.y, base.yaw];
+    const looks = Math.ceil(Math.max(...goal.map((v, i) => Math.abs(v - from[i]) / steps[i])));
+    for (let k = 1; k <= looks; k++) {
+      const at = goal.map((v, i) => from[i] + ((v - from[i]) * k) / looks);
+      const hit = look({ x: at[n], y: at[n + 1], yaw: at[n + 2] }, at.slice(0, n));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  /** What it touches once its new pose stands on the floor, which lifts or lowers it a little. */
+  private lands(look: Look, s: RobotSession, base: RobotBase): Contact | null {
+    this.stand(s);
+    return look(base, this.q);
+  }
+
+  /** Stand the model as the frame will draw it: a look takes the robot's height from there. */
+  private stand(s: RobotSession): void {
+    poseModel(s, this.q, this.studio.store.state.explode);
+    this.studio.viewport.settleActive();
+  }
+
+  private stopFor(robot: Contact | null): void {
+    this.blockedAt = performance.now();
+    this.met = robot && contactText(robot);
+  }
+
+  /** Remember what a step of the gait, the wheels and the hands changes; calling the result takes the step back. */
+  private snapshot(): () => void {
+    const { q, stepper, handCtl } = this, spun = [...this.spun], act = this.act && { ...this.act };
+    const gait = stepper && { feet: [...stepper.feet], phase: stepper.phase, walking: stepper.walking };
+    const hands = handCtl && { targets: [...handCtl.targets], grip: [...handCtl.grip] };
+    return () => {
+      [this.q, this.spun, this.act, this.stepper] = [q, spun, act, stepper];
+      if (stepper) Object.assign(stepper, gait);
+      if (handCtl) {
+        Object.assign(handCtl.targets, hands!.targets);
+        Object.assign(handCtl.grip, hands!.grip);
+      }
+    };
   }
 
   private obstructed(s: RobotSession, dir: Vec3, reach: number): boolean {
@@ -473,6 +617,17 @@ export class PilotController {
       if (hit && Math.hypot(hit.point.x, hit.point.y) < reach) return true;
     }
     return false;
+  }
+
+  private measureStances(s: RobotSession, rig: PilotRig): number[][] {
+    const { drive, ready } = rig;
+    if (drive.kind !== 'legs') return [];
+    const { legs, lift } = drive.gait;
+    const step = (phase: number) => solveWholeBody(s.limbs, s.joints, drive.legs.map((limb, i) => {
+      const { home: [x, y, z], offset } = legs[i];
+      return { limb, point: [x, y, (phase + offset) % 1 < 0.5 ? z + lift : z] as Vec3, level: drive.level[i] };
+    }), ready, { restarts: 0, maxIter: 120 }).q;
+    return [ready, step(0.25), step(0.75)];
   }
 
   /** How far from its centre the robot meets the ground: feet or wheels, plus a toe or a tyre. */

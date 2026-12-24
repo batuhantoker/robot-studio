@@ -21,9 +21,11 @@ export function wireTeardownHud(studio: Studio, host: HTMLElement): (dt: number)
       const { camera, controls } = studio.viewport.stage;
       const position = camera.position.clone();
       const target = controls.target.clone();
+      const { clock } = studio.crew;
       return () => {
         camera.position.copy(position);
         controls.target.copy(target);
+        studio.crew.clock = clock;
       };
     },
   );

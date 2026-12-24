@@ -11,6 +11,7 @@ import type { ModelHandle } from '../../../physics/model/handle';
 import { OBJ, state } from '../../../physics/runtime/arrays';
 import { tag } from '../../common/part';
 import { MaterialSet } from '../../materials/library';
+import { drawnParts } from '../drawn';
 import type { Assembly, ModuleInfo } from '../types';
 import { meshGeometry, primitiveGeometry } from './geometry';
 import { inertiaBox } from './inertia';
@@ -116,6 +117,7 @@ export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: Mod
     modules,
     indicators: [],
     floorZ: 0,
+    drawn: drawnParts(groups.map((group, body) => ({ group, body })), new Map([...cache].map(([id, g]) => [g, () => readMesh(h, id)]))),
     update,
     dispose() {
       cache.forEach((g) => g.dispose());

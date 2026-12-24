@@ -2,6 +2,7 @@
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { solveWholeBody } from '../../../core/solvers/ik/multi';
 import type { IkResult } from '../../../core/solvers/ik/types';
+import { contactText } from '../../../core/collision/hull';
 import { guardPath } from '../../collision/jog';
 import type { RobotSession } from '../../robots/session';
 
@@ -27,8 +28,17 @@ export class IkMode {
   }
 
   /** Next replay pose; `done` is set exactly once, on the final pose. */
-  next(): { q: number[]; done: boolean } | null {
+  next(s: RobotSession): { q: number[]; done: boolean } | null {
     if (this.cursor >= this.frames.length) return null;
+    // Solved against where the other robots stood; one may have moved into the way since.
+    const met = (this.cursor && s.neighbours?.(this.frames[this.cursor])) || [];
+    const already = met.length ? s.neighbours!(this.frames[this.cursor - 1]).map((c) => c.robot) : [];
+    const hit = met.find((c) => !already.includes(c.robot));
+    if (hit) {
+      this.blocked = contactText(hit);
+      this.frames.length = this.cursor;
+      return { q: this.frames[this.cursor - 1], done: true };
+    }
     const q = this.frames[this.cursor++];
     return { q, done: this.cursor === this.frames.length };
   }

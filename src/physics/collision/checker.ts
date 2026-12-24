@@ -6,6 +6,8 @@ import type { MjData } from '@mujoco/mujoco';
 import type { Contact } from '../../core/collision/hull';
 import { type Follower, follow } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
+import { type DataArrays, state } from '../runtime/arrays';
+import { eachContact } from './contacts';
 import { lowestZ } from './floor';
 
 export interface CheckerOptions {
@@ -32,11 +34,11 @@ export class CollisionChecker {
   /** Off while the robot is shown other than its model stands (a hand bolted palm up to a wall has no floor below it). */
   floorTest = true;
 
-  constructor(private readonly handle: ModelHandle, readonly opts: CheckerOptions, private readonly owned: boolean) {
+  constructor(readonly handle: ModelHandle, readonly opts: CheckerOptions, private readonly owned: boolean) {
     // An owned model is ours alone; a shared one (imported CAD) gets a private MjData beside the session's.
     this.data = owned ? handle.data : new handle.mj.MjData(handle.model);
     this.place(opts.home);
-    this.eachContact((g1, g2) => void this.designed.add(pairKey(g1, g2)));
+    eachContact(this.data, (g1, g2) => void this.designed.add(pairKey(g1, g2)));
     const floor = opts.floor;
     this.floorGeoms = floor ? floor.geoms.filter((g) => this.low(g) >= floor.z - opts.tol) : [];
   }
@@ -44,7 +46,7 @@ export class CollisionChecker {
   hit(q: number[]): Contact | null {
     this.place(q);
     let found: Contact | null = null;
-    this.eachContact((g1, g2, dist) => {
+    eachContact(this.data, (g1, g2, dist) => {
       if (found || dist >= -this.opts.tol || this.designed.has(pairKey(g1, g2))) return;
       found = { a: this.opts.label(g1), b: this.opts.label(g2) };
     });
@@ -63,28 +65,18 @@ export class CollisionChecker {
     return lowestZ(this.handle.model, this.data, g);
   }
 
-  private place(q: number[]): void {
-    const d = this.data as unknown as { qpos: Float64Array };
+  /** Where every body is at `q`, in the robot's own frame. */
+  frames(q: number[]): Pick<DataArrays, 'xpos' | 'xquat'> {
+    const d = state(this.data);
     d.qpos.set(this.opts.rest);
     this.opts.qposAdr.forEach((adr, k) => (d.qpos[adr] = q[k]));
     follow(d.qpos, this.opts.followers);
     this.handle.mj.mj_kinematics(this.handle.model, this.data);
-    this.handle.mj.mj_collision(this.handle.model, this.data);
+    return d;
   }
 
-  private eachContact(fn: (g1: number, g2: number, dist: number) => void): void {
-    if (!this.data.ncon) return;
-    // `contact` and each get() are embind copies on the WASM heap; free them or every probe leaks.
-    const all = this.data.contact;
-    try {
-      for (let i = 0; i < all.size(); i++) {
-        const c = all.get(i);
-        if (!c) continue;
-        fn(c.geom1, c.geom2, c.dist);
-        c.delete();
-      }
-    } finally {
-      all.delete();
-    }
+  private place(q: number[]): void {
+    this.frames(q);
+    this.handle.mj.mj_collision(this.handle.model, this.data);
   }
 }

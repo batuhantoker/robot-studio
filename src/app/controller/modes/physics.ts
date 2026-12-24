@@ -75,6 +75,8 @@ export class PhysicsMode {
   readonly reason: string | null = null;
   history = emptyHistory();
   last: SimReadout | null = null;
+  /** Where the simulation has the robot's frame; null on its stand. */
+  body: Transform | null = null;
   /** The run in progress, so far. */
   current: RunStats | null = null;
   /** The trajectory leaves the judged joints still, so the lab is running its own test motion. */
@@ -169,7 +171,7 @@ export class PhysicsMode {
       }
     }
     this.bench = on ? this.floorBench : this.onStand;
-    if (!on) this.stage.setBody(null);
+    if (!on) this.carry(null);
     this.stage.clearRuns();
     this.reset(plan);
     return null;
@@ -251,7 +253,7 @@ export class PhysicsMode {
       b?.rig.plant.leave();
     }
     this.stage.clearRuns();
-    this.stage.setBody(null);
+    this.carry(null);
   }
 
   learn(method: Method, plan: Plan): void {
@@ -341,7 +343,12 @@ export class PhysicsMode {
   private draw(q: ArrayLike<number>, root: number[]): void {
     this.onStand!.sim.show(q);
     const lift = this.session.assembly.floorZ - this.bench!.rig.floorZ;
-    this.stage.setBody({ R: quatToMat(root.slice(3)), p: [root[0], root[1], root[2] + lift] });
+    this.carry({ R: quatToMat(root.slice(3)), p: [root[0], root[1], root[2] + lift] });
+  }
+
+  private carry(pose: Transform | null): void {
+    this.body = pose;
+    this.stage.setBody(pose);
   }
 
   private statsNow(ref: Reference): RunStats {

@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { ORIGIN, reanchorPoint, relativeBase, sceneRadius, stageBase } from '../../app/scene/frame';
 import type { RobotBase } from '../../app/state/types';
 import type { Assembly } from '../../cad/assembly/types';
-import { type Transform, matToQuat } from '../../core/math/linear/transform';
+import { rodrigues } from '../../core/math/linear/mat3';
+import { type Transform, compose, matToQuat, quatToMat } from '../../core/math/linear/transform';
 import type { Vec3 } from '../../core/math/linear/vec';
 import { moduleOf } from '../../cad/assembly/types';
-import { lowestZ, solidBox, solids } from '../../cad/common/lowest';
+import { type Solid, solidBox } from '../../cad/common/lowest';
 import type { PropShelf } from '../stage/environment';
 import { createStudio } from '../stage/lights';
 import { type Post, createPost } from '../stage/post';
 import { QualityGovernor, TIERS, type Tier } from '../stage/quality';
 import { GroundContactOverlay } from '../overlays/contact/overlay';
-import { type Grounding, groundRobot } from './floor-lift';
+import { type Grounding, groundBystander, groundRobot } from './floor-lift';
 import { renderFrame } from './render-frame';
 import { type Stage, createStage } from '../stage/renderer';
 import { BACKDROP_LAYER } from '../stage/backdrop';
@@ -33,12 +34,25 @@ export interface TeardownView {
   section: Section;
 }
 
+/** Held as the active robot is: the holder carries its placement, the carrier inside it a body pose. */
 interface Bystander {
   holder: THREE.Group;
+  carrier: THREE.Group;
+  carried: boolean;
   assembly: Assembly;
   cutaway: Cutaway;
   grounding: Grounding;
 }
+
+/** Put a carrier at a body pose; null takes it back to rest. */
+function carry(carrier: THREE.Object3D, pose: Transform | null): void {
+  const [w, x, y, z] = pose ? matToQuat(pose.R) : [1, 0, 0, 0];
+  carrier.position.set(...(pose?.p ?? [0, 0, 0]));
+  carrier.quaternion.set(x, y, z, w);
+}
+
+/** An object's own transform in its parent. */
+const localOf = ({ position: p, quaternion: q }: THREE.Object3D): Transform => ({ R: quatToMat([q.w, q.x, q.y, q.z]), p: [p.x, p.y, p.z] });
 
 export class Viewport {
   readonly stage: Stage;
@@ -145,14 +159,7 @@ export class Viewport {
   /** Hold the active robot's frame at `pose` on its placement, in place of settling it; null hands it back to its grounding. */
   setBodyPose(pose: Transform | null): void {
     this.carried = !!pose;
-    if (pose) {
-      const [w, x, y, z] = matToQuat(pose.R);
-      this.carrier.position.set(...pose.p);
-      this.carrier.quaternion.set(x, y, z, w);
-    } else {
-      this.carrier.position.set(0, 0, 0);
-      this.carrier.quaternion.identity();
-    }
+    carry(this.carrier, pose);
   }
 
   /** The active robot's placement on the stage. */
@@ -160,14 +167,23 @@ export class Viewport {
     return this.anchor;
   }
 
+  /** Remember the view as the stage has it; the function returned brings it back, whichever robot is in control by then. */
+  keepView(): () => void {
+    const { camera, controls } = this.stage, from = stageBase(this.anchor, this.drive), { floorZ } = this;
+    const kept = [camera.position, controls.target].map((p) => p.clone());
+    return () => {
+      const to = stageBase(this.anchor, this.drive);
+      [camera.position, controls.target].forEach((p, i) => p.set(...reanchorPoint(from, to, kept[i].x, kept[i].y), kept[i].z + this.floorZ - floorZ));
+    };
+  }
+
   /** Make `base` the active robot's placement; the camera moves with the frame so the view holds still. */
   setAnchor(base: RobotBase): void {
-    const from = stageBase(this.anchor, this.drive);
+    const hold = this.keepView();
     this.anchor = { ...base };
     this.drive = { ...ORIGIN };
-    const { camera, controls } = this.stage;
-    for (const p of [camera.position, controls.target]) [p.x, p.y] = reanchorPoint(from, this.anchor, p.x, p.y);
-    controls.update();
+    hold();
+    this.stage.controls.update();
     this.holder.position.x = this.holder.position.y = this.holder.rotation.z = 0;
     this.dragging = false;
     this.showContacts();
@@ -216,29 +232,57 @@ export class Viewport {
   /** Stand a posed robot that isn't driven at its stage base. */
   addBystander(key: string, assembly: Assembly, grounding: Grounding, base: RobotBase): void {
     this.removeBystander(key);
-    const holder = new THREE.Group();
-    holder.add(assembly.root);
+    const holder = new THREE.Group(), carrier = new THREE.Group();
+    carrier.add(assembly.root);
+    holder.add(carrier);
     this.bystanders.add(holder);
     explodeParts(assembly.root, 0, null, moduleOf);
     const cutaway = new Cutaway(assembly.root, assembly.kind);
     cutaway.apply('solid', null, this.view.look);
-    this.others.set(key, { holder, assembly, cutaway, grounding });
+    this.others.set(key, { holder, carrier, carried: false, assembly, cutaway, grounding });
     this.placeBystander(key, base);
   }
 
   placeBystander(key: string, base: RobotBase): void {
     const b = this.others.get(key);
     if (!b) return;
-    b.holder.position.set(base.x, base.y, 0);
+    b.holder.position.x = base.x;
+    b.holder.position.y = base.y;
     b.holder.rotation.z = base.yaw;
     this.ground(b);
+    b.holder.updateMatrixWorld(true);
+  }
+
+  /** A bystander has a new pose: hold its frame at `body` on its placement, else let it settle. */
+  settleBystander(key: string, body: Transform | null): void {
+    const b = this.others.get(key);
+    if (!b) return;
+    b.carried = !!body;
+    carry(b.carrier, body);
+    this.ground(b);
+  }
+
+  /**
+   * Where a robot's own frame is on the stage as drawn, a drag and Pilot's drive included but not a clip's body
+   * pose; the floor is z = 0. Null when it isn't drawn on the stage.
+   */
+  placeOf(key: string): Transform | null {
+    const active = key === this.activeKey;
+    const holder = this.robotRoot(key), assembly = active ? this.assembly : this.others.get(key)?.assembly;
+    if (this.flight || !holder || !assembly) return null;
+    // A hand laid down for the cube turns its root, not its carrier.
+    const drawn = compose(localOf(holder), localOf(assembly.root));
+    drawn.p[2] -= this.floorZ;
+    if (!active) return drawn;
+    const { x, y, yaw } = stageBase(this.anchor, this.drive);
+    return compose({ R: rodrigues([0, 0, 1], yaw), p: [x, y, 0] }, drawn);
   }
 
   removeBystander(key: string): void {
     const b = this.others.get(key);
     if (!b) return;
     b.cutaway.dispose();
-    b.holder.remove(b.assembly.root);
+    b.carrier.remove(b.assembly.root);
     this.bystanders.remove(b.holder);
     this.others.delete(key);
   }
@@ -247,13 +291,8 @@ export class Viewport {
     return [...this.others.keys()];
   }
 
-  /** Stand a bystander on the active robot's floor: bolted ones on their base, settled ones on their lowest point. */
   private ground(b: Bystander): void {
-    b.holder.position.z = 0;
-    b.holder.updateMatrixWorld(true);
-    const low = b.grounding === 'settle' ? lowestZ(solids(b.assembly.root)) : b.assembly.floorZ;
-    if (Number.isFinite(low)) b.holder.position.z = this.floorZ - low;
-    b.holder.updateMatrixWorld(true);
+    groundBystander(b.holder, b.assembly, this.floorZ, b.carried ? 'carried' : b.grounding);
   }
 
   /** The placement key of the robot under a canvas pixel, the active one included. */
@@ -308,11 +347,17 @@ export class Viewport {
   setAssembly(assembly: Assembly, grounding: Grounding = 'bolted', stance?: Stance): void {
     this.grounding = grounding;
     this.stance = stance;
+    // The stage's floor is the active robot's own, a settled one's lowest point at home; the view stays with the floor.
+    const hold = this.keepView();
+    this.floorZ = assembly.floorZ;
+    hold();
     if (this.assembly) {
       this.carrier.remove(this.assembly.root);
       this.cutaway?.dispose();
     }
     this.assembly = assembly;
+    // A pose the last robot was carried in is not this one's.
+    this.setBodyPose(null);
     this.closed = null;
     this.lensAt = -1;
     this.carrier.add(assembly.root);
@@ -320,6 +365,7 @@ export class Viewport {
     this.cutaway = new Cutaway(assembly.root, assembly.kind);
     this.sectionLayer.add(this.cutaway.section);
     this.applyView(this.view, true);
+    this.standAll();
   }
 
   /** The section axis that suits the active robot's shape. */
@@ -354,17 +400,24 @@ export class Viewport {
     return { x: Math.max(0.2, 1 - (left + right) / Math.max(w, 1)), y: Math.max(0.2, 1 - bottom / Math.max(h, 1)) };
   }
 
+  /** Stand the active robot on the floor as it is posed now, which each frame does before it is drawn. */
+  settleActive(): Solid[] {
+    return this.assembly ? groundRobot(this.holder, this.assembly.root, this.floorZ, this.standing(), this.view.explode > 0.001) : [];
+  }
+
+  private standAll(): void {
+    this.settleActive();
+    for (const b of this.others.values()) this.ground(b);
+  }
+
   /** Ground the robots and size the floor, light and setting to the whole stage; returns the active robot's sphere. */
   refitStage(): THREE.Sphere | null {
     if (!this.assembly) return null;
-    // A settled robot's assembly floor is its lowest point at home, so it rests there with the holder unmoved.
-    this.floorZ = this.assembly.floorZ;
-    groundRobot(this.holder, this.assembly.root, this.floorZ, this.standing(), this.view.explode > 0.001);
+    this.standAll();
     this.holder.updateMatrixWorld(true);
     const sphere = solidBox(this.assembly.root).getBoundingSphere(new THREE.Sphere());
     this.scale = sphere.radius;
     const others = [...this.others.values()].map((b) => {
-      this.ground(b);
       const s = solidBox(b.assembly.root).getBoundingSphere(new THREE.Sphere());
       return { x: s.center.x, y: s.center.y, r: s.radius };
     });
@@ -507,7 +560,7 @@ export class Viewport {
     for (const fn of this.listeners) fn(dt);
     this.studio.update(dt);
     if (this.assembly) {
-      const solids = groundRobot(this.holder, this.assembly.root, this.floorZ, this.standing(), this.view.explode > 0.001);
+      const solids = this.settleActive();
       // Solids were measured with the holder at rest, the frame the overlay lives in.
       this.contacts.update(solids, this.floorZ - this.holder.position.z, this.scale);
       this.fitOpened();

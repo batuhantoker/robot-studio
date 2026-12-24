@@ -12,7 +12,7 @@ export class TourDirector {
   private explodeFrom = 0;
   private sweepFrom = 0;
   private saved: Saved | null = null;
-  private putCameraBack: (() => void) | null = null;
+  private putStageBack: (() => void) | null = null;
 
   constructor(
     private readonly store: Store<StudioState>,
@@ -22,8 +22,8 @@ export class TourDirector {
     private readonly orbit: (radians: number) => void,
     /** +1 when the camera is on the axis's positive side. */
     private readonly side: (axis: SectionAxis) => number,
-    /** Remembers the camera; the returned function puts it back. */
-    private readonly keepCamera: () => () => void,
+    /** Remembers the camera and the other robots' clock; the returned function puts them back. */
+    private readonly keepStage: () => () => void,
   ) {
     const stop = () => store.state.touring && store.set({ touring: false });
     for (const type of ['pointerdown', 'wheel', 'keydown']) addEventListener(type, stop, { capture: true });
@@ -50,7 +50,7 @@ export class TourDirector {
   private start(): void {
     const { mode, playing, time, cut, explode, isolate, section, overlays } = this.store.state;
     this.saved = { mode, playing, time, cut, explode, isolate, section, overlays };
-    this.putCameraBack = this.keepCamera();
+    this.putStageBack = this.keepStage();
     this.go(0);
   }
 
@@ -58,8 +58,8 @@ export class TourDirector {
     this.beat = -1;
     this.caption(null);
     // Camera first: restoring the mode may reframe, and should do so from the user's own view.
-    this.putCameraBack?.();
-    this.putCameraBack = null;
+    this.putStageBack?.();
+    this.putStageBack = null;
     if (this.saved) this.store.set(this.saved);
     this.saved = null;
   }

@@ -60,7 +60,8 @@ export class RubikController {
   private baseRadius = 0.05;
   /** The cube's centre at rest once the hand lies down, holder frame. */
   private readonly rest = new THREE.Vector3();
-  private camera: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  /** Takes the view back to where it was before the cube. */
+  private back: (() => void) | null = null;
   private last: CubeAt | null = null;
 
   constructor(private readonly studio: Studio) {
@@ -128,6 +129,7 @@ export class RubikController {
       id: RUBIK_PRESET,
       label: 'Rubik’s cube',
       hint: 'Palm up like OpenAI’s Dactyl: solves a scramble with Kociemba’s two-phase algorithm, turning only the top face and regripping between turns. Choreographed: the cube is animated, not simulated; the bar shows how close the fingertips come.',
+      prop: true,
       build: () => clip,
     }];
   }
@@ -157,9 +159,8 @@ export class RubikController {
     const s = this.studio.session;
     if (this.laid && this.laid !== s) this.standUp(this.laid);
     if (this.active() && !this.solved) this.request();
-    if (this.active() && !this.camera) {
-      const { camera, controls } = this.studio.viewport.stage;
-      this.camera = { position: camera.position.clone(), target: controls.target.clone() };
+    if (this.active() && !this.back) {
+      this.back = this.studio.viewport.keepView();
       this.settled = false;
     }
     this.listeners.forEach((fn) => fn());
@@ -257,13 +258,9 @@ export class RubikController {
     if (!want && this.lay === 0) {
       this.standUp(s);
       this.studio.viewport.refitStage();
-      if (this.camera) {
-        const { camera, controls } = this.studio.viewport.stage;
-        camera.position.copy(this.camera.position);
-        controls.target.copy(this.camera.target);
-        controls.update();
-      }
-      this.camera = null;
+      this.back?.();
+      this.studio.viewport.stage.controls.update();
+      this.back = null;
     }
   }
 

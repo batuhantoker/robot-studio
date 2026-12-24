@@ -8,7 +8,10 @@ export class ModelHandle {
   constructor(readonly mj: MainModule, readonly model: MjModel, readonly data: MjData) {}
 
   static async fromXml(xml: string): Promise<ModelHandle> {
-    const mj = await mujoco();
+    return ModelHandle.compile(await mujoco(), xml);
+  }
+
+  static compile(mj: MainModule, xml: string): ModelHandle {
     const model = mj.MjModel.from_xml_string(xml);
     return new ModelHandle(mj, model, new mj.MjData(model));
   }

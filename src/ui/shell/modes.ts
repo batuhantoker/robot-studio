@@ -1,4 +1,5 @@
 /** The eight modes: a segmented switch in the desktop top bar, a button and a menu of cards on phones. */
+import { othersPlay, starts } from '../../app/scene/parked';
 import type { Store } from '../../app/state/store';
 import type { Mode, StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
@@ -26,7 +27,7 @@ export const modeInfo = (m: Mode): ModeInfo => MODES.find((x) => x.id === m) ?? 
 
 /** Entering a mode with something to watch starts it playing, as the old switch did. */
 export const enterMode = (store: Store<StudioState>, mode: Mode) =>
-  store.set({ mode, playing: mode === 'trajectory' || mode === 'physics' || mode === 'motion' || mode === 'task' });
+  store.set({ mode, playing: starts(mode) || othersPlay(store.state) });
 
 export interface ModeSwitch {
   el: HTMLElement;

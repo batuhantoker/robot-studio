@@ -15,11 +15,12 @@ export interface PilotView {
   speed(): number;
   pose: { yaw: number };
   onChange(fn: () => void): void;
-  /** Hand moves (humanoids), the one playing, and whether scenery stands in the way. */
+  /** Hand moves (humanoids), the one playing, whether something stands in the way, and the contact when it is a robot. */
   actions?(): { id: string; label: string }[];
   play?(id: string): void;
   playing?(): string | null;
   blocked?: boolean;
+  blockedBy?: string | null;
   /** Direct hand control (humanoids): which hand, its grip, and what it holds. */
   handState?(): { side: 0 | 1; closed: boolean; fingers: boolean; holding: string | null; moved: boolean } | null;
   setHand?(side: 0 | 1): void;
@@ -201,7 +202,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     const arm = view.armState?.() ?? null;
     readout.textContent = arm ? `${view.speed().toFixed(2)} m/s` : `${view.speed().toFixed(2)} m/s · ${deg.toFixed(0).padStart(3, ' ')}°`;
     const held = arm?.holding ? `Holding the ${arm.holding.toLowerCase()}` : arm?.closed ? 'Closed on nothing: bring it to a part' : arm?.grips && !arm.loose ? 'Nothing loose here: choose a setting under the gear' : hint;
-    note.textContent = arm ? arm.stop ?? held : view.blocked ? 'Something is in the way · back off or turn' : hint;
+    note.textContent = arm ? arm.stop ?? held : view.blocked ? `${view.blockedBy ?? 'Something is in the way'} · back off or turn` : hint;
     note.classList.toggle('accent', arm ? !!arm.stop : !!view.blocked);
   };
   store.on(['mode', 'sessionVersion'], render);

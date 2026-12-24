@@ -47,6 +47,7 @@ export const parallelGripper: EffectorBuilder = (o) => {
   );
   const jaws = ([-1, 1] as const).map((k) => {
     const jaw = new THREE.Group();
+    jaw.userData.moves = true;
     const finger = outline([[-0.14, top / s], [0.18, top / s], [0.18, top / s + 0.35], [0.06, tipY / s], [-0.14, tipY / s]].map(([x, y]) => [k * x * s, y * s]));
     jaw.add(
       part(rack(s * 1.05, s * 0.08, s * 0.03, s * 0.1, s * 0.1, k === 1 ? -1 : 1).translate(-k * s * 0.525, s * 0.77, k * pitchR), mats, 'steel', { label: 'Rack', layer: 'drive', explode: at(2.6, k) }),

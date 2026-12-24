@@ -10,6 +10,15 @@ const POLICY = {
   cad: { angle: 55, maxTriangles: 30_000 },
 };
 
+/** Finding the creases is slow, and a robot is inked again each time it changes hands. */
+const found = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
+
+function creases(geometry: THREE.BufferGeometry, angle: number): THREE.EdgesGeometry {
+  let edges = found.get(geometry);
+  if (edges?.parameters.thresholdAngle !== angle) found.set(geometry, (edges = new THREE.EdgesGeometry(geometry, angle)));
+  return edges!;
+}
+
 export function addInk(root: THREE.Object3D, kind: keyof typeof POLICY = 'procedural'): THREE.LineSegments[] {
   const { angle, maxTriangles } = POLICY[kind];
   const lines: THREE.LineSegments[] = [];
@@ -22,7 +31,7 @@ export function addInk(root: THREE.Object3D, kind: keyof typeof POLICY = 'proced
   for (const mesh of meshes) {
     const tris = (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
     if (tris > maxTriangles) continue;
-    const line = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, angle), INK);
+    const line = new THREE.LineSegments(creases(mesh.geometry, angle), INK);
     line.raycast = () => {};
     mesh.add(line);
     lines.push(line);

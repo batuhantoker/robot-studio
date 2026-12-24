@@ -1,14 +1,14 @@
 /** Robots on the stage: add, remove and move them, and switch which one the studio drives. */
-import { freshRobot, park } from '../scene/parked';
+import { park, resumed } from '../scene/parked';
 import { saveScene } from '../scene/storage';
 import type { Store } from '../state/store';
-import type { RobotBase, SceneRobot, StudioState } from '../state/types';
+import type { Parked, RobotBase, SceneRobot, StudioState } from '../state/types';
 
 type S = Store<StudioState>;
 
-const SPACING = 1.2;
+export const SPACING = 1.2;
 
-function nextKey(scene: SceneRobot[]): string {
+export function nextKey(scene: SceneRobot[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
 }
 
@@ -16,28 +16,28 @@ function nextKey(scene: SceneRobot[]): string {
  * Make `key` the active robot: park the outgoing robot's fields on its placement, restore the incoming's.
  * One patch, because activeId listeners read the per-robot fields as soon as it changes.
  */
-function handover(s: StudioState, scene: SceneRobot[], key: string, parkOutgoing: boolean): Partial<StudioState> {
+function handover(s: StudioState, scene: SceneRobot[], key: string, outgoing: Parked | null): Partial<StudioState> {
   const incoming = scene.find((r) => r.key === key)!;
-  const outgoing = parkOutgoing ? park(s) : null;
   return {
     scene: scene.map((r) => (r.key === key ? { ...r, parked: null } : r.key === s.activeKey ? { ...r, parked: outgoing } : r)),
     activeKey: key,
     activeId: incoming.entryId,
-    ...(incoming.parked ?? freshRobot()),
+    ...resumed(incoming.parked, s.mode),
   };
 }
 
-export function switchTo(store: S, key: string): void {
+/** `left` is the pose the robot driven so far stays in, where that isn't the one set by hand. */
+export function switchTo(store: S, key: string, left = store.state.q): void {
   const s = store.state;
-  if (key !== s.activeKey && s.scene.some((r) => r.key === key)) store.set(handover(s, s.scene, key, true));
+  if (key !== s.activeKey && s.scene.some((r) => r.key === key)) store.set(handover(s, s.scene, key, { ...park(s), q: left }));
 }
 
 /** Put a library entry on the stage and drive it; returns its placement key. */
-export function addToScene(store: S, entryId: string, base?: RobotBase): string {
+export function addToScene(store: S, entryId: string, left = store.state.q): string {
   const s = store.state;
   const key = nextKey(s.scene);
-  const at = base ?? { x: 0, y: Math.max(...s.scene.map((r) => r.base.y)) + SPACING, yaw: 0 };
-  store.set(handover(s, [...s.scene, { key, entryId, base: at, parked: null }], key, true));
+  const base = { x: 0, y: Math.max(...s.scene.map((r) => r.base.y)) + SPACING, yaw: 0 };
+  store.set(handover(s, [...s.scene, { key, entryId, base, parked: null }], key, { ...park(s), q: left }));
   return key;
 }
 
@@ -47,7 +47,7 @@ export function removeFromScene(store: S, key: string): void {
   const i = s.scene.findIndex((r) => r.key === key);
   if (i < 0 || s.scene.length < 2) return;
   const scene = s.scene.filter((r) => r.key !== key);
-  store.set(key === s.activeKey ? handover(s, scene, scene[Math.max(0, i - 1)].key, false) : { scene });
+  store.set(key === s.activeKey ? handover(s, scene, scene[Math.max(0, i - 1)].key, null) : { scene });
 }
 
 export function setBase(store: S, key: string, base: RobotBase): void {
@@ -67,5 +67,5 @@ export function bindScene(store: S): void {
     const scene = s.scene.filter((r) => r.key === s.activeKey || ids.has(r.entryId));
     if (scene.length !== s.scene.length) store.set({ scene });
   });
-  store.on(['scene', 'activeKey'], (s) => saveScene(s.scene, s.activeKey));
+  store.on(['scene', 'activeKey'], saveScene);
 }

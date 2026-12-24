@@ -59,6 +59,7 @@ export const threeFingerGripper: EffectorBuilder = (o) => {
   const cheeks = mergeGeometries([-1, 1].map((k) => block(s * 0.36, s * 0.32, s * 0.08).translate(0, s * 0.02, k * s * 0.19)).concat(block(s * 0.36, s * 0.08, s * 0.46).translate(0, -s * 0.12, 0)));
   const pivots = [0, 1, 2].map((i) => {
     const pivot = new THREE.Group();
+    pivot.userData.moves = true;
     pivot.position.set(rim, palm, 0);
     const knuckle = new THREE.Group();
     knuckle.position.set(0, L1, 0);

@@ -47,24 +47,40 @@
 .view-parts .chips-wrap { margin-bottom: 8px; }
 
 /* Robots on the stage. */
-.scene-panel .stage-settings-head .row { gap: 8px; align-items: center; }
+.scene-panel .stage-settings-head { flex-wrap: wrap; gap: 6px; min-height: 28px; }
+.scene-panel .stage-settings-head .row:first-child { gap: 8px; }
+.scene-play { min-width: 74px; }
 .scene-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .scene-robot { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .scene-robot.on { border-color: rgba(214, 24, 43, 0.4); background: var(--accent-soft); }
 .scene-robot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; cursor: pointer; }
 .scene-robot.on .scene-robot-head { cursor: default; }
 .scene-robot:not(.on) .scene-robot-head:hover { background: var(--hover); }
+.scene-robot .robot-main { flex: 1; margin: -3px -5px; padding: 3px 5px; border: none; border-radius: 6px; background: none; text-align: left; cursor: inherit; }
+.scene-robot .robot-main > * { white-space: normal; }
+.scene-robot .plays::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--faint); }
+.scene-robot .plays.on { color: var(--ink-2); }
+.scene-robot .plays.on::before { background: var(--green); }
 .scene-remove { width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--mute); font-size: 16px; line-height: 1; cursor: pointer; }
 .scene-remove:hover { border-color: var(--line); background: var(--paper); color: var(--ink); }
 .scene-base { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 10px 10px; }
 .scene-base label { display: flex; flex-direction: column; gap: 3px; font: 600 9px var(--sans); letter-spacing: 0.9px; text-transform: uppercase; color: var(--mute); }
 .scene-base .num { width: 100%; }
+.scene-note { position: relative; margin: 0 0 10px; padding-left: 12px; color: var(--ink-2); }
+.scene-note::before { content: ''; position: absolute; top: 6px; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.scene-note:empty { margin: 0; }
+.scene-note:empty::before { display: none; }
+.scene-note span { display: inline-block; }
+.scene-note .scene-fix { display: block; }
 .scene-actions { gap: 6px; margin-bottom: 8px; }
 .scene-picker[hidden] { display: none; }
 .scene-picker .search { width: 100%; margin: 4px 0 6px; }
 .scene-results { max-height: 240px; overflow-y: auto; margin: 0 0 8px; }
 .scene-results .robot-row.off { opacity: 0.4; pointer-events: none; }
 .scene-panel [hidden] { display: none; }
+html.mobile .scene-panel .stage-settings-head { min-height: 34px; }
+html.mobile .scene-panel .tb { height: 34px; }
+html.mobile .scene-remove { width: 34px; height: 34px; margin-right: -5px; }
 
 /* Video render. */
 .render-overlay { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(17, 19, 23, 0.58); backdrop-filter: blur(6px); }

@@ -4,13 +4,16 @@ import type { Assembly } from '../../cad/assembly/types';
 import { chainFrames } from '../../core/chain/kinematics/frames';
 import { type Limb, type RobotJoint, limbQ } from '../../core/chain/limbs/types';
 import type { Chain, ChainFrames } from '../../core/chain/model/types';
+import type { Contact } from '../../core/collision/hull';
+import { enforceLimits } from '../../core/chain/limbs/limits';
 import type { Vec3 } from '../../core/math/linear/vec';
-import type { MotorMap } from '../../core/prosthesis/motors';
+import { type MotorMap, couple } from '../../core/prosthesis/motors';
 import type { EffectorKind, RobotSpec } from '../../core/robot/schema/types';
 import type { CollisionChecker } from '../../physics/collision/checker';
 import { type Follower, follow } from '../../physics/model/followers';
 import type { ModelHandle } from '../../physics/model/handle';
 import { state } from '../../physics/runtime/arrays';
+import type { RobotBase } from '../state/types';
 
 export interface RobotSession {
   id: string;
@@ -39,6 +42,8 @@ export interface RobotSession {
   followers?: Follower[];
   /** Self-contact and floor test; null when the robot has nothing to collide. */
   collision: CollisionChecker | null;
+  /** What it would touch of the other robots, as they stand now; `drive` is how far it has moved from its placement. Set while it is in control. */
+  neighbours?: (q: number[], drive?: RobotBase) => Touch[];
   /** Prostheses only: the joints are posed through these motors, never one by one. */
   prosthesis?: MotorMap;
   /** Can really hold something: a fitted gripper, or its own driven hand. A torch, spindle or bare flange cannot. */
@@ -54,6 +59,9 @@ export interface RobotSession {
   dispose(): void;
 }
 
+/** Contact with another robot on the stage; `robot` is its placement. */
+export type Touch = Contact & { robot: string };
+
 export interface Posed {
   /** Frames of every limb, and of the focused one. */
   limbs: ChainFrames[];
@@ -61,6 +69,12 @@ export interface Posed {
   /** Worst |TS chain FK − MuJoCo| over all tool points, metres. */
   agreement: number;
 }
+
+/** A pose as the robot can take it: within its ranges, and a prosthesis only along its linkage. */
+export const attainable = (s: RobotSession, q: number[]): number[] => {
+  const held = enforceLimits(s.joints, q);
+  return s.prosthesis ? couple(s.prosthesis, held) : held;
+};
 
 /** Write a static pose into MuJoCo (velocities zeroed). Never call while a simulation owns the data. */
 export function syncModel(s: RobotSession, q: number[]): void {

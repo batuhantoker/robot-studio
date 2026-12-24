@@ -11,6 +11,7 @@ import { v3 } from '../../common/orient';
 import { MaterialSet } from '../../materials/library';
 import { wheelSpinner } from '../../parts/wheels/spin';
 import { EFFECTOR_BUILDERS } from '../../registry/effectors';
+import { drawnParts, slotCarriers } from '../drawn';
 import { collectHull } from '../hull/collect';
 import { type Assembly, type EffectorRig, moduleOf } from '../types';
 import { toolSize } from './body';
@@ -87,6 +88,7 @@ export function buildSpecAssembly(spec: RobotSpec): Assembly {
     indicators,
     floorZ,
     hull: collectHull(slots, chainFromSpec(spec)),
+    drawn: drawnParts(slotCarriers(slots, chainFromSpec(spec))),
     effector,
     update: (limbs, explode) => {
       poseSlots(slots, limbs[0], gaps, explode);

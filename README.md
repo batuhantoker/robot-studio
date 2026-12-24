@@ -90,9 +90,10 @@ account, and runs in any modern browser with WebGL.
       stops at joint limits, reach and contact, and says why. Shown: UR5e, then Unitree G1.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/media/stage.jpg" alt="A PUMA 560, a UR5e and a KUKA iiwa on one stage with the On stage panel open">
+      <img src="docs/media/stage.jpg" alt="A PUMA 560, a UR5e and a KUKA iiwa moving on one stage, each in its own motion, with the On stage panel open">
       <b>Several robots on one stage.</b> Add up to four, place each by arrows or by
-      millimetres and degrees, and click any of them to take control.
+      millimetres and degrees, and click any of them to take control. The others go on with
+      their path or motion on the same clock, and everyone stops before two of them touch.
     </td>
   </tr>
 </table>
@@ -135,7 +136,7 @@ And around them:
 - **Build.** Compose a robot from six joint kinds, or press **Make editable** on a CAD robot and change it with its real meshes. Export as Python JSON, studio JSON or MJCF.
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
-- **Stage.** Up to four robots at once, on a desk, a lab bench, a work cell, a machine shop or in a warehouse.
+- **Stage.** Up to four robots running at once, on a desk, a lab bench, a work cell, a machine shop or in a warehouse. They share one clock and stop before touching each other.
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
 

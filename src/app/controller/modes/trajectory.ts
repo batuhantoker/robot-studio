@@ -26,6 +26,9 @@ export function stateAt(limits: [number, number][], waypoints: number[][], durat
 export const planOf = (st: Pick<StudioState, 'waypoints' | 'duration' | 'stopOpts' | 'pace'>): Plan =>
   ({ waypoints: st.waypoints, duration: st.duration, opts: st.stopOpts, pace: st.pace });
 
+/** Time on a path of length `d` that starts over; at its very end, give or take rounding, it is still there. */
+export const lap = (t: number, d: number): number => (t >= 0 && t < d + 1e-9 ? Math.min(t, d) : ((t % d) + d) % d);
+
 /** The plan as played: held to the joint ranges. Compile once, then sample as often as needed. */
 export function player(limits: [number, number][], plan: Plan): (t: number) => { q: number[]; qd: number[] } {
   const c = compile(plan);

@@ -23,6 +23,7 @@ import { mountPanels } from './bootstrap/mount-panels';
 import { bindScene } from './controller/scene';
 import { Studio } from './controller/studio';
 import { catalog, loadCatalog } from './robots/catalog';
+import { saveScene } from './scene/storage';
 import { Store } from './state/store';
 
 // Vite has no process.env in the browser, so the package can't tell dev from prod itself.
@@ -30,10 +31,12 @@ inject({ mode: import.meta.env.DEV ? 'development' : 'production' });
 
 const store = new Store(initialState(await loadCatalog()));
 bindScene(store);
+// What the robot in control does changes every frame, so it is saved on the way out.
+document.addEventListener('visibilitychange', () => document.hidden && saveScene(store.state));
 const layout = createLayout(document.getElementById('app')!);
 const studio = new Studio(layout.stage, store, catalog, (s) => layout.setLoading(s));
 mountPanels(layout, studio);
 mountFolding(layout);
 mountMobileDock(layout, store);
-await studio.activate(true);
+await studio.activate(!store.state.q.length, true, true);
 Object.assign(window, { studio });

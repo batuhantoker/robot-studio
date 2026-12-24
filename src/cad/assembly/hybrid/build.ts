@@ -17,6 +17,7 @@ import { meshGeometry, primitiveGeometry } from '../mjcf/geometry';
 import type { ToolMount } from '../mjcf/mounts';
 import { toolSize } from '../spec/body';
 import { type Slot, poseSlots } from '../spec/slots';
+import { drawnParts, slotCarriers } from '../drawn';
 import { collectHull } from '../hull/collect';
 import type { Assembly, EffectorRig, ModuleInfo } from '../types';
 import { type BoundGeom, bindGeoms, matrixOf } from './bind';
@@ -142,6 +143,7 @@ export function buildHybridAssembly(spec: RobotSpec, rest: Twin, h: ModelHandle,
   return {
     kind: 'cad', root, mats, modules, indicators, floorZ: 0,
     hull: collectHull(slots, chainFromSpec(spec)),
+    drawn: drawnParts(slotCarriers(slots, chainFromSpec(spec))),
     ...(effector ? { effector } : {}),
     update: (limbs, explode) => poseSlots(slots, limbs[0], gaps, explode),
     dispose() {
