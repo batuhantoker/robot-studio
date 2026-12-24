@@ -76,6 +76,21 @@ describe('pick and place planning', () => {
     checker.dispose();
   });
 
+  it('takes what it carries over something in the way, higher than it would go by itself', async () => {
+    const { a, checker, probe, ctx, object, input } = await setup('parallel');
+    // A wall between the two spots, which the arm could reach over but the object would run into.
+    const [pick, place]: Vec3[] = [[0.36, -0.18, a.floorZ], [0.36, 0.18, a.floorZ]], top = a.floorZ + 0.2;
+    const meets = ([, y, z]: Vec3) => (Math.abs(y) < 0.03 && z - object.size[2] / 2 < top ? 'the wall' : null);
+    expect(planTask(input(pick, place), probe, { meets, lifts: [] })).toEqual({ where: 'path', message: 'The path would touch the wall' });
+    const clip = planTask(input(pick, place), probe, { meets, lifts: [0.22] });
+    if (!isClip(clip)) throw new Error(clip.message);
+    for (let t = 0; t < clip.period; t += 0.02) {
+      const o = clip.object(t);
+      if (o.held) expect(meets(compose(toolPose(ctx, clip.at(t).q), o.offset).p)).toBeNull();
+    }
+    checker.dispose();
+  });
+
   it('reports an out-of-reach pick instead of planning it', async () => {
     const { a, checker, probe, input } = await setup('parallel');
     const plan = planTask(input([3, 0, a.floorZ], [0.36, 0.2, a.floorZ]), probe);

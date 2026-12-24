@@ -18,6 +18,8 @@ export interface CycleInput {
   lift: number;
   /** Centre the carry arc swings around (the arm's base). */
   base: Vec3;
+  /** Where to start looking for the pose over the pick, when that is not home. */
+  from?: number[];
 }
 
 /** A point on the way from a to b swinging around the base, so the carry stays inside the reach ring. */
@@ -44,7 +46,7 @@ export function planCycle(c: CycleInput): TaskClip | PlanProblem {
     }
     return qs;
   };
-  const dA = descent(c.pick, c.home, 'pick');
+  const dA = descent(c.pick, c.from ?? c.home, 'pick');
   if (!Array.isArray(dA)) return dA;
   const arc = [dA[0]];
   for (const u of [1 / 3, 2 / 3]) {

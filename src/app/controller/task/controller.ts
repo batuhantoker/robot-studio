@@ -1,6 +1,6 @@
 /** Pick and place for the loaded arm: finds its spots, plans the cycle, and replans as they move. */
 import type { Vec3 } from '../../../core/math/linear/vec';
-import { isClip, planTask } from '../../../core/task/plan/check';
+import { isClip } from '../../../core/task/plan/check';
 import type { PlanProblem, TaskClip } from '../../../core/task/types';
 import type { Spot } from '../../../scene/overlays/task-pads';
 import type { Snapshot } from '../../live/bus';
@@ -9,6 +9,7 @@ import type { Studio } from '../studio/studio';
 import { bindFloorClicks } from './floor-click';
 import { layoutJob } from './layout-job';
 import { missingTool } from './missing-tool';
+import { planBetween } from './plan';
 import { TaskScene, baseOf } from './scene';
 import { type Arranged, type TaskSetup, taskSetup, toolLimb, wholeBody } from './setup';
 import { partPick } from './spots';
@@ -113,6 +114,9 @@ export class TaskController {
       // Now, not after the debounce: the panel would flash "Place both spots" as a fault.
       this.plan();
     }
+    // Beside a base the spots lie further out than the camera, fitted to the robot, may show.
+    const room = 0.15 * t.radius, around = ([x, y, z]: Vec3): Vec3[] => [[x - room, y - room, z], [x + room, y + room, z]];
+    if (t.mount && arranged.spots) this.studio.viewport.keepPlacedInView(arranged.spots.flatMap(around));
     this.refresh();
     setTimeout(() => this.refresh(), 0);
   }
@@ -140,7 +144,7 @@ export class TaskController {
     clearTimeout(this.timer);
     const t = this.laidOut ? this.setup : null;
     const { pick, place } = this.studio.store.state.task;
-    const planned = t && pick && place ? planTask({ ctx: t.ctx, home: t.home, pick, place, object: t.object, lift: t.lift, base: t.base }, t.probe) : null;
+    const planned = t && pick && place ? planBetween(t, pick, place) : null;
     const result = planned && t?.expand && isClip(planned) ? wholeBody(planned, t.expand) : planned;
     [this.clip, this.problem] = result && isClip(result) ? [result, null] : [null, result];
     this.refresh();

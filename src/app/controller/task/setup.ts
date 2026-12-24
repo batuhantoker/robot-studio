@@ -4,19 +4,20 @@ import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../core/chain/limbs/types';
 import type { Chain, ChainFrames } from '../../../core/chain/model/types';
 import { contactText } from '../../../core/collision/hull';
-import { type Vec3, add, sub } from '../../../core/math/linear/vec';
+import { type Vec3, sub } from '../../../core/math/linear/vec';
 import { workStance } from '../../../core/motion/body';
 import { nameSide } from '../../../core/motion/part-names';
 import { easeOffLimits } from '../../../core/motion/ready';
 import { reachEstimate } from '../../../core/robot/config/pose';
-import { approachIk } from '../../../core/solvers/ik/approach';
 import { taskObject } from '../../../core/task/objects';
 import type { PlanContext } from '../../../core/task/plan/poses';
 import { workingEnd } from '../../../core/task/plan/poses';
 import type { TaskClip, TaskObject } from '../../../core/task/types';
-import { isClip, planTask } from '../../../core/task/plan/check';
+import { isClip } from '../../../core/task/plan/check';
 import type { RobotSession } from '../../robots/session';
 import { bodyFor } from '../../robots/body';
+import { type Mount, mountOf } from './mount';
+import { planBetween, towards } from './plan';
 import { defaultSpots } from './spots';
 
 /** Leans (rad) tried in turn: square to the base if the arm can, else what still reads as a grasp from above. */
@@ -43,6 +44,8 @@ export interface TaskSetup {
   /** Preferred work height (a standing robot's bench) and the heading the opening spots face. */
   work?: number;
   heading?: number;
+  /** An arm on a base works ahead of it or beside it, wherever its tool points at home. */
+  mount?: Mount;
   label?: string;
 }
 
@@ -103,12 +106,10 @@ function gripperSetup(s: RobotSession, limb: number): TaskSetup | null {
   const tip = workingEnd(ctx, home);
   const facing = s.category === 'humanoid' ? Math.atan2(body.forward[1], body.forward[0]) : Math.atan2(tip[1] - base[1], tip[0] - base[0]);
   const heading = facing + outward(s, limb, f, tip);
-  const ahead: Vec3 = [base[0] + 0.45 * radius * Math.cos(heading), base[1] + 0.45 * radius * Math.sin(heading), Math.max(floorZ + 0.1 * radius, base[2] - 0.2 * radius)];
-  const seed = approachIk(chain, add(ahead, [0, 0, rig.tool.beyond]), [0, 0, -1], rig.tool.approach, home, ctx.length).q;
-  return {
-    ctx, rig, object, home, seed, floorZ, surfaceZ: work ?? floorZ, lift: rig.size * 1.5, base, radius, probe,
-    limb: s.spec ? undefined : limb, expand, heading, work, label: s.rigs.filter(Boolean).length > 1 ? body.labels[limb] : undefined,
-  };
+  return towards({
+    ctx, rig, object, home, seed: home, floorZ, surfaceZ: work ?? floorZ, lift: rig.size * 1.5, base, radius, probe, mount: mountOf(s, limb),
+    limb: s.spec ? undefined : limb, expand, work, label: s.rigs.filter(Boolean).length > 1 ? body.labels[limb] : undefined,
+  }, heading);
 }
 
 /** Pick and place for the limb with a gripper; nothing for a robot that cannot hold. */
@@ -159,12 +160,17 @@ function* arrangeAt(t: TaskSetup, clear: (p: Vec3) => boolean): Generator<void, 
   const heights = t.work !== undefined
     ? [0, 1, -1, 2, -2, 3, 4, 5].map((k) => t.work! + k * step).filter((z) => z >= t.floorZ)
     : Array.from({ length: 30 }, (_, k) => t.floorZ + k * step);
-  for (const surfaceZ of heights) {
-    const setup = { ...t, surfaceZ };
-    // Both ends reachable does not mean the path between them is.
-    const plans = (a: Vec3, b: Vec3) => isClip(planTask({ ctx: t.ctx, home: t.home, pick: a, place: b, object: t.object, lift: t.lift, base: t.base }, t.probe));
-    const spots = yield* defaultSpots(setup, (a, b) => clear(a) && clear(b) && plans(a, b));
-    if (spots) return { setup, spots };
+  const at = (sides: TaskSetup[]) => heights.flatMap((surfaceZ) => sides.map((side) => ({ ...side, surfaceZ })));
+  // Both ends reachable does not mean the path between them is.
+  const look = (setup: TaskSetup) => defaultSpots(setup, (a, b) => clear(a) && clear(b) && isClip(planBetween(setup, a, b, { across: false })));
+  const { sides, behind } = t.mount ?? {};
+  for (const setup of sides ? [...at(sides.map((a) => towards(t, a))), ...at([towards(t, behind!)])] : at([t])) {
+    const spots = yield* look(setup);
+    if (!spots) continue;
+    // The lowest stand that will do is at the edge of an arm's reach: beside a base, one a little higher leaves it room.
+    const higher = { ...setup, surfaceZ: setup.surfaceZ + 3 * step };
+    const roomy = t.mount && setup.surfaceZ > t.floorZ ? yield* look(higher) : null;
+    return roomy ? { setup: higher, spots: roomy } : { setup, spots };
   }
   return null;
 }

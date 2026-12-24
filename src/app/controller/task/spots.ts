@@ -1,9 +1,11 @@
 /** Where a cycle picks and places: opening spots in front of the arm, or a loose part of the setting to start from. */
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import type { Vec3 } from '../../../core/math/linear/vec';
-import { isClip, planTask } from '../../../core/task/plan/check';
+import { isClip } from '../../../core/task/plan/check';
 import { solveAt, workingEnd } from '../../../core/task/plan/poses';
 import type { TaskObject } from '../../../core/task/types';
+import { covers } from './mount';
+import { planBetween } from './plan';
 import type { TaskSetup } from './setup';
 
 /** Opening spots either side of where the arm points at home, pulled in until the tool reaches both. Steps once per candidate. */
@@ -19,6 +21,7 @@ export function* defaultSpots(t: TaskSetup, accept: (a: Vec3, b: Vec3) => boolea
     return lifted ? grasp : null;
   };
   const works = (a: Vec3, b: Vec3) => {
+    if (covers(t.mount, a, t.object) || covers(t.mount, b, t.object)) return false;
     const qa = fits(a, t.seed);
     return !!qa && !!fits(b, qa) && accept(a, b);
   };
@@ -49,12 +52,12 @@ export function* defaultSpots(t: TaskSetup, accept: (a: Vec3, b: Vec3) => boolea
 export function partPick(t: TaskSetup, spots: [Vec3, Vec3], parts: { label: string; size: [number, number, number]; base: Vec3; color?: string }[]):
   { pick: Vec3; object: TaskObject; index: number } | null {
   const near = parts.map((p, index) => ({ ...p, index }))
-    .filter((p) => Math.hypot(p.base[0] - t.base[0], p.base[1] - t.base[1]) < 1.2 * t.radius)
+    .filter((p) => Math.hypot(p.base[0] - t.base[0], p.base[1] - t.base[1]) < 1.2 * t.radius && !covers(t.mount, p.base, t.object))
     .sort((a, b) => Math.hypot(a.base[0] - spots[0][0], a.base[1] - spots[0][1]) - Math.hypot(b.base[0] - spots[0][0], b.base[1] - spots[0][1]))
     .slice(0, 4);
   for (const p of near) {
     const object: TaskObject = { ...t.object, color: t.object.kind === 'block' ? p.color : undefined };
-    if (isClip(planTask({ ctx: t.ctx, home: t.home, pick: p.base, place: spots[1], object, lift: t.lift, base: t.base }, t.probe))) {
+    if (isClip(planBetween(t, p.base, spots[1], { object }))) {
       return { pick: p.base, object, index: p.index };
     }
   }
