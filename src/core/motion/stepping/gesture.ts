@@ -6,7 +6,8 @@ import { type Vec3, add, dot, norm, normalize, scale, sub } from '../../math/lin
 import type { Body } from '../body';
 import type { Footing, MotionClip, MotionRobot } from '../types';
 import { type ArmSwing, armSwings } from './arms';
-import { type Gait, steppingClip } from './clip';
+import { steppingClip } from './clip/build';
+import type { Gait } from './clip/gait';
 import { ease } from './foot';
 import { firstRung } from './ladder';
 import { QUIET } from './legged';

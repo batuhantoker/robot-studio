@@ -1,7 +1,7 @@
 /** Sliders for every robot joint, grouped by limb (shared trunk joints first), with static load. */
 import { jog } from '../../app/collision/jog';
 import type { Snapshot } from '../../app/live/bus';
-import { setStopJoint } from '../../app/controller/stops';
+import { setStopJoint } from '../../app/controller/trajectory/stops';
 import { limbLabel } from '../../app/robots/body';
 import type { RobotSession } from '../../app/robots/session';
 import { othersPlay } from '../../app/scene/parked';

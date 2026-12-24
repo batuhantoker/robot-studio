@@ -1,6 +1,6 @@
 /** Collision stand-ins for a casting: spheres inscribed in its field, so a hull can follow what is drawn and never cross an interface. */
 import type { Vec3 } from '../../../core/math/linear/vec';
-import type { Field } from './field';
+import type { Field } from './field/primitives';
 import type { Surface } from './net';
 
 export interface Ball {

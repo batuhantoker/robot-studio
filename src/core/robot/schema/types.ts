@@ -4,7 +4,7 @@
  * studio/MJCF-only; Python export is refused for those. `effector` is visual only, so Python export drops it.
  */
 import type { Vec3 } from '../../math/linear/vec';
-import type { RobotDesign } from './design';
+import type { RobotDesign } from './design/robot';
 
 export type JointKind = 'revolute' | 'prismatic' | 'cylindrical' | 'universal' | 'spherical' | 'planar';
 export type DofType = 'hinge' | 'slide';

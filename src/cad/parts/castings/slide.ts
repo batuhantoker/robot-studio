@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { PaintDesign } from '../../../core/robot/schema/design';
+import type { PaintDesign } from '../../../core/robot/schema/design/robot';
 import { hullBox, hullCylinder } from '../../common/hull';
 import { type Profile, hollowCylinder, lathe, solidCylinder } from '../../common/lathe';
 import { axisFrame, v3 } from '../../common/orient';
@@ -15,9 +15,9 @@ import { buildRotor } from '../actuators/rotary/rotor';
 import { buildStator } from '../actuators/rotary/stator';
 import { block, pin } from '../shapes/blocks';
 import type { JointModule } from '../types';
-import { coat } from './casting';
+import { coat } from './coat';
 import { LoadGlow } from './drive';
-import type { Joint, SlideDrive } from './plan';
+import type { Joint, SlideDrive } from './plan/types';
 
 const MOST_TEETH = 110;
 

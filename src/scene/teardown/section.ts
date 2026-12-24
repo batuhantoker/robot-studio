@@ -1,6 +1,6 @@
 /** Where the section cuts: a plane fixed in the robot's frame, and the outline that marks it on the stage. */
 import * as THREE from 'three';
-import type { SectionDesign } from '../../core/robot/schema/design';
+import type { SectionDesign } from '../../core/robot/schema/design/robot';
 import { PALETTE } from '../stage/palette';
 
 export type SectionAxis = 'x' | 'y' | 'z';

@@ -2,7 +2,7 @@
 import { type Sample, rates } from '../../app/live/history';
 import type { RobotSession } from '../../app/robots/session';
 import { dofScale, dofUnit } from '../dom/format';
-import { type Series, jointSeries } from '../widgets/chart';
+import { type Series, jointSeries } from '../widgets/chart/series';
 
 export interface GraphView {
   session: RobotSession;

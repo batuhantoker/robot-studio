@@ -1,5 +1,5 @@
 // Shared flag parsing for fetch.mjs and verify.mjs.
-import { PROSTHESIS_IDS } from '../prosthetics/catalog.mjs';
+import { PROSTHESIS_IDS } from '../prosthetics/catalog/index.mjs';
 
 export const COLLECTIONS = ['menagerie', 'armor', 'prosthetics'];
 

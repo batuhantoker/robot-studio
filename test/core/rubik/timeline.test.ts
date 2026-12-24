@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMoves, scramble, solvedCube } from '@/core/rubik/cube';
 import { IDENTITY, type Piece, mul, piecesSolved, rotation, turnPieces } from '@/core/rubik/pieces';
-import { solve } from '@/core/rubik/solver';
+import { solve } from '@/core/rubik/solver/search';
 import { type CubeAt, solveClip } from '@/core/rubik/timeline';
 
 /** The cube as drawn, in the hand frame; centres are left out, as one looks the same however it has spun. */

@@ -1,5 +1,5 @@
 /** Physics mode's panel: the control lab, then how the motors and tracking are doing right now. */
-import type { Scope } from '../../app/controller/learn/lab';
+import type { Scope } from '../../app/controller/learn/groups';
 import type { LiveBus } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
 import type { Store } from '../../app/state/store';
@@ -9,7 +9,8 @@ import { h, replace } from '../dom/h';
 import { gainBoard } from '../physics/gain-board';
 import { scoreCard } from '../physics/score-card';
 import { teachCard } from '../physics/teach-card';
-import { LineChart, jointSeries } from '../widgets/chart';
+import { LineChart } from '../widgets/chart/line-chart';
+import { jointSeries } from '../widgets/chart/series';
 import { segmented } from '../widgets/segmented';
 import type { AnalysisContext } from './context';
 

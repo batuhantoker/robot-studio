@@ -1,7 +1,8 @@
 /** Sinking and rising with every foot planted: a squat on two legs, arms out to balance it, a bob on more. */
 import type { Body } from '../body';
 import type { Footing, MotionClip, MotionRobot } from '../types';
-import { type Gait, steppingClip } from './clip';
+import { steppingClip } from './clip/build';
+import type { Gait } from './clip/gait';
 import { firstRung } from './ladder';
 import { QUIET } from './legged';
 

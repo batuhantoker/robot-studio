@@ -4,7 +4,9 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { type Scenery, type Stance, block, canvasTexture, cycle, cylinder, ease, glass, loosePart, moving, paint, spin, standBefore } from './kit';
+import { block, canvasTexture, cylinder, glass, loosePart, moving, paint } from './kit';
+import { cycle, ease, spin } from './motion';
+import { type Scenery, type Stance, standBefore } from './setting';
 
 const WELLS = ['#3d8fe0', '#2e9d6a', '#e0782e', '#d6182b', '#8f5bd6', '#f2b51d'];
 

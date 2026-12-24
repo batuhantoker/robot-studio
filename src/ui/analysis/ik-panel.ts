@@ -4,7 +4,7 @@ import { limbLabel } from '../../app/robots/body';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { Vec3 } from '../../core/math/linear/vec';
-import { withTarget } from '../../app/controller/targets';
+import { withTarget } from '../../app/controller/input/targets';
 import { h, replace } from '../dom/h';
 import { vecInput } from '../widgets/fields';
 import type { AnalysisContext } from './context';

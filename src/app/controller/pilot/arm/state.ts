@@ -1,0 +1,45 @@
+/** What the Pilot bar shows of the arm being steered: its state, and for a moment what stopped its tool. */
+import type { Stop } from '../../../../core/solvers/ik/servo';
+import type { RobotSession } from '../../../robots/session';
+
+/** A stop stays on the bar this long, so creeping along an edge does not flicker it (ms). */
+const STOP_MS = 500;
+
+export interface ArmState {
+  grips: boolean;
+  closed: boolean;
+  holding: string | null;
+  /** Whether the setting has anything loose to pick up. */
+  loose: boolean;
+  /** Holds the tool's orientation, so it can be pointed. */
+  holds: boolean;
+  /** Arms to switch between. */
+  arms: number;
+  stop: string | null;
+  dragging: boolean;
+  /** Has a planar base the arrows drive. */
+  base: boolean;
+}
+
+export class StopNote {
+  private stopText: string | null = null;
+  private stopAt = -Infinity;
+
+  constructor(private readonly changed: () => void) {}
+
+  get text(): string | null {
+    return performance.now() - this.stopAt < STOP_MS ? this.stopText : null;
+  }
+
+  say(text: string): void {
+    const was = this.text;
+    this.stopText = text;
+    this.stopAt = performance.now();
+    if (was !== text) this.changed();
+  }
+
+  /** Say why the joints could not follow the tool. */
+  sayStop(s: RobotSession, stop: NonNullable<Stop>): void {
+    this.say(stop.kind === 'limit' ? `${s.joints[stop.joint].name} is at its limit` : 'At the edge of its reach');
+  }
+}

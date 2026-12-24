@@ -2,14 +2,16 @@
 import type { MotionPreset } from '../../../core/motion/types';
 import { lowestPoint } from '../../../core/prosthesis/closure';
 import { countClip, synergyClip } from '../../../core/prosthesis/gesture';
-import { type Grasp, type GraspClip, type GraspPlan, graspClip, openMotors, solveGrasp } from '../../../core/prosthesis/grasp';
-import { COUNT_TUCK, GRASPS } from '../../../core/prosthesis/grasps';
-import { jointsFor, motorsOf } from '../../../core/prosthesis/motors';
+import { graspClip } from '../../../core/prosthesis/grasp/clip';
+import { openMotors, jointsFor, motorsOf } from '../../../core/prosthesis/motors';
+import { solveGrasp } from '../../../core/prosthesis/grasp/solve';
+import type { Grasp, GraspClip, GraspPlan } from '../../../core/prosthesis/grasp/types';
+import { COUNT_TUCK, GRASPS } from '../../../core/prosthesis/hands/table';
 import { HeldObject } from '../../../scene/grasp/held-object';
 import { StandMesh } from '../../../scene/grasp/stand-mesh';
 import type { Snapshot } from '../../live/bus';
 import type { RobotSession } from '../../robots/session';
-import type { Studio } from '../studio';
+import type { Studio } from '../studio/studio';
 import { handSurface } from './surface';
 
 const isGrasp = (c: unknown): c is GraspClip => !!c && 'held' in (c as object);

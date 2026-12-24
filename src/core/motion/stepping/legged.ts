@@ -2,7 +2,8 @@
 import { dot } from '../../math/linear/vec';
 import type { Body, BodyPart } from '../body';
 import type { Footing, MotionClip, MotionRobot } from '../types';
-import { type Gait, steppingClip } from './clip';
+import { steppingClip } from './clip/build';
+import type { Gait } from './clip/gait';
 import { firstRung } from './ladder';
 
 const G = 9.81;

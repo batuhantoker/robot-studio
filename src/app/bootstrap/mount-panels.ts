@@ -29,17 +29,17 @@ import { mountPilotBar } from '../../ui/pilot/bar';
 import { mountPilotPad } from '../../ui/pilot/touch-pad';
 import { mountTrajectoryBar } from '../../ui/trajectory/bar';
 import { mountMaterialLegend } from '../../ui/teardown/material-legend';
-import { libraryActions } from '../controller/library-actions';
+import { libraryActions } from '../controller/studio/library-actions';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
 import { mountStageSettings } from '../../ui/stage/settings';
-import { mountSceneRobots } from '../../ui/stage/scene-robots';
+import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
-import { bindMobileStage } from '../controller/mobile-stage';
-import { sceneControls } from '../controller/scene-controls';
-import type { Studio } from '../controller/studio';
+import { bindMobileStage } from '../controller/input/mobile-stage';
+import { sceneControls } from '../controller/stage/scene-controls';
+import type { Studio } from '../controller/studio/studio';
 
 export function mountPanels(layout: Layout, studio: Studio): void {
   const { store } = studio;

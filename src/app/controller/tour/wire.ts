@@ -1,7 +1,7 @@
 /** Caption chip, callouts, the tour director and the idle drift, ticking with the viewport. */
 import { Callouts } from '../../../ui/teardown/callouts';
-import type { Studio } from '../studio';
-import { orbit } from '../viewport-input';
+import type { Studio } from '../studio/studio';
+import { orbit } from '../input/viewport';
 import { TourDirector } from './director';
 import { IdleDrift } from './drift';
 

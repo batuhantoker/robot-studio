@@ -11,8 +11,8 @@ import type { MaterialSet } from '../../materials/library';
 import { buildRotor } from '../actuators/rotary/rotor';
 import { buildStator } from '../actuators/rotary/stator';
 import type { JointModule } from '../types';
-import type { Joint, Side } from './plan';
-import { endOn, faceRadius } from './recipe';
+import type { Joint, Side } from './plan/types';
+import { endOn, faceRadius } from './recipe/ends';
 
 /** Stator and rotor meet here along the drive's own length, a fraction of L from its middle. */
 const SPLIT = 0.13;

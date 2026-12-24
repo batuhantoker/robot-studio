@@ -4,20 +4,23 @@
  */
 import * as THREE from 'three';
 import { type Vec3, add, normalize, scale } from '../../../core/math/linear/vec';
-import type { BodyDesign, CoverDesign, PaintDesign } from '../../../core/robot/schema/design';
+import type { PaintDesign } from '../../../core/robot/schema/design/robot';
+import type { BodyDesign, CoverDesign } from '../../../core/robot/schema/design/body';
 import { boltCircle } from '../../common/fasteners';
 import { hullSphere } from '../../common/hull';
 import { lathe } from '../../common/lathe';
 import { part, partOf } from '../../common/part';
-import type { MaterialClass } from '../../materials/classes/types';
 import type { MaterialSet } from '../../materials/library';
 import { mecanumWheel } from '../wheels/mecanum';
 import type { BakeSlot } from './bake';
+import { coat } from './coat';
 import { surfaceOf } from './crisp';
 import { insideParts } from './inside';
-import { type Solid, carve, flip, half, inset, meet, piece, tube } from './field';
+import { half, tube } from './field/primitives';
+import { type Solid, carve, flip, meet, piece } from './field/solid';
+import { inset } from './field/combine';
 import type { Surface } from './net';
-import type { Cast } from './recipe';
+import type { Cast } from './recipe/body';
 import { coverSurface } from './spheres';
 
 /** Matte: any sheen would pick out the coarse mesh of an inner wall as a grid. */
@@ -46,24 +49,6 @@ function joinSurfaces(list: Surface[]): Surface {
     at += s.position.length;
   }
   return { position, normal, index: new Uint32Array(0) };
-}
-
-const rgbOf = (hex: string) => {
-  const c = new THREE.Color();
-  c.setStyle(hex, THREE.SRGBColorSpace);
-  c.convertLinearToSRGB();
-  return [c.r, c.g, c.b, 1];
-};
-
-/** Applies a design paint to a part; the material class keeps teardown and the Materials look honest. */
-export function coat(mesh: THREE.Mesh, mats: MaterialSet, paint: PaintDesign | undefined): void {
-  if (!paint) return;
-  const cls: MaterialClass = paint.finish ?? 'paint';
-  const m = mats.finish(cls, rgbOf(paint.color));
-  if (paint.roughness !== undefined) m.roughness = paint.roughness;
-  if (paint.clearcoat !== undefined) m.clearcoat = paint.clearcoat;
-  mesh.material = m;
-  (mesh.userData.part as { material: MaterialClass }).material = cls;
 }
 
 /** A washer and a round socket-head screw, seated with its underside at y = 0. */

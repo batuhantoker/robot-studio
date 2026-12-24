@@ -5,7 +5,7 @@ import { type DrivenRig, ownRig, ownTool } from '../../cad/assembly/mjcf/own-too
 import { buildRig, toolBody, toolPoint, toolSite } from '../../cad/assembly/mjcf/tool';
 import type { ModuleInfo } from '../../cad/assembly/types';
 import { MaterialSet } from '../../cad/materials/library';
-import { nameSide } from '../../core/motion/body';
+import { nameSide } from '../../core/motion/part-names';
 import { EFFECTOR_KINDS } from '../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../core/robot/schema/types';
 import { type GeomInfo, readGeoms } from '../../physics/extract/geoms';

@@ -1,12 +1,13 @@
 /** Trajectory stops (pick, move, add, reorder), playback, and the joint / speed / gravity-torque profiles of the path. */
-import { addStop, removeStop, reorderStop, selectStop } from '../../app/controller/stops';
+import { addStop, removeStop, reorderStop, selectStop } from '../../app/controller/trajectory/stops';
 import type { LiveBus } from '../../app/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { type Pace, compile, isVia } from '../../core/trajectory/plan';
 import { planOf } from '../../app/controller/modes/trajectory';
 import { h, replace } from '../dom/h';
-import { LineChart, jointSeries } from '../widgets/chart';
+import { LineChart } from '../widgets/chart/line-chart';
+import { jointSeries } from '../widgets/chart/series';
 import { numberInput } from '../widgets/fields';
 import { segmented } from '../widgets/segmented';
 import { reorderable } from '../trajectory/reorder';

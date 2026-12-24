@@ -1,8 +1,7 @@
 /** Counting on the fingers: a fist, then one digit up at a time, thumb last. Only a hand with a motor per digit can. */
 import type { Limb } from '../chain/limbs/types';
 import type { MotionClip } from '../motion/types';
-import { openMotors } from './grasp';
-import { gripMotors, jointsFor, type MotorMap } from './motors';
+import { openMotors, gripMotors, jointsFor, type MotorMap } from './motors';
 
 const BEAT = 0.62;
 const RISE = 0.36;

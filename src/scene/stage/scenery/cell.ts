@@ -3,7 +3,10 @@
  * carries parcels in through the fence and out past the robot, between curtained hoods at its ends.
  */
 import * as THREE from 'three';
-import { type Scenery, type Stance, YELLOW, blink, block, box, canvasTexture, cycle, floorStrip, hazardTexture, loosePart, moving, paint, sideTable, stackLight, tapeMaterial } from './kit';
+import { YELLOW, block, box, canvasTexture, floorStrip, hazardTexture, loosePart, moving, paint, sideTable, tapeMaterial } from './kit';
+import { stackLight } from './stack-light';
+import { blink, cycle } from './motion';
+import type { Scenery, Stance } from './setting';
 
 // Welded wire mesh: opaque wires, open cells.
 const meshAlpha = () => canvasTexture(64, 64, (g) => {

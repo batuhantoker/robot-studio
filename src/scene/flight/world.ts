@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { Course, layGates } from './course';
-import { PAD_AT, createField, createPad } from './field';
+import { PAD_AT, createField, createPad } from './field/field';
 import { createSky } from './sky';
 import { RUNWAY, createLake, createTerrain, heightAt } from './terrain';
 import { createTrees } from './trees';

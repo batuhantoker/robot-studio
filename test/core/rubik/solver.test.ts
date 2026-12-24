@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyMoves, inverse, isSolvedCubie, parseMoves, scramble, solvedCube } from '@/core/rubik/cube';
-import { flipOf, sliceOf, solve, tables, twistOf } from '@/core/rubik/solver';
+import { solve } from '@/core/rubik/solver/search';
+import { tables } from '@/core/rubik/solver/tables';
+import { flipOf, sliceOf, twistOf } from '@/core/rubik/solver/coordinates';
 
 describe('cubie cube', () => {
   it('returns home after four quarter turns of any face, and after six sexy moves', () => {

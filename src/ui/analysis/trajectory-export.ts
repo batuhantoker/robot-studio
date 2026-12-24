@@ -1,5 +1,5 @@
 /** Render one pass of the trajectory to a video, or download its samples as CSV / JSON. */
-import type { RenderSettings, Resolution } from '../../app/controller/render/recorder';
+import type { RenderSettings, Resolution } from '../../app/controller/render/settings';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';

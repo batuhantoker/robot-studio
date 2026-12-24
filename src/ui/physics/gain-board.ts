@@ -1,5 +1,6 @@
 /** A mixing desk for the controller: one fader per joint, one gain at a time. */
-import type { ControlLab, GainGroup } from '../../app/controller/learn/lab';
+import type { ControlLab } from '../../app/controller/learn/lab';
+import type { GainGroup } from '../../app/controller/learn/groups';
 import { GAIN_KEYS, type GainKey } from '../../core/control/gains';
 import { h, replace } from '../dom/h';
 import { segmented } from '../widgets/segmented';
@@ -35,7 +36,7 @@ export function gainBoard() {
   const hint = h('p.note.lab-hint', {}, HINT[key]);
   const rows = h('div.lab-faders');
   const saved = h('button.tb', { hidden: true, onclick: () => {
-    const kept = lab?.saved();
+    const kept = lab?.attempts.saved();
     if (kept) lab!.useAttempt(kept);
   }, title: 'The best gains found for this robot, kept between visits' });
   const el = h('div.lab-section', {},
@@ -59,7 +60,7 @@ export function gainBoard() {
       const { lo, hi } = lab.range(k, key);
       f.input.value = String(toPos(lo, hi, v));
     }
-    const kept = lab.saved();
+    const kept = lab.attempts.saved();
     saved.hidden = !kept;
     if (kept) saved.textContent = `Best saved · ${kept.score.toFixed(0)}`;
   }

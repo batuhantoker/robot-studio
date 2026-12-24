@@ -1,6 +1,7 @@
 /** Hardware seated in a casting's hollow, for section and explode to find: motors, belts, and blocks such as batteries. */
 import * as THREE from 'three';
-import type { InsideDesign, PaintDesign } from '../../../core/robot/schema/design';
+import type { PaintDesign } from '../../../core/robot/schema/design/robot';
+import type { InsideDesign } from '../../../core/robot/schema/design/body';
 import { hollowCylinder, lathe, solidCylinder } from '../../common/lathe';
 import { axisFrame, v3 } from '../../common/orient';
 import { part, partOf } from '../../common/part';
@@ -8,7 +9,7 @@ import type { MaterialSet } from '../../materials/library';
 import { buildRotor } from '../actuators/rotary/rotor';
 import { buildStator } from '../actuators/rotary/stator';
 import { block } from '../shapes/blocks';
-import { coat } from './casting';
+import { coat } from './coat';
 
 /** A loop round two pulleys, in the plane z = 0 from the origin to `span` along x, `t` thick. */
 function beltLoop(span: number, r1: number, r2: number, t: number, width: number): THREE.BufferGeometry {

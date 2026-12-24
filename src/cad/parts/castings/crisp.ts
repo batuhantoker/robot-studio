@@ -1,6 +1,7 @@
 /** Meshes a solid face by face: each smooth piece on its own, clipped where another takes over, so edges come out exact. */
 import type { Vec3 } from '../../../core/math/linear/vec';
-import type { Field, Solid } from './field';
+import type { Field } from './field/primitives';
+import type { Solid } from './field/solid';
 import { type Surface, surfaceNet } from './net';
 
 /** Past an edge a piece stops being the solid's boundary. Kept a hair beyond it, so neighbouring pieces overlap instead of leaving a crack. */

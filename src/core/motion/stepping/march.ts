@@ -5,7 +5,8 @@ import { matVec } from '../../math/linear/mat3';
 import { type Vec3, dot } from '../../math/linear/vec';
 import type { Body } from '../body';
 import type { Footing, MotionClip, MotionRobot } from '../types';
-import { type Gait, steppingClip } from './clip';
+import { steppingClip } from './clip/build';
+import type { Gait } from './clip/gait';
 import { legShape } from './foot';
 import { firstRung } from './ladder';
 

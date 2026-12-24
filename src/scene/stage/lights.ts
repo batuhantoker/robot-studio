@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createBackdrop, setGradient } from './backdrop';
 import { type PropShelf, createEnvironment } from './environment';
-import type { Stance } from './scenery/kit';
+import type { Stance } from './scenery/setting';
 import { createFloor } from './floor';
 import { BACKDROPS, DEFAULT_SURROUNDINGS, type Surroundings } from './surroundings';
 

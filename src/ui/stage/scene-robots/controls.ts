@@ -1,0 +1,46 @@
+/** What the scene offers the panel: its robots, what each is doing, and what can be done with them. */
+import type { Base } from '../../../scene/overlays/base-gizmo';
+import type * as THREE from 'three';
+
+export interface SceneRobotView {
+  key: string;
+  name: string;
+  base: Base;
+  active: boolean;
+}
+
+export interface Doing {
+  label: string;
+  /** Moves with the stage's play button. */
+  plays: boolean;
+}
+
+/** Bases are in metres and radians, in the stage frame. */
+export interface SceneControls {
+  robots(): SceneRobotView[];
+  /** Null when it holds its pose. */
+  doing(key: string): Doing | null;
+  /** The contact that stopped playback, robots named, for as long as it holds; `pair` when two of them met. */
+  stopped(): { contact: string; pair: boolean } | null;
+  /** Everyone back to the beginning. */
+  restart(): void;
+  /** Most robots the page can hold at once (MuJoCo's memory). */
+  cap(): number;
+  /** Null once added, else why not (memory can run out below the cap). */
+  add(entryId: string): string | null | Promise<string | null>;
+  remove(key: string): void;
+  activate(key: string): void;
+  /** Moves a robot live without saving; `setBase` saves. */
+  previewBase(key: string, base: Base): void;
+  setBase(key: string, base: Base): void;
+  frameAll(): void;
+  /** Room the open panel takes on the right of the stage (px), so the view centres beside it. */
+  inset(right: number): void;
+  robotAt(clientX: number, clientY: number): string | null;
+  robotRoot(key: string): THREE.Object3D | null;
+  onChange(fn: () => void): void;
+  /** What a robot is doing, whether the stage plays, or what touches has changed. */
+  onStatus(fn: () => void): void;
+}
+
+export const activeKey = (scene: SceneControls): string | null => scene.robots().find((r) => r.active)?.key ?? null;

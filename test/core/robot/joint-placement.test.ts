@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { twinName } from '@/app/controller/library-actions';
+import { twinName } from '@/app/controller/studio/library-actions';
 import { homePose } from '@/core/robot/config/pose';
 import { addableKinds, kindChoices, misplacedJoint } from '@/core/robot/joints/placement';
 import { parseRobot } from '@/core/robot/schema/parse';

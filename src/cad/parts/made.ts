@@ -1,13 +1,14 @@
 /** Parts drawn as they are made, not cast: off a lathe, cut from plate, or extruded, each with a hull of its own. */
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { MadeDesign, OutlinePoint, PaintDesign } from '../../core/robot/schema/design';
+import type { PaintDesign } from '../../core/robot/schema/design/robot';
+import type { MadeDesign, OutlinePoint } from '../../core/robot/schema/design/body';
 import { hullBox, hullCylinder } from '../common/hull';
 import { lathe } from '../common/lathe';
 import { axisFrame, v3 } from '../common/orient';
 import { part, tag } from '../common/part';
 import type { MaterialSet } from '../materials/library';
-import { coat } from './castings/casting';
+import { coat } from './castings/coat';
 
 const TAU = 2 * Math.PI;
 /** Length of a chord along an outline's arcs (m). */

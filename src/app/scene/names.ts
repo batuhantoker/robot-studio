@@ -1,6 +1,6 @@
 /** What each robot on the stage is called: its title, numbered when the same robot stands there again. */
 import { contactText } from '../../core/collision/hull';
-import type { LibraryEntry, SceneRobot, Stop } from '../state/types';
+import type { LibraryEntry, SceneRobot, Stop, StudioState } from '../state/types';
 
 export function stageNames(scene: SceneRobot[], library: LibraryEntry[]): Map<string, string> {
   const seen = new Map<string, number>();
@@ -10,6 +10,10 @@ export function stageNames(scene: SceneRobot[], library: LibraryEntry[]): Map<st
     seen.set(title, n);
     return [r.key, n > 1 ? `${title} (${n})` : title];
   }));
+}
+
+export function nameOf({ scene, library }: Pick<StudioState, 'scene' | 'library'>, key: string): string {
+  return stageNames(scene, library).get(key) ?? key;
 }
 
 /** "UR5e · hand ↔ Panda · elbow"; what the robot `known` did to itself needs no name. */

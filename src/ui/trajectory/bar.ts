@@ -1,6 +1,6 @@
 /** The trajectory editor on the viewport: presets, stop chips, play, add, scrub, and the selected stop. */
 import { planOf } from '../../app/controller/modes/trajectory';
-import { addStop, removeStop, reorderStop, selectStop, setStopOpts } from '../../app/controller/stops';
+import { addStop, removeStop, reorderStop, selectStop, setStopOpts } from '../../app/controller/trajectory/stops';
 import type { LiveBus } from '../../app/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';

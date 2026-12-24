@@ -2,7 +2,7 @@
 import { DEFAULT_EFFECTOR, isEffectorKind } from '../effectors/kinds';
 import { expandDofs, secondaryAxis } from '../joints/expand';
 import { isJointKind } from '../joints/kinds';
-import type { RobotDesign } from './design';
+import type { RobotDesign } from './design/robot';
 import { parseLimits } from './limits';
 import { isObject, normalizeAxis, number, triple } from './numbers';
 import { LINK_DEFAULTS, LINK_FIELDS, type LinkSpec, type RobotSpec, STUDIO_LINK_FIELDS, SpecError } from './types';

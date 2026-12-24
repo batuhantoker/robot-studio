@@ -3,7 +3,10 @@
  * spindle plunges and traverses; a stack light tells the two apart. A parts table stands within reach.
  */
 import * as THREE from 'three';
-import { type Scenery, type Stance, YELLOW, blink, block, canvasTexture, cycle, cylinder, ease, floorStrip, glass, moving, paint, prop, spin, stackLight } from './kit';
+import { YELLOW, block, canvasTexture, cylinder, floorStrip, glass, moving, paint, prop } from './kit';
+import { stackLight } from './stack-light';
+import { blink, cycle, ease, spin } from './motion';
+import type { Scenery, Stance } from './setting';
 
 const screenTexture = () => canvasTexture(128, 96, (g) => {
   g.fillStyle = '#0e1a2b';

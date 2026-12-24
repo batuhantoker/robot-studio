@@ -1,6 +1,6 @@
 /** Easier and easier versions of a motion, tried in turn until one balances and touches nothing. */
 import type { Footing, MotionClip } from '../types';
-import type { SteppingClip } from './clip';
+import type { SteppingClip } from './clip/build';
 
 /** The least room the ZMP may leave at the edge of the support (m). */
 const FIRM = 2e-3;

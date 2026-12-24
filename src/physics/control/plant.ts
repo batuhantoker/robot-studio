@@ -6,6 +6,7 @@ import type { Limb } from '../../core/chain/limbs/types';
 import { follow, followersOf } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { JOINT, arrays, state } from '../runtime/arrays';
+import { type Route, routeTendons } from './tendons';
 
 // Rotor inertia URDFs omit, as a share of the limb's heaviest joint; near-massless wrists diverge under explicit PD without it.
 const ARMATURE = 0.02;
@@ -29,12 +30,6 @@ export interface PlantRobot {
   limbs: Pick<Limb, 'index'>[];
   /** Stands on a floor: joints carry the whole robot, and contact has to stay on for the floor to hold it. */
   onFloor?: boolean;
-}
-
-/** One joint a tendon crosses, and how much of the tendon's pull it takes. */
-export interface Route {
-  dof: number;
-  scale: number;
 }
 
 /** A joint on no limb, held at its rest angle so it doesn't flop while the limbs move. */
@@ -91,7 +86,7 @@ export class Plant {
     };
     this.inertia = dofAdr.map(massOf);
     this.driven = dofAdr.map((v) => !followers.has(m.dof_jntid[v]));
-    const routed = this.routeTendons(lead, followers);
+    const routed = routeTendons(m, dofAdr, lead, followers, this);
 
     const probe = new h.mj.MjData(h.model);
     try {
@@ -127,43 +122,6 @@ export class Plant {
     } finally {
       probe.delete();
     }
-  }
-
-  /**
-   * A lead joint off every limb is a soft hand's motor. Pushed alone it tears free of its fingers and spins away: equalities
-   * are soft and scale with mass, and it weighs next to nothing. So torque goes where a tendon puts it, on every joint by its gearing.
-   * Returns the leads, which must be left free to follow.
-   */
-  private routeTendons(lead: Map<number, { joint: number; ratio: number }>, followers: Set<number>): Set<number> {
-    const { dofAdr } = this.robot;
-    const m = arrays(this.robot.handle.model);
-    const slot = new Map(dofAdr.map((v, k) => [m.dof_jntid[v], k]));
-    const rootOf = (j: number): { joint: number; gear: number } => {
-      const up = lead.get(j);
-      if (!up) return { joint: j, gear: 1 };
-      const root = rootOf(up.joint);
-      return { joint: root.joint, gear: root.gear * up.ratio };
-    };
-    const groups = new Map<number, { joint: number; gear: number }[]>();
-    for (const j of lead.keys()) {
-      const { joint: root, gear } = rootOf(j);
-      if (!slot.has(root) && !followers.has(root) && gear !== 0) groups.set(root, [...(groups.get(root) ?? []), { joint: j, gear }]);
-    }
-    const routed = new Set<number>();
-    for (const [root, tied] of groups) {
-      const onLimb = tied.filter((t) => slot.has(t.joint));
-      if (!onLimb.length) continue;
-      const stand = onLimb.reduce((a, b) => (Math.abs(b.gear) > Math.abs(a.gear) ? b : a));
-      const k = slot.get(stand.joint)!;
-      const route = tied.map((t) => ({ dof: m.jnt_dofadr[t.joint], scale: t.gear / stand.gear }));
-      const weight = route.reduce((sum, r) => sum + r.scale ** 2, 0);
-      const massOn = (t: { joint: number }) => this.inertia[slot.get(t.joint) ?? k];
-      this.inertia[k] = tied.reduce((sum, t, i) => sum + route[i].scale ** 2 * massOn(t), 0) / weight;
-      this.driven[k] = true;
-      this.routes.set(k, route);
-      routed.add(root);
-    }
-    return routed;
   }
 
   /** Hand the shared model over to dynamics; other modes never see these settings. */

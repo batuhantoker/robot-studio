@@ -4,7 +4,8 @@ import { ARMOR_IDS, ARMOR_ROBOTS, armorId, pinOf } from '../armor/catalog/index.
 import { CATALOG_IDS } from '../catalog/robots.mjs';
 import { MENAGERIE_COMMIT } from '../menagerie/checkout.mjs';
 import { MANIFEST, ROBOTS_DIR, STUDIO } from '../paths.mjs';
-import { PROSTHESES, PROSTHESIS_IDS, PROSTHETICS_REPOS } from '../prosthetics/catalog.mjs';
+import { PROSTHESES, PROSTHESIS_IDS } from '../prosthetics/catalog/index.mjs';
+import { PROSTHETICS_REPOS } from '../prosthetics/catalog/repos.mjs';
 
 // Parsed index.json, or null when it does not exist yet.
 export function readManifest() {

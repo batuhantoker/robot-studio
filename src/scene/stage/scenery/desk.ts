@@ -1,6 +1,8 @@
 /** A desk the robot is bolted to, or stands at, with an indexing turntable presenting parts beside it. */
 import * as THREE from 'three';
-import { type Scenery, type Stance, block, box, cycle, cylinder, ease, loosePart, moving, paint, standBefore } from './kit';
+import { block, box, cylinder, loosePart, moving, paint } from './kit';
+import { cycle, ease } from './motion';
+import { type Scenery, type Stance, standBefore } from './setting';
 
 export function buildDesk(s: number, height: number, stance?: Stance): Scenery {
   const group = new THREE.Group();

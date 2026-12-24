@@ -1,6 +1,6 @@
 /** Surface nets over a sparse grid: blocks far from the surface are never sampled. Edges come out round, so cast them round. */
 import type { Vec3 } from '../../../core/math/linear/vec';
-import type { Field } from './field';
+import type { Field } from './field/primitives';
 
 export interface Surface {
   position: Float32Array;

@@ -6,7 +6,8 @@ import type { SimReadout } from '../../app/live/bus';
 import { type Follower, follow, followersOf } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { state } from '../runtime/arrays';
-import type { HeldJoint, Route } from './plant';
+import type { HeldJoint } from './plant';
+import type { Route } from './tendons';
 
 export interface Gains {
   kp: number;

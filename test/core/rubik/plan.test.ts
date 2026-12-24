@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyMoves, scramble, solvedCube } from '@/core/rubik/cube';
 import { type HandStep, faceAlong, handSteps, regripRotation } from '@/core/rubik/plan';
 import { IDENTITY, type Mat3, type Piece, mul, piecesSolved, solvedPieces, turnAll, turnPieces } from '@/core/rubik/pieces';
-import { solve } from '@/core/rubik/solver';
+import { solve } from '@/core/rubik/solver/search';
 
 /** Perform the steps physically: regrips turn the cube in the hand, twists turn whatever face is on top. */
 function perform(pieces: Piece[], O: Mat3, steps: HandStep[]) {

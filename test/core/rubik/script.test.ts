@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@/core/math/linear/vec';
-import { FINGERS, PAD, SHADOW_LAYOUT, cubeBoxes, fingerTarget, touching } from '@/core/rubik/script';
+import { fingerTarget, touching } from '@/core/rubik/script/fingertip';
+import { cubeBoxes } from '@/core/rubik/script/cube-motion';
+import { FINGERS, PAD, SHADOW_LAYOUT } from '@/core/rubik/script/layout';
 import type { Beat } from '@/core/rubik/timeline';
 
 /** Distance from a point to the cube as it stands at `phase` of a beat (the turning layer separate). */

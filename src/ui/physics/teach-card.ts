@@ -4,7 +4,7 @@ import type { Method } from '../../app/controller/learn/run';
 import { GAIN_KEYS } from '../../core/control/gains';
 import { runColor } from '../../scene/overlays/runs';
 import { h } from '../dom/h';
-import { LineChart } from '../widgets/chart';
+import { LineChart } from '../widgets/chart/line-chart';
 import { segmented } from '../widgets/segmented';
 
 const WHAT: Record<Method, string> = {
@@ -46,7 +46,7 @@ export function teachCard(onTeach: (m: Method) => void) {
   const neural = methods.el.querySelector<HTMLElement>('[data-v="balance"]')!;
   const what = h('p.note.lab-hint', {}, WHAT[method]);
   const go = h('button.tb.primary', { onclick: () => {
-    if (lab?.running) return lab.stopLearning();
+    if (lab?.running) return lab.practice.stopLearning();
     started = performance.now();
     onTeach(method);
   } }, 'Teach it');
@@ -69,7 +69,7 @@ export function teachCard(onTeach: (m: Method) => void) {
     el,
     show(next: ControlLab) {
       lab = next;
-      chart.el.hidden = strip.hidden = !lab.learner;
+      chart.el.hidden = strip.hidden = !lab.practice.learner;
       neural.hidden = !lab.balance;
       if (!lab.balance && method === 'balance') pick('policy');
       const groups = lab.groups();
@@ -78,12 +78,12 @@ export function teachCard(onTeach: (m: Method) => void) {
       subject.textContent = `What it learns: ${groups.length * GAIN_KEYS.length} numbers, Kp, Ki and Kd on ${what}. ${lab.onFloor ? 'The goal: stay up through the shove.' : 'The motion stays the same; only how hard each joint pushes changes.'}`;
     },
     update() {
-      const run = lab?.learner;
+      const run = lab?.practice.learner;
       const running = !!lab?.running;
       go.textContent = running ? 'Stop' : run ? 'Teach it again' : 'Teach it';
       go.classList.toggle('primary', !running);
       progress.hidden = !running;
-      const result = lab?.result;
+      const result = lab?.practice.result;
       verdict.hidden = !result;
       if (result) verdict.textContent = `Tested on shoves it never trained on, over ${result.horizon.toFixed(0)} s: stays up ${result.after.toFixed(1)} s, up from ${result.before.toFixed(1)} s without it. ${result.after >= result.horizon ? 'It held.' : 'It falls later, not never: that isn’t balance yet.'}`;
       if (!run) {
@@ -98,7 +98,7 @@ export function teachCard(onTeach: (m: Method) => void) {
       drawStrip(strip, run.history, run.total);
       if (!runs.length) return;
       chart.el.hidden = false;
-      const mine = lab!.best('you')?.stats.score;
+      const mine = lab!.attempts.best('you')?.stats.score;
       chart.setData(runs, [
         { label: 'Best', color: '#d6182b', values: best, name: 'Best so far' },
         { label: 'Batch', color: '#7b8189', values: mean, name: 'Batch average' },

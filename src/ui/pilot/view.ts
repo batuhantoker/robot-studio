@@ -1,0 +1,51 @@
+/** What Pilot offers its bar: who is being driven, its hands, its tool or its flight, and what can be done with them. */
+export interface PilotView {
+  available(): boolean;
+  kind(): 'legs' | 'wheels' | 'arm' | 'flight' | null;
+  /** Legs that end in wheels can do either. */
+  drives?(): ('legs' | 'wheels')[];
+  setDrive?(drive: 'legs' | 'wheels'): void;
+  camera: 'chase' | 'pov';
+  toggleCamera(): void;
+  speed(): number;
+  pose: { yaw: number };
+  onChange(fn: () => void): void;
+  /** Hand moves (humanoids), the one playing, whether something stands in the way, and the contact when it is a robot. */
+  actions?(): { id: string; label: string }[];
+  play?(id: string): void;
+  playing?(): string | null;
+  blocked?: boolean;
+  blockedBy?: string | null;
+  /** Direct hand control (humanoids): which hand, its grip, and what it holds. */
+  handState?(): { side: 0 | 1; closed: boolean; fingers: boolean; holding: string | null; moved: boolean } | null;
+  setHand?(side: 0 | 1): void;
+  toggleGrip?(): void;
+  restHands?(): void;
+  nudge?(dir: [number, number, number] | null): void;
+  /** Steering a fixed arm's tool. */
+  armState?(): { grips: boolean; closed: boolean; holding: string | null; loose: boolean; holds: boolean; arms: number; stop: string | null; dragging: boolean; base: boolean } | null;
+  armGrip?(): void;
+  armHome?(): void;
+  armDown?(): void;
+  armNext?(): void;
+  /** Flying an aerial robot. */
+  flightState?(): FlightReadout | null;
+  flightRestart?(): void;
+  flightTakeOff?(): void;
+}
+
+export interface FlightReadout {
+  wing: boolean;
+  camera: 'chase' | 'onboard';
+  speed: number;
+  height: number;
+  heading: number;
+  throttle: number | null;
+  phase: 'grounded' | 'lifting' | 'landing' | 'flying';
+  gate: number;
+  gates: number;
+  lap: number | null;
+  last: number | null;
+  best: number | null;
+  note: string | null;
+}

@@ -145,3 +145,12 @@ export const onLinkage = (map: MotorMap, q: number[], tol = 1e-6): boolean =>
 /** Motor values for a grip, starting from `motors` for any motor the grip leaves out. */
 export const gripMotors = (map: MotorMap, grip: Grip, motors: number[]): number[] =>
   map.motors.map((m, i) => clamp(grip.motors[m.name] ?? motors[i], m.range));
+
+/** The open hand: the hand's own "open" grip, else its home, with any wider pose the grip asks for. */
+export function openMotors(map: MotorMap, wide: Record<string, number> = {}): number[] {
+  const home = map.motors.map((m) => m.home);
+  const open = map.grips.find((g) => g.name === 'open');
+  const u = open ? gripMotors(map, open, home) : home;
+  for (const [n, v] of Object.entries(wide)) u[map.motors.findIndex((m) => m.name === n)] = v;
+  return u;
+}

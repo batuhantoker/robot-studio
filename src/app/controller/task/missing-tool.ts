@@ -1,0 +1,25 @@
+/** Why Pick & place is off for a robot, in the words its panel shows. */
+import { armFit } from '../../../cad/assembly/mjcf/mounts';
+import { fixedTool, ownTool } from '../../../cad/assembly/mjcf/own-tools';
+import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
+import { bodyFor } from '../../robots/body';
+import { twinToolIssue } from '../../robots/fitted';
+import type { RobotSession } from '../../robots/session';
+import type { LibraryEntry } from '../../state/types';
+
+const fits = (id: string) => !!armFit(id) || !!ownTool(id);
+
+export function missingTool(s: RobotSession | null, library: LibraryEntry[]): string {
+  const kind = s?.fitted ?? s?.spec?.effector;
+  const tool = kind ? EFFECTOR_KINDS[kind] : null;
+  if (s?.spec && s.rigs[0] === null) {
+    const twin = library.find((e) => e.id === s.id)?.twin;
+    return (twin && twinToolIssue(twin)) ?? 'Nothing on the flange. Choose a gripper under Build → End effector.';
+  }
+  if (tool && !s!.grips) return `A ${tool.label.toLowerCase()} cannot hold anything. Choose a gripper under Build → End effector.`;
+  if (s?.prosthesis) return 'A hand on its own has no arm to reach with.';
+  const fixed = s && fixedTool(s.id);
+  if (fixed) return `This arm carries a ${fixed}, which cannot hold anything.`;
+  if (s && !s.spec && !fits(s.id)) return bodyFor(s).parts.some((p) => p.kind === 'arm') ? 'This robot has no hand or gripper to hold anything with.' : 'This robot has no arm to pick with.';
+  return `This ${s?.category === 'humanoid' ? 'robot' : 'arm'} has no gripper. Fit one under Build → End effector.`;
+}

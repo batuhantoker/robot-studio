@@ -1,5 +1,6 @@
 /** How the current gains are doing, and how every try so far compares. */
-import type { Attempt, ControlLab } from '../../app/controller/learn/lab';
+import type { ControlLab } from '../../app/controller/learn/lab';
+import type { Attempt } from '../../app/controller/learn/attempts';
 import type { RunStats } from '../../core/control/score';
 import { h, replace } from '../dom/h';
 
@@ -56,11 +57,11 @@ export function scoreCard() {
     },
     /** The attempts on this limb. */
     board(lab: ControlLab) {
-      const list = lab.attempts();
+      const list = lab.attempts.list();
       const tries = list.filter((a) => a.who === 'you').length;
       const lessons = list.filter((a) => a.who === 'ai').length;
-      you.textContent = lab.best('you')?.stats.score.toFixed(0) ?? '–';
-      ai.textContent = lab.best('ai')?.stats.score.toFixed(0) ?? '–';
+      you.textContent = lab.attempts.best('you')?.stats.score.toFixed(0) ?? '–';
+      ai.textContent = lab.attempts.best('ai')?.stats.score.toFixed(0) ?? '–';
       youTries.textContent = tries ? `${tries} ${tries === 1 ? 'try' : 'tries'}` : 'no tries yet';
       aiTries.textContent = lessons ? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}` : 'not taught yet';
       replace(bars, ...list.slice(-MAX_BARS).map((a) => bar(lab, a)));

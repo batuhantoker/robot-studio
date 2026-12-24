@@ -17,8 +17,9 @@ import { printSummary, writeManifest } from './manifest/write.mjs';
 import { ensureMenagerie, MENAGERIE_COMMIT } from './menagerie/checkout.mjs';
 import { menagerieEntry } from './menagerie/copy.mjs';
 import { ROBOTS_DIR } from './paths.mjs';
-import { ensureProstheticRepos, prosthesisEntry } from './prosthetics/build.mjs';
-import { PROSTHESES, PROSTHESIS_IDS } from './prosthetics/catalog.mjs';
+import { prosthesisEntry } from './prosthetics/build.mjs';
+import { ensureProstheticRepos } from './prosthetics/checkout.mjs';
+import { PROSTHESES, PROSTHESIS_IDS } from './prosthetics/catalog/index.mjs';
 
 const ALL_IDS = [...CATALOG_IDS, ...ARMOR_IDS, ...PROSTHESIS_IDS];
 const USAGE = [

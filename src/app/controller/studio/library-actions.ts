@@ -1,0 +1,104 @@
+/** Create, duplicate, delete, import and export robots; user robots persist locally. */
+import { armFit } from '../../../cad/assembly/mjcf/mounts';
+import { limbQ } from '../../../core/chain/limbs/types';
+import { toMjcf } from '../../../core/mjcf/writer/serial-arm';
+import { toPythonDict, toStudioDict } from '../../../core/robot/io/export';
+import { parseRobotJson } from '../../../core/robot/schema/json';
+import { parseRobot } from '../../../core/robot/schema/parse';
+import type { RobotSpec } from '../../../core/robot/schema/types';
+import { blankRobot } from '../../../ui/builder/edit';
+import type { LibraryActions } from '../../../ui/library/panel';
+import { buildEntries, newRobotId, specEntry } from '../../library/entries';
+import { loadCatalog } from '../../robots/catalog';
+import { loadMine, saveMine } from '../../library/storage';
+import { focusLimb } from '../../robots/focus';
+import type { RobotSession } from '../../robots/session';
+import { bodyFor } from '../../robots/body';
+import { restTwin } from '../../robots/twin-rest';
+import type { Store } from '../../state/store';
+import type { LibraryEntry, StudioState, TwinRef } from '../../state/types';
+import { download } from '../../../ui/dom/download';
+
+export function persist(library: LibraryEntry[]): void {
+  saveMine(library.filter((e) => e.group === 'mine' && e.spec).map((e) => ({ id: e.id, spec: e.spec!, twin: e.twin })));
+}
+
+/** The source's own name, with the limb when it has several, kept apart from twins already made of it. */
+export function twinName(title: string, limb: string | null, taken: string[]): string {
+  const base = limb ? `${title}, ${limb}` : title;
+  for (let i = 1; ; i++) {
+    const name = `${base} (editable${i > 1 ? ` ${i}` : ''})`;
+    if (!taken.includes(name)) return name;
+  }
+}
+
+export function addMine(store: Store<StudioState>, spec: RobotSpec, twin?: TwinRef): string {
+  const id = newRobotId();
+  const library = [specEntry(id, 'mine', spec, twin), ...store.state.library];
+  persist(library);
+  store.set({ library, activeId: id });
+  return id;
+}
+
+export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): LibraryActions {
+  const active = () => store.state.library.find((e) => e.id === store.state.activeId);
+  return {
+    create: () => addMine(store, parseRobot(blankRobot())),
+    duplicate: () => {
+      const entry = active();
+      if (entry?.spec) addMine(store, parseRobot({ ...toStudioDict(entry.spec), name: `${entry.spec.name} copy` }), entry.twin);
+    },
+    remove: () => {
+      const library = store.state.library.filter((e) => e.id !== store.state.activeId);
+      persist(library);
+      store.set({ library, activeId: library[0].id });
+    },
+    importFile: async (file) => {
+      try {
+        addMine(store, parseRobotJson(await file.text()));
+      } catch (e) {
+        onError((e as Error).message);
+      }
+    },
+    exportPython: () => {
+      const spec = active()?.spec;
+      if (!spec) return;
+      try {
+        download(`${spec.name}.json`, `${JSON.stringify(toPythonDict(spec), null, 2)}\n`);
+      } catch (e) {
+        onError((e as Error).message);
+      }
+    },
+    exportStudio: () => {
+      const spec = active()?.spec;
+      if (spec) download(`${spec.name}.studio.json`, `${JSON.stringify(toStudioDict(spec), null, 2)}\n`);
+    },
+    refreshCatalog: async () => {
+      const fresh = buildEntries(await loadCatalog(), loadMine());
+      if (fresh.length !== store.state.library.length) store.set({ library: fresh });
+    },
+    makeEditable: () => {
+      const entry = active();
+      const s = session();
+      const limb = s && focusLimb(s, store.state.focus);
+      if (!entry?.catalogId || !s || !limb || s.source !== 'cad' || !limb.chain.joints.length) return onError('Open a CAD robot with movable joints first.');
+      const { parts, partOf } = bodyFor(s);
+      const part = partOf[s.limbs.indexOf(limb)];
+      // An arm listed through several chains is cut at the one that ends on its flange.
+      const seat = armFit(entry.catalogId)?.mounts.find((m) => part?.limbs.includes(m.limb));
+      const chainIndex = seat?.limb ?? s.limbs.indexOf(limb);
+      const cut = s.limbs[chainIndex];
+      const limits = cut.index.map((i) => s.torqueLimits[i]);
+      const several = part && (part.kind !== 'arm' || parts.filter((p) => p.kind === 'arm').length > 1);
+      const name = twinName(entry.title, several ? part.label.toLowerCase() : null, store.state.library.map((e) => e.title));
+      const { spec } = restTwin(s.bareChains?.[chainIndex] ?? cut.chain, name, limits, limbQ(cut, s.home));
+      addMine(store, s.fitted ? { ...spec, effector: s.fitted } : spec, { catalogId: entry.catalogId, chainIndex, title: entry.title });
+    },
+    exportMjcf: () => {
+      const spec = active()?.spec;
+      if (spec) download(`${spec.name}.xml`, `${toMjcf(spec)}\n`, 'application/xml');
+    },
+  };
+}
+
+export { loadMine };

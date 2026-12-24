@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 import { buildCell } from './scenery/cell';
 import { buildDesk } from './scenery/desk';
-import { type Scenery, type Stance, dispose } from './scenery/kit';
+import { type Scenery, type Stance, dispose } from './scenery/setting';
 import { buildLab } from './scenery/lab';
 import { buildMachine } from './scenery/machine';
-import { buildWarehouse } from './scenery/warehouse';
+import { buildWarehouse } from './scenery/warehouse/warehouse';
 
 export type EnvironmentId = 'open' | 'desk' | 'lab' | 'cell' | 'machine' | 'warehouse';
 

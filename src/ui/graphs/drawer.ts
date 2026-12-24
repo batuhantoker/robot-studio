@@ -6,7 +6,7 @@ import { h } from '../dom/h';
 import { isFolded, setFolded } from '../shell/fold/memory';
 import { ICON, icon } from '../shell/icons';
 import { isMobile } from '../shell/mobile/media';
-import { LineChart } from '../widgets/chart';
+import { LineChart } from '../widgets/chart/line-chart';
 import { segmented } from '../widgets/segmented';
 import { METRICS, type Metric } from './metrics';
 
