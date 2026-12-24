@@ -11,7 +11,7 @@ import { TOOL_SHAPES } from './tools';
 
 /** The first of these tags decides. */
 const BASES: [tag: string, shape: BaseShape][] = [
-  ['wheel-legged', 'wheeled dog'], ['quadruped', 'dog'], ['front-steering', 'car'], ['four-wheel-steering', 'car'], ['differential-drive', 'puck'], ['ugv', 'rover'], ['4wd', 'rover'],
+  ['wheel-legged', 'wheeled dog'], ['quadruped', 'dog'], ['front-steering', 'chassis'], ['four-wheel-steering', 'trolley'], ['differential-drive', 'puck'], ['ugv', 'rover'], ['4wd', 'rover'],
 ];
 
 /** Robots whose models bring their own colours have no paint in the table. */
