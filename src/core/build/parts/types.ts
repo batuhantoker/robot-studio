@@ -47,9 +47,12 @@ export interface Rating {
   mass: number | null;
   /** On the deck while moving, or at the flange with the arm stretched out. */
   payload: number | null;
-  /** The control box an arm needs along with it. */
+  /** The control box an arm needs along with it: the one for battery power, where its maker has one. */
   box?: number;
+  /** Where the figures are stated, and the pages for those `source` leaves out. */
   source: string;
+  also?: string[];
+  /** For the user: what the figures leave open. */
   note?: string;
 }
 
