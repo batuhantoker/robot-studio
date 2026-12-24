@@ -94,7 +94,7 @@ describe.skipIf(!pack)('a robot built from the library', () => {
   });
 
   it.each([
-    ['armor-unitree-b2', 'armor-unitree-z1', 'parallel', 'lidar_link'], ['armor-anymal', 'unitree_z1', null, 'inspection_payload_pan'],
+    ['armor-unitree-b2', 'armor-kawasaki-bxp135x', 'parallel', 'lidar_link'], ['armor-anymal', 'unitree_z1', null, 'inspection_payload_pan'],
   ] as const)('on %s, %s starts turned away from what its own home would touch', async (base, id, tool, part) => {
     const [s, arm] = [await open(base, id, tool), await alone(id)], own = (x: RobotSession) => x.joints.flatMap((j, k) => (j.name.replace(ARM, '') === 'joint1' ? [x.home[k]] : []))[0];
     expect(own(s)).not.toBeCloseTo(own(arm), 3);
