@@ -36,7 +36,7 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
     h('div.row', { style: 'margin-top:12px' },
       newRobotButton({ fromParts: () => actions.build(), jointByJoint: actions.create }),
       h('button.tb', { onclick: () => file.click() }, 'Import'),
-      h('button.tb', { onclick: () => void actions.refreshCatalog(), title: 'Re-read the fetched robot manifest' }, 'Refresh'),
+      h('button.tb', { onclick: () => void actions.refreshCatalog(), title: 'Load the list of robots again' }, 'Refresh'),
       file),
     search,
     h('div.note', { style: 'margin:4px 0 2px' }, 'Try ', h('span.mono', {}, 'kuka'), ' · ', h('span.mono', {}, 'humanoid'), ' · ', h('span.mono', {}, 'dof:6-7'), ' · ', h('span.mono', {}, 'dof>20')),
@@ -48,7 +48,7 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
     replace(filters, filterBar(s.library, filter, shown.length, update));
     tally.textContent = `${shown.length} of ${s.library.length}`;
     replace(list, ...shown.map((e) => robotRow(e, e.id === s.activeId, () => store.set({ activeId: e.id }))),
-      shown.length ? null : h('p.note', {}, 'No robots match. ', s.library.some((e) => e.group === 'cad') ? '' : 'Run npm run robots:fetch for real robot CAD.'));
+      shown.length ? null : h('p.note', {}, 'No robots match. ', s.library.some((e) => e.group === 'cad') ? '' : 'The list of real robots didn’t load: check your connection, then press Refresh.'));
   };
   const update = (patch: Partial<LibraryFilter>) => {
     filter = { ...filter, ...patch };

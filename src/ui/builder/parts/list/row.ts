@@ -23,10 +23,11 @@ export function partRow(part: Part, first: PartRow, pick: (row: PartRow) => void
     id: row.id, el,
     update(now, picked) {
       row = now;
-      weight.textContent = now.weight || (part === 'tool' ? '' : '–');
+      weight.textContent = now.weight || (part === 'tool' ? '' : 'Not stated');
       size.textContent = now.why ?? now.size;
       el.title = [`${now.name}, ${now.detail}`, now.why].filter(Boolean).join('. ');
       el.classList.toggle('no', !!now.why);
+      el.classList.toggle('unstated', !now.weight);
       el.classList.toggle('on', picked);
       el.setAttribute('aria-pressed', String(picked));
     },

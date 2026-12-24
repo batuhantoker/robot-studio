@@ -20,11 +20,15 @@ export function checkBuild(l: Loadout): { figures: Figures; findings: Finding[] 
   };
 }
 
+/** What is wrong with an arm, said of the base. */
+const OF_BASE: Record<string, string> = { 'Too heavy': 'Carries too little', 'Too wide': 'Deck too small' };
+
 /**
  * For a row in the parts list: a few words on why this pair doesn't work ("Too heavy", "Tips over", "Too wide"), or null.
  * In a list of bases, `row` 'base' leaves out what the arm can't lift: no other base would mend that.
  */
 export function misfit(l: Loadout, row: 'base' | 'arm' = 'arm'): string | null {
   const found = [onBase(l).finding, row === 'arm' ? atWrist(l).finding : null, tipping(l).finding, roomOnDeck(l)];
-  return found.find((f) => f?.level === 'stop')?.short ?? null;
+  const short = found.find((f) => f?.level === 'stop')?.short ?? null;
+  return short && row === 'base' ? OF_BASE[short] ?? short : short;
 }

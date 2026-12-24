@@ -43,7 +43,8 @@ describe('checking a build', () => {
   it('does not hold it against a base that the arm is too weak', () => {
     const l = loadout({ load: 11 });
     expect(misfit(l, 'base')).toBeNull();
-    expect(misfit({ ...l, load: 30 }, 'base')).toBe('Too heavy');
+    expect(misfit({ ...l, load: 30 }, 'base')).toBe('Carries too little');
+    expect(misfit(loadout({ arm: arm({ radius: 0.25 }) }), 'base')).toBe('Deck too small');
     expect(misfit({ ...l, at: { x: 0.25, y: 0, yaw: 0 } }, 'base')).toBe('Off the deck');
   });
 

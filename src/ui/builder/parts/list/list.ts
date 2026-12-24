@@ -6,6 +6,8 @@ import { segmented } from '../../../widgets/segmented';
 import { type Row, partRow } from './row';
 
 const MANY: Record<Part, string> = { base: 'bases', arm: 'arms', tool: 'tools' };
+/** What the two figures of a row are. */
+const FIGURES: Record<Part, string> = { base: 'Carries, deck size', arm: 'Lifts, reaches', tool: 'Weighs' };
 
 export interface PartList {
   el: HTMLElement;
@@ -20,7 +22,7 @@ export interface PartList {
 export function partList(pick: (row: PartRow) => void): PartList {
   let part: Part = 'base', all: PartRow[] = [], picked = '', order = new Map<string, number>(), rows = new Map<string, Row>(), onlyFits = false;
   const search = h('input.text.search', { type: 'search', spellcheck: false, autocomplete: 'off' });
-  const which = h('div.built-which'), list = h('div.built-choices', { role: 'group' });
+  const which = h('div.built-which'), figures = h('p.built-figures'), list = h('div.built-choices', { role: 'group' });
 
   const shown = (): PartRow[] => searched(all, search.value).filter((r) => !onlyFits || !r.why || r.id === picked);
   const count = () => {
@@ -64,7 +66,7 @@ export function partList(pick: (row: PartRow) => void): PartList {
   });
 
   return {
-    el: h('div.built-list', {}, search, which, list),
+    el: h('div.built-list', {}, search, which, figures, list),
     open(next, fresh, id) {
       [part, picked] = [next, id];
       all = [...fresh.filter((r) => r.id === id), ...fresh.filter((r) => r.id !== id)];
@@ -74,6 +76,7 @@ export function partList(pick: (row: PartRow) => void): PartList {
       search.placeholder = `Search ${MANY[part]}`;
       search.setAttribute('aria-label', search.placeholder);
       list.setAttribute('aria-label', `All ${MANY[part]}`);
+      figures.textContent = FIGURES[part];
       list.dataset.part = part;
       render();
       list.scrollTop = 0;
