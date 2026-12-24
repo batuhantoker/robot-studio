@@ -7,6 +7,7 @@ import { sessionFromBuild } from '@/app/robots/from-build';
 import { sessionFromCatalog } from '@/app/robots/from-catalog';
 import { type RobotSession, pose, syncModel } from '@/app/robots/session';
 import { ARM } from '@/cad/assembly/mjcf/attach';
+import decks from '@/core/build/parts/decks.json';
 import type { RobotBuild } from '@/core/build/recipe';
 import { eachContact } from '@/physics/collision/contacts';
 import { OBJ, arrays, state } from '@/physics/runtime/arrays';
@@ -57,6 +58,14 @@ describe.skipIf(!pack)('a robot built from the library', () => {
     [s, base, arm].forEach((x) => x.dispose());
   });
 
+  it.each(Object.keys(decks))('%s stands on its wheels or legs with an arm as it does without', async (id) => {
+    const [s, base, arm] = [await open(id, 'ur5e'), await alone(id), await alone('ur5e')];
+    const stand = (x: RobotSession) => Object.fromEntries(x.joints.map((j, k) => [j.name.replace(ARM, ''), x.home[k]]));
+    expect(stand(s)).toEqual({ ...stand(base), ...stand(arm) });
+    expect(s.assembly.floorZ).toBeCloseTo(base.assembly.floorZ, 9);
+    [s, base, arm].forEach((x) => x.dispose());
+  });
+
   it('stands on a plate of its own colour where the base has only rails', async () => {
     const [s, base] = [await open('armor-yuhesen-fr-mini', 'armor-kinova-gen3'), await alone('armor-yuhesen-fr-mini')];
     const coats = (x: RobotSession) => looks(x, (n) => (n.startsWith(ARM) ? null : n));
@@ -82,6 +91,19 @@ describe.skipIf(!pack)('a robot built from the library', () => {
     expect([...said].filter((t) => t.endsWith('floor')).map((t) => t.startsWith(ARM) || t.startsWith('Parallel'))).toContain(true);
     expect([...said].filter((t) => /wheel.*floor/.test(t))).toEqual([]);
     s.dispose();
+  });
+
+  it.each([
+    ['armor-unitree-b2', 'armor-unitree-z1', 'parallel', 'lidar_link'], ['armor-anymal', 'unitree_z1', null, 'inspection_payload_pan'],
+  ] as const)('on %s, %s starts turned away from what its own home would touch', async (base, id, tool, part) => {
+    const [s, arm] = [await open(base, id, tool), await alone(id)], own = (x: RobotSession) => x.joints.flatMap((j, k) => (j.name.replace(ARM, '') === 'joint1' ? [x.home[k]] : []))[0];
+    expect(own(s)).not.toBeCloseTo(own(arm), 3);
+    syncModel(s, s.home);
+    const body = (g: number) => s.handle.name(OBJ.body, arrays(s.handle.model).geom_bodyid[g]);
+    eachContact(s.handle.data, (a, b) => expect([body(a), body(b)].filter((n) => n.startsWith(ARM))).not.toHaveLength(1));
+    const said = poses(s, 200).map((q) => s.collision!.hit(q)).flatMap((c) => (c ? [c.a, c.b] : []));
+    expect(said).toContain(part);
+    [s, arm].forEach((x) => x.dispose());
   });
 
   it('turns with the way it is mounted', async () => {

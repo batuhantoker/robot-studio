@@ -9,8 +9,9 @@ import { readBodies } from '../../physics/extract/bodies';
 import { ALONE, attachedAs, ownersOf } from '../../physics/model/attached';
 import { OBJ } from '../../physics/runtime/arrays';
 import { type Catalog, fetchRobotFiles } from './catalog';
+import { clearHome } from './clear-home';
 import { compileRobots } from './compile';
-import { sessionFromModel } from './from-model';
+import { type Member, sessionFromModel } from './from-model';
 import type { RobotSession } from './session';
 import { retireGeoms, toolPlan, wakeHull } from './tools';
 
@@ -39,8 +40,10 @@ export async function sessionFromBuild(id: string, title: string, build: RobotBu
     const root = handle.id(OBJ.body, ARM + body), mounted = { root, prefix: ARM };
     if (plan?.drawn) wakeHull(handle);
     if (plan?.hide) retireGeoms(attachedAs(handle, ARM), plan.hide);
-    letMeet(handle, ownersOf(readBodies(handle), [ALONE, mounted]));
-    return sessionFromModel(handle, [{ ...ALONE, robot: base, plan: null }, { ...mounted, robot: arm, plan, home: foot.foot.home }], {
+    const owner = ownersOf(readBodies(handle), [ALONE, mounted]);
+    letMeet(handle, owner);
+    const below: Member = { ...ALONE, robot: base, plan: null }, above: Member = { ...mounted, robot: arm, plan, home: { ...foot.foot.home, ...plan?.home } };
+    return sessionFromModel(handle, [below, { ...above, home: { ...above.home, ...clearHome(handle, [below, above], owner) } }], {
       id, title, category: base.category ?? 'mobile', base: base.base ?? 'mobile', fitted: plan?.drawn ? build.tool : null,
     });
   } catch (e) {
