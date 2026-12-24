@@ -2,7 +2,7 @@
 export default [
   {
     slug: 'anymal', title: 'ANYbotics ANYmal D', vendor: 'ANYbotics', category: 'legged', base: 'floating',
-    rev: 1,
+    rev: 2,
     tags: ['quadruped', 'inspection'],
     description: 'Industrial inspection quadruped from ANYbotics with three actuated joints per leg.',
     repo: 'ANYbotics/anymal_d_simple_description', urdf: 'urdf/anymal.urdf',
@@ -95,6 +95,9 @@ export default [
     slug: 'spot', title: 'Boston Dynamics Spot', vendor: 'Boston Dynamics', category: 'legged',
     base: 'floating', tags: ['quadruped', 'inspection'],
     description: 'Agile industrial quadruped from Boston Dynamics, here the base model without an arm.',
+    mass: { kg: 32.7, source: 'https://bostondynamics.com/wp-content/uploads/2020/10/spot-specifications.pdf' },
+    // Its feet are no links of their own: the balls they stand on, straight down from the knees.
+    tips: Object.fromEntries(['fl', 'fr', 'hl', 'hr'].map((leg) => [`${leg}.lleg`, [0, 0, -0.34]])),
     repo: 'boston-dynamics/spot-sdk', zip: 'files/spot_base_urdf.zip', inner: 'model.urdf',
     dirs: ['files'],
     licenseNote: 'Boston Dynamics SDK License (proprietary terms): local use only, read before any reuse',

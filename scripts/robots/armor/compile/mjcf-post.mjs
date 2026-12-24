@@ -11,11 +11,12 @@ function section(root, name, after = 'compiler') {
 }
 
 // URDF visuals come out with an explicit group 1; collision geoms have none, so a default sends them to 3.
-export function hideCollisionGeoms(root) {
+// In a URDF only <inertial> weighs: without the density MuJoCo fills every link that has none at 1000 kg/m³.
+export function setGeomDefaults(root) {
   const defaults = section(root, 'default');
   let geom = firstChild(defaults, 'geom');
   if (!geom) defaults.children.unshift((geom = element('geom')));
-  geom.attrs.group = '3';
+  Object.assign(geom.attrs, { group: '3', density: '0' });
 }
 
 const mulQuat = ([aw, ax, ay, az], [bw, bx, by, bz]) => [

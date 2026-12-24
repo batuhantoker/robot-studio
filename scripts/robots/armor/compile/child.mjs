@@ -9,13 +9,14 @@ import { ROBOTS_DIR } from '../../paths.mjs';
 import { createLoader, readErrors } from '../../verify/compile.mjs';
 import { discoverChains } from '../chains/discover.mjs';
 import { withHome } from '../../menagerie/studio.mjs';
-import { pickChains } from '../chains/pick.mjs';
+import { pickChains, placeTips } from '../chains/pick.mjs';
 import { writeXml } from '../prepare/xml-write.mjs';
-import { contactPairs, freeRootPairs, lowestPoint } from './measure.mjs';
-import { excludeContacts, hideCollisionGeoms, liftRoots, meshFiles, rotateRoots } from './mjcf-post.mjs';
+import { bodyMasses, contactPairs, freeRootPairs, lowestPoint } from './measure.mjs';
+import { excludeContacts, liftRoots, meshFiles, rotateRoots, setGeomDefaults } from './mjcf-post.mjs';
+import { weigh } from './weigh.mjs';
 
 const [rel, category, rootQuat, options] = process.argv.slice(2);
-const { home, maxChains, extraGeoms, dropGeoms, polycoef, exclude = [], base } = JSON.parse(options ?? '{}');
+const { home, maxChains, extraGeoms, dropGeoms, polycoef, exclude = [], base, mass, tips } = JSON.parse(options ?? '{}');
 const loader = await createLoader();
 const { mj } = loader;
 const abs = (p) => path.join(ROBOTS_DIR, ...p.split('/'));
@@ -61,10 +62,10 @@ function main() {
   urdf.model.delete();
   const root = parseXml(new TextDecoder().decode(mj.FS.readFile(`${urdf.base}/${rel}/robot.xml`)), 'robot.xml');
   urdf.done();
-  hideCollisionGeoms(root);
+  setGeomDefaults(root);
   if (rootQuat) rotateRoots(root, rootQuat.split(',').map(Number));
 
-  const save = () => fs.writeFileSync(abs(`${rel}/robot.xml`), writeXml(root));
+  const save = (tree = root) => fs.writeFileSync(abs(`${rel}/robot.xml`), writeXml(tree));
   const listed = () => [`${rel}/robot.xml`, ...meshFiles(root).map((f) => `${rel}/meshes/${f}`)];
   save();
   // Lifting moves the whole tree rigidly, so contacts measured before the lift still hold after it.
@@ -82,6 +83,16 @@ function main() {
   excludeContacts(root, [...pairs, ...fromRoot, ...exclude]);
   out.excluded = pairs.length + fromRoot.length + exclude.length;
   out.excluded_pairs = { at_home: pairs, free_root: fromRoot, catalog: exclude };
+  const measure = (tree) => {
+    save(tree);
+    const trial = compileFiles(listed(), `${rel}/robot.xml`);
+    const masses = bodyMasses(trial.model);
+    trial.model.delete();
+    trial.done();
+    return masses;
+  };
+  // Not before the contacts are read: flush hulls touch by nanometres, and a rounded inertial parts them.
+  if (mass) weigh(root, mass, measure);
   save();
   let finished = withHome(fs.readFileSync(abs(`${rel}/robot.xml`), 'utf8'), home, rel);
   if (dropGeoms) finished = finished.replace(new RegExp(`\\s*<geom\\b[^>]*${dropGeoms}[^>]*/>`, 'g'), '');
@@ -107,6 +118,7 @@ function main() {
     Object.assign(out, { visual_geoms: groups.filter((g) => g <= 2).length, collision_geoms: groups.filter((g) => g === 3).length });
     out.verts = Array.from(m.mesh_vertnum).reduce((a, b) => a + b, 0);
     Object.assign(out, pickChains(discoverChains(mj, m), category, maxChains));
+    placeTips(out.chains, tips);
   } finally {
     m.delete();
   }

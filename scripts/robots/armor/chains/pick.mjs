@@ -62,3 +62,12 @@ export function pickChains({ candidates, jointBody }, category, limit = MAX_CHAI
   const chains = chosen.map((c) => named({ ...c, name: c.body }));
   return { chain: { joints: first.joints, tip: chains[0].tip }, chains };
 }
+
+// Tool points that no link marks, by the body they sit on. The default chain shares its tip with the first, so both move.
+export function placeTips(chains, tips = {}) {
+  for (const [body, pos] of Object.entries(tips)) {
+    const chain = chains.find((c) => c.tip.body === body);
+    if (!chain) throw new Error(`tips: no chain ends at ${body}`);
+    chain.tip.pos = pos;
+  }
+}

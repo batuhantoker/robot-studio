@@ -54,3 +54,11 @@ export function freeRootPairs(m) {
   }
   return pairs;
 }
+
+// Every body's mass, centre of mass and principal inertia as compiled, by name.
+export const bodyMasses = (m) => new Map(Array.from({ length: m.nbody - 1 }, (_, i) => i + 1).map((b) => [m.body(b).name, {
+  mass: m.body_mass[b],
+  pos: [...m.body_ipos.subarray(3 * b, 3 * b + 3)],
+  quat: [...m.body_iquat.subarray(4 * b, 4 * b + 4)],
+  inertia: [...m.body_inertia.subarray(3 * b, 3 * b + 3)],
+}]));

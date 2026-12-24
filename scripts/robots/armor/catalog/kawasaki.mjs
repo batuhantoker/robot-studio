@@ -28,6 +28,8 @@ export default [
     slug: 'kawasaki-duaro2', title: 'Kawasaki duAro2', vendor: 'Kawasaki Robotics', category: 'arm',
     base: 'fixed', tags: ['cobot', 'dual-arm', 'scara'],
     description: 'Dual-arm SCARA-style collaborative robot from Kawasaki mounted on a wheeled cart.',
+    // `base_link` repeats the whole stand's weight, which `cart` already has.
+    mass: { kg: 220, source: 'https://kawasakirobotics.com/uploads/sites/2/2022/01/duAro_EN_240527.pdf', links: { base_link: 0 } },
     repo: 'Kawasaki-Robotics/khi_ros2', xacro: 'khi_description/urdf/khi.urdf.xacro',
     args: { robot_series: 'wd', robot_name: 'wd003h-f502' },
     dirs: ['khi_description/config/update_rate', 'khi_description/config/wd/wd003h-f502', 'khi_description/meshes/wd/wd003h-f502', 'khi_description/urdf'],

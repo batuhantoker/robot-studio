@@ -43,6 +43,7 @@ for (const r of ARMOR_ROBOTS) {
     ...Object.keys(r.extra ?? {}).filter((k) => !REPOS[k]).map((k) => `extra repo ${k} is not pinned`),
     !CATEGORIES.has(r.category) && `bad category ${r.category}`,
     !BASES.has(r.base) && `bad base ${r.base}`,
+    r.mass && !(r.mass.kg > 0 && /^https:\/\//.test(r.mass.source)) && 'mass needs its kg and the page that says so',
     !(r.title && r.vendor && r.description && Array.isArray(r.dirs)) && 'missing title/vendor/description/dirs',
   ].filter(Boolean);
   if (problems.length) throw new Error(`armor catalog ${r.slug}: ${problems.join('; ')}`);

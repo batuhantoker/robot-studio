@@ -21,7 +21,7 @@ export default [
   },
   {
     slug: 'husky', title: 'Clearpath Husky', vendor: 'Clearpath Robotics', category: 'mobile', base: 'mobile',
-    rev: 1,
+    rev: 2,
     tags: ['wheeled', 'ugv', 'outdoor'],
     description: 'Rugged four-wheel skid-steer outdoor research vehicle from Clearpath Robotics.',
     repo: 'husky/husky', xacro: 'husky_description/urdf/husky.urdf.xacro',

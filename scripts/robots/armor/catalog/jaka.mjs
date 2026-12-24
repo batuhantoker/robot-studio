@@ -8,6 +8,8 @@ export default [
     home: JAKA_READY,
     tags: ['cobot', '6-axis'],
     description: 'Six-axis collaborative arm from JAKA with a 5 kg payload.',
+    // The URDF weighs some links as steel and others as water.
+    mass: { kg: 23, byVolume: true, source: 'https://www.jaka.com/en/productDetails/JAKA%20A5' },
     repo: 'JAKARobotics/jaka_ros2', urdf: 'src/jaka_description/urdf/jaka_a5.urdf',
     dirs: ['src/jaka_description/meshes/jaka_a5_meshes', 'src/jaka_description/urdf'],
   },
@@ -16,6 +18,8 @@ export default [
     home: JAKA_READY,
     tags: ['cobot', '6-axis'],
     description: 'Six-axis collaborative arm from the JAKA C series with a 5 kg payload.',
+    // The URDF weighs some links as steel and others as water.
+    mass: { kg: 23, byVolume: true, source: 'https://robodk.com/robot/JAKA/C-5' },
     repo: 'JAKARobotics/jaka_ros2', urdf: 'src/jaka_description/urdf/jaka_c5.urdf',
     dirs: ['src/jaka_description/meshes/jaka_c5_meshes', 'src/jaka_description/urdf'],
   },
@@ -48,6 +52,7 @@ export default [
     home: JAKA_READY,
     tags: ['cobot', '6-axis'],
     description: 'Six-axis JAKA Pro series cobot with a 7 kg payload and a higher protection rating.',
+    mass: { kg: 22, source: 'https://www.jaka.com/profile/upload/2025/11/25/20251125172555A002.pdf' },
     repo: 'JAKARobotics/jaka_ros2', urdf: 'src/jaka_description/urdf/jaka_pro7.urdf',
     dirs: ['src/jaka_description/meshes/jaka_pro7_meshes', 'src/jaka_description/urdf'],
   },
@@ -56,6 +61,8 @@ export default [
     home: JAKA_READY,
     tags: ['cobot', '6-axis'],
     description: 'Six-axis safety-oriented collaborative arm from the JAKA S series with a 5 kg payload.',
+    // The URDF weighs some links as steel and others as water.
+    mass: { kg: 23, byVolume: true, source: 'https://www.jaka.com/en_eu/productDetails/JAKA%20S5' },
     repo: 'JAKARobotics/jaka_ros2', urdf: 'src/jaka_description/urdf/jaka_s5.urdf',
     dirs: ['src/jaka_description/meshes/jaka_s5_meshes', 'src/jaka_description/urdf'],
   },
@@ -64,6 +71,8 @@ export default [
     home: JAKA_READY,
     tags: ['cobot', '6-axis'],
     description: 'Six-axis collaborative arm from the JAKA Zu series with a 5 kg payload.',
+    // The URDF has the upper arm's centre of mass 20 cm off.
+    mass: { kg: 23, byVolume: true, source: 'https://www.jaka.com/en_eu/productDetails/JAKA%20Zu5' },
     repo: 'JAKARobotics/jaka_ros2', urdf: 'src/jaka_description/urdf/jaka_zu5.urdf',
     dirs: ['src/jaka_description/meshes/jaka_zu5_meshes', 'src/jaka_description/urdf'],
   },

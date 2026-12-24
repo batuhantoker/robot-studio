@@ -11,6 +11,7 @@ export default [
     slug: 'fanuc-lrmate-200ib', title: 'FANUC LR Mate 200iB', vendor: 'FANUC', category: 'arm', base: 'fixed',
     tags: ['industrial', '6-axis', 'compact'],
     description: 'Earlier-generation compact six-axis FANUC arm for light assembly and handling.',
+    mass: { kg: 45, source: 'https://assets.robots.com/robots/Fanuc/LR-Mate/FANUC_LR_Mate_200iB_Datasheet.pdf' },
     repo: 'ros-industrial/fanuc', xacro: 'fanuc_lrmate200ib_support/urdf/lrmate200ib.xacro',
     dirs: ['fanuc_lrmate200ib_support/meshes/lrmate200ib/collision', 'fanuc_lrmate200ib_support/meshes/lrmate200ib/visual', 'fanuc_lrmate200ib_support/urdf', 'fanuc_resources/urdf'],
   },

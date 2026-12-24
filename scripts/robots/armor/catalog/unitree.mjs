@@ -2,7 +2,7 @@
 export default [
   {
     slug: 'unitree-a1', title: 'Unitree A1', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
-    rev: 1,
+    rev: 2,
     tags: ['quadruped'],
     description: 'Agile mid-size quadruped from Unitree with three actuated joints per leg.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/a1_description/urdf/a1.urdf',
@@ -50,7 +50,7 @@ export default [
   },
   {
     slug: 'unitree-go2', title: 'Unitree Go2', vendor: 'Unitree Robotics', category: 'legged', base: 'floating',
-    rev: 1,
+    rev: 2,
     tags: ['quadruped'],
     description: 'Compact quadruped from Unitree with three actuated joints per leg and a head-mounted lidar.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/go2_description/urdf/go2_description.urdf',
@@ -58,7 +58,7 @@ export default [
   },
   {
     slug: 'unitree-go2w', title: 'Unitree Go2-W', vendor: 'Unitree Robotics', category: 'legged',
-    rev: 1,
+    rev: 2,
     base: 'floating', tags: ['quadruped', 'wheel-legged'],
     description: 'Wheel-legged version of the Unitree Go2 with a driven wheel in place of each foot.',
     repo: 'unitreerobotics/unitree_ros', urdf: 'robots/go2w_description/urdf/go2w_description.urdf',
