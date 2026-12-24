@@ -1,5 +1,7 @@
 // ARMOR gallery robots (mitsubishi), resolved to their upstream repositories.
 const RV_FR_MANUAL = 'https://eu-assets.contentstack.com/v3/assets/blt5412ff9af9aef77f/blta5c4b84935903df0/6655c8fff1f6e215c6cbec05/bfp-a3470y.pdf';
+// The hulls of upper arm and forearm touch where the meshes clear.
+const foldable = (model) => [[`${model}_upper_arm`, `${model}_forearm`]];
 
 export default [
   {
@@ -42,7 +44,7 @@ export default [
     description: 'Six-axis Mitsubishi Electric FR-series arm with a 4 kg payload.',
     mass: { kg: 39, source: RV_FR_MANUAL },
     repo: 'Mitsubishi-Electric-Asia/melfa_ros2_driver', urdf: 'melfa_description/urdf/rv4fr/rv4fr.urdf',
-    dirs: ['melfa_description/meshes/rv4fr', 'melfa_description/urdf/rv4fr'],
+    dirs: ['melfa_description/meshes/rv4fr', 'melfa_description/urdf/rv4fr'], exclude: foldable('rv4fr'),
   },
   {
     slug: 'mitsubishi-rv4frl', title: 'Mitsubishi RV-4FRL', vendor: 'Mitsubishi Electric', category: 'arm',
@@ -50,7 +52,7 @@ export default [
     description: 'Long-arm six-axis Mitsubishi Electric FR-series arm with a 4 kg payload.',
     mass: { kg: 41, source: RV_FR_MANUAL },
     repo: 'Mitsubishi-Electric-Asia/melfa_ros2_driver', urdf: 'melfa_description/urdf/rv4frl/rv4frl.urdf',
-    dirs: ['melfa_description/meshes/rv4frl', 'melfa_description/urdf/rv4frl'],
+    dirs: ['melfa_description/meshes/rv4frl', 'melfa_description/urdf/rv4frl'], exclude: foldable('rv4frl'),
   },
   {
     slug: 'mitsubishi-rv5as', title: 'Mitsubishi RV-5AS', vendor: 'Mitsubishi Electric', category: 'arm',
@@ -66,7 +68,7 @@ export default [
     description: 'Long-arm six-axis Mitsubishi Electric FR-series arm with a 7 kg payload.',
     mass: { kg: 67, source: RV_FR_MANUAL },
     repo: 'Mitsubishi-Electric-Asia/melfa_ros2_driver', urdf: 'melfa_description/urdf/rv7frl/rv7frl.urdf',
-    dirs: ['melfa_description/meshes/rv7frl', 'melfa_description/urdf/rv7frl'],
+    dirs: ['melfa_description/meshes/rv7frl', 'melfa_description/urdf/rv7frl'], exclude: foldable('rv7frl'),
   },
   {
     slug: 'mitsubishi-rv80fr', title: 'Mitsubishi RV-80FR', vendor: 'Mitsubishi Electric', category: 'arm',

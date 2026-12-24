@@ -31,6 +31,8 @@ export default [
     repo: 'frankarobotics/franka_ros', xacro: 'franka_description/robots/fr3/fr3.urdf.xacro',
     args: { hand: 'true' },
     dirs: ['franka_description/meshes/collision', 'franka_description/meshes/visual', 'franka_description/robots/common', 'franka_description/robots/fr3'],
+    // The coarse capsules round every link reach 9 cm past the mounting face.
+    dropGeoms: 'size="0\\.0[5-9]',
   },
   {
     slug: 'kinova-gen3', title: 'Kinova Gen3', vendor: 'Kinova Robotics', category: 'arm', base: 'fixed',

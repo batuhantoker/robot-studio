@@ -23,6 +23,8 @@ export default [
     mass: { kg: 380, source: 'https://library.e.abb.com/public/9e11a4b27dfe4ac49141fe98425d4eff/Datenblatt_IRB2400_lowres.pdf' },
     repo: 'ros-industrial/abb', xacro: 'abb_irb2400_support/urdf/irb2400_12_155.xacro',
     dirs: ['abb_irb2400_support/meshes/irb2400_common/collision', 'abb_irb2400_support/meshes/irb2400_common/visual', 'abb_irb2400_support/urdf', 'abb_resources/urdf'],
+    // These hulls touch where the meshes clear.
+    exclude: [['link_2', 'link_lever_b']],
   },
   {
     slug: 'abb-irb4600', title: 'ABB IRB 4600', vendor: 'ABB', category: 'arm', base: 'fixed',

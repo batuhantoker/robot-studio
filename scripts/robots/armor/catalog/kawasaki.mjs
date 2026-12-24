@@ -11,6 +11,8 @@ export default [
     repo: 'Kawasaki-Robotics/khi_ros2', xacro: 'khi_description/urdf/khi.urdf.xacro',
     args: { robot_series: 'bx', robot_name: 'bx300l-b001' },
     dirs: ['khi_description/config/bx/bx300l-b001', 'khi_description/config/update_rate', 'khi_description/meshes/bx/bx300l-b001', 'khi_description/urdf'],
+    // These hulls touch where the meshes clear.
+    exclude: [['link2', 'parallel_arm1']],
   },
   {
     slug: 'kawasaki-bxp135x', title: 'Kawasaki BXP135X', vendor: 'Kawasaki Robotics', category: 'arm',

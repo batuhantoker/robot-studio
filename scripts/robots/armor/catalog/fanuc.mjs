@@ -14,6 +14,8 @@ export default [
     mass: { kg: 45, source: 'https://assets.robots.com/robots/Fanuc/LR-Mate/FANUC_LR_Mate_200iB_Datasheet.pdf' },
     repo: 'ros-industrial/fanuc', xacro: 'fanuc_lrmate200ib_support/urdf/lrmate200ib.xacro',
     dirs: ['fanuc_lrmate200ib_support/meshes/lrmate200ib/collision', 'fanuc_lrmate200ib_support/meshes/lrmate200ib/visual', 'fanuc_lrmate200ib_support/urdf', 'fanuc_resources/urdf'],
+    // The forearm's simplified cover fills the space the flange turns in.
+    exclude: [['link_4', 'link_6']],
   },
   {
     slug: 'fanuc-lrmate-200id', title: 'FANUC LR Mate 200iD', vendor: 'FANUC', category: 'arm', base: 'fixed',
