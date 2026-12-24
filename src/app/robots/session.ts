@@ -1,6 +1,7 @@
 /** A loaded robot: its limbs (explained chain math), the MuJoCo reference model, and its CAD. */
 import type { DrivenRig } from '../../cad/assembly/mjcf/own-tools';
 import type { Assembly } from '../../cad/assembly/types';
+import type { RobotBuild } from '../../core/build/recipe';
 import { chainFrames } from '../../core/chain/kinematics/frames';
 import { type Limb, type RobotJoint, limbQ } from '../../core/chain/limbs/types';
 import type { Chain, ChainFrames } from '../../core/chain/model/types';
@@ -23,6 +24,8 @@ export interface RobotSession {
   category: string;
   /** Of a robot built from two: the library's id of the one that stands on the floor. */
   builtOn?: string;
+  /** And the recipe it was put together from; what it is meant to lift may have changed since. */
+  recipe?: RobotBuild;
   /** Floating and mobile bases settle on the ground; fixed bases are bolted down. */
   base: 'fixed' | 'floating' | 'mobile';
   spec: RobotSpec | null;

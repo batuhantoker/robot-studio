@@ -21,6 +21,7 @@
   .built-row { grid-template-columns: 84px minmax(0, 1fr) 100px; }
   .built-row > span { font-size: 12.5px; }
   .built-row > b { font-size: 13px; }
+  .built-rows .note { min-height: 3em; }
   .built-turn { height: 34px; }
   .built-plan { max-width: 440px; }
 

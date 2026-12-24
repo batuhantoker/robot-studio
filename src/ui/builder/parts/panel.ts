@@ -8,6 +8,7 @@ import type { Store } from '../../../app/state/store';
 import type { LibraryEntry, StudioState } from '../../../app/state/types';
 import { type Part, loadoutOf } from '../../../core/build/choices';
 import { checkBuild } from '../../../core/build/checks/check';
+import { measuredOn } from '../../../core/build/checks/measured';
 import type { RobotBuild } from '../../../core/build/recipe';
 import { h } from '../../dom/h';
 import { deckView } from './deck/view';
@@ -32,6 +33,8 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
   let id = '', open: Part | null = null, listed: Part | null = null, trouble = '';
   /** The part last changed, until the robot with it stands on the stage. */
   let coming: { part: Part; version: number } | null = null;
+  /** What the figures shown are of: the robot in control, or one with its arm where it is being dragged. */
+  let judged: RobotBuild | null = null;
 
   const entry = (): LibraryEntry | undefined => store.state.library.find((e) => e.id === store.state.activeId);
   const change = (part: Part, patch: Partial<RobotBuild>) => {
@@ -43,7 +46,8 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
     render();
   };
   const judge = (build: RobotBuild) => {
-    const l = loadoutOf(build, partsInfo(catalog())), found = l && checkBuild(l);
+    const l = loadoutOf(build, partsInfo(catalog())), found = l && checkBuild(l, measuredOn(build, store.state.reach));
+    judged = build;
     strip.update(found?.findings ?? [NO_LONGER], !!found && found.figures.tip.jolted !== null);
     if (found) figures.update(found.figures, l.arm.foot.reach);
     return l;
@@ -77,7 +81,7 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
     root.hidden = !build;
     document.documentElement.classList.toggle('building', !!build && s.sessionVersion > 0);
     if (!e || !build) {
-      id = '';
+      [id, judged] = ['', null];
       return;
     }
     if (e.id !== id) {
@@ -111,6 +115,7 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
   }
 
   store.on(['library', 'activeId', 'sessionVersion', 'draftError'], render);
+  store.on(['reach'], () => judged && judge(judged));
   // The arrows would go on to the library, which takes them for the next robot.
   root.addEventListener('keydown', (e) => e.key.startsWith('Arrow') && e.stopPropagation());
   addEventListener('keydown', (e) => {

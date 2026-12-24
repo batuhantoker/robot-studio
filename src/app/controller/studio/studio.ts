@@ -35,6 +35,7 @@ import { Control } from './control';
 import { Drafts } from './drafts';
 import { frameLoop } from './frame-loop';
 import { keepStopsInView } from './framing';
+import { watchReach } from './reach';
 import { wireStore } from './wiring';
 
 export class Studio {
@@ -91,6 +92,7 @@ export class Studio {
       this.physics?.tick(dt);
     });
     wireStore(this);
+    watchReach(store, () => this.session);
     bindPicking(host, this.viewport, store);
     bindStopDrag(this.viewport, this.overlays, store, () => this.analysis.stopTips(), (i, p) => this.analysis.moveStop(i, p, 40));
     bindLimbDrag(this.viewport, this.overlays, store, (limb, p) => {

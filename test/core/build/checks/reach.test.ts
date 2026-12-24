@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lowestAt, outAt, reaching } from '@/core/build/checks/reach';
-import type { Loadout } from '@/core/build/checks/types';
+import type { Loadout, Side } from '@/core/build/checks/types';
 import { ARM, BARE, arm, base, loadout } from './parts';
 
 const { down } = ARM.foot;
@@ -103,5 +103,39 @@ describe('what the tool reaches', () => {
     expect(reaching(loadout({ arm: arm({ down: [] }) }))).toMatchObject({ figure: { floor: nowhere, table: nowhere }, finding: { text: want } });
     // A tool too long to hold upright over the floor.
     expect(text({ tool: { kg: 2, length: 1.4 } })).toBe(want);
+  });
+});
+
+describe('what a search on the robot itself found', () => {
+  const free = { ahead: 0.1, behind: 0.2, left: 0.3, right: 0.3 };
+  const found = (gone: Side[], blocked: Side[] = gone, l = loadout()) => {
+    const floor = { ...free, ...Object.fromEntries(gone.map((s) => [s, null])) };
+    return reaching(l, { floor, table: { ...free, ahead: 0.15 }, blocked });
+  };
+  const says = (...args: Parameters<typeof found>) => found(...args).finding?.text;
+
+  it('goes before the tables', () => {
+    const { figure, finding } = found(['behind']);
+    expect(figure).toMatchObject({ floor: { ahead: 0.1, behind: null }, table: { ahead: 0.15 }, top: expect.closeTo(1.9, 12) });
+    expect(finding).toBeNull();
+  });
+
+  it('says that the base is in the way, and where it is not', () => {
+    expect(found(['ahead']).finding).toEqual({
+      level: 'care', part: 'arm', short: 'Floor out of reach', text: 'The Arm reaches the floor beside and behind the Cart, but not in front of it: the Cart itself is in the way.',
+    });
+    expect(says(['ahead', 'behind'])).toBe('The Arm reaches the floor beside the Cart, but not in front of it: the Cart itself is in the way.');
+    expect(says(['ahead', 'behind', 'left', 'right'])).toBe("The Arm can't reach the floor from above anywhere around the Cart: the Cart itself is in the way.");
+  });
+
+  it('blames the base only where it would get there otherwise', () => {
+    // Too short for the front, and blocked behind.
+    expect(says(['ahead', 'behind'], ['behind'])).toBe('The Arm reaches the floor beside the Cart, but not in front of it.');
+    // It runs into itself.
+    expect(says(['ahead'], [])).toBe('The Arm reaches the floor beside and behind the Cart, but not in front of it.');
+    expect(says(['ahead', 'behind', 'left', 'right'], [])).toBe("The Arm can't reach the floor from above anywhere around the Cart.");
+    // Too short on every side: there is nothing for a search to find.
+    const high = loadout({ base: base({ height: 0.9, span: [0.5, 0.4, 0.25, 0.25] }) });
+    expect(says(['ahead', 'behind', 'left', 'right'], [], high)).toBe("The Arm can't reach the floor from above: beside the Cart it stops 25 cm short.");
   });
 });

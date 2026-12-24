@@ -62,6 +62,12 @@ export interface Figures {
   weight: number | null;
 }
 
+/** What a search on the robot itself found: its base stands in the arm's way, which the figures from the tables don't know. */
+export interface Measured extends Pick<Figures, 'floor' | 'table'> {
+  /** The sides where nothing but the base keeps the tool from the floor. */
+  blocked: Side[];
+}
+
 /** One check's figure, and what is wrong if anything is. */
 export interface Checked<T> {
   figure: T;

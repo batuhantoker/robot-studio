@@ -25,6 +25,9 @@ export interface CheckerOptions {
   self: boolean;
 }
 
+/** Stands for the floor among the geoms. */
+export const FLOOR = -1;
+
 const pairKey = (a: number, b: number) => (a < b ? a * 65536 + b : b * 65536 + a);
 
 export class CollisionChecker {
@@ -43,17 +46,32 @@ export class CollisionChecker {
     this.floorGeoms = floor ? floor.geoms.filter((g) => this.low(g) >= floor.z - opts.tol) : [];
   }
 
-  hit(q: number[]): Contact | null {
+  /** Every contact at `q` between geoms that didn't touch at home, `FLOOR` for the second where it is the floor, until `fn` has seen enough. */
+  eachTouch(q: number[], fn: (a: number, b: number) => boolean): void {
     this.place(q);
-    let found: Contact | null = null;
+    let enough = false;
     eachContact(this.data, (g1, g2, dist) => {
-      if (found || dist >= -this.opts.tol || this.designed.has(pairKey(g1, g2))) return;
-      found = { a: this.opts.label(g1), b: this.opts.label(g2) };
+      if (enough || dist >= -this.opts.tol || this.designed.has(pairKey(g1, g2))) return;
+      enough = fn(g1, g2);
     });
-    if (found || !this.floorTest) return found;
+    if (enough || !this.floorTest) return;
     const z = this.opts.floor?.z ?? 0;
-    const g = this.floorGeoms.find((geom) => this.low(geom) < z - this.opts.tol);
-    return g === undefined ? null : { a: this.opts.label(g), b: 'floor' };
+    for (const g of this.floorGeoms) if (this.low(g) < z - this.opts.tol && fn(g, FLOOR)) return;
+  }
+
+  hit(q: number[]): Contact | null {
+    let found: Contact | null = null;
+    this.eachTouch(q, (a, b) => {
+      found = { a: this.opts.label(a), b: b === FLOOR ? 'floor' : this.opts.label(b) };
+      return true;
+    });
+    return found;
+  }
+
+  /** How high the lowest of these geoms is at `q` (m). */
+  lowest(q: number[], geoms: number[]): number {
+    this.frames(q);
+    return Math.min(...geoms.map((g) => this.low(g)));
   }
 
   dispose(): void {

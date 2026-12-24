@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FLOOR } from '@/physics/collision/checker';
 import { modelChecker } from '@/physics/collision/from-model';
 import { ModelHandle } from '@/physics/model/handle';
 
@@ -36,6 +37,31 @@ describe('imported CAD collides through its own model', () => {
   it('keeps visible parts above the floor', async () => {
     const { h, c } = await arm();
     expect(c.hit([0.6, 0])).toEqual({ a: 'l1', b: 'floor' });
+    c.dispose();
+    h.dispose();
+  });
+
+  it('goes through everything that touches until it is told to stop', async () => {
+    const { h, c } = await arm(), named = (g: number) => (g === FLOOR ? 'floor' : c.opts.label(g));
+    const touching = (q: number[], most = Infinity) => {
+      const pairs: string[] = [];
+      c.eachTouch(q, (a, b) => pairs.push([a, b].map(named).join(' ')) >= most);
+      return pairs;
+    };
+    expect(touching([0, 0])).toEqual([]);
+    expect(touching([0.6, 0])).toEqual(['l1 floor', 'l2 floor']);
+    expect(touching([0.6, 0], 1)).toEqual(['l1 floor']);
+    // Folded back into its base and through the floor beyond it; a pair can touch at more than one point.
+    expect([...new Set(touching([0.3, 2.8]))].sort()).toEqual(['l1 floor', 'l2 base', 'l2 floor']);
+    c.dispose();
+    h.dispose();
+  });
+
+  it('knows how low a part gets', async () => {
+    const { h, c } = await arm(), l2 = [0, 1, 2].filter((g) => c.opts.label(g) === 'l2');
+    expect(c.lowest([0, 0], l2)).toBeCloseTo(0.08, 6);
+    expect(c.lowest([0, Math.PI / 2], l2)).toBeCloseTo(0.1 - 0.3 - 0.02, 6);
+    expect(c.lowest([0, 0], [0, 1, 2])).toBeCloseTo(0, 6);
     c.dispose();
     h.dispose();
   });

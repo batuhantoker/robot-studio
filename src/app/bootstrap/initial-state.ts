@@ -28,6 +28,7 @@ export function initialState(catalog: Catalog | null): StudioState {
     draftError: null,
     loading: null,
     sessionVersion: 0,
+    reach: null,
     tab: 'live',
     cut: 'solid',
     look: 'studio',

@@ -1,4 +1,5 @@
 /** Everything the UI can change; panels read it, controllers react to it. */
+import type { Kept } from '../../core/build/checks/measured';
 import type { RobotBuild } from '../../core/build/recipe';
 import type { Contact } from '../../core/collision/hull';
 import type { RobotSpec } from '../../core/robot/schema/types';
@@ -88,6 +89,8 @@ export interface StudioState {
   loading: string | null;
   /** Bumped whenever a robot session (and its assembly) finishes loading. */
   sessionVersion: number;
+  /** What a search found the last built robot in control reaches, a moment after it came to stand on the stage. */
+  reach: Kept | null;
   q: number[];
   mode: Mode;
   tab: RightTab;

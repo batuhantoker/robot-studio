@@ -53,7 +53,7 @@
 .compact .built-part.on .built-named b { color: var(--accent-ink); }
 
 /* What is wrong with it, in the same three lines so nothing below moves. */
-.built-says { display: flex; justify-content: space-between; gap: 6px; width: 100%; min-height: 63px; margin-top: 10px; padding: 7px 8px 7px 10px; border: 1px solid transparent; border-radius: var(--r); background: #edf7f1; color: #1b5e40; font-size: 11.5px; line-height: 1.38; text-align: left; cursor: pointer; }
+.built-says { display: flex; justify-content: space-between; gap: 6px; width: 100%; min-height: 64px; margin-top: 10px; padding: 7px 8px 7px 10px; border: 1px solid transparent; border-radius: var(--r); background: #edf7f1; color: #1b5e40; font-size: 11.5px; line-height: 1.38; text-align: left; cursor: pointer; }
 .built-says:disabled { cursor: default; }
 .built-says[data-level='care'] { background: #fff4ea; color: #7a3a10; }
 .built-says[data-level='stop'] { background: #fdeced; color: #96101d; }
@@ -94,7 +94,8 @@
 .built-row .bar[data-level='care'] > i { background: #ef8a3c; }
 .built-row .bar[data-level='stop'] > i { background: var(--accent); }
 .built-row .bar[data-level='plain'] > i { background: #8d97a3; }
-.built-rows .note { margin: -1px 0 0; font-size: 11px; }
+/* Three lines, whatever it has to say, so the plan below holds still. */
+.built-rows .note { min-height: 4.5em; margin: -1px 0 0; font-size: 11px; }
 .built-whole.unknown > :not(.built-notes) { display: none; }
 
 .built-notes { margin-top: 14px; }

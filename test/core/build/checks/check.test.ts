@@ -57,6 +57,15 @@ describe('checking a build', () => {
     expect(misfit(l)).toBeNull();
   });
 
+  it('takes what a search on the robot found for its reach, and the tables for all the rest', () => {
+    const l = loadout({ load: 8 }), plain = checkBuild(l), none = { ahead: null, behind: null, left: null, right: null };
+    const floor = { ...none, left: 0.2 }, table = { ...none, ahead: 0.15 }, { figures, findings } = checkBuild(l, { floor, table, blocked: ['ahead', 'behind'] });
+    expect(figures).toEqual({ ...plain.figures, floor, table });
+    expect(findings).toEqual([...plain.findings, {
+      level: 'care', part: 'arm', short: 'Floor out of reach', text: 'The Arm reaches the floor to the left of the Cart, but not in front of it: the Cart itself is in the way.',
+    }]);
+  });
+
   it('leaves the load out of the weight of the robot', () => {
     expect(checkBuild(loadout({ load: 40 })).figures.weight).toBe(92);
     expect(checkBuild(loadout({ tool: BARE, arm: { ...ARM, rating: rating(20, 12) } })).figures.weight).toBe(80);
