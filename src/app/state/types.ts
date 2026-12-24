@@ -122,8 +122,8 @@ export interface StudioState {
   surroundings: Surroundings;
   /** The stage the user builds, shown where `surroundings.environment` is 'built'. */
   site: Site;
-  /** The item of it that is picked, by id. */
-  picked: string | null;
+  /** What is picked on it: items by their id, robots by their key. */
+  picked: readonly string[];
   /** How many seconds of its time go by in one. */
   sitePace: number;
   touring: boolean;

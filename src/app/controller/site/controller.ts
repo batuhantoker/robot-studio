@@ -4,11 +4,13 @@ import { type History, begin, did, redone, undone } from '../../../core/site/edi
 import { roomFor } from '../../../core/site/edit/place';
 import { kindOf } from '../../../core/site/kinds';
 import { Plant } from '../../../core/site/run/plant';
+import type { Standing } from '../../../core/site/solids';
 import type { Settings, Site, Spot } from '../../../core/site/types';
 import type { SiteView } from '../../../scene/site/view';
 import { saveSite } from '../../site/storage';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
+import { type Drawn, alike, placements, standAs } from './robots';
 
 /** A tab left in the background goes on from where it was. */
 const MAX_STEP = 0.25;
@@ -17,22 +19,27 @@ const ROBOT = 0.5;
 
 export class SiteController {
   readonly plant: Plant;
+  /** Whether the browser could keep the last change; without room the stage is gone with the page. */
+  kept = true;
   private history: History;
+  /** The last step was made outside the builder, as when Pilot drove a robot off. */
+  private elsewhere = false;
   private readonly watching: { fn: () => void; every: number; since: number }[] = [];
 
-  constructor(private readonly store: Store<StudioState>, private readonly view: Pick<SiteView, 'visible' | 'show' | 'pose' | 'pick'>) {
-    const { site } = store.state;
+  constructor(private readonly store: Store<StudioState>, private readonly view: Pick<SiteView, 'visible' | 'show' | 'pose' | 'pick'>, private readonly robots: Drawn) {
+    const site = { ...store.state.site, robots: placements(store.state.scene) };
+    store.set({ site });
     this.plant = new Plant(site);
     this.history = begin(site);
     view.show(this.plant.layout);
     store.on(['site'], (s) => {
-      if (s.site.id !== this.history.now.id) this.history = begin(s.site);
       this.plant.refit(s.site);
       view.show(this.plant.layout);
-      if (s.picked && !this.plant.layout.items.has(s.picked)) store.set({ picked: null });
+      this.mark();
     });
-    store.on(['picked'], (s) => view.pick(s.picked));
-    store.on(['mode'], (s) => s.mode === 'stage' ? this.enter(s) : s.picked && store.set({ picked: null }));
+    store.on(['scene'], () => this.robotsMoved());
+    store.on(['picked'], () => this.mark());
+    store.on(['mode'], (s) => s.mode === 'stage' ? this.enter(s) : s.picked.length && this.pick());
   }
 
   /** With every frame, `dt` seconds after the last. */
@@ -54,20 +61,42 @@ export class SiteController {
     this.watching.push({ fn, every: 1 / hz, since: 0 });
   }
 
+  /** Open another stage. The robots it came with come along; without any it takes those that are there. */
+  open(site: Site): void {
+    this.history = begin(site);
+    this.settle();
+  }
+
   /** The site with a change made to it, which can be undone and is saved. */
   change(site: Site): void {
     if (site === this.history.now && site === this.store.state.site) return;
     this.history = did(this.history, site);
-    this.settle(site);
+    this.settle();
   }
 
   /** The site while something is being dragged about: nothing to undo yet. `change` settles it, `drop` takes it back. */
   preview(site: Site): void {
+    const was = this.store.state.site.robots ?? [];
     this.store.set({ site });
+    for (const r of site.robots ?? []) if (!alike([r], was.filter((o) => o.key === r.key))) this.robots.preview(r.key, r.at);
   }
 
   drop(): void {
-    this.store.set({ site: this.history.now });
+    this.preview(this.history.now);
+    this.robots.settle();
+  }
+
+  /** An item by its id, or a robot by its key, as it stands; null when it isn't there. */
+  standing(id: string): Standing | null {
+    const item = this.plant.layout.items.get(id);
+    if (item) return { at: item.item.at, solids: item.solids };
+    const at = this.store.state.site.robots?.find((r) => r.key === id)?.at, foot = at && this.robots.footOf(id, at);
+    return at ? { at, solids: foot ? [foot] : [] } : null;
+  }
+
+  /** Items by their id and robots by their key; nothing lets go of what is. */
+  pick(...ids: string[]): void {
+    this.store.set({ picked: ids });
   }
 
   /** Put a new item on the stage, as near to a spot as there is room, and pick it. */
@@ -77,7 +106,7 @@ export class SiteController {
     const robots = this.store.state.scene.map(({ key, base }) => ({ id: key, x: base.x, y: base.y, r: ROBOT }));
     const [site, id] = added(this.history.now, known, roomFor(this.plant.layout, known, near, robots, set), set);
     this.change(site);
-    this.store.set({ picked: id });
+    this.pick(id);
   }
 
   edit(id: string, patch: Patch): void {
@@ -107,12 +136,47 @@ export class SiteController {
   private goTo(h: History | null): void {
     if (!h) return;
     this.history = h;
-    this.settle(h.now);
+    this.settle();
   }
 
-  private settle(site: Site): void {
-    this.store.set({ site });
-    saveSite(site);
+  /** Show and keep the site as it is now, with the robots where it has them. */
+  private settle(): void {
+    const { state } = this.store, { now } = this.history, here = placements(state.scene);
+    const stand = !now.robots || alike(now.robots, here) ? {} : standAs(state, now.robots);
+    // One that stayed kept its place on the stage, whatever the site called it.
+    const robots = stand.scene ? placements(stand.scene) : here;
+    this.elsewhere = false;
+    this.keep(alike(now.robots, robots) ? now : { ...now, robots }, stand);
+    this.robots.settle();
+  }
+
+  /** The step that was just made ends in `site`. */
+  private keep(site: Site, more: Partial<StudioState> = {}): void {
+    this.history = { ...this.history, now: site };
+    this.store.set({ site, ...more });
+    this.kept = saveSite(site);
+  }
+
+  /** Someone else moved, added or removed robots: a step of its own, however often it happens in a row. */
+  private robotsMoved(): void {
+    const { site, scene } = this.store.state, robots = placements(scene);
+    if (alike(site.robots, robots)) return;
+    const now = { ...this.history.now, robots };
+    if (!now.items.length && !this.canUndo()) {
+      this.history = begin(now);
+      this.store.set({ site: now });
+      return;
+    }
+    if (!this.elsewhere) this.history = did(this.history, now);
+    this.elsewhere = true;
+    this.keep(now);
+  }
+
+  /** Mark what is picked; what is gone isn't any more. */
+  private mark(): void {
+    const { picked } = this.store.state, there = picked.map((id) => this.standing(id));
+    if (there.includes(null)) this.pick(...picked.filter((_, i) => there[i]));
+    else this.view.pick(there.filter((t) => t !== null));
   }
 
   /** The builder works on the user's own stage, whatever setting was there. */

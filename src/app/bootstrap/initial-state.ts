@@ -2,6 +2,7 @@
 import { buildEntries } from '../library/entries';
 import { openLinked } from '../library/linked';
 import { loadMine } from '../library/storage';
+import { arriving } from '../controller/site/robots';
 import { persist } from '../controller/studio/library-actions';
 import type { Catalog } from '../robots/catalog';
 import { ORIGIN } from '../scene/frame';
@@ -18,8 +19,10 @@ export function initialState(catalog: Catalog | null): StudioState {
   const wanted = linked?.id ?? q.get('robot');
   // A link naming a robot opens it alone; otherwise a saved stage of several robots comes back.
   const saved = wanted ? null : restoreScene(library);
-  const savedActive = saved && library.find((e) => e.id === saved.robots.find((r) => r.key === saved.activeKey)!.entryId);
-  const active = savedActive || (library.find((e) => e.id === wanted || e.id.endsWith(`:${wanted}`)) ?? library.find((e) => e.id === 'preset:puma560') ?? library[0]);
+  // The stage the user built comes back with its robots; one named by a link takes the first one's place.
+  const site = loadSites()[0], surroundings = loadSurroundings(), built = surroundings.environment === 'built';
+  const came = saved?.robots ?? (built && !wanted ? arriving(site.robots ?? [], library) : []), lead = came.find((r) => r.key === saved?.activeKey) ?? came[0];
+  const active = library.find((e) => e.id === lead?.entryId) || (library.find((e) => e.id === wanted || e.id.endsWith(`:${wanted}`)) ?? library.find((e) => e.id === 'preset:puma560') ?? library[0]);
   return {
     library,
     activeId: active.id,
@@ -41,16 +44,16 @@ export function initialState(catalog: Catalog | null): StudioState {
     pendulum: null,
     time: 0,
     rendering: false,
-    surroundings: loadSurroundings(),
-    site: loadSites()[0],
-    picked: null,
+    surroundings,
+    site,
+    picked: [],
     sitePace: 1,
     touring: false,
     contact: null,
     stopped: null,
     touching: null,
     unchecked: false,
-    scene: saved?.robots ?? [{ key: MAIN_KEY, entryId: active.id, base: { ...ORIGIN }, parked: null }],
-    activeKey: saved?.activeKey ?? MAIN_KEY,
+    scene: came.length ? came : [{ key: MAIN_KEY, entryId: active.id, base: { ...((built && site.robots?.[0]?.at) || ORIGIN) }, parked: null }],
+    activeKey: lead?.key ?? MAIN_KEY,
   };
 }

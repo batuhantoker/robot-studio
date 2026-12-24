@@ -27,6 +27,13 @@ describe('a saved site', () => {
     });
   });
 
+  it('has its robots, four at most, each with a key of its own', () => {
+    const at = { x: 1, y: 2, yaw: 0 }, robots = [{ key: 'main', entry: 'cad:ur5e', at }, { key: 'r2', at }];
+    expect(readSite({ items: [], robots })!.robots).toEqual(robots);
+    expect(readSite({ items: [], robots: [...robots, { key: 'r2', at }, { key: 'belt-1', at }, { key: 'r3' }, { key: 'r4', at }] })!.robots).toEqual(robots);
+    expect('robots' in readSite({ items: [], robots: [7, null] })!).toBe(false);
+  });
+
   it('names only items that are there and that the setting takes', () => {
     const goes = (to: unknown, ...others: unknown[]) => readSite({ items: [{ id: 'walker-1', kind: 'walker', at, set: { to } }, ...others] })!.items[0].set;
     const bench = { id: 'bench-4', kind: 'bench', at }, belt = { id: 'belt-2', kind: 'belt', at };

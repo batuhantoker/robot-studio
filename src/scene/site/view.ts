@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Layout, Placed } from '../../core/site/layout';
 import type { Plant } from '../../core/site/run/plant';
+import type { Standing } from '../../core/site/solids';
 import type { Drawing } from './drawing';
 import { DRAWS } from './draws';
 import { GoodsView } from './goods/view';
@@ -20,15 +21,12 @@ export class SiteView {
   readonly seeThrough = new THREE.Group();
   private readonly items = new Map<string, Shown>();
   private readonly goods = new GoodsView();
-  private readonly outline = new Outline();
-  private picked: string | null = null;
+  private readonly outlines: Outline[] = [];
   private layout: Layout | null = null;
   private readonly eye = new THREE.Vector3();
 
   constructor() {
     this.group.add(this.goods.group);
-    // Not a part of the place: ambient occlusion passes it by.
-    this.seeThrough.add(this.outline.group);
     this.visible = false;
   }
 
@@ -56,13 +54,17 @@ export class SiteView {
         o?.rotation.set(0, 0, yaw);
       }
     }
-    this.pick(this.picked);
   }
 
-  /** Mark one item as the one that is picked, or none. */
-  pick(id: string | null): void {
-    this.picked = id;
-    this.outline.show((id && this.layout?.items.get(id)) || null);
+  /** Mark what is picked, and nothing else. */
+  pick(things: readonly Standing[]): void {
+    while (this.outlines.length < things.length) {
+      const line = new Outline();
+      this.outlines.push(line);
+      // Not a part of the place: ambient occlusion passes it by.
+      this.seeThrough.add(line.group);
+    }
+    this.outlines.forEach((o, i) => o.show(things[i] ?? null));
   }
 
   /** Stand everything as it is at this moment. */

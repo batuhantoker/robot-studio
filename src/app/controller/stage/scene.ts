@@ -8,7 +8,7 @@ type S = Store<StudioState>;
 
 export const SPACING = 1.2;
 
-export function nextKey(scene: SceneRobot[]): string {
+export function nextKey(scene: readonly SceneRobot[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
 }
 
@@ -16,7 +16,7 @@ export function nextKey(scene: SceneRobot[]): string {
  * Make `key` the active robot: park the outgoing robot's fields on its placement, restore the incoming's.
  * One patch, because activeId listeners read the per-robot fields as soon as it changes.
  */
-function handover(s: StudioState, scene: SceneRobot[], key: string, outgoing: Parked | null): Partial<StudioState> {
+export function handover(s: StudioState, scene: SceneRobot[], key: string, outgoing: Parked | null): Partial<StudioState> {
   const incoming = scene.find((r) => r.key === key)!;
   return {
     scene: scene.map((r) => (r.key === key ? { ...r, parked: null } : r.key === s.activeKey ? { ...r, parked: outgoing } : r)),

@@ -20,7 +20,7 @@ export interface NumberField extends Labelled {
   /** A field with whole steps stays on them: so many levels are never two and a half. */
   step: number;
   start: number;
-  unit: '' | 'm' | 'm/s' | 's' | 'kg' | '°' | '/min';
+  unit: '' | 'm' | 'm/s' | 's' | 'kg' | '°' | '%' | '/min';
 }
 
 export interface ChoiceField extends Labelled {
@@ -120,6 +120,8 @@ export interface Kind<S extends Settings = any, M = any> {
   stands?(it: Made<S>): Spot[];
   /** Where a good like this one is set down on it, the best place first; without it anywhere on a `top`. */
   nests?(it: Made<S>, good: Good): Pose[];
+  /** What it can work on, for a machine that can't work on everything; the usual one first. */
+  takes?: readonly GoodId[];
   /** Goods that lie on it when the site starts. Each is `laid`, after `start`. */
   stock?(it: Made<S>): { what: GoodId; at: Pose }[];
   /** Without it the item only stands there. */

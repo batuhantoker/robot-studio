@@ -20,10 +20,10 @@ export function loadSites(): Site[] {
   }
 }
 
-/** Keep `site` with the others, as the one that is open. An empty one is only worth keeping when it is known already. */
-export function saveSite(site: Site): void {
+/** Keep `site` with the others, as the one that is open; false when the browser has no room for it. Another one is only worth keeping with something on it. */
+export function saveSite(site: Site): boolean {
   const others = loadSites().filter((s) => s.id !== site.id && s.items.length);
-  write([site, ...others], site.id);
+  return write([site, ...others], site.id);
 }
 
 export function dropSite(id: string): void {
@@ -31,10 +31,12 @@ export function dropSite(id: string): void {
   write(open ? [open, ...rest] : [], open?.id ?? '');
 }
 
-function write(sites: Site[], open: string): void {
+function write(sites: Site[], open: string): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify({ v: VERSION, open, sites }));
+    return true;
   } catch {
     // Private mode or full storage: the stage stays until the page is closed.
+    return false;
   }
 }

@@ -1,7 +1,7 @@
-/** A line on the floor round the item that is picked. */
+/** A line on the floor round one thing that is picked. */
 import * as THREE from 'three';
 import { into, out } from '../../../core/site/frames';
-import type { Placed } from '../../../core/site/layout';
+import type { Standing } from '../../../core/site/solids';
 import { PALETTE } from '../../stage/palette';
 
 const AIR = 0.06, WIDE = 0.02;
@@ -15,12 +15,12 @@ export class Outline {
     this.group.visible = false;
   }
 
-  show(placed: Placed | null): void {
-    this.group.visible = !!placed?.solids.length;
-    if (!placed || !this.group.visible) return;
-    const box = new THREE.Box2(), { x, y, yaw } = placed.item.at;
-    for (const { at, size: [l, w] } of placed.solids) {
-      const own = into(placed.item.at, at);
+  show(thing: Standing | null): void {
+    this.group.visible = !!thing?.solids.length;
+    if (!thing || !this.group.visible) return;
+    const box = new THREE.Box2(), { x, y, yaw } = thing.at;
+    for (const { at, size: [l, w] } of thing.solids) {
+      const own = into(thing.at, at);
       for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const p = out(own, { x: (i * l) / 2, y: (j * w) / 2, yaw: 0 });
         box.expandByPoint(new THREE.Vector2(p.x, p.y));

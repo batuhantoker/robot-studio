@@ -1,0 +1,20 @@
+/** What the parts of the Stage tab work with. */
+import type { SiteController } from '../../app/controller/site/controller';
+import type { Store } from '../../app/state/store';
+import type { StudioState } from '../../app/state/types';
+import type { Settings } from '../../core/site/types';
+import type { Say } from '../shell/note';
+import type { SceneControls } from '../stage/scene-robots/controls';
+
+export interface Desk {
+  store: Store<StudioState>;
+  site: SiteController;
+  /** The robots that stand there: their names, what they do, and adding one. */
+  robots: SceneControls;
+  /** Put a new thing on the stage where the user looks, and pick it. */
+  add(kind: string, set?: Settings): void;
+  /** Bring things, or everything, into view. */
+  show(...ids: string[]): void;
+  /** Say something for a few seconds at the foot of the stage, with one thing to do about it. */
+  note: Say;
+}

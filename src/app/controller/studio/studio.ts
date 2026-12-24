@@ -22,6 +22,7 @@ import { PilotController } from '../pilot/controller';
 import { TrajectoryRecorder } from '../render/recorder';
 import { RubikController } from '../rubik/controller';
 import { SiteController } from '../site/controller';
+import { drawnRobots } from '../site/robots';
 import { bindSiteEditing } from '../site/edit/editing';
 import { Bystanders } from '../stage/bystanders';
 import { Crew } from '../stage/crew';
@@ -79,7 +80,7 @@ export class Studio {
     this.task = new TaskController(this);
     this.pilot = new PilotController(this);
     this.rubik = new RubikController(this);
-    this.site = new SiteController(store, this.viewport.site);
+    this.site = new SiteController(store, this.viewport.site, drawnRobots(this));
     new GraspController(this);
     this.recorder = new TrajectoryRecorder(this);
     const tick = frameLoop({

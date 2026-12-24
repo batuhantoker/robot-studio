@@ -1,10 +1,10 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
 import { differing, newId } from './edit/change';
 import { kindOf } from './kinds';
-import type { Item, Path, Settings, Site, Spot } from './types';
+import type { Item, Path, Placement, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
-export const LIMITS = { items: 400, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
+export const LIMITS = { items: 400, robots: 4, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const within = (v: unknown): v is number => typeof v === 'number' && Math.abs(v) <= LIMITS.far;
@@ -28,6 +28,15 @@ function known(items: readonly Item[], { kind, set }: Item): Settings {
   return Object.fromEntries(Object.entries(set).filter(([k, v]) => ok(k, v)));
 }
 
+function robotsOf(raw: unknown): Placement[] {
+  const all = (Array.isArray(raw) ? raw : []).slice(0, LIMITS.robots).flatMap((r): Placement[] => {
+    const at = isObject(r) ? spotOf(r.at) : null;
+    if (!at || !isObject(r) || typeof r.key !== 'string' || !/^[a-z]{1,8}\d{0,3}$/.test(r.key)) return [];
+    return [{ key: r.key, ...(typeof r.entry === 'string' && r.entry.length < 300 && { entry: r.entry }), at }];
+  });
+  return all.filter((r, i) => all.findIndex((o) => o.key === r.key) === i);
+}
+
 export function readSite(raw: unknown): Site | null {
   if (!isObject(raw) || !Array.isArray(raw.items)) return null;
   const items: Item[] = [];
@@ -40,5 +49,6 @@ export function readSite(raw: unknown): Site | null {
     if ((long += path ? longOf(path) : 0) > LIMITS.long) break;
     items.push({ id: right ? v.id : newId({ items }, kind.id), kind: kind.id, at, set: isObject(v.set) ? differing(kind, v.set) : {}, ...(name && { name }), ...(path && { path }) });
   }
-  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, i) })) };
+  const robots = robotsOf(raw.robots);
+  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, i) })), ...(robots.length && { robots }) };
 }

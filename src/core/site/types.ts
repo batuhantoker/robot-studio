@@ -33,9 +33,20 @@ export interface Item {
   path?: Path;
 }
 
+/** A robot that works here. */
+export interface Placement {
+  /** Of its place on the stage. Unlike an item's id it has no number after a dash. */
+  key: string;
+  /** What it is in the library; without it this is a place kept for a robot. */
+  entry?: string;
+  at: Spot;
+}
+
 export interface Site {
   id: string;
   name: string;
   /** Their order makes no difference to how they stand, join or run. */
   items: readonly Item[];
+  /** Without it the site takes the robots that are there. */
+  robots?: readonly Placement[];
 }

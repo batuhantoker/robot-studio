@@ -32,13 +32,13 @@ export function bindSitePointer({ viewport, store, site }: Studio): void {
     if (store.state.mode !== 'stage' || e.button !== 0) return;
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, item: itemAt(e.clientX, e.clientY), drag: null };
     // What is picked moves with the pointer; a drag from anywhere else turns the view, as ever.
-    if (!press.item || press.item !== store.state.picked) return;
+    if (!press.item || !store.state.picked.includes(press.item)) return;
     e.stopImmediatePropagation();
     canvas.setPointerCapture(e.pointerId);
   }, { capture: true });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!press || e.pointerId !== press.id || !press.item || press.item !== store.state.picked) return;
+    if (!press || e.pointerId !== press.id || !press.item || !store.state.picked.includes(press.item)) return;
     if (!press.drag) {
       const from = floorAt(press.x, press.y), was = site.plant.layout.items.get(press.item)?.item.at;
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < SLOP || !from || !was) return;
@@ -53,7 +53,7 @@ export function bindSitePointer({ viewport, store, site }: Studio): void {
     const { item, drag, x, y } = press;
     press = null;
     if (drag) site.change(store.state.site);
-    else if (Math.hypot(e.clientX - x, e.clientY - y) < SLOP) store.set({ picked: item });
+    else if (Math.hypot(e.clientX - x, e.clientY - y) < SLOP) store.set({ picked: item ? [item] : [] });
   }, { capture: true });
   canvas.addEventListener('pointercancel', () => {
     if (press?.drag) site.drop();

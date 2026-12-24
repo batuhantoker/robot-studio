@@ -2,6 +2,13 @@
 import type { Vec3 } from '../math/linear/vec';
 import { into } from './frames';
 import type { Solid } from './kind';
+import type { Spot } from './types';
+
+/** Something on the floor: where it stands, and its solids on the stage. */
+export interface Standing {
+  at: Spot;
+  solids: readonly Solid[];
+}
 
 /** Whether a point on the floor is under or over a solid, grown by `more`. */
 export function covers({ shape, at, size }: Solid, x: number, y: number, more = 0): boolean {

@@ -4,7 +4,7 @@ import { openStudio } from '../../../support/studio';
 
 describe('the stage builder', () => {
   it('shows the user’s own stage with its mode, and keeps it when the mode is left', async () => {
-    const { studio, store } = await openStudio('puma560');
+    const { studio, store } = await openStudio('planar_3r');
     expect(studio.viewport.site.visible).toBe(false);
     store.set({ mode: 'stage' });
     expect(store.state.surroundings.environment).toBe('built');
@@ -13,7 +13,7 @@ describe('the stage builder', () => {
   });
 
   it('puts items clear of each other and of the robot, picks them, and undoes', async () => {
-    const { studio: { site }, store } = await openStudio('puma560');
+    const { studio: { site }, store } = await openStudio('planar_3r');
     store.set({ mode: 'stage' });
     const here = { x: 0, y: 0, yaw: 0 };
     site.add('bench', here);
@@ -21,9 +21,9 @@ describe('the stage builder', () => {
     const [a, b] = store.state.site.items.map((i) => i.at);
     expect(Math.hypot(a.x, a.y)).toBeGreaterThan(0.8);
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.7);
-    expect(store.state.picked).toBe('bench-2');
+    expect(store.state.picked).toEqual(['bench-2']);
     site.undo();
-    expect([store.state.site.items.length, store.state.picked, site.canRedo()]).toEqual([1, null, true]);
+    expect([store.state.site.items.length, store.state.picked, site.canRedo()]).toEqual([1, [], true]);
     site.redo();
     expect(store.state.site.items.length).toBe(2);
     site.edit('bench-1', { set: { height: 1 } });
@@ -34,7 +34,7 @@ describe('the stage builder', () => {
   });
 
   it('takes a drag back, or settles it as one step', async () => {
-    const { studio: { site }, store } = await openStudio('puma560');
+    const { studio: { site }, store } = await openStudio('planar_3r');
     site.add('bench', { x: 3, y: 0, yaw: 0 });
     const was = store.state.site, at = (x: number) => ({ ...was, items: was.items.map((i) => ({ ...i, at: { ...i.at, x } })) });
     for (const x of [3.1, 3.2]) site.preview(at(x));
@@ -47,7 +47,7 @@ describe('the stage builder', () => {
   });
 
   it('runs with the frames while it is shown and moving, at its own pace', async () => {
-    const { studio: { site }, store, play } = await openStudio('puma560');
+    const { studio: { site }, store, play } = await openStudio('planar_3r');
     play(64);
     expect(site.plant.time).toBe(0);
     store.set({ mode: 'stage', surroundings: { ...store.state.surroundings, environment: 'built' } });

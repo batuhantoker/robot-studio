@@ -37,8 +37,8 @@ export class IdleDrift {
       return;
     }
     const s = this.store.state;
-    // Piloting is attended even while the robot stands still; an open guide is being read.
-    const attended = s.touring || s.rendering || s.selectedStop !== null || s.mode === 'pilot'
+    // Piloting is attended even while the robot stands still, and so is a stage that is being built; an open guide is being read.
+    const attended = s.touring || s.rendering || s.selectedStop !== null || s.mode === 'pilot' || s.mode === 'stage'
       || document.documentElement.classList.contains('modal-open');
     if (attended) {
       this.quiet = 0;

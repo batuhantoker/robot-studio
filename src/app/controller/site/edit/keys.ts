@@ -6,8 +6,8 @@ export function bindSiteKeys({ store, site }: Studio): void {
     const { mode, picked } = store.state;
     if (mode !== 'stage' || (e.target as Element).closest?.('input, textarea, select')) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') e.shiftKey ? site.redo() : site.undo();
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) site.remove(picked);
-    else if (e.key === 'Escape' && picked) store.set({ picked: null });
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && picked.length) site.remove(...picked);
+    else if (e.key === 'Escape' && picked.length) store.set({ picked: [] });
     else return;
     e.preventDefault();
   });

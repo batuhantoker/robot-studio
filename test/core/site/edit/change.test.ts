@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { added, called, changed, newId, without } from '@/core/site/edit/change';
+import { added, called, changed, moved, newId, without } from '@/core/site/edit/change';
 import { begin, did, redone, undone } from '@/core/site/edit/history';
 import { flat } from '@/core/site/frames';
 import type { Kind } from '@/core/site/kind';
@@ -22,6 +22,14 @@ describe('changes to a site', () => {
     expect(newId(without(site, ['belt-2']), 'belt')).toBe('belt-4');
   });
 
+  it('move items and robots alike, and always leave one robot', () => {
+    const robots = [{ key: 'main', entry: 'cad:a', at: flat() }, { key: 'r2', entry: 'cad:b', at: flat(1) }], [site] = added({ ...empty, robots }, belt, flat());
+    const now = moved(site, { 'belt-1': flat(2), r2: flat(3), gone: flat(4) });
+    expect([now.items[0].at.x, now.robots!.map((r) => r.at.x)]).toEqual([2, [0, 3]]);
+    expect(without(now, ['main', 'belt-1'])).toMatchObject({ items: [], robots: [{ key: 'r2' }] });
+    expect(without(now, ['main', 'r2']).robots!.map((r) => r.key)).toEqual(['main']);
+  });
+
   it('change one setting, and forget it again once it is how the belt comes', () => {
     const [site, id] = added(empty, belt, flat());
     const longer = changed(site, id, { set: { length: 4 } });
@@ -39,11 +47,12 @@ describe('changes to a site', () => {
     expect(added(empty, kind, flat(), { look: 3 })[0].items[0].set).toEqual({ look: 3 });
   });
 
-  it('name an item, and number those without a name', () => {
+  it('name an item, and number those without a name, which keep their number', () => {
     let site = empty;
     for (let i = 0; i < 3; i++) [site] = added(site, belt, flat());
     site = changed(site, 'belt-2', { name: ' Main line ' });
-    expect(site.items.map((i) => called(site, i))).toEqual(['Belt 1', 'Main line', 'Belt 2']);
+    expect(site.items.map(called)).toEqual(['Belt', 'Main line', 'Belt 3']);
+    expect(without(site, ['belt-1']).items.map(called)).toEqual(['Main line', 'Belt 3']);
     expect('name' in changed(site, 'belt-2', { name: '' }).items[1]).toBe(false);
   });
 });

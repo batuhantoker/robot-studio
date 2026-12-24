@@ -13,6 +13,7 @@ import { mountRobotActions } from '../../ui/builder/robot-actions';
 import { mountLeftTabs } from '../../ui/shell/left-tabs';
 import { mountLive } from '../../ui/live/panel';
 import { mountMath } from '../../ui/math/panel';
+import { noteLine } from '../../ui/shell/note';
 import { reveal } from '../../ui/shell/reveal';
 import { mountRightTabs } from '../../ui/shell/right-panel';
 import type { Layout } from '../../ui/shell/layout';
@@ -48,7 +49,7 @@ import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
-import { viewCentre } from '../controller/site/place';
+import { viewCentre, viewSite } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
 import { bindPhoneView } from './phone-view';
@@ -121,8 +122,14 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   mountPartsCard(layout.hudTop, store, () => studio.session?.assembly ?? null, (o) => studio.viewport.flash(o), view.parts);
   mountRenderOverlay(layout.stage, studio.recorder);
   mountStageSettings(layout.tools, store);
-  mountSceneRobots(layout.tools, studio.viewport.stage, store, sceneControls(studio), (fn) => studio.viewport.onFrame(() => fn()));
-  mountSitePanel(left.stage, store, studio.site, (kind) => studio.site.add(kind.id, viewCentre(studio)));
+  const robots = sceneControls(studio);
+  mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
+  mountSitePanel(left.stage, {
+    store, site: studio.site, robots,
+    add: (kind, set) => studio.site.add(kind, viewCentre(studio), set),
+    show: () => viewSite(studio),
+    note: noteLine(layout.hudBottom, 'deleted stage-note'),
+  });
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));

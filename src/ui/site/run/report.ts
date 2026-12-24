@@ -13,7 +13,7 @@ export function siteReport(store: Store<StudioState>, site: SiteController): HTM
     const { plant } = site;
     replace(rows, ...store.state.site.items.flatMap((i) => {
       const say = plant.says(i.id);
-      return say ? [h('div.site-say', { class: say.state }, h('b', {}, called(store.state.site, i)), h('span.mu', {}, say.text))] : [];
+      return say ? [h('div.site-say', { class: say.state }, h('b', {}, called(i)), h('span.mu', {}, say.text))] : [];
     }));
   };
   site.watch(render, 4);

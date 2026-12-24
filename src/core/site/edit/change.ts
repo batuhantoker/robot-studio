@@ -9,11 +9,11 @@ export type Patch = Partial<Pick<Item, 'at' | 'set' | 'name' | 'path'>>;
 export const differing = (kind: Kind, set: Readonly<Record<string, unknown>>): Settings =>
   Object.fromEntries(Object.keys(kind.fields).filter((k) => k in set).map((k) => [k, fitting(kind, k, set[k])] as const).filter(([k, v]) => v !== kind.fields[k].start));
 
-/** One past the highest number its kind has had here. */
-export function newId({ items }: Pick<Site, 'items'>, kind: string): string {
-  const taken = items.filter((i) => i.kind === kind).map((i) => Number(i.id.slice(kind.length + 1)) || 0);
-  return `${kind}-${Math.max(0, ...taken) + 1}`;
-}
+const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf('-') + 1)) || 0;
+
+/** One past the highest number its kind has here. */
+export const newId = ({ items }: Pick<Site, 'items'>, kind: string): string =>
+  `${kind}-${Math.max(0, ...items.filter((i) => i.kind === kind).map((i) => numberOf(i.id))) + 1}`;
 
 /** Of several looks the first that nobody has yet, else the one that comes after the last. */
 function newLook({ items }: Site, { id, fields }: Kind): Settings {
@@ -45,17 +45,24 @@ export function changed(site: Site, id: string, { set, name, ...rest }: Patch): 
   };
 }
 
-/** Without some of its items; settings that name one of them name none. */
+/** With items, by their id, and robots, by their key, at other spots. */
+export function moved(site: Site, to: Readonly<Record<string, Spot>>): Site {
+  const at = <T extends { at: Spot }>(o: T, id: string): T => (to[id] ? { ...o, at: to[id] } : o);
+  return { ...site, items: site.items.map((i) => at(i, i.id)), ...(site.robots && { robots: site.robots.map((r) => at(r, r.key)) }) };
+}
+
+/** Without some of its items and robots, of which one always stays; settings that name one of them name none. */
 export function without(site: Site, ids: readonly string[]): Site {
   const items = site.items.filter((i) => !ids.includes(i.id)).map((i) => {
     const lost = Object.keys(i.set).filter((k) => kindOf(i.kind)?.fields[k]?.type === 'item' && ids.includes(String(i.set[k])));
     return lost.length ? { ...i, set: Object.fromEntries(Object.entries(i.set).filter(([k]) => !lost.includes(k))) } : i;
   });
-  return { ...site, items };
+  const robots = site.robots?.filter((r) => !ids.includes(r.key));
+  return { ...site, items, ...(robots && { robots: robots.length ? robots : site.robots!.slice(0, 1) }) };
 }
 
-/** What the user reads for an item: the name they gave it, else its kind, with a number when there are more of them. */
-export function called({ items }: Site, item: Item): string {
-  const { label } = kindOf(item.kind) ?? { label: item.kind }, alike = items.filter((i) => i.kind === item.kind && !i.name);
-  return item.name || (alike.length > 1 ? `${label} ${alike.indexOf(item) + 1}` : label);
+/** What the user reads for an item: the name they gave it, else its kind, and from the second on its number, which it keeps when another one goes. */
+export function called({ id, kind, name }: Item): string {
+  const label = kindOf(kind)?.label ?? kind, n = numberOf(id);
+  return name || (n > 1 ? `${label} ${n}` : label);
 }
