@@ -136,7 +136,7 @@ describe('a robot picked that cannot be loaded', () => {
     await broken.fail('no such mesh');
     play(5);
     expect(studio.session === session).toBe(true);
-    expect(store.state).toMatchObject({ activeId: 'preset:ur5e', draftError: 'no such mesh', time: 20 * FRAME, waypoints, sessionVersion, playing: true });
+    expect(store.state).toMatchObject({ activeId: 'preset:ur5e', draftError: null, time: 20 * FRAME, waypoints, sessionVersion, playing: true });
     expect(store.state.draft).toBe(specOf(stage, 'preset:ur5e'));
     expect(store.state.scene.map((r) => r.entryId)).toEqual(['preset:ur5e']);
     expect(said).toEqual(['Stanford Arm could not be loaded: no such mesh']);

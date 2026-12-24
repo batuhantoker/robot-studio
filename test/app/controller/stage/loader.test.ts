@@ -1,5 +1,6 @@
 /** Robots loaded, kept by placement and freed, and refused when the stage is full. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Catalog } from '@/app/robots/catalog';
 import type { RobotSession } from '@/app/robots/session';
 import type { LibraryEntry } from '@/app/state/types';
 import type { RobotSpec } from '@/core/robot/schema/types';
@@ -20,6 +21,7 @@ vi.mock('@/app/robots/from-catalog', () => ({ sessionFromCatalog: vi.fn() }));
 vi.mock('@/app/robots/from-twin', () => ({ sessionFromTwin: vi.fn() }));
 
 const { RobotLoader, MAX_ROBOTS, heldBytes } = await import('@/app/controller/stage/loader');
+const { sessionFromCatalog } = await import('@/app/robots/from-catalog');
 
 const entry = (id: string): LibraryEntry => ({
   id, title: id, group: 'mine', subtitle: '', dof: 6, chainDof: 6, category: 'arm', maker: '', tags: [], localOnly: false, spec: {} as RobotSpec,
@@ -129,6 +131,18 @@ describe('robot loader', () => {
     expect((await newest)!.id).toBe('newest');
     opened.find((o) => o.id === 'kept')!.release();
     expect(await kept).toBeNull();
+  });
+
+  it('says no more of a robot that has failed, though its other files still arrive', async () => {
+    const status = vi.fn(), loader = new RobotLoader(() => ({ robots: [{ id: 'r', title: 'R', files: ['a', 'b'] }] }) as unknown as Catalog);
+    let arrived: ((done: number, total: number) => void) | undefined;
+    vi.mocked(sessionFromCatalog).mockImplementationOnce(async (_, onProgress) => {
+      arrived = onProgress;
+      throw new Error('a is missing');
+    });
+    await expect(loader.load({ ...entry('cad:r'), spec: undefined, catalogId: 'r' }, status)).rejects.toThrow('a is missing');
+    arrived!(1, 2);
+    expect(status).toHaveBeenLastCalledWith(null);
   });
 
   it('clears the status only when the last load settles', async () => {

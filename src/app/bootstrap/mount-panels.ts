@@ -59,7 +59,8 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   const guide = mountGuide(store, () => document.querySelector('.top-right .help'));
   mountTopbar(layout.topbar, store, () => [active()?.title ?? '', about(active())], focusPicker(store, studio.bus), (m) => (m === 'pilot' ? studio.pilot.available() : !TOOL_MODES.includes(m) || !isPendulum(studio.session?.spec)), guide.open, mountGraphs(layout.graphs, studio.bus, () => !!studio.physics?.lab?.running));
   const left = mountLeftTabs(layout.left);
-  const base = libraryActions(store, (m) => store.set({ draftError: m }), () => studio.session);
+  // The Build tab of a built robot has no place for what went wrong in the library.
+  const base = libraryActions(store, (m) => (active()?.build ? layout.setLoading(m, true) : store.set({ draftError: m })), () => studio.session);
   const remove = () => deleted(removeRobot(store, (id) => studio.addRobot(id)));
   const parts = mountPartsPanel(left.build, store, studio.builds, remove);
   const actions = {
@@ -68,7 +69,7 @@ export function mountPanels(layout: Layout, studio: Studio): void {
     create: () => (base.create(), reveal('build')),
     build: (part?: string) => {
       const next = firstChoice(part, catalog());
-      if (!next) return;
+      if (!next) return layout.setLoading('The parts didn’t load. Check your connection and try again.', true);
       studio.builds.add(next.build);
       reveal('build');
       parts.choose(next.open);

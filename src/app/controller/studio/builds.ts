@@ -14,8 +14,8 @@ type Built = LibraryEntry & { build: RobotBuild };
 
 export class Builds {
   private timer = 0;
-  /** The pose so far doesn't suit the robot being changed: it starts from its home, and the camera goes to it. */
-  private afresh = false;
+  /** Which robot stood there when a part was changed, 0 for none yet. The next one starts from its home, not from that one's pose, and the camera goes to it. */
+  private before = 0;
 
   constructor(private readonly store: Store<StudioState>, private readonly rebuild: (afresh: boolean) => void) {}
 
@@ -34,13 +34,13 @@ export class Builds {
 
   /** Changes the one in control. */
   change(patch: Partial<RobotBuild>): void {
-    const now = this.current;
+    const now = this.current, { sessionVersion, draftError } = this.store.state;
     if (!now) return;
-    const build = changed(now.build, patch);
-    if (recipeText(build) === recipeText(now.build)) return;
-    const was = now.build;
+    const was = now.build, build = changed(was, patch), same = recipeText(build) === recipeText(was);
+    // The same part again is another try, after one that failed.
+    if (same && !draftError) return;
     // What it is meant to lift changes nothing on the robot itself. A new entry would load it again.
-    if (recipeText({ ...build, load: was.load }) === recipeText(was)) {
+    if (!same && recipeText({ ...build, load: was.load }) === recipeText(was)) {
       now.build = build;
       this.keep([...this.store.state.library]);
       return;
@@ -48,13 +48,12 @@ export class Builds {
     // A name of its own stays; the one made from its parts goes with them.
     const title = givenName(now.title, was, catalog()) ?? partsName(build, catalog(), namesBeside(this.store.state.library, now.id));
     this.replace(now, title, build);
-    this.afresh ||= build.base !== was.base || build.arm !== was.arm || (build.tool !== was.tool && !!armFit(build.arm)?.home);
+    if (build.base !== was.base || build.arm !== was.arm || (build.tool !== was.tool && !!armFit(build.arm)?.home)) this.before = sessionVersion;
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => {
-      const { afresh } = this;
-      this.afresh = false;
+      const { activeId, sessionVersion: there } = this.store.state;
       // Another one picked meanwhile loads by itself, and so does this one when it is picked again.
-      if (this.store.state.activeId === now.id) this.rebuild(afresh);
+      if (activeId === now.id) this.rebuild(this.before === there);
     }, 120);
   }
 
@@ -72,6 +71,7 @@ export class Builds {
 
   private replace(robot: Built, title: string, build: RobotBuild): void {
     const entry = partsEntry({ id: robot.id, title, build }, catalog());
+    this.store.set({ draftError: null });
     this.keep(this.store.state.library.map((e) => (e.id === robot.id ? entry : e)));
   }
 

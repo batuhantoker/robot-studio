@@ -21,7 +21,8 @@ const MAIN = 'built.xml';
 export async function sessionFromBuild(id: string, title: string, build: RobotBuild, catalog: Catalog | null, onProgress?: (d: number, t: number) => void): Promise<RobotSession> {
   const find = (part: string) => catalog?.robots.find((r) => r.id === part);
   const base = find(build.base), arm = find(build.arm), deck = basePart(build.base), foot = armPart(build.arm);
-  if (!base || !arm || !deck || !foot) throw new Error(`This robot can’t be put together: its ${!base || !deck ? 'base' : 'arm'} isn’t in the library any more.`);
+  if (!catalog) throw new Error('the list of robots didn’t load. Check your connection and try again.');
+  if (!base || !arm || !deck || !foot) throw new Error(`its ${!base || !deck ? 'base' : 'arm'} isn’t in the library any more.`);
 
   const done = new Map<string, number>(), total = base.files.length + arm.files.length;
   const fetchPart = (r: typeof base) => fetchRobotFiles(r, (d) => (done.set(r.id, d), onProgress?.([...done.values()].reduce((a, b) => a + b), total)));

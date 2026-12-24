@@ -110,6 +110,10 @@ export class RobotLoader {
     }).then((s) => {
       if (!mine.wanted) s.dispose();
       return s;
+    }, (e) => {
+      // Its other files still arrive, and would go on being counted over the stage.
+      mine.wanted = false;
+      throw e;
     });
     this.opening.set(key, mine);
     return mine.session;

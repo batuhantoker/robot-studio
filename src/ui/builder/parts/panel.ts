@@ -83,9 +83,11 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
     if (e.id !== id) {
       [id, open, coming, trouble] = [e.id, null, null, ''];
     }
-    if (coming && s.draftError) [coming, trouble] = [null, `It could not be put together: ${s.draftError}`];
+    const failed = s.draftError && `It could not be put together: ${s.draftError}`;
+    if (coming && failed) [coming, trouble] = [null, failed];
     else if (coming && s.sessionVersion !== coming.version) coming = null;
-    problem.textContent = trouble || (mineSaved() ? '' : 'This browser has no room left to save robots, so this one is gone when you close the page.');
+    // Opened from a link, it may never have come to the stage.
+    problem.textContent = trouble || (!s.sessionVersion && failed) || (mineSaved() ? '' : 'This browser has no room left to save robots, so this one is gone when you close the page.');
 
     const cards = partCards(build, catalog()), kept = !!keptTool(build.arm);
     if (open === 'tool' && kept) open = null;

@@ -22,7 +22,7 @@ describe('building a robot from parts', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     rebuild.mockClear();
-    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x' } as StudioState);
+    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x', sessionVersion: 0 } as StudioState);
     builds = new Builds(store, rebuild);
   });
   afterEach(() => vi.useRealTimers());
@@ -42,6 +42,7 @@ describe('building a robot from parts', () => {
     expect(rebuild).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(rebuild.mock.calls).toEqual([[true]]);
+    store.set({ sessionVersion: 1 });
     builds.change({ at: { x: 0.2, y: 0, yaw: 0 } });
     vi.runAllTimers();
     expect(rebuild.mock.calls).toEqual([[true], [false]]);

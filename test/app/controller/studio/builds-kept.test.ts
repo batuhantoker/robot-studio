@@ -22,7 +22,7 @@ describe('built robots in quick hands', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     rebuild.mockClear();
-    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x' } as StudioState);
+    store = new Store({ library: [{ id: 'preset:x', title: 'X', group: 'preset' } as LibraryEntry], activeId: 'preset:x', sessionVersion: 0, draftError: null as string | null } as StudioState);
     builds = new Builds(store, rebuild);
     builds.add(build);
   });
@@ -60,6 +60,35 @@ describe('built robots in quick hands', () => {
     expect(now()).toBe(before);
     builds.change({ arm: 'panda' });
     expect(now()).not.toBe(before);
+  });
+
+  it('starts afresh as long as the robot from before the new part still stands there', () => {
+    builds.change({ arm: 'panda' });
+    vi.runAllTimers();
+    builds.change({ at: { x: 0.1, y: 0, yaw: 0 } });
+    vi.runAllTimers();
+    store.set({ sessionVersion: 1 });
+    builds.change({ at: { x: 0.2, y: 0, yaw: 0 } });
+    vi.runAllTimers();
+    expect(rebuild.mock.calls).toEqual([[true], [true], [false]]);
+  });
+
+  it('starts afresh when nothing has come to the stage yet, whatever is changed', () => {
+    builds.change({ at: { x: 0.1, y: 0, yaw: 0 } });
+    vi.runAllTimers();
+    expect(rebuild.mock.calls).toEqual([[true]]);
+  });
+
+  it('tries a part again that couldn’t be loaded, and forgets why it couldn’t', () => {
+    builds.change({ arm: 'panda' });
+    vi.runAllTimers();
+    store.set({ draftError: 'a file is missing' });
+    builds.change({ load: 2 });
+    expect(store.state.draftError).toBe('a file is missing');
+    builds.change({ arm: 'panda' });
+    expect(store.state.draftError).toBeNull();
+    vi.runAllTimers();
+    expect(rebuild.mock.calls).toEqual([[true], [true]]);
   });
 
   it('compiles nothing over a robot picked, or added, right after the change', () => {

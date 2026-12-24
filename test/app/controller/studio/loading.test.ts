@@ -62,7 +62,7 @@ describe('a robot that cannot be loaded', () => {
     const broken = hold('stanford_arm');
     studio.addRobot('preset:stanford_arm');
     await broken.fail('no such mesh');
-    expect(store.state).toMatchObject({ activeKey: 'main', activeId: 'preset:ur5e', draftError: 'no such mesh', playing: true });
+    expect(store.state).toMatchObject({ activeKey: 'main', activeId: 'preset:ur5e', draftError: null, playing: true });
     play(5);
     expect(store.state.time).toBe(15 * FRAME);
     expect(studio.motion.clip).toBe(clip);
@@ -75,6 +75,18 @@ describe('a robot that cannot be loaded', () => {
     expect(loads).toEqual(['preset:ur5e', 'preset:stanford_arm', 'preset:stanford_arm']);
     expect(studio.session!.id).toBe('preset:stanford_arm');
     expect(store.state).toMatchObject({ activeKey: 'r2', draftError: null });
+  });
+
+  it('keeps the reason for its own Build tab, when it was changed there', async () => {
+    const { studio, store, play, hold, settle, said } = await openStudio('ur5e');
+    const edit = (name: string) => (studio.commitDraft({ ...rawOf(studio.session!.spec!), name }), play(10));
+    edit('A robot of my own');
+    await settle();
+    const { activeId } = store.state, broken = hold(activeId);
+    edit('The same, edited');
+    await broken.fail('no such mesh');
+    expect(store.state).toMatchObject({ activeId, draftError: 'no such mesh' });
+    expect(said).toEqual(['The same, edited could not be loaded: no such mesh']);
   });
 
   it('is nobody’s business any more once it has been taken off the stage', async () => {

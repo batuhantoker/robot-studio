@@ -137,7 +137,11 @@ describe.skipIf(!pack)('a robot built from the library', () => {
   });
 
   it('says which part is missing', async () => {
-    await expect(open('armor-husky', 'nope')).rejects.toThrow('its arm isn’t in the library');
-    await expect(sessionFromBuild('mine:x', 'Test', { base: 'armor-husky', arm: 'ur5e', tool: null, at: HERE, load: 1 }, null)).rejects.toThrow('its base isn’t in the library');
+    await expect(open('armor-husky', 'nope')).rejects.toThrow(/^its arm isn’t in the library any more\.$/);
+    await expect(open('nope', 'ur5e')).rejects.toThrow(/^its base isn’t in the library any more\.$/);
+  });
+
+  it('blames no part when the whole list is missing', async () => {
+    await expect(sessionFromBuild('mine:x', 'Test', { base: 'armor-husky', arm: 'ur5e', tool: null, at: HERE, load: 1 }, null)).rejects.toThrow('the list of robots didn’t load');
   });
 });

@@ -46,7 +46,8 @@ export class Bystanders {
     if (there && there.id !== entry.id && store.state.library.some((e) => e.id === there.id)) setEntry(store, key, there.id);
     // The robot driven so far is still in the holder.
     if (store.state.activeKey === key) switchTo(store, this.viewport.activeKey);
-    store.set({ draftError: why });
+    // The Build tab shows it, of the robot in control: another's reason has no place there.
+    if (store.state.activeId === entry.id) store.set({ draftError: why });
     this.status(`${entry.title} could not be loaded: ${why}`, true);
   }
 

@@ -76,12 +76,18 @@ export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: n
   let done = 0;
   const suffix = current?.encoding === 'gzip' ? '.gz' : '';
   await Promise.all(robot.files.map(async (path) => {
-    const res = await fetch(BASE + path + suffix);
-    if (!res.ok) throw new Error(`missing ${path}: run npm run robots:fetch`);
-    files.set(path, await inflate(new Uint8Array(await res.arrayBuffer())));
+    files.set(path, await read(BASE + path + suffix).catch(() => {
+      throw new Error('one of its files didn’t arrive. Check your connection and try again.');
+    }));
     onProgress?.(++done, robot.files.length);
   }));
   return keep(robot.id, files);
+}
+
+async function read(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return inflate(new Uint8Array(await res.arrayBuffer()));
 }
 
 /** Only the two used last are kept: a twin and its source share an id, and a built robot is a base and an arm. */
