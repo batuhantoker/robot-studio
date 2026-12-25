@@ -5,6 +5,7 @@ import { matVec } from '@/core/math/linear/mat3';
 import { dot, norm, sub } from '@/core/math/linear/vec';
 import type { Prop } from '@/scene/stage/environment';
 import { stageBuilt } from '../../../../support/built';
+import { pack } from '../../../../support/pack';
 
 /** A UR5e on a Husky with this tool, pointing down, with a part turned by `yaw` a hand's breadth under it. */
 async function over(tool: 'parallel' | 'vacuum_pad' | 'three_finger', yaw: number | null, size: Prop['size'] = [0.12, 0.05, 0.06]) {
@@ -27,7 +28,7 @@ async function over(tool: 'parallel' | 'vacuum_pad' | 'three_finger', yaw: numbe
 /** How far two ways are apart that are the same after half a turn (rad). */
 const apart = (a: number, b: number) => Math.abs(Math.asin(Math.sin(a - b)));
 
-describe('a tool that points down', () => {
+describe.skipIf(!pack)('a tool that points down', () => {
   it('says so, and turns a quarter round on its place', async () => {
     const { pilot, press, down } = await over('parallel', null);
     expect([pilot.armState()!.down, down()]).toEqual([true, expect.closeTo(1, 4)]);

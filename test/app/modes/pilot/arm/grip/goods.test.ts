@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
 import type { Item } from '@/core/site/types';
 import { stageBuilt } from '../../../../../support/built';
+import { pack } from '../../../../../support/pack';
 import { item, site } from '../../../../../support/site/made';
 
 /** A Husky with a UR5e at the middle of a stage, in Pilot, its tool pointing down. */
@@ -26,7 +27,7 @@ async function at(...items: Item[]) {
 }
 const bench = item('bench-1', 0.75, 0, 0, { height: 0.65 });
 
-describe('a gripper on a stage that was built', () => {
+describe.skipIf(!pack)('a gripper on a stage that was built', () => {
   it('takes a part, lays it down where there is room, and keeps it where there is none', async () => {
     const { make, move, grip, pilot, plant, play } = await at(bench), first = make(0.7, 0.2), second = make(0.7, -0.2);
     move(0.7, 0.2, 0.9);
@@ -70,7 +71,7 @@ describe('a gripper on a stage that was built', () => {
   });
 });
 
-describe('a robot that drives', () => {
+describe.skipIf(!pack)('a robot that drives', () => {
   it('stops at what stands on the stage, and goes on where there is room', async () => {
     const { pilot, play, viewport, store } = await at(item('bench-1', 1.6, 0, 0, { height: 0.65 }));
     const drive = (frames: number) => { pilot.steer(0, 1); play(frames); pilot.steer(0, 0); play(5); return viewport.placeOf('main')!.p[0]; };
