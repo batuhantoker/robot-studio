@@ -30,7 +30,7 @@ export interface Layout {
 export const end = (item: string, port: string): string => `${item}.${port}`;
 
 /** How far two ends may be apart and still join: metres on the floor, metres in height, radians. */
-export const JOIN = { gap: 0.03, step: 0.02, turn: 0.1 };
+export const JOIN = { gap: 0.002, step: 0.002, turn: 0.1 };
 
 const apart = (from: Port, to: Port): number => Math.hypot(from.at.x - to.at.x, from.at.y - to.at.y);
 
@@ -43,6 +43,14 @@ export const solidsOn = ({ item, kind, it }: Pick<Placed, 'item' | 'kind' | 'it'
 function placed(item: Item, kind: Kind, gaps?: readonly Solid[]): Placed {
   const it = made(kind, item, gaps);
   return { item, kind, it, ports: (kind.ports?.(it) ?? []).map((p) => ({ ...p, at: out(item.at, p.at) })), solids: solidsOn({ item, kind, it }) };
+}
+
+/** Items are replaced and never changed, so each has to be worked out only once. */
+const known = new WeakMap<Item, Placed>();
+function alone(item: Item, kind: Kind): Placed {
+  const was = known.get(item) ?? placed(item, kind);
+  known.set(item, was);
+  return was;
 }
 
 /** More than a wall is thick (m). */
@@ -62,7 +70,7 @@ export function layout(site: Site): Layout {
   const items = new Map<string, Placed>();
   for (const item of [...site.items].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const kind = kindOf(item.kind);
-    if (kind) items.set(item.id, placed(item, kind));
+    if (kind) items.set(item.id, alone(item, kind));
   }
   const joined = joints(items), opened = [...items.values()].flatMap((p) => openedBy(p, joined));
   for (const [id, { item, kind, solids }] of items) {
