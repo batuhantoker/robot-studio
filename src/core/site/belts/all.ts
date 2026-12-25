@@ -1,8 +1,11 @@
 /** The conveyors, in the order they are offered. */
 import type { Kind } from '../kind';
 import { belt } from './belt';
+import { curve } from './curve';
 import { infeed, outfeed } from './feeds';
+import { merge } from './merge';
 import { rollers } from './rollers';
 import { slope } from './slope';
+import { split } from './split';
 
-export const BELTS: readonly Kind[] = [belt, rollers, slope, infeed, outfeed];
+export const BELTS: readonly Kind[] = [belt, rollers, curve, slope, merge, split, infeed, outfeed];

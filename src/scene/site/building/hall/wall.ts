@@ -9,13 +9,11 @@ import { Faces, type Hole } from './faces';
 import { type FlatWall, flatWall } from './flat-wall';
 import { FOOT, sawn, stub } from './foot';
 import { PURLIN } from './frames';
+import { BACK, faced, lined, upright } from './lining';
 import { SKIN, ribbed, steelSkin } from './skins';
 import { drawSlidingDoor } from './sliding-door';
 import { girder } from './steel';
 import { LOWER, glaze, windowsOf } from './windows';
-
-/** How far the sheet stands back behind the lower part (m). */
-const BACK = 0.1;
 
 const LOWERS: Record<string, () => THREE.Material> = { workshop: SKIN.brick, warehouse: SKIN.precast, hangar: SKIN.precast };
 const SHEETS: Record<string, () => THREE.Material> = { workshop: SKIN.panel, warehouse: () => ribbed('#e3e6e8', 0.25), hangar: () => ribbed('#d5dadd', 0.2) };
@@ -35,33 +33,18 @@ export function drawWall(set: HallSet, wall: Wall, ways: readonly Way[], foot: T
   const windows = windowsOf(set, wall.side).filter((w) => !gaps.some((g) => g.high > w.low && g.from < w.to && g.to > w.from));
   const faces = () => new Faces(set);
 
-  const stone = faces().face(at(0), bends, [FOOT, lower], gaps), sheet = faces().face(at(BACK), bends, [lower, set.height], [...gaps, ...windows], top), cut = faces();
-  stone.face((u, v) => place(v, -u, lower), bends, [0, BACK], gaps.filter((g) => g.low < lower && g.high > lower).map((g) => ({ ...g, low: -1, high: 1 })));
+  const stone = faces(), sheet = faces(), cut = faces();
+  faced(stone, sheet, at, bends, [FOOT, lower, set.height], gaps, windows, top);
   for (let i = 1; i < bends.length; i++) {
     const [a, b] = [bends[i - 1], bends[i]];
     cut.piece([at(BACK)(a, top(a)), at(BACK)(b, top(b)), at(THICK)(b, top(b)), at(THICK)(a, top(a))], [[a, 0], [b, 0], [b, 1], [a, 1]]);
   }
-  // Where it ends beside a wall that is cut away, and beside and over a way through it.
-  const upright = (u: number, x: number, lo: number, hi: number, right: boolean, to = cut) => {
-    const c = [at(x)(u, lo), at(THICK)(u, lo), at(THICK)(u, hi), at(x)(u, hi)];
-    if (hi > lo) to.piece(right ? c : c.reverse(), [[0, 0], [1, 0], [1, 1], [0, 1]]);
-  };
+  // Where it ends beside a wall that is cut away.
   for (const s of [-1, 1]) {
-    upright(s * long, 0, FOOT, lower, s > 0);
-    upright(s * long, BACK, lower, top(long), s > 0);
+    upright(cut, at, s * long, 0, FOOT, lower, s > 0);
+    upright(cut, at, s * long, BACK, lower, top(long), s > 0);
   }
-  for (const { from, to, low, high } of gaps) {
-    const level = (z: number, a: number, b: number) => {
-      const x = z > lower ? BACK : 0;
-      (x ? sheet : stone).piece([at(THICK)(a, z), at(THICK)(b, z), at(x)(b, z), at(x)(a, z)], [[a, 0], [b, 0], [b, 0.1], [a, 0.1]]);
-    };
-    for (const [u, right] of [[from, true], [to, false]] as const) {
-      upright(u, 0, low, Math.min(lower, high), right, stone);
-      upright(u, BACK, Math.max(low, lower), high, right, sheet);
-    }
-    level(high, from, to);
-    if (low > 0) level(low, to, from);
-  }
+  for (const g of gaps) lined(stone, sheet, at, g, [FOOT, lower]);
   full.add(...[stone.mesh(LOWERS[set.type]()), sheet.mesh(SHEETS[set.type]()), cut.mesh(SKIN.cut())].map(moving));
   if (windows.length) {
     const panes = faces(), edge = faces();
@@ -86,5 +69,5 @@ export function drawWall(set: HallSet, wall: Wall, ways: readonly Way[], foot: T
   if (set.type === 'hangar' && wall.side === 'back') drawSlidingDoor(full, foot, set, wall);
   const exit = wall.side === exitSide(set) ? exitPlace(set, wall, ways) : null;
   if (exit !== null) drawExit(full, wall, exit);
-  return { full: merged(full), flat: flatWall(set, wall, at(THICK - 0.01), gaps) };
+  return { full: merged(full), flat: flatWall(set, wall, at, [lower, top], gaps) };
 }

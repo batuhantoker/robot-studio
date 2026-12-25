@@ -37,8 +37,13 @@ function poseOn(way: Way, { s, side, turn }: Ride): Pose {
   return tilt ? { ...pose, ...leaning(tilt, turn) } : pose;
 }
 
+interface Reach {
+  half: number;
+  more: number;
+}
+
 /** How far a good reaches along the way from its middle, and how much of that is due to a turn, where the corners on its inner side come closest. */
-function reach({ radius }: Way, good: Good, { side, turn } = { side: 0, turn: 0 }): { half: number; more: number } {
+function reach({ radius }: Way, good: Good, { side, turn } = { side: 0, turn: 0 }): Reach {
   const half = lengthAlong(good, turn) / 2, inner = lengthAlong(good, turn + Math.PI / 2) / 2 + Math.abs(side);
   const round = radius ? Math.max(half, radius * Math.atan2(half, radius - inner)) : half;
   return { half: round, more: round - half };
@@ -72,22 +77,32 @@ export interface Going {
   apart?: boolean;
 }
 
-/** How far along the way the front of a good may go when nothing on it is in front. What hangs back into a turn takes up more of it. */
-function limit(now: Now, way: Way, { port, hold }: Going, good: Good, more: number): number {
-  const ahead = now.ahead(port, good);
-  return way.length + (ahead < 0 ? ahead - more : hold ? 0 : ahead);
+/** How far along the way the front of a good may go when nothing on it is in front. In a turn that is where its corner gets to the line across the end that it may come up to. */
+function limit(now: Now, { length, radius }: Way, { port, hold }: Going, good: Good, { half, more }: Reach): number {
+  const free = now.ahead(port, good), ahead = hold ? Math.min(free, 0) : free, straight = half - more;
+  return length + (radius && ahead < straight ? radius * Math.asin(Math.max((ahead / straight) * Math.sin(half / radius), -1)) : ahead + more);
+}
+
+/** How far along the way the front of a good at `s` may go behind another one. In a turn either keeps them apart: far enough along the way, or straight on from `s`. */
+function behind(way: Way, s: number, { more }: Reach, o: Ride, other: Good): number {
+  const back = o.s - reach(way, other, o).half;
+  if (!way.radius) return back - GAP;
+  const { x, yaw } = into(way.at(s), poseOn(way, o));
+  return Math.max(back, s + more + x - lengthAlong(other, yaw) / 2) - GAP;
 }
 
 /** Move everything on by up to `step` metres and hand on what has passed the end; returns how far the belt ran. */
 export function ride(now: Now, rides: Ride[], way: Way, step: number, going: Going): number {
   const goods = current(now, rides, way), of = (r: Ride) => goods.get(r.good)!, here = (r: Ride) => of(r).on === now.id, first = rides.find(here);
   if (!first) return step;
-  const last = limit(now, way, going, of(first), reach(way, of(first), first).more);
+  const last = limit(now, way, going, of(first), reach(way, of(first), first));
   let run = step, front = last;
   for (const r of going.apart ? [] : rides) {
-    const { half } = reach(way, of(r), r);
-    if (here(r)) run = Math.min(run, Math.max(0, front - half - r.s));
-    front = here(r) ? Infinity : r.s - half - GAP;
+    const its = reach(way, of(r), r);
+    // In a turn the corner of a long one can be ahead of a short one in front of it.
+    if (way.radius && here(r) && r !== first) front = Math.min(front, limit(now, way, going, of(r), its));
+    if (here(r)) run = Math.min(run, Math.max(0, front - its.half - r.s));
+    front = here(r) ? Infinity : r.s - its.half - GAP;
   }
   front = last;
   for (const r of rides) {
@@ -105,10 +120,11 @@ export function ride(now: Now, rides: Ride[], way: Way, step: number, going: Goi
   return run;
 }
 
-/** How far the front of a good may come in at the start of the way. */
-export function room(now: Now, rides: Ride[], way: Way, going: Going, good: Good): number {
-  const goods = current(now, rides, way), last = others(now, rides, good).at(-1), { more } = reach(way, good);
-  return (last ? last.s - reach(way, goods.get(last.good)!, last).half - GAP : limit(now, way, going, good, more)) - more;
+/** How far the front of a good may come in at the start of the way, when it `lies` like this there. */
+export function room(now: Now, rides: Ride[], way: Way, going: Going, good: Good, lies?: Pick<Ride, 'side' | 'turn'>): number {
+  const goods = current(now, rides, way), there = others(now, rides, good), its = reach(way, good, lies);
+  const end = way.radius || !there.length ? limit(now, way, going, good, its) : Infinity;
+  return Math.min(end, ...(way.radius ? there : there.slice(-1)).map((o) => behind(way, 0, its, o, goods.get(o.good)!))) - its.more;
 }
 
 /** A good has come in at the start of the way, `over` metres past it. */
@@ -133,8 +149,8 @@ function onto(way: Way, good: Good, at: Pose): Ride {
 
 /** Where a good would lie that is set down on the way between its ports `in` and `out`; null where another one is in the way or it would hang over an edge. */
 export function layOn(now: Now, rides: Ride[], way: Way, width: number, good: Good, at: Pose): Pose | null {
-  const goods = current(now, rides, way), r = onto(way, good, at), { half, more } = reach(way, good, r);
-  const from = Math.max(0, now.coming('in') + GAP + more), to = limit(now, way, { port: 'out', hold: true }, good, more);
+  const goods = current(now, rides, way), r = onto(way, good, at), its = reach(way, good, r), { half, more } = its;
+  const from = Math.max(0, now.coming('in') + GAP + more), to = limit(now, way, { port: 'out', hold: true }, good, its);
   if (r.s - half < from - TINY || r.s + half > to + TINY || Math.abs(r.side) > width / 2) return null;
   return others(now, rides, good).some((o) => Math.abs(o.s - r.s) < half + reach(way, goods.get(o.good)!, o).half + GAP - TINY) ? null : poseOn(way, r);
 }
@@ -145,18 +161,21 @@ export function settle(rides: Ride[], way: Way, good: Good): void {
   rides.splice(0, Infinity, ...[...left, onto(way, good, good.at)].sort((a, b) => b.s - a.s));
 }
 
-/** The way has changed: goods keep their distance from its start; those past its end or in each other now are gone. */
+/** Whether something lies elsewhere now that what carries it has changed. */
+export const moved = (from: Pose, to: Pose): boolean => Math.hypot(from.x - to.x, from.y - to.y) > TINY;
+
+/** The way has changed: goods keep their distance from its start. What lies where it lay stays, also in someone's hand; of the others, those past its end or in each other now are gone. */
 export function keep(now: Now, rides: Ride[], way: Way, going: Going): void {
-  const goods = current(now, rides);
-  let front = Infinity;
+  const goods = current(now, rides, way), kept: Ride[] = [];
   for (const r of [...rides]) {
-    const good = goods.get(r.good)!, { half, more } = reach(way, good, r);
-    if (r.s > way.length || r.s + half > Math.min(front, limit(now, way, going, good, more)) + TINY) {
+    const good = goods.get(r.good)!, its = reach(way, good, r), at = poseOn(way, r), here = good.on === now.id;
+    const most = () => Math.min(limit(now, way, going, good, its), ...kept.map((o) => behind(way, r.s, its, o, goods.get(o.good)!)));
+    if (here && moved(good.at, at) && (r.s > way.length || r.s + its.half > most() + TINY)) {
       now.drop(good);
       continue;
     }
-    front = r.s - half - GAP;
-    good.at = poseOn(way, r);
+    kept.push(r);
+    if (here) good.at = at;
   }
-  current(now, rides);
+  current(now, rides, way);
 }
