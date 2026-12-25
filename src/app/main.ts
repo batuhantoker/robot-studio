@@ -28,6 +28,8 @@ import '@/ui/styles/mobile/site.css';
 import '@/ui/styles/guide.css';
 import '@/ui/styles/pilot.css';
 import '@/ui/styles/lab.css';
+import { preloadBake } from '@/cad/parts/castings/bake/store';
+import { mujoco } from '@/physics/runtime/loader';
 import { mountFolding } from '@/ui/shell/fold';
 import { createLayout } from '@/ui/shell/layout';
 import { mountMobileDock } from '@/ui/shell/mobile/dock';
@@ -42,13 +44,16 @@ import { saveScene } from './stage/storage';
 import { Store } from './state/store';
 import { Studio } from './studio/studio';
 
+// The first robot can't do without it, and it is the most to load. Who needs it hears of a failure.
+mujoco().catch(() => {});
 // Before the statistics, which send the whole address: a stage in it is nobody else's business.
 const link = takeStage();
 // Vite has no process.env in the browser, so the package can't tell dev from prod itself.
 inject({ mode: import.meta.env.DEV ? 'development' : 'production', beforeSend: (e) => ({ ...e, url: e.url.split('#')[0] }) });
 
 const list = await loadCatalog(), sent = link === null ? null : await openStage(link, list);
-const store = new Store(initialState(list, sent));
+const store = new Store(initialState(list, sent)), { draft } = store.state;
+if (draft) void preloadBake(draft);
 bindScene(store);
 bindAddress(store);
 for (const [arm, tool] of sent?.tools ?? []) settleTool(store, arm, tool);

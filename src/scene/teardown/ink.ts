@@ -1,6 +1,7 @@
 /** Ink outlines on creased edges so pale parts read against the light studio. */
 import * as THREE from 'three';
 import { partOf } from '../../cad/common/part';
+import { creasedEdges } from './creases';
 
 /** Procedural parts are clean; scanned/decimated CAD needs a sharper crease and a smaller budget. */
 const POLICY = {
@@ -8,13 +9,13 @@ const POLICY = {
   cad: { angle: 55, maxTriangles: 30_000 },
 };
 
-/** Finding the creases is slow, and a robot is inked again each time it changes hands. */
-const found = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
+/** A robot is inked again each time it changes hands. */
+const found = new WeakMap<THREE.BufferGeometry, { angle: number; edges: THREE.BufferGeometry }>();
 
-function creases(geometry: THREE.BufferGeometry, angle: number): THREE.EdgesGeometry {
-  let edges = found.get(geometry);
-  if (edges?.parameters.thresholdAngle !== angle) found.set(geometry, (edges = new THREE.EdgesGeometry(geometry, angle)));
-  return edges!;
+function creases(geometry: THREE.BufferGeometry, angle: number): THREE.BufferGeometry {
+  const was = found.get(geometry), is = was?.angle === angle ? was : { angle, edges: creasedEdges(geometry, angle) };
+  found.set(geometry, is);
+  return is.edges;
 }
 
 export function addInk(root: THREE.Object3D, kind: keyof typeof POLICY = 'procedural'): THREE.LineSegments[] {

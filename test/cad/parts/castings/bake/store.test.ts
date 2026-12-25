@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSpecAssembly } from '@/cad/assembly/spec/build';
 import { partOf } from '@/cad/common/part';
-import { type Bake, decodeBake, encodeBake, forgetBakes, installBake, preloadBake, recordBake, specKey } from '@/cad/parts/castings/bake';
+import { type Bake, decodeBake, encodeBake } from '@/cad/parts/castings/bake/file';
+import { forgetBakes, installBake, preloadBake, recordBake, specKey } from '@/cad/parts/castings/bake/store';
 import { parseRobot } from '@/core/robot/schema/parse';
 import type { RobotSpec } from '@/core/robot/schema/types';
 
-const preset = (id: string) => parseRobot(JSON.parse(fs.readFileSync(new URL(`../../../../presets/studio/${id}.json`, import.meta.url), 'utf8')));
+const preset = (id: string) => parseRobot(JSON.parse(fs.readFileSync(new URL(`../../../../../presets/studio/${id}.json`, import.meta.url), 'utf8')));
 
 /** Every casting mesh, by label: bodies, panels and interiors. */
 function castings(spec: RobotSpec) {

@@ -8,7 +8,7 @@ import { type Follower, follow } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { type DataArrays, arrays, state } from '../runtime/arrays';
 import { eachContact } from './contacts';
-import { lowestZ } from './floor';
+import { lowestOf } from './floor';
 
 export interface CheckerOptions {
   /** qpos address of each robot joint; `rest` fills everything else. */
@@ -42,8 +42,8 @@ export class CollisionChecker {
     this.data = owned ? handle.data : new handle.mj.MjData(handle.model);
     this.place(opts.home);
     eachContact(this.data, (g1, g2) => void this.designed.add(pairKey(g1, g2)));
-    const floor = opts.floor;
-    this.floorGeoms = floor ? floor.geoms.filter((g) => this.low(g) >= floor.z - opts.tol) : [];
+    const { floor, tol } = opts, low = this.low;
+    this.floorGeoms = floor ? floor.geoms.filter((g) => low(g) >= floor.z - tol) : [];
   }
 
   /** Every contact at `q` between geoms that didn't touch at home, `FLOOR` for the second where it is the floor, until `fn` has seen enough. */
@@ -55,8 +55,8 @@ export class CollisionChecker {
       enough = fn(g1, g2);
     });
     if (enough || !this.floorTest) return;
-    const z = this.opts.floor?.z ?? 0;
-    for (const g of this.floorGeoms) if (this.low(g) < z - this.opts.tol && fn(g, FLOOR)) return;
+    const z = this.opts.floor?.z ?? 0, { low } = this;
+    for (const g of this.floorGeoms) if (low(g) < z - this.opts.tol && fn(g, FLOOR)) return;
   }
 
   hit(q: number[]): Contact | null {
@@ -71,7 +71,7 @@ export class CollisionChecker {
   /** How high the lowest of these geoms is at `q` (m). */
   lowest(q: number[], geoms: number[]): number {
     this.frames(q);
-    return Math.min(...geoms.map((g) => this.low(g)));
+    return Math.min(...geoms.map(this.low));
   }
 
   /** What touches at this pose may do so from now on, where `meant` says so of the two bodies. */
@@ -88,16 +88,17 @@ export class CollisionChecker {
     else this.data.delete();
   }
 
-  private low(g: number): number {
-    return lowestZ(this.handle.model, this.data, g);
+  /** The lowest point of a geom where it is now. */
+  private get low(): (geom: number) => number {
+    return lowestOf(this.handle.model, this.data);
   }
 
   /** Where every body is at `q`, in the robot's own frame. */
   frames(q: number[]): Pick<DataArrays, 'xpos' | 'xquat'> {
-    const d = state(this.data);
-    d.qpos.set(this.opts.rest);
-    this.opts.qposAdr.forEach((adr, k) => (d.qpos[adr] = q[k]));
-    follow(d.qpos, this.opts.followers);
+    const d = state(this.data), { qpos } = d;
+    qpos.set(this.opts.rest);
+    this.opts.qposAdr.forEach((adr, k) => (qpos[adr] = q[k]));
+    follow(qpos, this.opts.followers);
     this.handle.mj.mj_kinematics(this.handle.model, this.data);
     return d;
   }

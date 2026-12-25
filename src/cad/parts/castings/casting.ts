@@ -12,7 +12,7 @@ import { lathe } from '../../common/lathe';
 import { part, partOf } from '../../common/part';
 import type { MaterialSet } from '../../materials/library';
 import { mecanumWheel } from '../wheels/mecanum';
-import type { BakeSlot } from './bake';
+import type { BakeSlot } from './bake/store';
 import { coat } from './coat';
 import { surfaceOf } from './crisp';
 import { insideParts } from './inside';

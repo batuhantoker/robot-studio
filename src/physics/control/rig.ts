@@ -1,5 +1,5 @@
 /** One compiled model and how a controller reaches it: the session's own on its stand, or a copy on a floor. */
-import { lowestZ } from '../collision/floor';
+import { lowestOf } from '../collision/floor';
 import { FLOOR_GEOM, FREE_JOINT, ROOT_BODY } from '../model/floor-copy';
 import type { ModelHandle } from '../model/handle';
 import { OBJ, arrays, state } from '../runtime/arrays';
@@ -57,7 +57,7 @@ export function floorRig(robot: Source, handle: ModelHandle): Rig {
   }
   d.qpos.set(rest);
   handle.mj.mj_forward(handle.model, handle.data);
-  const floorZ = Math.min(...solid.map((g) => lowestZ(handle.model, handle.data, g)));
+  const floorZ = Math.min(...solid.map(lowestOf(handle.model, handle.data)));
   m.geom_pos[3 * floor + 2] = floorZ;
 
   const comHeight = d.subtree_com[3 * ROOT_BODY + 2] - floorZ;

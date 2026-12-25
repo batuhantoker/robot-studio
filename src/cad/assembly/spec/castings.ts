@@ -9,7 +9,7 @@ import type { BodyDesign } from '../../../core/robot/schema/design/body';
 import type { LinkSpec, RobotSpec } from '../../../core/robot/schema/types';
 import { lowestSolidZ } from '../../common/lowest';
 import type { MaterialSet } from '../../materials/library';
-import { bakeSlot } from '../../parts/castings/bake';
+import { bakeSlot } from '../../parts/castings/bake/store';
 import { buildCasting, wallOf } from '../../parts/castings/casting';
 import { coat } from '../../parts/castings/coat';
 import { buildConduit } from '../../parts/castings/conduit';

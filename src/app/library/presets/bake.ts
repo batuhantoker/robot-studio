@@ -1,6 +1,7 @@
 /** What the build bakes: every preset with design data. A robot with none is one being edited, and meshes live as a draft. */
 import { buildSpecAssembly } from '../../../cad/assembly/spec/build';
-import { encodeBake, recordBake, specKey } from '../../../cad/parts/castings/bake';
+import { encodeBake } from '../../../cad/parts/castings/bake/file';
+import { recordBake, specKey } from '../../../cad/parts/castings/bake/store';
 import { PRESETS } from './load';
 
 /** The one most people see first is first. */
