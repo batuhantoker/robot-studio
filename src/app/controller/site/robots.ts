@@ -49,6 +49,17 @@ export const alike = (a: readonly Placement[] = [], b: readonly Placement[] = []
 export const arriving = (robots: readonly Placement[], library: readonly LibraryEntry[]): SceneRobot[] =>
   robots.flatMap(({ key, entry, at }) => (entry && library.some((e) => e.id === entry) ? [{ key, entryId: entry, base: { ...at }, parked: null }] : []));
 
+/** Those it doesn't have. */
+export const lacking = (robots: readonly Placement[] = [], library: readonly LibraryEntry[]): Placement[] =>
+  robots.filter(({ entry }) => entry && !library.some((e) => e.id === entry));
+
+/** The robots of a site: those that stand on the stage, and those that can't, which keep their places in it. */
+export function gathered(scene: readonly SceneRobot[], away: readonly Placement[]): Placement[] {
+  const all = placements(scene);
+  for (const r of away) all.push(all.some((o) => o.key === r.key) ? { ...r, key: nextKey(all) } : r);
+  return all;
+}
+
 /**
  * What has to change for the robots to stand as `wanted`. One that is there already stays loaded and only moves; the
  * others go, or come. Places kept for a robot are taken by those there are, in turn; who is left over stands in front.

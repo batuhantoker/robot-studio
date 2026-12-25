@@ -68,6 +68,11 @@ export class RobotLoader {
     return held > HELD_BUDGET ? 'Not enough memory for another robot; remove one first.' : null;
   }
 
+  /** Whether a robot is on its way to the placement. */
+  opens(key: string): boolean {
+    return !!this.opening.get(key)?.wanted;
+  }
+
   /** Only the newest request for a placement gets the robot, or hears that it failed; the others get null. */
   async load(entry: LibraryEntry, onStatus: Status, key = this.activeKey): Promise<RobotSession | null> {
     const token = this.bump(key), newest = () => token === this.tokens.get(key);

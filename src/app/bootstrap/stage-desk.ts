@@ -11,11 +11,19 @@ import { sharing } from '../../ui/site/share';
 import type { SceneControls } from '../../ui/stage/scene-robots/controls';
 import { bindSiteClipboard } from '../controller/site/edit/clipboard';
 import { bindSiteKeys } from '../controller/site/edit/keys';
-import { bindSiteViews, viewCentre, viewThings } from '../controller/site/place';
+import { bindSiteViews, seeThings, viewCentre, viewThings } from '../controller/site/place';
 import { Wrong } from '../controller/site/wrong';
 import type { Studio } from '../controller/studio/studio';
 import { catalog } from '../robots/catalog';
 import { linkTo } from '../site/sharing';
+
+/** Has the keys of the stage while it has the focus. */
+function focusable(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-label', 'The stage. Arrow keys move what is selected.');
+  return canvas;
+}
 
 export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElement, studio: Studio, robots: SceneControls): Desk {
   const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note');
@@ -29,6 +37,8 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
     choose: (fits, then) => editing.choose(fits, then),
     point: (id) => editing.point(0, 0, id),
     blame: (ids) => viewport.site.blame(ids.flatMap((id) => (store.state.picked.includes(id) ? [] : site.standing(id) ?? []))),
+    see: (...ids) => seeThings(studio, ids),
+    stage: focusable(viewport.canvas),
     show: (...ids) => viewThings(studio, ids),
     pixel: (p) => viewport.aim.pixel(p),
     onFrame: (fn) => viewport.onFrame(() => fn()),

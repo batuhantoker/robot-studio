@@ -25,7 +25,7 @@ export function sceneControls(studio: Studio): SceneControls {
     },
     doing: (key) => {
       const loaded = key === store.state.activeKey ? studio.session : key === viewport.activeKey || crew.session(key);
-      if (!loaded) return { label: 'Not loaded', plays: false };
+      if (!loaded) return { label: studio.loads(key) ? 'Loading…' : 'Not loaded', plays: false };
       if (key === store.state.activeKey) return inControl();
       const label = crew.doing(key);
       return label === null ? null : { label, plays: true };

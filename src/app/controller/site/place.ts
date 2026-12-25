@@ -33,6 +33,13 @@ export function viewThings(studio: Seen, ids: readonly string[]): void {
   else siteCamera.close(box);
 }
 
+/** Glide along to things and robots that are out of view, or to all of the stage when there are none. */
+export function seeThings(studio: Seen, ids: readonly string[]): void {
+  const box = boxOf(studio, ids), { siteCamera } = studio.viewport;
+  if (!ids.length) siteCamera.all();
+  else if (!box.isEmpty()) siteCamera.show(box);
+}
+
 /** What is new on the stage and picked glides into view if it is out of it. */
 function showNew(studio: Studio): void {
   const { store, viewport } = studio, all = () => new Set([...store.state.site.items.map((i) => i.id), ...store.state.scene.map((r) => r.key)]);

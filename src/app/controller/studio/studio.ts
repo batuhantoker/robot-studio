@@ -146,6 +146,11 @@ export class Studio {
     return this.control.goOn();
   }
 
+  /** Whether a robot of the stage is on its way. */
+  loads(key: string): boolean {
+    return this.loader.opens(key);
+  }
+
   /** Drive another robot on the stage. */
   take(key: string): void {
     switchTo(this.store, key, this.control.standing());

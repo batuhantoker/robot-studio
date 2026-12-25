@@ -33,6 +33,10 @@ export interface Desk {
   point(id: string | null): void;
   /** A red line round things that are in each other's way, and round nothing else. */
   blame(ids: readonly string[]): void;
+  /** Glide along to things that are out of view; without any, all of the stage comes into view. */
+  see(...ids: string[]): void;
+  /** What has the keys of the stage while it has the focus. */
+  stage: HTMLElement;
   /** Bring things, or everything, into view. */
   show(...ids: string[]): void;
   /** The client pixel a point of the stage is drawn at, null behind the camera. */

@@ -76,6 +76,12 @@ export class SiteCamera {
     this.visit(this.fits.whole(this.move.goal));
   }
 
+  /** All of the place, however often it is asked for. */
+  all(): void {
+    this.near = null;
+    this.move.go(this.fits.whole(this.move.goal));
+  }
+
   /** The same for some of what stands there, in the stage's frame. */
   close(box: THREE.Box3): void {
     const { turn, lift } = this.move.goal, points = corners(box);

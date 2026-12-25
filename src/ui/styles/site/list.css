@@ -1,0 +1,72 @@
+/* What stands on the stage, a row each, and the user's own stages. */
+.site-item { display: grid; grid-template-columns: 36px minmax(48px, 1fr) fit-content(168px); align-items: center; gap: 8px; min-height: 36px; padding: 3px 5px 3px 4px; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; user-select: none; }
+@media (hover: hover) { .site-item:hover { background: var(--hover); } }
+.site-item.on { border-color: rgba(214, 24, 43, 0.4); background: var(--accent-soft); }
+.site-item:focus-visible { outline: 2px solid rgba(214, 24, 43, 0.45); outline-offset: 1px; }
+.site-item .item-art { width: 36px; height: 27px; color: #26313d; }
+/* Two lines are as high as the drawing, so that a long name doesn't make its row higher. */
+.site-item b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; font-weight: 550; line-height: 1.17; letter-spacing: -0.1px; overflow-wrap: anywhere; }
+.site-item b[hidden] { display: none; }
+.site-item small { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--mute); font-size: 11px; }
+.site-item small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.site-dot.go { background: var(--green); }
+.site-dot.wait { background: #ef8a3c; }
+.site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--faint); }
+/* While its name is typed over there is nothing else to read. */
+.site-item input { grid-column: 2 / -1; height: 27px; margin: 0 -4px 0 -8px; padding: 0 7px; font: 550 12px var(--sans); }
+.site-item input + small { display: none; }
+.site-list > .note { margin: 18px 0 0; }
+.site-more { margin-top: 5px; }
+.site-more .scene-picker { margin-top: 7px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.site-more .scene-picker[hidden] { display: none; }
+.site-more .search { margin: 0 0 6px; }
+.site-more .scene-results { margin: 0; }
+.site-more .robot-row:focus-visible { outline: 2px solid rgba(214, 24, 43, 0.45); outline-offset: -2px; }
+
+/* The user's stages, in the place of everything under the name. */
+.site-stages { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.site-asks { flex: none; display: flex; align-items: center; justify-content: space-between; height: 34px; font-size: 15px; letter-spacing: -0.2px; }
+.site-kept > .note { margin: 0; }
+.site-stage { position: relative; display: grid; grid-template: 1fr 1fr / 76px minmax(0, 1fr) auto; align-items: center; column-gap: 11px; margin-bottom: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); transition: border-color 0.12s, box-shadow 0.12s; }
+@media (hover: hover) { .site-stage:hover { border-color: var(--faint); box-shadow: var(--shadow-1); } }
+.site-plan { display: block; width: 100%; border-radius: 7px; background: #eef2f6; }
+.site-stage .site-plan { grid-row: 1 / 3; }
+.site-stage b { grid-column: 2 / 4; align-self: end; padding-right: 8px; overflow: hidden; font-size: 12.5px; line-height: 1.5; }
+/* The whole row is this button, but for the two at its end. */
+.site-open { display: block; max-width: 100%; padding: 0; overflow: hidden; border: none; background: none; font-weight: 650; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.site-open::after { content: ''; position: absolute; inset: -1px; border-radius: 10px; }
+.site-open:focus-visible { outline: none; }
+.site-open:focus-visible::after { outline: 2px solid rgba(214, 24, 43, 0.45); outline-offset: 1px; }
+.site-stage small { align-self: start; overflow: hidden; color: var(--mute); font-size: 11px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.site-stage .row { position: relative; z-index: 1; align-self: start; flex-wrap: nowrap; gap: 0; margin-top: -4px; }
+.site-stage .icon-btn { width: 27px; height: 25px; color: var(--mute); }
+.site-stage .icon-btn:hover { color: var(--ink); }
+.site-stage .icon-btn .ico { width: 15px; height: 15px; }
+.site-stage .built-check { display: none; }
+.site-stage.on { border-color: var(--accent); background: #fff5f5; }
+.site-stage.on b { color: var(--accent-ink); }
+.site-stage.on .built-check { display: block; }
+
+/* Said for a few seconds, over the bar at the foot of the stage. */
+.stage-note { position: absolute; right: 0; bottom: calc(100% + 10px); left: 0; width: fit-content; max-width: min(100%, 480px); margin: 0 auto; }
+
+/* The narrow column of a small window. */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+  .site-item { grid-template-columns: 36px minmax(48px, 1fr) fit-content(142px); gap: 7px; }
+  .site-stage { grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: 9px; }
+  .site-stage small { line-height: 1.25; text-wrap: balance; white-space: normal; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+  .site-item { grid-template-columns: 36px minmax(80px, 1fr) fit-content(58%); min-height: 44px; }
+  .site-item b, .site-item input { font-size: 13px; }
+  .site-item small { font-size: 12px; }
+  .site-item input { height: 34px; }
+  .site-more > .tb, .site-stages .tb { height: 36px; }
+  .site-tab .site-more .search { display: block; }
+  .site-asks { height: 38px; }
+  .site-stage .icon-btn { width: 40px; height: 32px; }
+  .site-stage .row { margin-top: -8px; }
+  .stage-note { position: static; align-self: center; }
+}

@@ -1,6 +1,7 @@
 /** A stage that comes with the address: taken out of it, kept as one of the user's own, and shown. */
 import type { Site } from '../../core/site/types';
 import type { Desk } from '../../ui/site/desk';
+import { goneText } from '../../ui/site/stages/names';
 import { persist } from '../controller/studio/library-actions';
 import { buildEntries } from '../library/entries';
 import { loadMine } from '../library/storage';
@@ -39,8 +40,8 @@ export async function openStage(text: string, catalog: Catalog | null): Promise<
 /** Once its robot stands there: all of the stage in view, and a line about it. */
 export function showArrival(came: Arrival | null, desk: Desk): void {
   if (!came) return desk.note('This link is incomplete, so there is no stage to open.');
-  const { missing, kept } = came, gone = missing > 1 ? ` ${missing} of its robots aren’t in the library.` : missing ? ' One of its robots isn’t in the library.' : '';
+  const gone = [goneText(came.missing)].filter(Boolean).map((t) => ` ${t}`).join('');
   desk.show();
-  if (kept) desk.note(`Opened from a link. It is now one of your stages.${gone}`);
+  if (came.kept) desk.note(`Opened from a link. It is now one of your stages.${gone}`);
   else desk.note(`This browser has no room left to save stages, so this one is gone when you close the page.${gone}`, { label: 'Copy a link', run: () => void desk.share('Copied.') });
 }

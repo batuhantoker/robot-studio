@@ -8,11 +8,17 @@ export interface Act {
   run(): void;
 }
 
+/** Without words it goes away. */
 export type Say = (text: string, act?: Act) => void;
 
 export function noteLine(host: HTMLElement, cls: string): Say {
   const said = h('span'), button = h('button'), el = h('div', { class: cls, role: 'status', hidden: true }, said, button);
   let timer = 0;
+  // Not from under a hand that is on its way to the button.
+  const end = () => {
+    if (el.matches(':hover, :focus-within')) timer = window.setTimeout(end, 1000);
+    else el.hidden = true;
+  };
   host.append(el);
   return (text, act) => {
     said.textContent = text;
@@ -22,8 +28,8 @@ export function noteLine(host: HTMLElement, cls: string): Say {
       el.hidden = true;
       act?.run();
     };
-    el.hidden = false;
+    el.hidden = !text;
     clearTimeout(timer);
-    timer = window.setTimeout(() => (el.hidden = true), SHOWN_MS);
+    timer = window.setTimeout(end, SHOWN_MS);
   };
 }

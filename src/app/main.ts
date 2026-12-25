@@ -17,6 +17,7 @@ import '@/ui/styles/site/edit.css';
 import '@/ui/styles/site/problems.css';
 import '@/ui/styles/site/run.css';
 import '@/ui/styles/site/share.css';
+import '@/ui/styles/site/list.css';
 import '@/ui/styles/fold.css';
 import '@/ui/styles/graphs.css';
 import '@/ui/styles/mobile/shell.css';

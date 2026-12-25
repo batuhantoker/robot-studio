@@ -8,7 +8,7 @@ type S = Store<StudioState>;
 
 export const SPACING = 1.2;
 
-export function nextKey(scene: readonly SceneRobot[]): string {
+export function nextKey(scene: readonly { key: string }[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
 }
 

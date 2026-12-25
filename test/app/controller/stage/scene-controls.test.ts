@@ -17,7 +17,7 @@ function stage(patch: Partial<StudioState> = {}, parts: object = {}) {
   const studio = {
     store, crew: { doing: () => null, session: () => ({}), onChange: () => {} }, take: vi.fn(), task: { clip: null, onChange: () => {} },
     motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: null }, physics: null,
-    analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), session: {}, viewport: { activeKey: 'r2' }, ...parts,
+    analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), session: {}, loads: () => false, viewport: { activeKey: 'r2' }, ...parts,
   };
   return { store, studio, controls: sceneControls(studio as unknown as Studio) };
 }
@@ -36,6 +36,7 @@ describe('the robots in the panel', () => {
     expect(controls.doing('r1')).toEqual({ label: 'Trajectory', plays: true });
     expect(controls.doing('r3')).toBeNull();
     expect(controls.doing('r4')).toEqual({ label: 'Not loaded', plays: false });
+    expect(stage({}, { crew, loads: () => true }).controls.doing('r4')).toEqual({ label: 'Loading…', plays: false });
   });
 
   it('says of a robot added that it is the one to load, while the one before it still stands', () => {

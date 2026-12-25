@@ -88,4 +88,23 @@ describe('robots on the stage that is built', () => {
     site.change(without(store.state.site, ['main']));
     expect(store.state.scene.length).toBe(1);
   });
+
+  it('keep their places while the library doesn’t have them, whatever is done to the rest', async () => {
+    const { studio: { site }, store, settle } = await openStudio('planar_3r');
+    const gone = { key: 'main', entry: 'mine:sold', at: at(4) }, kept = () => store.state.site.robots!.find((r) => r.entry === gone.entry);
+    expect(site.open({ id: 'b', name: 'B', items: [], robots: [gone, { key: 'r2', entry: 'preset:stanford_arm', at: at(2) }] })).toBe(1);
+    await settle();
+    expect([store.state.scene.map((r) => r.entryId), kept()]).toEqual([['preset:stanford_arm'], gone]);
+    site.add('bench', at(3));
+    setBase(store, store.state.activeKey, at(1));
+    expect(kept()?.at).toEqual(gone.at);
+    site.undo();
+    site.undo();
+    expect([kept()?.at, store.state.scene.length]).toEqual([gone.at, 1]);
+    // Of all it came with none is here: the one that stood there stays, and the two have keys of their own.
+    expect(site.open({ id: 'c', name: 'C', items: [], robots: [{ ...gone, key: store.state.activeKey }] })).toBe(1);
+    expect([new Set(store.state.site.robots!.map((r) => r.key)).size, store.state.scene.length]).toEqual([2, 1]);
+    expect(site.open({ id: 'd', name: 'D', items: [] })).toBe(0);
+    expect(kept()).toBeUndefined();
+  });
 });

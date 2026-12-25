@@ -34,7 +34,7 @@ export function itemRow(f: ItemField, { desk, id, set }: Subject): Row {
     }));
   };
   const aim = h('button.icon-btn', { title: 'Click it on the stage', 'aria-label': `${f.label}: click it on the stage`, 'aria-pressed': 'false', onclick: ask }, icon(AIM));
-  const el = rowOf(f, h('div.site-which', {}, list.el, aim)), point = () => desk.point?.((el.matches(':hover, :focus-within') && now) || null);
+  const el = rowOf(f, h('div.site-which', {}, list.el, aim)), point = () => desk.point((el.matches(':hover, :focus-within') && now) || null);
   for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) el.addEventListener(type, point);
   return {
     el,

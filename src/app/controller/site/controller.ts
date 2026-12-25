@@ -6,12 +6,12 @@ import type { Robots } from '../../../core/site/edit/place';
 import { kindOf } from '../../../core/site/kinds';
 import { Plant } from '../../../core/site/run/plant';
 import type { Standing } from '../../../core/site/solids';
-import type { Settings, Site, Spot } from '../../../core/site/types';
+import type { Placement, Settings, Site, Spot } from '../../../core/site/types';
 import type { SiteView } from '../../../scene/site/view';
 import { saveSite } from '../../site/storage';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
-import { type Drawn, alike, placements, standAs } from './robots';
+import { type Drawn, alike, gathered, lacking, standAs } from './robots';
 import { itemNow } from './standing';
 
 /** A tab left in the background goes on from where it was. */
@@ -22,12 +22,15 @@ export class SiteController {
   /** Whether the browser could keep the last change; without room the stage is gone with the page. */
   kept = true;
   private history: History;
+  /** Robots of the site that the library doesn't have. */
+  private away: Placement[];
   /** The last step was made outside the builder, as when Pilot drove a robot off. */
   private elsewhere = false;
   private readonly watching: { fn: () => void; every: number; since: number }[] = [];
 
   constructor(private readonly store: Store<StudioState>, private readonly view: Pick<SiteView, 'visible' | 'show' | 'pose' | 'pick'>, private readonly robots: Drawn) {
-    const site = { ...store.state.site, robots: placements(store.state.scene) };
+    this.away = lacking(store.state.site.robots, store.state.library);
+    const site = { ...store.state.site, robots: gathered(store.state.scene, this.away) };
     store.set({ site });
     this.plant = new Plant(site);
     this.history = begin(site);
@@ -64,10 +67,11 @@ export class SiteController {
     this.watching.push({ fn, every: 1 / hz, since: 0 });
   }
 
-  /** Open another stage. The robots it came with come along; without any it takes those that are there. */
-  open(site: Site): void {
+  /** Open another stage. The robots it came with come along; without any it takes those that are there. Returns how many the library doesn't have. */
+  open(site: Site): number {
     this.history = begin(site);
     this.settle();
+    return this.away.length;
   }
 
   /** The site with a change made to it, which can be undone and is saved. */
@@ -128,13 +132,8 @@ export class SiteController {
     this.change(without(this.history.now, ids));
   }
 
-  canUndo(): boolean {
-    return !!this.history.past.length;
-  }
-
-  canRedo(): boolean {
-    return !!this.history.ahead.length;
-  }
+  canUndo = (): boolean => !!this.history.past.length;
+  canRedo = (): boolean => !!this.history.ahead.length;
 
   undo(): void {
     this.goTo(undone(this.history));
@@ -152,10 +151,11 @@ export class SiteController {
 
   /** Show and keep the site as it is now, with the robots where it has them. */
   private settle(): void {
-    const { state } = this.store, { now } = this.history, here = placements(state.scene);
-    const stand = !now.robots || alike(now.robots, here) ? {} : standAs(state, now.robots);
+    const { state } = this.store, { now } = this.history;
+    this.away = lacking(now.robots, state.library);
+    const here = gathered(state.scene, this.away), stand = !now.robots || alike(now.robots, here) ? {} : standAs(state, now.robots);
     // One that stayed kept its place on the stage, whatever the site called it.
-    const robots = stand.scene ? placements(stand.scene) : here;
+    const robots = stand.scene ? gathered(stand.scene, this.away) : here;
     this.elsewhere = false;
     this.keep(alike(now.robots, robots) ? now : { ...now, robots }, stand);
     this.robots.settle();
@@ -170,7 +170,7 @@ export class SiteController {
 
   /** Someone else moved, added or removed robots: a step of its own, however often it happens in a row. */
   private robotsMoved(): void {
-    const { site, scene } = this.store.state, robots = placements(scene);
+    const { site, scene } = this.store.state, robots = gathered(scene, this.away);
     if (alike(site.robots, robots)) return;
     const now = { ...this.history.now, robots };
     if (!now.items.length && !this.canUndo()) {
