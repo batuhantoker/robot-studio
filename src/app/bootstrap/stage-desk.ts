@@ -6,11 +6,13 @@ import type { Desk } from '../../ui/site/desk';
 import { mountOver } from '../../ui/site/over/over';
 import { mountSitePanel } from '../../ui/site/panel';
 import { actsOn } from '../../ui/site/picked/acts';
+import { mountProblems } from '../../ui/site/problems/line';
 import { sharing } from '../../ui/site/share';
 import type { SceneControls } from '../../ui/stage/scene-robots/controls';
 import { bindSiteClipboard } from '../controller/site/edit/clipboard';
 import { bindSiteKeys } from '../controller/site/edit/keys';
 import { bindSiteViews, viewCentre, viewThings } from '../controller/site/place';
+import { Wrong } from '../controller/site/wrong';
 import type { Studio } from '../controller/studio/studio';
 import { catalog } from '../robots/catalog';
 import { linkTo } from '../site/sharing';
@@ -26,6 +28,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
     carry: (kind) => editing.carry(kind),
     choose: (fits, then) => editing.choose(fits, then),
     point: (id) => editing.point(0, 0, id),
+    blame: (ids) => viewport.site.blame(ids.flatMap((id) => (store.state.picked.includes(id) ? [] : site.standing(id) ?? []))),
     show: (...ids) => viewThings(studio, ids),
     pixel: (p) => viewport.aim.pixel(p),
     onFrame: (fn) => viewport.onFrame(() => fn()),
@@ -36,6 +39,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   mountSitePanel(tab, desk);
   mountChosenBar(stack, desk);
   mountOver(layout.stage, desk);
+  mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing));
   const act = (i: 1 | 2) => { const it = actsOn(desk, store.state.picked)[i]; if (it.off) note(it.title.split('  (')[0]); else it.run(); };
   bindSiteKeys(studio, editing, { copy: () => act(1), remove: () => act(2) });
   bindSiteClipboard(studio, editing);

@@ -1,0 +1,15 @@
+/* What is wrong on the stage: red for what can't be, amber for what is probably not meant. */
+.site-problem { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 10px; max-width: 420px; padding: 8px 8px 8px 13px; border-radius: var(--r-lg); background: #fdeced; color: #96101d; box-shadow: var(--shadow-float); font-size: 12px; line-height: 1.35; animation: pop 0.14s ease-out; }
+.site-problem[hidden], .site-problem [hidden] { display: none; }
+.site-problem[data-level='care'] { background: #fff4ea; color: #7a3a10; }
+.site-problem > i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.site-problem[data-level='care'] > i { background: #ef8a3c; }
+.site-problem p { margin: 0; padding: 4px 5px 4px 0; }
+.site-problem p button { padding: 0; border: none; background: none; color: inherit; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.site-problem p button:hover { text-decoration: underline; text-underline-offset: 2px; }
+.site-problem .site-more { margin-left: 6px; opacity: 0.75; white-space: nowrap; }
+.site-problem .tb { border-color: rgba(20, 22, 26, 0.12); }
+
+@media (max-width: 760px), (max-height: 500px) {
+  .site-problem { max-width: none; }
+}

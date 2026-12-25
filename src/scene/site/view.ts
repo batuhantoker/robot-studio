@@ -37,7 +37,7 @@ export class SiteView {
   readonly shading = new THREE.Box3();
   private readonly items = new Map<string, Shown>();
   private readonly goods = new GoodsView();
-  private readonly outlines = { picked: [] as Outline[], pointed: [] as Outline[] };
+  private readonly outlines = { picked: [] as Outline[], blamed: [] as Outline[], pointed: [] as Outline[] };
   private readonly ghost = new Ghost();
   private readonly eye = new THREE.Vector3();
 
@@ -90,6 +90,11 @@ export class SiteView {
     this.mark('pointed', things);
   }
 
+  /** The line of what is picked, round what is in each other's way. */
+  blame(things: readonly Standing[]): void {
+    this.mark('blamed', things);
+  }
+
   /** Show things pale that aren't there yet, and nothing else. */
   imagine(things: readonly Placed[]): void {
     this.ghost.show(things);
@@ -106,13 +111,13 @@ export class SiteView {
     if (!this.visible) return;
     for (const { drawing } of this.items.values()) drawing.seen?.(drawing.group.worldToLocal(this.eye.copy(from)));
     this.seeThrough.worldToLocal(this.eye.copy(from));
-    for (const o of this.outlines.picked) o.seen(this.eye);
+    for (const o of [...this.outlines.picked, ...this.outlines.blamed]) o.seen(this.eye);
   }
 
-  private mark(look: 'picked' | 'pointed', things: readonly Standing[]): void {
+  private mark(look: keyof SiteView['outlines'], things: readonly Standing[]): void {
     const lines = this.outlines[look];
     while (lines.length < things.length) {
-      const line = new Outline(look);
+      const line = new Outline(look === 'pointed' ? look : 'picked');
       lines.push(line);
       // Not a part of the place: ambient occlusion passes it by.
       this.seeThrough.add(line.group);

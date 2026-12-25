@@ -31,6 +31,8 @@ export interface Desk {
   choose(fits: (id: string) => boolean, then: (id: string | null) => void): () => void;
   /** A thin line round a thing on the stage while the panel speaks of it. */
   point(id: string | null): void;
+  /** A red line round things that are in each other's way, and round nothing else. */
+  blame(ids: readonly string[]): void;
   /** Bring things, or everything, into view. */
   show(...ids: string[]): void;
   /** The client pixel a point of the stage is drawn at, null behind the camera. */
