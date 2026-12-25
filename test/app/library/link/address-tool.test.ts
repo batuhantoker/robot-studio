@@ -36,7 +36,7 @@ describe('a fitted tool outlives the page', () => {
 
   it('writes a lone robot’s address, saves the choice, and swaps the entry so it reloads', async () => {
     const { at, items } = browser('');
-    const { fitTool, fittedTool } = await import('@/app/robots/tools/fitted');
+    const { fitTool } = await import('@/app/library/edit/tools'), { fittedTool } = await import('@/app/robots/tools/fitted');
     const s = store();
     fitTool(s, entry, 'parallel');
     expect(fittedTool(ARM)).toBe('parallel');
@@ -47,14 +47,14 @@ describe('a fitted tool outlives the page', () => {
 
   it('leaves the address alone on a stage of several robots, which restores itself', async () => {
     const { at } = browser('');
-    const { fitTool } = await import('@/app/robots/tools/fitted');
+    const { fitTool } = await import('@/app/library/edit/tools');
     fitTool(store(2), entry, 'parallel');
     expect(at.search).toBe('');
   });
 
   it('falls back to what really compiled when a refit fails', async () => {
     const { at, items } = browser('');
-    const { fitTool, fittedTool, settleTool } = await import('@/app/robots/tools/fitted');
+    const { fitTool, settleTool } = await import('@/app/library/edit/tools'), { fittedTool } = await import('@/app/robots/tools/fitted');
     const s = store();
     fitTool(s, entry, 'suction');
     settleTool(s, ARM, null);

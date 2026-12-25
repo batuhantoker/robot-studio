@@ -25,7 +25,7 @@ describe('the address of a built robot', () => {
       at.search = url.slice(1);
     } });
     store = new Store({ library: [built('mine:1', 'Cart + Arm'), built('mine:2', 'Porter & co'), preset], activeId: 'preset:x', scene: [{}] } as unknown as StudioState);
-    (await import('@/app/robots/tools/fitted')).bindToolLink(store);
+    (await import('@/app/library/link/address')).bindAddress(store);
   });
   afterEach(() => vi.unstubAllGlobals());
 
