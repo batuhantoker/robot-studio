@@ -55,3 +55,21 @@ describe('somebody stands in for a robot', () => {
     ahead(there, 5, () => expect(there.says('main')).toBe(worker.lets ?? worker.says));
   });
 });
+
+describe('the stage goes on to where there is something to do', () => {
+  const found = (items: Item[], set: Settings) => { const plant = empty(items, set); plant.team.findsWork(); return plant; };
+
+  it('which is as soon as the first good lies where it can be taken', () => {
+    const plant = found([...feed(8), ...away(2, 0.35, 0)], ACROSS), { time } = plant, [good] = plant.on('belt-1'), lay = plant.poseOf(good).x;
+    expect([time > 3, time < 8]).toEqual([true, true]);
+    plant.team.findsWork();
+    expect(plant.time - time).toBeLessThan(0.15);
+    runs(plant, 2);
+    expect(plant.poseOf(good).x).toBeCloseTo(lay, 2);
+  });
+
+  it('and not at all where nobody has a job, nor for ever where nothing comes', () => {
+    expect(found(feed(), {}).time).toBe(0);
+    expect(found(away(2, 0.35, 0), { from: 'belt-2', to: 'outfeed-2' }).time).toBeCloseTo(120, 0);
+  });
+});

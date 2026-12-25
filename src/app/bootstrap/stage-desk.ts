@@ -18,7 +18,7 @@ import { bindSiteViews, seeThings, seeWork, viewCentre, viewThings } from '../si
 import { stopped } from '../site/problems/stopped';
 import { Touching } from '../site/problems/touching';
 import { Wrong } from '../site/problems/wrong';
-import { startSite } from '../site/start';
+import { bindArrival, startSite } from '../site/start';
 import type { Studio } from '../studio/studio';
 
 /** Has the keys of the stage while it has the focus. */
@@ -61,5 +61,6 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   bindSiteKeys(studio, editing, { copy: () => act(1), remove: () => act(2) });
   bindSiteClipboard(studio, editing);
   bindSiteViews(studio);
+  bindArrival(studio);
   return desk;
 }

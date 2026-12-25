@@ -55,4 +55,16 @@ export function startSite(studio: Studio, site: Site): void {
   desk.goesOn(0, 0);
   const { plant } = desk, until = performance.now() + MOMENT;
   plant.team.standsIn(() => { for (let t = 0; t < BEHIND && performance.now() < until; t++) plant.advance(1); });
+  plant.team.findsWork();
+}
+
+/** A stage that was opened doesn't let its robots wait for the first goods: once they have come, it goes on to where these are there. */
+export function bindArrival({ store, site }: Studio): void {
+  let last = '';
+  site.watch(() => {
+    const { mode, scene, surroundings: { motion }, site: { id } } = store.state, { plant: { team } } = site;
+    if (id === last || mode !== 'stage' || !motion || scene.some((r) => team.jobOf(r.key) && !team.says(r.key))) return;
+    last = id;
+    team.findsWork();
+  }, 60);
 }

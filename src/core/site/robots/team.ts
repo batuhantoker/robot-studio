@@ -9,6 +9,9 @@ import { type JobSet, PLACE, hasJob } from './fields';
 import { StandIn } from './work/stand-in';
 import { Worker } from './work/worker';
 
+/** The stage goes on for so long at the most until there is something to do, and is looked at so often (s). */
+const SOON = 120, LOOKS = 0.1;
+
 export class Team {
   private readonly workers = new Map<string, Worker>();
   /** Why a robot can't do its job, whatever stands on the stage. */
@@ -48,10 +51,20 @@ export class Team {
 
   /** `runs` the stage ahead, with somebody standing in for each robot that hasn't come yet. */
   standsIn(runs: () => void): void {
-    const { plant } = this, away = (plant.layout.site.robots ?? []).filter((r) => !this.workers.has(r.key));
-    this.standIns = new Map(away.flatMap(({ key, at }) => { const job = this.jobOf(key); return job ? [[key, new StandIn(plant, key, at, job)]] : []; }));
+    this.standIns = new Map([...this.hands()].filter(([key]) => !this.workers.has(key)));
     runs();
     this.standIns = new Map();
+  }
+
+  /** The stage goes on to where something lies ready for one of them, whether they have come yet or not. */
+  findsWork(): void {
+    const all = [...this.hands().values()];
+    for (let t = 0; t < SOON && all.length && !all.map((one) => one.next()).some(Boolean); t += LOOKS) this.plant.advance(LOOKS);
+  }
+
+  /** Somebody for each robot that has a job, who needs no arm for it. */
+  private hands(): Map<string, StandIn> {
+    return new Map((this.plant.layout.site.robots ?? []).flatMap(({ key, at }) => { const job = this.jobOf(key); return job ? [[key, new StandIn(this.plant, key, at, job)]] : []; }));
   }
 
   /** It is taken off its work, or can't do it at all. */

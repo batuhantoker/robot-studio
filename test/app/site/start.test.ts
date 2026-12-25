@@ -2,9 +2,10 @@
 import { moved, openStudio } from '../../support/studio';
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
+import { settleTool } from '@/app/library/edit/tools';
 import { buildEntries } from '@/app/library/entries';
 import { Touching } from '@/app/site/problems/touching';
-import { settled, startSite } from '@/app/site/start';
+import { bindArrival, settled, startSite } from '@/app/site/start';
 import { READY, siteOf } from '@/core/site/ready/all';
 import { spot } from '@/core/site/ready/lay';
 import { Plant } from '@/core/site/run/plant';
@@ -87,4 +88,26 @@ it.skipIf(!pack)('opens with the robot that works there, which gets to work by i
   expect(far).toBeGreaterThan(0.5);
   expect(plant.tally.of('main').parts).toBeGreaterThan(laid + 1);
   expect([store.state.stopped, new Touching(studio).problems()]).toEqual([null, []]);
+});
+
+it.skipIf(!pack)('goes on to where there is something for its robot to do, when it is one that was opened again', async () => {
+  fetchFromPack();
+  const { studio, store, play } = await building('planar_3r'), { site: desk, site: { plant } } = studio, packing = siteOf(ready('packing'), 'again'), arm = 'armor-kuka-kr16';
+  bindArrival(studio);
+  store.set({ library: buildEntries({ robots } as Catalog, []), surroundings: { ...store.state.surroundings, motion: true } });
+  settleTool(store, arm, 'vacuum_pad');
+  play(30);
+  expect(plant.time).toBeLessThan(1);
+  desk.open({ ...packing, robots: [{ ...packing.robots![0], entry: `cad:${arm}` }] });
+  while (studio.session?.id !== arm) await new Promise((done) => setImmediate(done));
+  const { time } = plant;
+  play(4);
+  // The first carton has to be packed, sealed and brought along.
+  expect(plant.time - time).toBeGreaterThan(40);
+  const then = plant.time;
+  play(300);
+  expect([plant.team.says('main')!.text, plant.time - then < 6]).toEqual(['Brings a carton to Pallet', true]);
+  desk.plant.restart();
+  play(30);
+  expect(plant.time).toBeLessThan(1);
 });
