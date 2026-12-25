@@ -53,7 +53,7 @@ export const rollers: Kind<Set, RollersMemory> = {
     enter: (now, good, _port, over) => join(now.m.rides, zones(now.it).way, good, over),
     lay: (now, good, at) => (carries(good) ? layOn(now, now.m.rides, zones(now.it).way, now.it.set.width, good, at) : null),
     laid: (now, good) => settle(now.m.rides, zones(now.it).way, good),
-    says: ({ rides, moving, small }) => (small ? { state: 'blocked', text: `${GOODS[small].label}s are too small for rollers` } : said(rides.length, moving)),
+    says: ({ rides, moving, small }) => (small ? { state: 'blocked', text: `${GOODS[small].label}s are too small for rollers`, wrong: true } : said(rides.length, moving)),
     adapt(now) {
       const m = now.m, z = zones(now.it), { ran, went, stood } = zoned(z.count);
       keep(now, m.rides, z.way, z);

@@ -99,7 +99,7 @@ export const curve: Kind<CurveSet, CurveMemory> = {
       return lies.every((r) => over(good, r, width) <= 0) ? pose : null;
     },
     laid: (now, good) => settle(now.m.rides, bendOf(now.it.set), good),
-    says: ({ rides, moving, refused }) => (refused ? { state: 'blocked', text: refused } : said(rides.length, moving)),
+    says: ({ rides, moving, refused }) => (refused ? { state: 'blocked', text: refused, wrong: true } : said(rides.length, moving)),
     adapt(now) {
       const { set } = now.it, m = now.m;
       for (const good of now.goods()) if (m.rides.some((r) => r.good === good.id && !fits(good, r, set.width))) now.drop(good);

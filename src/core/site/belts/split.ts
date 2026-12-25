@@ -114,7 +114,7 @@ export const split: Kind<SplitSet, SplitMemory> = {
     lay: () => null,
     says({ runs, waits, refused, exits }, { set }) {
       const full = LANES.filter((lane) => exits[lane].full), names = { main: 'Straight on is full', side: 'The side is full' };
-      if (refused) return { state: 'blocked', text: refused };
+      if (refused) return { state: 'blocked', text: refused, wrong: true };
       if (!runs.length) return { state: 'waits', text: 'Empty' };
       if (!full.length) return { state: 'works', text: 'Runs' };
       if (full.length > 1) return { state: 'blocked', text: 'Both ways are full' };

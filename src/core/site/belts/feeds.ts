@@ -142,7 +142,7 @@ export const outfeed: Kind<Set, FeedMemory> = {
     enter: (now, good, _port, over) => join(now.m.rides, inwards(now.it.set.height), good, over),
     frees: () => false,
     says({ rides, under, refused }) {
-      if (refused) return { state: 'blocked', text: refused };
+      if (refused) return { state: 'blocked', text: refused, wrong: true };
       return rides.length || under.length ? { state: 'works', text: 'Takes a part' } : { state: 'waits', text: 'Waits for a part' };
     },
     adapt: (now) => keep(now, now.m.rides, inwards(now.it.set.height), OUT),

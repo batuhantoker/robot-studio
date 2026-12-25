@@ -11,6 +11,8 @@ export interface Say {
   state: State;
   /** As the user reads it: "Milling, 12 s left". */
   text: string;
+  /** It will never go on unless something is changed on the stage. */
+  wrong?: true;
 }
 
 export interface Order {

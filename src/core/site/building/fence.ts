@@ -104,7 +104,7 @@ export const fence: Kind<FenceSet, FenceMemory> = {
       if (held) return { state: 'blocked', text: `Door: ${held} is in the way` };
       if (there && open === (opens ? 1 : 0)) return opens ? { state: 'waits', text: stays ? 'Door open' : `Door open for ${who}` } : { state: 'works', text: 'Door shut' };
       if (there) return { state: 'waits', text: opens ? 'Door opens' : 'Door shuts' };
-      if (door !== 'none') return { state: 'blocked', text: 'No side has room for a door' };
+      if (door !== 'none') return { state: 'blocked', text: 'No side has room for a door', wrong: true };
       return { state: 'works', text: !isClosed(corners(path)) ? 'Open at its ends' : gaps.length ? 'Open only where something goes through' : 'Closed all round' };
     },
     orders: ({ stays }, it) => (planOf(it).door ? [stays ? { id: 'shut', label: 'Shut the door' } : { id: 'open', label: 'Open the door' }] : []),

@@ -58,8 +58,8 @@ export function upTo({ items, from }: Layout, id: string): Placed[] {
 export const bringsOf = ({ kind, it, ports }: Placed): string | null =>
   kind.fields.what?.type === 'choice' && ports.length > 0 && ports.every((p) => p.way === 'out') ? String(it.set.what) : null;
 
-const few = new Intl.ListFormat('en', { type: 'conjunction' });
-const plural = (what: GoodId): string => GOODS[what].label.toLowerCase().replace(/(x|s|ch|sh)?$/, (end) => (end ? `${end}es` : 's'));
+export const few = new Intl.ListFormat('en', { type: 'conjunction' });
+export const plural = (what: GoodId): string => GOODS[what].label.toLowerCase().replace(/(x|s|ch|sh)?$/, (end) => (end ? `${end}es` : 's'));
 
 /** Where goods start that a machine at an item doesn't take, they become the first of `takes` that everything on the way can carry. What the user has chosen stays, unless they ask for it (`always`). */
 export function supplied(layout: Layout, site: Site, id: string, takes: readonly GoodId[], always = false): { site: Site; note?: string } {

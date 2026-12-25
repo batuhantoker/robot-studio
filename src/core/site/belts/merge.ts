@@ -74,7 +74,7 @@ export const merge: Kind<ForkSet, MergeMemory> = {
     },
     lay: () => null,
     says({ runs, waits, stood, refused }) {
-      if (refused) return { state: 'blocked', text: refused };
+      if (refused) return { state: 'blocked', text: refused, wrong: true };
       if (!runs.length || !waits || stood > STUCK) return said(runs.length, stood <= STUCK);
       return { state: 'works', text: waits === 'main' ? 'Lets the side go first' : 'The side waits for a gap' };
     },

@@ -1,0 +1,20 @@
+/** What only shows while a stage runs: who can't get on by themselves, and says why. */
+import { called } from '../edit/change';
+import type { Plant } from '../run/plant';
+import type { Problem } from './problem';
+
+/** "Has no place to work" goes on from a name, "A carton hangs too far over the edge" is said by it. */
+function after(text: string): string {
+  if (/^(Has|Can’t|Waits)\b/.test(text)) return ` ${text[0].toLowerCase()}${text.slice(1)}.`;
+  return /^Too (narrow|small|low)\b/.test(text) ? ` is t${text.slice(1)}.` : `: ${text}.`;
+}
+
+export function stuck(plant: Pick<Plant, 'layout' | 'says'>): Problem[] {
+  const { items } = plant.layout;
+  return [...items].flatMap(([id, { kind, it }]): Problem[] => {
+    const said = kind.runs ? plant.says(id) : null;
+    if (!said || said.state !== 'blocked' || (kind.group !== 'people' && !said.wrong)) return [];
+    const named = Object.values(it.set).filter((v): v is string => typeof v === 'string' && items.has(v) && said.text.includes(called(items.get(v)!.item)));
+    return [{ id: `stuck:${id}`, level: 'care', words: [{ id }, after(said.text)], ...(named.length > 0 && { label: 'Show it', shows: [id, ...named] }) }];
+  });
+}
