@@ -1,4 +1,5 @@
-/** Robots built from the library's parts: on their own, or in control on the real stage. Only where the pack is. */
+/** Robots built from the library's parts, or of it as they come: on their own, or in control on the real stage. Only where the pack is. */
+import { buildEntries } from '@/app/library/entries';
 import type { Catalog } from '@/app/robots/catalog';
 import { sessionFromBuild } from '@/app/robots/from-build';
 import { sessionFromCatalog } from '@/app/robots/from-catalog';
@@ -28,10 +29,21 @@ export function halves(s: RobotSession): { arm: number[]; base: number[] } {
   return { arm, base: s.joints.map((_, i) => i).filter((i) => !arm.includes(i)) };
 }
 
-export async function stageBuilt(...parts: Parts) {
+/** The stage with the robot in control that `pick` asks for by its id. */
+async function staged(pick: (stage: Awaited<ReturnType<typeof openStudio>>) => string) {
   fetchFromPack();
-  const stage = await openStudio('ur5e'), { studio } = stage, id = studio.builds.add(recipe(parts));
+  const stage = await openStudio('ur5e'), { studio } = stage, id = pick(stage);
   while (studio.session?.id !== id) await new Promise((done) => setImmediate(done));
   await stage.settle();
-  return { ...stage, s: studio.session, ...halves(studio.session) };
+  return { ...stage, s: studio.session };
 }
+
+export async function stageBuilt(...parts: Parts) {
+  const stage = await staged(({ studio }) => studio.builds.add(recipe(parts)));
+  return { ...stage, ...halves(stage.s) };
+}
+
+export const stageFromLibrary = (id: string) => staged(({ store }) => {
+  store.set({ library: buildEntries({ robots } as Catalog, []), activeId: `cad:${id}` });
+  return id;
+});

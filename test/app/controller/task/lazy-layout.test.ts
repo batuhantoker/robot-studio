@@ -39,7 +39,7 @@ function bench(session: RobotSession) {
     session,
     bus: { on: () => {} },
     overlays: { effectors: { group: { children: [] } } },
-    viewport: { overlay: { add: () => {} }, stage: { root: { add: () => {} } }, props: () => ({ all: () => [] }), supportBelow: () => -Infinity },
+    viewport: { overlay: { add: () => {} }, stage: { root: { add: () => {} } }, props: () => ({ all: () => [], suit: () => {} }), supportBelow: () => -Infinity },
   } as unknown as Studio;
   const task = new TaskController(studio);
   return { store, studio, task, load: async () => { store.set({ sessionVersion: store.state.sessionVersion + 1 }); await new Promise((r) => setTimeout(r, 5)); } };

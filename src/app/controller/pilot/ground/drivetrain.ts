@@ -46,7 +46,7 @@ export class Drivetrain {
     }
     const { working } = hands, fixed = hands.fixed();
     this.q = solveWholeBody(s.limbs, s.joints, targets, this.q, { restarts: 0, maxIter: working ? 10 : 6, tol: 5e-5, fixed }).q;
-    this.q = hands.fingers(this.q, dt);
+    hands.fingers(dt);
   }
 
   /** Bring the feet straight back to rest, at the pace of a stride, for where swinging one there would touch. */

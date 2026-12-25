@@ -9,6 +9,7 @@ import { type Command, STILL } from '../../../../core/motion/locomotion';
 import { carriedArm } from '../../../../core/motion/roles';
 import type { Jog } from '../../../collision/jog';
 import { bodyFor } from '../../../robots/body';
+import { raised } from '../../../robots/home';
 import type { RobotSession } from '../../../robots/session';
 import type { RobotBase } from '../../../state/types';
 import type { Studio } from '../../studio/studio';
@@ -30,6 +31,12 @@ const over = (q: number[], joints: number[], from: number[]) => {
   return out;
 };
 
+/** What it moves: the arm a robot was built with, or on one that rolls the arms with grippers of their own. */
+function armsOf({ limbs, rigs }: RobotSession, rolls: boolean): number[] {
+  const carried = carriedArm(limbs);
+  return carried.length || !rolls ? carried : [...new Set(limbs.flatMap((l, i) => (rigs[i]?.grip ? l.index : [])))];
+}
+
 export class Rider {
   readonly steering: ArmSteering;
   /** The joints it moves; the drive leaves them alone. */
@@ -50,10 +57,11 @@ export class Rider {
   };
 
   /** Takes up the arm as it was left, and returns the pose to start from: `ready` but for the arm. */
-  enter(s: RobotSession, ready: number[]): number[] {
-    this.joints = carriedArm(s.limbs);
+  enter(s: RobotSession, ready: number[], rolls: boolean): number[] {
+    this.joints = armsOf(s, rolls);
     if (!this.joints.length) return ready;
-    const on = this.here, q = over(ready, this.joints, on ? this.steering.q : enforceLimits(s.joints, this.studio.store.state.q));
+    const on = this.here, left = enforceLimits(s.joints, this.studio.store.state.q), moved = this.joints.some((i) => left[i] !== s.home[i]);
+    const q = over(ready, this.joints, on ? this.steering.q : moved ? left : raised(s));
     this.guard.enter(s, q);
     // Still on it: only what the robot stands on is another.
     if (on) return q;
@@ -77,9 +85,9 @@ export class Rider {
     return this.joints.length ? poses.map((p) => over(p, this.joints, q)) : poses;
   }
 
-  /** Where to look out from, with the tool and the ground before it in view, and how far up (rad); null without an arm. */
+  /** Where to look out from, with the tool and the ground before it in view, and how far up (rad); null for a robot that came with its arms, and a head. */
   eye([x, y]: Vec3): { eye: Vec3; pitch: number } | null {
-    const { shoulder, reach } = (this.here && bodyFor(this.here).partOf[this.steering.tool.limb]) ?? {};
+    const { shoulder, reach } = (this.here && carriedArm(this.here.limbs).length && bodyFor(this.here).partOf[this.steering.tool.limb]) || {};
     return shoulder && reach ? { eye: add(shoulder, scale([-BEHIND * x, -BEHIND * y, ABOVE], reach)), pitch: -DOWN } : null;
   }
 

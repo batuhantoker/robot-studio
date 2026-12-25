@@ -2,14 +2,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MotionPlayer } from '@/app/controller/motion/player';
+import { planBetween } from '@/app/controller/task/plan';
 import { arrange, taskSetup } from '@/app/controller/task/setup';
 import { presetsFor as trajectoryPresets } from '@/app/controller/trajectory/presets';
 import type { CatalogRobot } from '@/app/robots/catalog';
 import { sessionFromCatalog } from '@/app/robots/from-catalog';
 import { type RobotSession, pose } from '@/app/robots/session';
-import type { DrivenRig } from '@/cad/assembly/mjcf/own-tools';
+import { ownTool } from '@/cad/assembly/mjcf/own-tools';
 import type { EffectorKind } from '@/core/robot/schema/types';
 import { isClip, planTask } from '@/core/task/plan/check';
+import { OBJ, arrays } from '@/physics/runtime/arrays';
 
 // public/robots is fetched locally, never committed, so these only run where the pack is.
 const ROOT = 'public/robots/';
@@ -59,18 +61,26 @@ describe.skipIf(!pack)('catalog arms and their tools', () => {
     s.dispose();
   });
 
-  it('keeps an arm’s own gripper and drives its finger joints, off the chain or on it', async () => {
+  const fingers = (s: RobotSession, ...names: string[]) => names.map((n) => s.rest[arrays(s.handle.model).jnt_qposadr[s.handle.id(OBJ.joint, n)]]);
+
+  it('keeps an arm’s own gripper and drives its finger joints, listed as arms of their own or not', async () => {
     const panda = await open('franka_panda', 'three_finger');
     expect(panda.fitted).toBeNull();
-    const rig = panda.rigs[0]!;
-    rig.grip!.set(0.02);
-    expect(rig.fingers!.map((f) => panda.rest[f.adr])).toEqual([0.01, 0.01]);
+    panda.rigs[0]!.grip!.set(0.02);
+    expect(fingers(panda, 'finger_joint1', 'finger_joint2')).toEqual([0.01, 0.01]);
     panda.dispose();
     const piper = await open('armor-agilex-piper', null);
-    const t = taskSetup(piper, piper.defaultFocus)!;
-    const q = t.expand!(t.home, 0.04);
-    expect(piper.rigs[0]!.fingers!.map((f) => q[piper.qposAdr.indexOf(f.adr)])).toEqual([0.02, -0.02]);
+    expect(piper.limbs).toHaveLength(1);
+    piper.rigs[0]!.grip!.set(0.04);
+    expect(fingers(piper, 'joint7', 'joint8')).toEqual([0.02, -0.02]);
     piper.dispose();
+  });
+
+  it('plans from jaws that a cycle cut short left shut', async () => {
+    const s = await open('google_robot', null), { setup, spots } = arrange(taskSetup(s, s.defaultFocus)!), { grip } = setup.rig;
+    grip!.set(grip!.min);
+    expect(isClip(planBetween(setup, spots![0], spots![1]))).toBe(true);
+    s.dispose();
   });
 
   it.each(['armor-unitree-g1', 'apptronik_apollo'])('%s has no hand, so it holds nothing', async (id) => {
@@ -105,11 +115,10 @@ describe.skipIf(!pack)('catalog arms and their tools', () => {
   it.each(['armor-hello-robot-stretch-3', 'armor-nori-a3', 'armor-reachy2', 'armor-unitree-r1d', 'armor-star1', 'armor-unitree-h2-plus'])('%s holds with its own fingers, driven', async (id) => {
     const s = await open(id, null);
     expect(s.grips).toBe(true);
-    const t = taskSetup(s, s.defaultFocus)!;
-    const q = t.expand!(t.home, 0.75 * t.rig.size);
-    const open_ = t.expand!(t.home, t.object.open);
-    const fingers = (t.rig as DrivenRig).fingers!.map((f) => s.qposAdr.indexOf(f.adr));
-    expect(fingers.some((i) => i >= 0 && q[i] !== open_[i])).toBe(true);
+    const { rig, object } = taskSetup(s, s.defaultFocus)!, names = ownTool(id)!.mounts.flatMap((m) => m.fingers.map((f) => f.joint));
+    const [held, round] = [object.hold, object.open].map((gap) => (rig.grip!.set(gap), fingers(s, ...names)));
+    expect(held.some((v, i) => v !== round[i])).toBe(true);
+    expect(s.limbs.flatMap((l) => l.chain.joints.map((j) => j.name)).filter((n) => names.includes(n))).toEqual([]);
     expect(isClip(plans(s))).toBe(true);
     s.dispose();
   });

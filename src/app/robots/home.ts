@@ -1,8 +1,9 @@
-/** The pose a model starts in: each robot's own home, with the joints that need other values there. */
+/** The pose a model starts in: each robot's own home, with the joints that need other values there, and where its arm starts work from. */
 import { ownName } from '../../physics/model/attached';
 import type { ModelHandle } from '../../physics/model/handle';
 import { OBJ, arrays } from '../../physics/runtime/arrays';
 import type { Member } from './from-model';
+import type { RobotSession } from './session';
 
 /** Full qpos. A robot without a `home` keyframe starts at its zero pose. */
 export function startQpos(h: ModelHandle, members: Pick<Member, 'prefix' | 'root' | 'home' | 'plan'>[], owner: number[]): Float64Array {
@@ -21,3 +22,7 @@ export function startQpos(h: ModelHandle, members: Pick<Member, 'prefix' | 'root
   }
   return rest;
 }
+
+/** Home, but for an arm that is stowed there, too close to its base to move off: that one starts where it has room. */
+export const raised = ({ home, qposAdr, rigs }: Pick<RobotSession, 'home' | 'qposAdr' | 'rigs'>): number[] =>
+  home.map((v, i) => rigs.find((r) => r?.ready?.has(qposAdr[i]))?.ready!.get(qposAdr[i]) ?? v);

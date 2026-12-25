@@ -81,7 +81,7 @@ describe.skipIf(!pack)('an arm on a robot that drives', () => {
   });
 
   it('stays as it is, with what it holds, when the robot gets off its wheels and onto its legs', async () => {
-    const { pilot, studio, store, steering, play, pose } = await reaching('armor-unitree-go2w', 'unitree_z1', 'parallel');
+    const { pilot, studio, store, steering, play, pose } = await reaching('armor-unitree-go2w', 'armor-agilex-piper', 'parallel');
     studio.viewport.setSurroundings({ ...store.state.surroundings, environment: 'cell' });
     const { object, label } = studio.viewport.props().all()[0], hand = () => steering.tool.toWorld(steering.tool.at(steering.q).p);
     object.position.copy(object.parent!.worldToLocal(hand()));

@@ -114,8 +114,8 @@ export function libraryActions(store: Store<StudioState>, onError: (m: string) =
       const part = partOf[s.limbs.indexOf(limb)];
       // An arm listed through several chains is cut at the one that ends on its flange.
       const seat = armFit(entry.catalogId)?.mounts.find((m) => part?.limbs.includes(m.limb));
-      const chainIndex = seat?.limb ?? s.limbs.indexOf(limb);
-      const cut = s.limbs[chainIndex];
+      const at = seat?.limb ?? s.limbs.indexOf(limb), chainIndex = s.listed?.[at] ?? at;
+      const cut = s.limbs[at];
       const limits = cut.index.map((i) => s.torqueLimits[i]);
       const several = part && (part.kind !== 'arm' || parts.filter((p) => p.kind === 'arm').length > 1);
       const name = twinName(entry.title, several ? part.label.toLowerCase() : null, store.state.library.map((e) => e.title));

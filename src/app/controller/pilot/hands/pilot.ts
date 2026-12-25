@@ -36,7 +36,7 @@ export class HandPilot {
 
   enter(s: RobotSession, rig: PilotRig): void {
     this.hands = s.category === 'humanoid' && rig.drive.kind === 'legs' ? handActions(s, rig.ready, bodyFor(s)) : null;
-    this.handCtl = this.hands ? new Hands(s, rig.ready, this.hands.frame, bodyFor(s)) : null;
+    this.handCtl = this.hands ? new Hands(s, this.hands.frame) : null;
     if (this.handCtl) this.tools.enter(s, this.handCtl);
     this.act = null;
   }
@@ -49,9 +49,14 @@ export class HandPilot {
   /** Let go of everything. */
   exit(): void {
     this.tools.exit();
-    this.props.letGo(0);
-    this.props.letGo(1);
-    if (this.handCtl) this.handCtl.closed[0] = this.handCtl.closed[1] = false;
+    for (const side of [0, 1] as Side[]) {
+      this.props.letGo(side);
+      const h = this.handCtl, grip = h?.grip(side);
+      if (!h || !grip) continue;
+      h.closed[side] = false;
+      [h.gaps[side], h.goals[side]] = [grip.rest, grip.max];
+      h.shape(side);
+    }
   }
 
   /** Hand moves on offer while piloting (humanoids). */
@@ -74,7 +79,7 @@ export class HandPilot {
   state(): HandState | null {
     const h = this.handCtl;
     return h && {
-      side: h.side, closed: h.closed[h.side], fingers: h.hasFingers(h.side), holding: this.props.held[h.side]?.label ?? null,
+      side: h.side, closed: h.closed[h.side], fingers: !!h.grip(h.side), holding: this.props.held[h.side]?.label ?? null,
       moved: !!(h.targets[0] || h.targets[1]),
       ...this.tools.state(h.side),
     };
@@ -96,10 +101,11 @@ export class HandPilot {
     const h = this.handCtl;
     if (!h) return;
     if (this.tools.toggle(h.side)) return this.changed();
-    const side = h.side;
+    const side = h.side, grip = h.grip(side);
     h.closed[side] = !h.closed[side];
-    if (h.closed[side]) this.props.grab(s, h, q, side);
-    else this.props.letGo(side);
+    const width = h.closed[side] ? this.props.grab(s, h, q, side) : null;
+    if (!h.closed[side]) this.props.letGo(side);
+    if (grip) h.goals[side] = h.closed[side] ? width ?? grip.min : grip.max;
     this.changed();
   }
 
@@ -123,7 +129,7 @@ export class HandPilot {
       // Taking a hand over ends a canned move.
       if (act && act.t > 0.2) this.act = null;
     }
-    const steering = !!ctl && (!!ctl.targets[0] || !!ctl.targets[1] || ctl.grip[0] !== +ctl.closed[0] || ctl.grip[1] !== +ctl.closed[1]);
+    const steering = !!ctl && (!!ctl.targets[0] || !!ctl.targets[1] || ctl.moving);
     return !!act || steering;
   }
 
@@ -143,25 +149,29 @@ export class HandPilot {
     return !!this.act || !!this.handCtl?.targets[0] || !!this.handCtl?.targets[1];
   }
 
-  /** Joints the IK leaves alone: the torso holds still while the hands work, as in the presets, and fingers follow the grip. */
+  /** Joints the IK leaves alone: the torso holds still while the hands work, as in the presets. */
   fixed(): Set<number> {
-    return new Set([...(this.working && this.hands ? this.hands.frame.shared : []), ...(this.handCtl?.fingerJoints() ?? [])]);
+    return new Set(this.working && this.hands ? this.hands.frame.shared : []);
   }
 
-  fingers(q: number[], dt: number): number[] {
-    return this.handCtl ? this.handCtl.fingers(q, dt) : q;
+  fingers(dt: number): void {
+    if (!this.handCtl) return;
+    this.handCtl.fingers(dt);
+    this.props.push(this.handCtl);
   }
 
   /** Remember what a step changes; calling the result takes it back. */
   snapshot(): () => void {
     const { handCtl } = this, act = this.act && { ...this.act };
-    const hands = handCtl && { targets: [...handCtl.targets], grip: [...handCtl.grip] };
+    const hands = handCtl && { targets: [...handCtl.targets], gaps: [...handCtl.gaps] };
     return () => {
       this.act = act;
-      if (handCtl) {
-        Object.assign(handCtl.targets, hands!.targets);
-        Object.assign(handCtl.grip, hands!.grip);
-      }
+      if (!handCtl) return;
+      Object.assign(handCtl.targets, hands!.targets);
+      Object.assign(handCtl.gaps, hands!.gaps);
+      handCtl.shape(0);
+      handCtl.shape(1);
+      this.props.push(handCtl);
     };
   }
 }

@@ -9,6 +9,7 @@ import { type Vec3, norm, sub } from '../../../../core/math/linear/vec';
 import { servo } from '../../../../core/solvers/ik/servo';
 import { ToolHandle } from '../../../../scene/overlays/tool-handle';
 import { bodyFor } from '../../../robots/body';
+import { raised } from '../../../robots/home';
 import type { RobotSession } from '../../../robots/session';
 import type { Studio } from '../../studio/studio';
 import type { PilotInput } from '../input';
@@ -24,6 +25,8 @@ import { ArmTool } from './tool';
 /** Joint rate (rad/s), when asked gently and when hurried or dragged. */
 const RATE = 1.1;
 const FAST_RATE = 2.2;
+/** How far off the place it was left at (m) a tool may swing while it turns there. */
+const SPOT = 0.01;
 
 export class ArmSteering {
   /** The pose it has the robot in. */
@@ -39,6 +42,9 @@ export class ArmSteering {
   private readonly goal: ToolGoal;
   /** The joints of a planar base it stands on, which the tool leaves alone. */
   private base: number[] | null = null;
+  /** Where the last move left the tool; null for a turn that may find its own place. */
+  private left: Vec3 | null = null;
+  private moving = false;
 
   constructor(private readonly studio: Studio, private readonly input: PilotInput, private readonly ways: Ways, private readonly changed: () => void) {
     const { store, viewport } = studio;
@@ -77,6 +83,7 @@ export class ArmSteering {
     this.tool.seat(s, armLimb(s, this.studio.store.state.focus), this.q, this.base);
     this.gripper.seat();
     this.goal.still();
+    [this.left, this.moving] = [null, false];
     this.ways.home.stop();
     this.drag.drop();
     this.changed();
@@ -119,6 +126,7 @@ export class ArmSteering {
 
   /** Turn the tool to point straight down, where it holds an orientation. */
   pointDown(): void {
+    this.left = null;
     this.tool.pointDown(this.q);
   }
 
@@ -140,17 +148,21 @@ export class ArmSteering {
     const rate = this.input.fast || this.drag.goal ? FAST_RATE : RATE;
     const { tool, ways: { home } } = this, from = tool.at(this.q), goal = this.goal.next(from.p, dt);
     if (goal) home.stop();
+    else if (this.moving) this.left = from.p;
+    this.moving = !!goal;
     const turning = !home.on && tool.turning(from.R, rate * dt, !!goal);
     const move: ArmMove = { to: null, first: null, turning, stop: null, surface: false };
     if (home.on) move.to = this.homeward(s, rate * dt);
     else if (goal || turning) {
-      const clear = this.gripper.offScenery(goal ?? from.p, this.q);
+      const clear = this.gripper.offScenery(goal ?? this.left ?? from.p, this.q);
       move.surface = clear.met;
-      const toward = (R: Mat3 | null, p: Vec3, damp?: number) => servo(s.limbs[tool.limb], s.joints, this.q, { p, R: R ?? undefined }, { maxStep: rate * dt, point: tool.point, held: tool.held, posture: s.home, damp });
+      const toward = (R: Mat3 | null, p: Vec3, damp?: number) => servo(s.limbs[tool.limb], s.joints, this.q, { p, R: R ?? undefined }, { maxStep: rate * dt, point: tool.point, held: tool.held, posture: raised(s), damp });
       const r = toward(tool.hold, clear.goal, tool.damp);
       [move.to, move.stop] = [r.q, r.stop];
       if (goal && turning) move.first = (tool.gives ? toward(tool.hold, from.p, tool.damp) : toward(from.R, clear.goal)).q;
       if (move.first && tool.aim && !tool.gives) move.to = tool.sharing(from.p, clear.goal, move.first, r.q);
+      move.to = tool.above(clear.low, tool.gives ? this.q : move.first ?? this.q, move.to);
+      if (!goal && this.left && norm(sub(tool.at(move.to).p, this.left)) > SPOT) move.to = move.stop = null;
     }
     return move;
   }
@@ -180,8 +192,7 @@ export class ArmSteering {
   }
 
   private homeward(s: RobotSession, step: number): number[] | null {
-    const { tool, ways: { home } } = this, own = s.limbs[tool.limb].index.filter((i) => !tool.fingers.some((g) => g.at === i));
-    const to = home.next(s, this.q, own, step);
+    const { tool, ways: { home } } = this, to = home.next({ ...s, home: raised(s) }, this.q, s.limbs[tool.limb].index, step);
     if (to && !home.on && tool.hold) [tool.hold, tool.aim] = [tool.at(to).R, null];
     return to;
   }

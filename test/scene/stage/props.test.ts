@@ -60,4 +60,24 @@ describe('loose parts in the settings', () => {
     env.props.put(part);
     expect(middle(part.object).distanceTo(from)).toBeLessThan(0.01);
   });
+
+  it('sizes them for the gripper in control where they stand, and gives them back as they came', () => {
+    const env = createEnvironment(), sizes = () => env.props.all().map((p) => p.size), narrow = (size: number[]) => Math.min(size[0], size[1]);
+    env.apply('cell');
+    env.fit(0.5, 0);
+    const made = sizes(), feet = env.props.all().map((p) => bottom(p.object)), [least, most] = [Math.min(...made.map(narrow)), Math.max(...made.map(narrow))];
+    env.props.suit([0, least / 2]);
+    for (const p of env.props.all()) {
+      expect(narrow(p.size)).toBeCloseTo(least / 2, 6);
+      expect(new THREE.Box3().setFromObject(p.object, true).getSize(new THREE.Vector3()).z).toBeCloseTo(p.size[2], 6);
+    }
+    env.props.all().forEach((p, i) => expect(bottom(p.object)).toBeCloseTo(feet[i], 6));
+    // A setting that is built again keeps to it.
+    env.fit(0.5, 0.1);
+    expect(Math.max(...sizes().map(narrow))).toBeCloseTo(least / 2, 6);
+    env.props.suit([1.1 * most, Infinity]);
+    expect(Math.min(...sizes().map(narrow))).toBeCloseTo(1.1 * most, 6);
+    env.props.suit(null);
+    sizes().forEach((size, i) => size.forEach((v, k) => expect(v).toBeCloseTo(made[i][k], 6)));
+  });
 });

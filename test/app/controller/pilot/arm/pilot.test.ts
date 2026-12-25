@@ -5,12 +5,20 @@ import { matVec } from '@/core/math/linear/mat3';
 import { dot, norm, sub } from '@/core/math/linear/vec';
 import { openStudio } from '../../../../support/studio';
 
-/** A UR5e whose shoulder lift, elbow and first wrist joint start this far from home, in Pilot, and a PUMA 0.7 m in front of it or none. */
-async function steered(off: [lift: number, elbow: number, wrist: number], ...others: 'puma560'[]) {
-  const { studio, store, play } = await openStudio('ur5e', ...others), { pilot } = studio, { home } = studio.session!;
+interface Around {
+  /** A PUMA stands 0.7 m in front of it. */
+  puma?: boolean;
+  /** Its wrist turns only this far each way from where it starts (rad). */
+  wrist?: number;
+}
+
+/** A UR5e whose shoulder lift, elbow and first wrist joint start this far from home, in Pilot. */
+async function steered(off: [lift: number, elbow: number, wrist: number], { puma, wrist = Infinity }: Around = {}) {
+  const { studio, store, play } = await openStudio('ur5e', ...(puma ? ['puma560'] : [])), { pilot } = studio, s = studio.session!, q = s.home.map((v, i) => v + ([0, ...off][i] ?? 0));
   const put = (x: number) => setBase(store, 'r2', { x, y: 0, yaw: 0 });
-  if (others.length) put(0.7);
-  store.set({ q: home.map((v, i) => v + ([0, ...off][i] ?? 0)) });
+  if (puma) put(0.7);
+  s.joints = s.joints.map((j, i) => (i > 2 ? { ...j, limits: [Math.max(j.limits[0], q[i] - wrist), Math.min(j.limits[1], q[i] + wrist)] } : j));
+  store.set({ q });
   store.set({ mode: 'pilot' });
   const arm = pilot['pilots'].arm.steering, { tool } = arm;
   return {
@@ -73,7 +81,7 @@ it('moves on while a turn has no room, evenly, and finishes it where there is so
 });
 
 it('turns back for a move that has no room otherwise, and down again where there is some', async () => {
-  const { pilot, play, put, at, down } = await steered([-1.1, -0.7, 2.4], 'puma560');
+  const { pilot, play, put, at, down } = await steered([-1.1, -0.7, 2.4], { puma: true });
   pilot.armDown();
   play(130);
   expect(pilot.armState()!.stop).toMatch(/^Touching/);
@@ -86,4 +94,20 @@ it('turns back for a move that has no room otherwise, and down again where there
   put(3);
   play(130);
   expect(down()).toBeGreaterThan(0.9999);
+});
+
+it('stays where a key left it when its wrist has no room to turn down there', async () => {
+  const { pilot, play, at, down } = await steered([-0.23, -0.59, 0.14], { wrist: 0.25 });
+  pilot.armDown();
+  pilot.sideStep(-1);
+  play(64);
+  pilot.sideStep(0);
+  play(8);
+  const from = at();
+  for (let i = 0; i < 130; i++) {
+    play(1);
+    expect(norm(sub(at(), from))).toBeLessThan(0.012);
+  }
+  expect(down()).toBeLessThan(0.95);
+  expect(pilot.armState()!.stop).toMatch(/at its limit$/);
 });

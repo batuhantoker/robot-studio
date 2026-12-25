@@ -18,10 +18,14 @@ export interface GripControl {
   max: number;
   /** Opening when nothing is being handled. */
   rest: number;
-  /** Two flat jaws take a part by its sides, fingers from all round, cups and poles by its top. Pilot lays it to fit; without this it stays as it lay. */
-  takes?: 'sides' | 'around' | 'top';
+  /** Two flat jaws take a part by its sides, three fingers or two pairs of them from all round, cups and poles by its top. Pilot lays it to fit; without this it stays as it lay. */
+  takes?: 'sides' | 'three' | 'around' | 'top';
   /** How far a part reaches up between the jaws, from their tips to the tool's body (m). */
   deep?: number;
+  /** Where the face of a jaw that does not move is, along the jaw axis from the tool point (m): a part comes to lie against it. */
+  still?: number;
+  /** Its jaws swing on hinges, so where they meet a part depends on how deep that lies between them: only the drawing tells. */
+  swings?: boolean;
   /** Where the cups or poles are, from the tool's middle: along the jaw axis and across it, and how far the tool reaches around each (m). */
   cups?: [x: number, z: number, around: number][];
   /** `across` is for tools with a second pair of fingers at right angles, which can stop at another opening. */

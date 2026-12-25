@@ -57,8 +57,10 @@ export interface RobotSession {
   rigs: (DrivenRig | null)[];
   /** The kind fitted to a CAD arm, compiled into its model; null on a bare arm or one with its own tool. */
   fitted: EffectorKind | null;
-  /** Each manifest limb as the CAD alone has it, without a tool's working end: what a twin is cut from. */
+  /** Each chain of the manifest as the CAD alone has it, without a tool's working end: what a twin is cut from. */
   bareChains?: Chain[];
+  /** Each limb's number in the manifest, which lists a gripper's fingers too. */
+  listed?: number[];
   /** MuJoCo's position of each limb's tool point after `pose`. */
   mujocoTips(): Vec3[];
   dispose(): void;

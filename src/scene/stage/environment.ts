@@ -1,5 +1,6 @@
 /** What stands around the robot, sized from its own radius. Moving parts run on a clock advanced with each frame, so rendered video shows them too. */
 import * as THREE from 'three';
+import { type PropShelf, createShelf } from './props';
 import { buildCell } from './scenery/cell';
 import { buildDesk } from './scenery/desk';
 import { type Scenery, type Stance, dispose } from './scenery/setting';
@@ -7,6 +8,7 @@ import { buildLab } from './scenery/lab';
 import { buildMachine } from './scenery/machine';
 import { buildWarehouse } from './scenery/warehouse/warehouse';
 
+export type { Prop, PropShelf } from './props';
 /** `built` is the user's own stage, which `SiteView` draws. */
 export type EnvironmentId = 'open' | 'desk' | 'lab' | 'cell' | 'machine' | 'warehouse' | 'built';
 
@@ -48,26 +50,6 @@ export interface Environment {
   props: PropShelf;
 }
 
-/** A loose object in a setting: what to call it and its full size (m). */
-export interface Prop {
-  object: THREE.Object3D;
-  label: string;
-  size: [number, number, number];
-  /** Steel, so a magnet holds it. */
-  steel?: boolean;
-}
-
-export interface PropShelf {
-  /** Loose objects still in the setting (not held). */
-  all(): Prop[];
-  /** The one nearest a world point, within `reach` of its surface. */
-  near(p: THREE.Vector3, reach: number): Prop | null;
-  /** Give it to `holder`, which it then rides with; it keeps its place in the world. */
-  take(prop: Prop, holder: THREE.Object3D): void;
-  /** Back into the setting, upright on whatever stands below it. */
-  put(prop: Prop): void;
-}
-
 /** Moving parts and floor paint are never where a spot stands. */
 const skipped = (o: THREE.Object3D | null): boolean => !!o && (o.userData.moving === true || o.userData.marking === true || skipped(o.parent));
 
@@ -80,42 +62,8 @@ export function createEnvironment(): Environment {
   let stance: Stance | undefined;
   let time = 0;
   let built: Scenery | null = null;
-  let loose: Prop[] = [];
   const caster = new THREE.Raycaster();
-  const box = new THREE.Box3(), spot = new THREE.Vector3();
-  const inSetting = (o: THREE.Object3D) => { for (let n: THREE.Object3D | null = o; n; n = n.parent) if (n === group) return true; return false; };
-  const props: PropShelf = {
-    all: () => loose.filter((p) => inSetting(p.object)),
-    near(p, reach) {
-      let best: Prop | null = null, d = reach;
-      for (const q of props.all()) {
-        const gap = box.setFromObject(q.object).distanceToPoint(p);
-        if (gap <= d) [best, d] = [q, gap];
-      }
-      return best;
-    },
-    take(prop, holder) {
-      holder.attach(prop.object);
-    },
-    put(prop) {
-      // Dropped after its setting was rebuilt: there is nothing left to put it back into.
-      if (!loose.includes(prop)) {
-        prop.object.removeFromParent();
-        dispose(prop.object);
-        return;
-      }
-      group.updateMatrixWorld(true);
-      group.attach(prop.object);
-      const o = prop.object;
-      o.rotation.set(0, 0, new THREE.Euler().setFromQuaternion(o.quaternion, 'ZYX').z);
-      o.updateMatrixWorld(true);
-      box.setFromObject(o).getCenter(spot);
-      o.removeFromParent();
-      const below = env.supportBelow(spot.x, spot.y, box.min.z);
-      group.add(o);
-      o.position.z += (below - box.min.z) / Math.max(group.getWorldScale(spot).z, 1e-9);
-    },
-  };
+  const props = createShelf(group, (x, y, z) => env.supportBelow(x, y, z));
 
   const hits = (ray: THREE.Ray) => {
     group.updateMatrixWorld(true);
@@ -177,7 +125,6 @@ export function createEnvironment(): Environment {
       dispose(c);
     }
     built = null;
-    loose = [];
     const kind = id === 'open' || id === 'built' ? null : KINDS[id];
     const standing = !!stance?.standing;
     // A raised setting's unit puts its table at the bench height, as tableHeight does for a bolted robot.
@@ -189,10 +136,10 @@ export function createEnvironment(): Environment {
       group.add(built.group);
       for (const o of built.seeThrough ?? []) seeThrough.add(o);
       built.pose?.(time);
-      built.group.traverse((o) => o.userData.prop && loose.push({ object: o, ...o.userData.prop }));
     }
     group.position.z = seeThrough.position.z = floorZ;
     group.rotation.z = seeThrough.rotation.z = stance?.facing ?? 0;
+    props.stock(built && group);
   };
   return env;
 }

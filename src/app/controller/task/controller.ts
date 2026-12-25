@@ -1,5 +1,6 @@
 /** Pick and place for the loaded arm: finds its spots, plans the cycle, and replans as they move. */
 import type { Vec3 } from '../../../core/math/linear/vec';
+import { partWidths } from '../../../core/task/objects';
 import { isClip } from '../../../core/task/plan/check';
 import type { PlanProblem, TaskClip } from '../../../core/task/types';
 import type { Spot } from '../../../scene/overlays/task-pads';
@@ -67,7 +68,8 @@ export class TaskController {
     this.cancelLayout?.();
     this.cancelLayout = null;
     const s = this.studio.session;
-    this.setup = s ? taskSetup(s, this.studio.store.state.focus) : null;
+    const t = (this.setup = s ? taskSetup(s, this.studio.store.state.focus) : null);
+    this.studio.viewport.props().suit(t && partWidths(t.object, t.rig.grip!));
     this.laidOut = false;
     this.fresh ||= reset;
     this.clip = this.problem = this.noLayout = null;

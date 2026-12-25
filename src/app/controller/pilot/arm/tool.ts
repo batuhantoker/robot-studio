@@ -32,7 +32,6 @@ export class ArmTool {
   point: Vec3 = [0, 0, 0];
   /** Joints that stay as they are while the tool moves. */
   held = new Set<number>();
-  fingers: { at: number; shut: number; per: number }[] = [];
   length = 1;
   /** The orientation kept while the tool moves; null short of six joints. */
   hold: Mat3 | null = null;
@@ -54,10 +53,9 @@ export class ArmTool {
     this.limb = limb;
     const l = s.limbs[this.limb], rig = this.rig, body = bodyFor(s);
     this.point = rig ? scale(rig.tool.approach, rig.tool.beyond) : [0, 0, 0];
-    this.fingers = (rig?.fingers ?? []).map((g) => ({ ...g, at: s.qposAdr.indexOf(g.adr) })).filter((g) => g.at >= 0);
     const others = body.parts.filter((p) => p.kind === 'arm' && !p.limbs.includes(this.limb)).flatMap((p) => s.limbs[p.limb].index);
     // The arrows drive the base, so jogging the tool leaves it where it stands.
-    this.held = new Set([...others, ...this.fingers.map((g) => g.at), ...base ?? []]);
+    this.held = new Set([...others, ...base ?? []]);
     const f = chainFrames(l.chain, limbQ(l, q));
     this.length = Math.max(0.05, [...f.origins, f.tip.p].slice(1).reduce((sum, p, i) => sum + norm(sub(p, f.origins[i])), 0));
     this.hold = l.index.filter((i) => !this.held.has(i)).length >= 6 ? f.tip.R : null;
@@ -116,6 +114,13 @@ export class ArmTool {
     if (both >= least) return to;
     const share = (alone - least) / (alone - both);
     return first.map((v, i) => v + share * (to[i] - v));
+  }
+
+  /** `to`, or as much of the way there from `safe` as keeps the tool from sinking under `low`: a turn at a joint's limit costs it height. */
+  above(low: number, safe: number[], to: number[]): number[] {
+    const [a, b] = [safe, to].map((q) => this.at(q).p[2]);
+    const share = b < low && b < a ? Math.max(a - low, 0) / (a - b) : 1;
+    return share < 1 ? safe.map((v, i) => v + share * (to[i] - v)) : to;
   }
 
   /** A bare flange faces along the last joint's axis, away from the wrist; CAD tip frames agree on nothing else. */
