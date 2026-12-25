@@ -1,8 +1,8 @@
 /** A store with one robot on the stage and what it saves kept in memory; nothing is ever loaded. */
 import { vi } from 'vitest';
-import { bindScene } from '@/app/controller/stage/scene';
-import { ORIGIN } from '@/app/scene/frame';
-import { freshRobot } from '@/app/scene/parked';
+import { ORIGIN } from '@/app/stage/frame';
+import { freshRobot } from '@/app/stage/others/parked';
+import { bindScene } from '@/app/stage/scene';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, StudioState } from '@/app/state/types';
 

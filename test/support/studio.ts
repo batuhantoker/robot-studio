@@ -2,12 +2,12 @@
 import { Vector3 } from 'three';
 import { vi } from 'vitest';
 import { initialState } from '@/app/bootstrap/initial-state';
-import { bindScene } from '@/app/controller/stage/scene';
-import { Studio } from '@/app/controller/studio/studio';
-import type { Catalog } from '@/app/robots/catalog';
+import type { Catalog } from '@/app/library/catalog';
 import type { RobotSession } from '@/app/robots/session';
-import { stageBase } from '@/app/scene/frame';
+import { stageBase } from '@/app/stage/frame';
+import { bindScene } from '@/app/stage/scene';
 import { Store } from '@/app/state/store';
+import { Studio } from '@/app/studio/studio';
 import type { RobotSpec } from '@/core/robot/schema/types';
 import { pack, robots } from './pack';
 
@@ -44,8 +44,8 @@ vi.mock('@/scene/stage/renderer', async () => {
 });
 
 /** A robot is built once a file, so it can't stand on the stage twice; every load is a session of its own on it. */
-vi.mock('@/app/robots/from-spec', async (original) => {
-  const { sessionFromSpec } = await original<typeof import('@/app/robots/from-spec')>(), built = new Map<string, Promise<RobotSession>>();
+vi.mock('@/app/robots/load/from-spec', async (original) => {
+  const { sessionFromSpec } = await original<typeof import('@/app/robots/load/from-spec')>(), built = new Map<string, Promise<RobotSession>>();
   return {
     sessionFromSpec: async (id: string, title: string, full: RobotSpec) => {
       page.loads.push(id);

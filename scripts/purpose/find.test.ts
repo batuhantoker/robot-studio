@@ -1,8 +1,8 @@
 /** Lists every base and arm that do each purpose without a word from the builder, and the most each of them lifts or pushes. */
 import fs from 'node:fs';
 import { it } from 'vitest';
-import { takesTool } from '@/app/library/tool-weight';
-import type { CatalogRobot } from '@/app/robots/catalog';
+import { takesTool } from '@/app/library/builder/tool-weight';
+import type { CatalogRobot } from '@/app/library/catalog';
 import { ownTool } from '@/cad/assembly/mjcf/own-tools';
 import { readRecipe, recipeText } from '@/core/build/link';
 import type { RobotBuild } from '@/core/build/recipe';

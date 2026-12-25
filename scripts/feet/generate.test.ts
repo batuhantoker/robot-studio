@@ -1,7 +1,7 @@
 /** Writes src/core/build/parts/feet.json: how every arm stands on a deck and how far it reaches, measured on the robots of the library. */
 import fs from 'node:fs';
 import { it } from 'vitest';
-import { type CatalogRobot, loadCatalog } from '@/app/robots/catalog';
+import { type CatalogRobot, loadCatalog } from '@/app/library/catalog';
 import type { Foot } from '@/core/build/parts/types';
 import { applyTransform, invert } from '@/core/math/linear/transform';
 import type { Vec3 } from '@/core/math/linear/vec';

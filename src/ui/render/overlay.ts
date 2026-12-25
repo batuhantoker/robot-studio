@@ -1,5 +1,5 @@
 /** Covers the viewport while a video renders: the frame being encoded, progress, and Cancel. */
-import type { RenderProgress } from '../../app/controller/render/settings';
+import type { RenderProgress } from '../../app/studio/render/settings';
 import { h } from '../dom/h';
 
 export interface RenderFeed {

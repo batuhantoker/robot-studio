@@ -1,8 +1,8 @@
 /** A prosthesis in the Live tab: one slider per motor, each moving its joints through the hand's linkage, and its grips. */
 import { jog } from '../../app/collision/jog';
-import type { Snapshot } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
-import { othersPlay } from '../../app/scene/parked';
+import { othersPlay } from '../../app/stage/others/parked';
+import type { Snapshot } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { gripMotors, jointsFor, type MotorMap, motorsOf, type ProsthesisMotor } from '../../core/prosthesis/motors';

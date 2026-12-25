@@ -6,9 +6,9 @@
  */
 import fs from 'node:fs';
 import { it } from 'vitest';
+import { loadCatalog } from '@/app/library/catalog';
 import { bodyFor } from '@/app/robots/body';
-import { loadCatalog } from '@/app/robots/catalog';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { fixedTool, ownTool } from '@/cad/assembly/mjcf/own-tools';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { limbQ } from '@/core/chain/limbs/types';

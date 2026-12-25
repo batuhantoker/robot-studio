@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { footingOf } from '@/app/controller/motion/footing';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
-import { sessionFromSpec } from '@/app/robots/from-spec';
+import { footingOf } from '@/app/modes/motion/footing';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
+import { sessionFromSpec } from '@/app/robots/load/from-spec';
 import type { RobotSession } from '@/app/robots/session';
 import { presetsFor } from '@/core/motion/presets';
 import { parseRobot } from '@/core/robot/schema/parse';

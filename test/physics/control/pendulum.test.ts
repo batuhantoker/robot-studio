@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PendulumRun } from '@/app/controller/modes/physics/pendulum-task';
+import { PendulumRun } from '@/app/modes/physics/pendulum/task';
 import type { PendulumMotors } from '@/app/state/types';
 import { fromUpright, type X } from '@/core/control/pendulum/model';
 import { toMjcf } from '@/core/mjcf/writer/serial-arm';

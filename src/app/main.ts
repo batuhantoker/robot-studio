@@ -20,15 +20,15 @@ import '@/ui/styles/guide.css';
 import '@/ui/styles/pilot.css';
 import '@/ui/styles/lab.css';
 import { mountFolding } from '@/ui/shell/fold';
-import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { createLayout } from '@/ui/shell/layout';
+import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { initialState } from './bootstrap/initial-state';
 import { mountPanels } from './bootstrap/mount-panels';
-import { bindScene } from './controller/stage/scene';
-import { Studio } from './controller/studio/studio';
-import { catalog, loadCatalog } from './robots/catalog';
-import { saveScene } from './scene/storage';
+import { catalog, loadCatalog } from './library/catalog';
+import { bindScene } from './stage/scene';
+import { saveScene } from './stage/storage';
 import { Store } from './state/store';
+import { Studio } from './studio/studio';
 
 // Vite has no process.env in the browser, so the package can't tell dev from prod itself.
 inject({ mode: import.meta.env.DEV ? 'development' : 'production' });

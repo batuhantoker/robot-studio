@@ -1,10 +1,10 @@
 /** The Math tab: an accordion of live derivations; only open sections re-render. */
-import type { LiveBus, Snapshot } from '../../app/live/bus';
+import { focusLimb } from '../../app/robots/focus';
+import type { LiveBus, Snapshot } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
-import type { IkResult } from '../../core/solvers/ik/types';
 import { limbQ } from '../../core/chain/limbs/types';
-import { focusLimb } from '../../app/robots/focus';
+import type { IkResult } from '../../core/solvers/ik/types';
 import { h, replace } from '../dom/h';
 import { dhSection } from './sections/dh';
 import { dynamicsSection } from './sections/dynamics';

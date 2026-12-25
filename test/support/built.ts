@@ -1,8 +1,8 @@
 /** Robots built from the library's parts, or of it as they come: on their own, or in control on the real stage. Only where the pack is. */
+import type { Catalog } from '@/app/library/catalog';
 import { buildEntries } from '@/app/library/entries';
-import type { Catalog } from '@/app/robots/catalog';
-import { sessionFromBuild } from '@/app/robots/from-build';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromBuild } from '@/app/robots/load/from-build';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import type { RobotSession } from '@/app/robots/session';
 import type { RobotBuild } from '@/core/build/recipe';
 import { fetchFromPack, robots } from './pack';

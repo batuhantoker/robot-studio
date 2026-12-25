@@ -1,7 +1,7 @@
 /** The grippers robots come with, from what is drawn of them: jaws that meet, lie on the sides of a block and open as far as their joints go. */
 import { describe, expect, it } from 'vitest';
-import { drawnJaws } from '@/app/robots/drawn-jaws';
 import type { RobotSession } from '@/app/robots/session';
+import { drawnJaws } from '@/app/robots/tools/drawn-jaws';
 import { ownTool } from '@/cad/assembly/mjcf/own-tools';
 import { taskObject } from '@/core/task/objects';
 import { OBJ, arrays } from '@/physics/runtime/arrays';

@@ -1,6 +1,6 @@
 /** Every end effector at once: tool position and conditioning per limb; click to focus a limb. */
-import type { Snapshot } from '../../app/live/bus';
 import { limbLabel } from '../../app/robots/body';
+import type { Snapshot } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { mm, num } from '../dom/format';

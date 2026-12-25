@@ -218,7 +218,7 @@ Pick & place layout rather than carry a gripper they cannot use.
 
 The 4-DOF Arm is `../serial-arm/original_4dof.json`, which stays byte-identical because it is a
 Python parity fixture. How it is dressed lives in `../designs/original_4dof.json`, which
-`src/app/presets/load.ts` adds to it: display only, with no change to its links or kinematics. Its
+`src/app/library/presets/load.ts` adds to it: display only, with no change to its links or kinematics. Its
 look and colours come from the SolidWorks render in the 4-DOF study's own repository,
 batuhantoker/4dof-robotic-arm: red base, grey column, copper upper link, gold lower link, white
 spindle. Link lengths are that study's Laz, Lax, Lb and Lt of 55, 50, 100 and 90 mm. Sizes the study

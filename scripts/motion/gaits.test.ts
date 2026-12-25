@@ -2,8 +2,8 @@
 // The search takes seconds per robot, so it runs here and never while a robot opens.
 import fs from 'node:fs';
 import { it, vi } from 'vitest';
-import { footingOf } from '@/app/controller/motion/footing';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { footingOf } from '@/app/modes/motion/footing';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { bodyOf } from '@/core/motion/body';
 import { steppersFor, steppingRung } from '@/core/motion/presets';
 

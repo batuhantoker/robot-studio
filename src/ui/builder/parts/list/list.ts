@@ -1,5 +1,5 @@
 /** Every base, arm or tool to choose from: searched, those that work first, the rest with their reason or left out. */
-import { type PartRow, searched } from '../../../../app/library/parts';
+import { type PartRow, searched } from '../../../../app/library/builder/parts';
 import type { Part } from '../../../../core/build/choices';
 import { h, replace } from '../../../dom/h';
 import { segmented } from '../../../widgets/segmented';

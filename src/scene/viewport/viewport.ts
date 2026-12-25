@@ -1,6 +1,6 @@
 /** Owns the stage, the active robot's assembly and the other robots on the stage; applies teardown state and renders. */
 import * as THREE from 'three';
-import { sceneRadius } from '../../app/scene/frame';
+import { sceneRadius } from '../../app/stage/frame';
 import type { RobotBase } from '../../app/state/types';
 import type { Assembly } from '../../cad/assembly/types';
 import type { Solid } from '../../cad/common/lowest';

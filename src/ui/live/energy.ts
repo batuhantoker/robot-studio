@@ -1,5 +1,5 @@
 /** What matters on a double pendulum, where a manipulator shows its dexterity: kinetic, potential and total energy, live. */
-import type { Snapshot } from '../../app/live/bus';
+import type { Snapshot } from '../../app/state/live/bus';
 import { type Bars, type State, energy } from '../../core/motion/generators/double-pendulum';
 import { num } from '../dom/format';
 import { h, replace } from '../dom/h';

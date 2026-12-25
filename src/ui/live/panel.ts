@@ -1,14 +1,14 @@
 /** The Live tab: end effectors, focused-limb dexterity, and every joint; rebuilt per robot. */
 import { randomFree } from '../../app/collision/jog';
-import type { LiveBus } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
-import { stageNames, stopText } from '../../app/scene/names';
-import { othersPlay } from '../../app/scene/parked';
+import { stageNames, stopText } from '../../app/stage/names';
+import { othersPlay } from '../../app/stage/others/parked';
+import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
-import { h, replace } from '../dom/h';
 import { barsOf } from '../../core/motion/generators/double-pendulum';
 import { isPendulum } from '../../core/robot/config/pendulum';
+import { h, replace } from '../dom/h';
 import { motorRows, randomMotors } from '../prosthetics/motors';
 import { effectorTable } from './effectors';
 import { energyReadout } from './energy';

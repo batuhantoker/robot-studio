@@ -1,5 +1,5 @@
 /** Pilot controls: the keys, the camera, how fast the robot is going, (humanoids) the hands, (arms) the tool, and (aircraft) the flight. */
-import type { LiveBus } from '../../app/live/bus';
+import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';

@@ -5,7 +5,7 @@
 import type { RobotJoint } from '../../core/chain/limbs/types';
 import { guardMove, probeSteps } from '../../core/collision/move';
 import type { CollisionChecker } from '../../physics/collision/checker';
-import { stateAt } from '../controller/modes/trajectory';
+import { stateAt } from '../modes/trajectory/playback';
 
 const SAMPLES = 160;
 const PULL = 0.6;

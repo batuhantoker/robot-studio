@@ -1,6 +1,6 @@
 /** How the arms stand and how far they get: the table makes sense, and arms of three kinds really get where it says. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { type RobotSession, pose, syncModel } from '@/app/robots/session';
 import { armFit } from '@/cad/assembly/mjcf/mounts';
 import { ownTool } from '@/cad/assembly/mjcf/own-tools';

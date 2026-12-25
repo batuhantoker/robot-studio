@@ -6,9 +6,9 @@ import { specDofs } from '../../core/robot/config/pose';
 import { EFFECTOR_KINDS } from '../../core/robot/effectors/kinds';
 import { JOINT_KINDS } from '../../core/robot/joints/kinds';
 import type { RobotSpec } from '../../core/robot/schema/types';
-import { PRESETS } from '../presets/load';
-import type { Catalog, CatalogRobot } from '../robots/catalog';
 import type { LibraryEntry, TwinRef } from '../state/types';
+import type { Catalog, CatalogRobot } from './catalog';
+import { PRESETS } from './presets/load';
 import type { SavedBuild, SavedRobot } from './storage';
 
 // The pack titles of these two name a source file, not a robot; they stay in the pack so it needs no rebuild.

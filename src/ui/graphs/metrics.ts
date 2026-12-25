@@ -1,6 +1,6 @@
 /** What the graphs can plot, read out of the live history for the focused limb. */
-import { type Sample, rates } from '../../app/live/history';
 import type { RobotSession } from '../../app/robots/session';
+import { type Sample, rates } from '../../app/state/live/history';
 import { dofScale, dofUnit } from '../dom/format';
 import { type Series, jointSeries } from '../widgets/chart/series';
 

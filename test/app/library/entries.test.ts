@@ -1,13 +1,13 @@
 /** Robots built from parts, as the library lists and keeps them. */
 import { describe, expect, it, vi } from 'vitest';
-import type { Catalog, CatalogRobot } from '@/app/robots/catalog';
+import type { Catalog, CatalogRobot } from '@/app/library/catalog';
 import type { RobotBuild } from '@/core/build/recipe';
 
 const memory = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v) });
 const { buildEntries, buildTitle, partsEntry, shortTitle } = await import('@/app/library/entries');
 const { loadMine } = await import('@/app/library/storage');
-const { persist } = await import('@/app/controller/studio/library-actions');
+const { persist } = await import('@/app/library/edit/actions');
 
 const robot = (id: string, title: string, vendor: string, extra: Partial<CatalogRobot> = {}) => ({ id, title, vendor, maker: vendor, dof: 6, license: { spdx: 'MIT' }, ...extra }) as CatalogRobot;
 const catalog = {

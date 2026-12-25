@@ -109,7 +109,7 @@ function stepping(preset: Omit<MotionPreset, 'build'>, category: string, { footi
 
 /** `walks` says how the robot stands and what is known of its gait; with it, a biped's March carries its body. */
 export function presetsFor(robot: MotionRobot, q0: number[], category: string, walks?: Stepping): MotionPreset[] {
-  // A hand's fingers are not arms: its grips and gestures come from src/app/controller/grasp, around real objects.
+  // A hand's fingers are not arms: its grips and gestures come from src/app/modes/motion/grasp, around real objects.
   if (category === 'hand') return [];
   const row = category === 'other' ? pendulumRow(robot, q0) : null;
   if (row) return pendulumPresets(row);

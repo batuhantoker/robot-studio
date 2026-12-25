@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Catalog, CatalogRobot } from '@/app/library/catalog';
 import { buildEntries } from '@/app/library/entries';
-import type { Catalog, CatalogRobot } from '@/app/robots/catalog';
 import { kaneLengths } from '@/core/legacy/kane/closed-form';
 import { kaneSection } from '@/ui/math/sections/kane';
 import type { MathContext } from '@/ui/math/sections/types';

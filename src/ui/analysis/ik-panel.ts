@@ -1,10 +1,10 @@
 /** Whole-body IK: a target per end effector; the gizmo drags the focused limb's, the markers pick a limb. */
-import type { LiveBus } from '../../app/live/bus';
 import { limbLabel } from '../../app/robots/body';
+import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
+import { withTarget } from '../../app/studio/input/targets';
 import type { Vec3 } from '../../core/math/linear/vec';
-import { withTarget } from '../../app/controller/input/targets';
 import { h, replace } from '../dom/h';
 import { vecInput } from '../widgets/fields';
 import type { AnalysisContext } from './context';

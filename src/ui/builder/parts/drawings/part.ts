@@ -1,5 +1,5 @@
 /** The drawing of a part: its sort of base, arm or tool, in its own paint and about its size. */
-import { type PartCard, NO_TOOL } from '../../../../app/library/parts';
+import { type PartCard, NO_TOOL } from '../../../../app/library/builder/parts';
 import { PAINT } from '../../../../cad/materials/paint/table';
 import type { Part } from '../../../../core/build/choices';
 import type { EffectorKind } from '../../../../core/robot/schema/types';

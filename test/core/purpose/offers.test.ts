@@ -1,7 +1,7 @@
 /** Every robot a purpose offers, through the builder's own checks: a change to a part or a tool must not spoil one unnoticed. */
 import { describe, expect, it } from 'vitest';
-import { partsInfo } from '@/app/library/parts';
-import type { Catalog } from '@/app/robots/catalog';
+import { partsInfo } from '@/app/library/builder/parts';
+import type { Catalog } from '@/app/library/catalog';
 import { ownTool } from '@/cad/assembly/mjcf/own-tools';
 import { checkBuild } from '@/core/build/checks/check';
 import { changed, loadoutOf } from '@/core/build/choices';

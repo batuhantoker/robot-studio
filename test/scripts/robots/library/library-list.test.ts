@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS } from '@/app/presets/load';
+import { PRESETS } from '@/app/library/presets/load';
 import { specDofs } from '@/core/robot/config/pose';
 import { toStudioDict } from '@/core/robot/io/export';
 // @ts-expect-error The build scripts are plain JavaScript.

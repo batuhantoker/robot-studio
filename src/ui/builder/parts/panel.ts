@@ -1,15 +1,15 @@
 /** The Build tab of a robot built from parts: the parts, what they come to together, and the list to choose another one from. */
-import type { Builds } from '../../../app/controller/studio/builds';
-import { linkParams } from '../../../app/library/linked';
-import { NO_TOOL, keptTool, partCards, partRows, partsInfo } from '../../../app/library/parts';
+import { NO_TOOL, keptTool, partCards, partRows, partsInfo } from '../../../app/library/builder/parts';
+import { catalog } from '../../../app/library/catalog';
+import type { Builds } from '../../../app/library/edit/builds';
+import { linkParams } from '../../../app/library/link/built';
 import { mineSaved } from '../../../app/library/storage';
-import { catalog } from '../../../app/robots/catalog';
 import type { Store } from '../../../app/state/store';
 import type { LibraryEntry, StudioState } from '../../../app/state/types';
-import { type Part, loadoutOf } from '../../../core/build/choices';
 import { checkBuild } from '../../../core/build/checks/check';
-import { onTable } from '../../../core/build/checks/reach';
 import { measuredOn } from '../../../core/build/checks/measured';
+import { onTable } from '../../../core/build/checks/reach';
+import { type Part, loadoutOf } from '../../../core/build/choices';
 import type { RobotBuild } from '../../../core/build/recipe';
 import { PURPOSES } from '../../../core/purpose/table';
 import { h } from '../../dom/h';

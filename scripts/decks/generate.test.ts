@@ -1,8 +1,8 @@
 /** Writes src/core/build/parts/decks.json: where an arm can stand on every mobile base, measured on the robots of the library. */
 import fs from 'node:fs';
 import { expect, it } from 'vitest';
-import { loadCatalog } from '@/app/robots/catalog';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { loadCatalog } from '@/app/library/catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import type { Deck } from '@/core/build/parts/types';
 import { deckOf, overrides } from './measure';
 

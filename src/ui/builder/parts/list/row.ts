@@ -1,5 +1,5 @@
 /** One part to choose: its drawing, its name and maker, and its figure or why it won't do. */
-import type { PartRow } from '../../../../app/library/parts';
+import type { PartRow } from '../../../../app/library/builder/parts';
 import type { Part } from '../../../../core/build/choices';
 import { h } from '../../../dom/h';
 import { icon } from '../../../shell/icons';

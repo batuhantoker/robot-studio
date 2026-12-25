@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { CatalogRobot } from '@/app/library/catalog';
 import { bodyFor } from '@/app/robots/body';
-import type { CatalogRobot } from '@/app/robots/catalog';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { type Airframe, type Sticks, airframeOf, airframePose, jointFrames, shownRate } from '@/core/flight/airframe';
 import { aircraftPresets } from '@/core/flight/motions';
 import { type Vec3, cross, dot } from '@/core/math/linear/vec';

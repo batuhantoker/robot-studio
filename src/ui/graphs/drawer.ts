@@ -1,7 +1,7 @@
 /** The graphs drawer under the stage: how the live data moves, in every mode, beside whatever panel is open. */
-import type { LiveBus, Snapshot } from '../../app/live/bus';
-import { HISTORY_HZ, LiveHistory } from '../../app/live/history';
 import { limbLabel } from '../../app/robots/body';
+import type { LiveBus, Snapshot } from '../../app/state/live/bus';
+import { HISTORY_HZ, LiveHistory } from '../../app/state/live/history';
 import { h } from '../dom/h';
 import { isFolded, setFolded } from '../shell/fold/memory';
 import { ICON, icon } from '../shell/icons';

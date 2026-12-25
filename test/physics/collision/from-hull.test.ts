@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { clearWaypoints } from '@/app/collision/waypoints';
-import { stateAt } from '@/app/controller/modes/trajectory';
+import { stateAt } from '@/app/modes/trajectory/playback';
 import { contactTol, moduleLabel } from '@/app/robots/contact';
-import { singleLimb } from '@/app/robots/single-limb';
+import { singleLimb } from '@/app/robots/load/single-limb';
 import { hullOf } from '@/cad/common/hull';
 import { buildSpecAssembly } from '@/cad/assembly/spec/build';
 import { chainFrames } from '@/core/chain/kinematics/frames';

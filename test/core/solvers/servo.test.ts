@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chainFrames } from '@/core/chain/kinematics/frames';
-import { singleLimb } from '@/app/robots/single-limb';
+import { singleLimb } from '@/app/robots/load/single-limb';
 import { chainFromSpec } from '@/core/chain/model/from-spec';
 import { limbQ } from '@/core/chain/limbs/types';
 import type { Vec3 } from '@/core/math/linear/vec';

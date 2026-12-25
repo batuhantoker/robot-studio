@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS } from '@/app/presets/load';
+import { PRESETS } from '@/app/library/presets/load';
 import { buildSpecAssembly } from '@/cad/assembly/spec/build';
 import { lowestSolidZ } from '@/cad/common/lowest';
 import { chainFrames } from '@/core/chain/kinematics/frames';

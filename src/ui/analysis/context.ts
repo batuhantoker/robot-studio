@@ -1,14 +1,14 @@
 /** What the analysis panels can ask of the app controller. */
+import type { ControlLab } from '../../app/modes/physics/learn/lab';
+import type { Method } from '../../app/modes/physics/learn/run';
+import type { PhysicsHistory } from '../../app/modes/physics/log';
+import type { PathProfile } from '../../app/modes/trajectory/playback';
+import type { WorkspaceStudy } from '../../app/modes/workspace';
 import type { PendulumMotors, PendulumTask } from '../../app/state/types';
-import type { WorkspaceStudy } from '../../app/controller/workspace/study';
-import type { WorkspaceMetric } from '../../scene/overlays/workspace';
-import type { ControlLab } from '../../app/controller/learn/lab';
-import type { Method } from '../../app/controller/learn/run';
-import type { PhysicsHistory } from '../../app/controller/modes/physics/log';
 import type { RunStats } from '../../core/control/score';
-import type { PathProfile } from '../../app/controller/modes/trajectory';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { IkResult } from '../../core/solvers/ik/types';
+import type { WorkspaceMetric } from '../../scene/overlays/workspace';
 
 export interface AnalysisContext {
   ik(): IkResult | null;

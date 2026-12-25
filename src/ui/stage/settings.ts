@@ -1,6 +1,6 @@
 /** A gear on the viewport that opens the backdrop, floor and setting choices. */
+import { openOnly } from '../../app/stage/setting';
 import type { Store } from '../../app/state/store';
-import { openOnly } from '../../app/scene/setting';
 import type { StudioState } from '../../app/state/types';
 import { ENVIRONMENTS, type EnvironmentId } from '../../scene/stage/environment';
 import { BACKDROPS, type Backdrop, type BackdropId, FLOORS, type FloorId, type Surroundings, backdropCss } from '../../scene/stage/surroundings';

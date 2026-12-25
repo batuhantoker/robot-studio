@@ -1,6 +1,6 @@
 /** A mixing desk for the controller: one fader per joint, one gain at a time. */
-import type { ControlLab } from '../../app/controller/learn/lab';
-import type { GainGroup } from '../../app/controller/learn/groups';
+import type { GainGroup } from '../../app/modes/physics/learn/groups';
+import type { ControlLab } from '../../app/modes/physics/learn/lab';
 import { GAIN_KEYS, type GainKey } from '../../core/control/gains';
 import { h, replace } from '../dom/h';
 import { segmented } from '../widgets/segmented';

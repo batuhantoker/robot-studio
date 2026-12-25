@@ -1,10 +1,10 @@
 /** Pilot in Node: a robot made of points among walls and posts, driven by keys a test holds down. Importing it stands in for the page's events. */
 import * as THREE from 'three';
 import { afterAll, beforeEach, vi } from 'vitest';
-import { PilotController } from '@/app/controller/pilot/controller';
-import type { Studio } from '@/app/controller/studio/studio';
+import { PilotController } from '@/app/modes/pilot/controller';
 import type { RobotSession } from '@/app/robots/session';
 import type { RobotBase } from '@/app/state/types';
+import type { Studio } from '@/app/studio/studio';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { limbQ } from '@/core/chain/limbs/types';
 import { identityTransform } from '@/core/math/linear/transform';

@@ -1,5 +1,5 @@
 /** Tool pose, conditioning, mass properties, and the TS ↔ MuJoCo agreement for the current pose. */
-import type { Snapshot } from '../../app/live/bus';
+import type { Snapshot } from '../../app/state/live/bus';
 import { eulerZYX } from '../../core/math/linear/transform';
 import { deg, mm, num, sci } from '../dom/format';
 import { h, replace } from '../dom/h';

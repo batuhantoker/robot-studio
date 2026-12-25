@@ -1,5 +1,5 @@
 /** What the makers' figures leave open. */
-import type { PartCard } from '../../../app/library/parts';
+import type { PartCard } from '../../../app/library/builder/parts';
 import { h, replace } from '../../dom/h';
 import { icon } from '../../shell/icons';
 import { LINK_OUT } from './icons';

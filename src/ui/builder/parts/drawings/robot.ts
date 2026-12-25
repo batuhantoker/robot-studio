@@ -1,6 +1,6 @@
 /** A whole robot from the side: its base, arm and tool put together, all at one scale. */
-import type { RobotCard } from '../../../../app/library/robots-for';
-import { NO_TOOL } from '../../../../app/library/parts';
+import { NO_TOOL } from '../../../../app/library/builder/parts';
+import type { RobotCard } from '../../../../app/library/builder/robots-for';
 import { PAINT } from '../../../../cad/materials/paint/table';
 import { BASE_SHAPES, type BaseShape } from './bases';
 import { armArt, paintOf, shapeOf, toolArt } from './part';

@@ -1,7 +1,7 @@
 /** Render one pass of the trajectory to a video, or download its samples as CSV / JSON. */
-import type { RenderSettings, Resolution } from '../../app/controller/render/settings';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
+import type { RenderSettings, Resolution } from '../../app/studio/render/settings';
 import { h, replace } from '../dom/h';
 import { numberInput } from '../widgets/fields';
 import { segmented, toggle } from '../widgets/segmented';
