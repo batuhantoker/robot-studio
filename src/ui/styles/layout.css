@@ -24,6 +24,12 @@ a.brand:hover small { color: var(--ink-2); }
 .top-left > .row > div { width: 100% !important; }
 @media (max-width: 1440px) { .brand span { display: none; } .brand { padding-right: 8px; } }
 @media (max-width: 1100px) { .robot-title small { display: none; } .robot-title b { max-width: calc(100% - 22px); } }
+/* A robot with several limbs has a choice beside its name: the modes move over, by what help leaves free. */
+@media (min-width: 1350px) and (min-height: 501px) {
+  .topbar:has(.top-left > .row > div) { --rest: 1124px; grid-template-columns: minmax(min(470px, 100vw - var(--rest)), 1fr) auto minmax(max-content, 1fr); }
+}
+@media (min-width: 1350px) and (max-width: 1560px) and (min-height: 501px) { .topbar:has(.top-left > .row > div) { --rest: 1060px; } }
+@media (max-width: 1500px) { .topbar:has(.top-left > .row > div) .brand span { display: none; } }
 
 /* Modes: one segmented track, grouped play | plan | study. */
 .modes { display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--track); border-radius: 10px; }
