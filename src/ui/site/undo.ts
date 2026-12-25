@@ -1,5 +1,5 @@
 /** Undo and redo of what is built, first among the tools over the stage. */
-import type { SiteController } from '../../app/controller/site/controller';
+import type { SiteController } from '../../app/site/controller';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h } from '../dom/h';

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { footingOf } from '@/app/controller/motion/footing';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { footingOf } from '@/app/modes/motion/footing';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import type { RobotSession } from '@/app/robots/session';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { limbQ } from '@/core/chain/limbs/types';

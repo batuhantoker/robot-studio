@@ -1,22 +1,22 @@
 /** All math-in-3D overlays, sized to the robot and refreshed from each frame's snapshot. */
 import * as THREE from 'three';
-import type { Snapshot } from '../../app/live/bus';
 import type { RobotSession } from '../../app/robots/session';
+import type { Snapshot } from '../../app/state/live/bus';
 import type { Overlays as Flags, Mode } from '../../app/state/types';
 import { positionJacobian } from '../../core/chain/kinematics/jacobian';
 import { limbQ } from '../../core/chain/limbs/types';
 import type { ChainFrames } from '../../core/chain/model/types';
 import type { Vec3 } from '../../core/math/linear/vec';
+import { PALETTE } from '../stage/palette';
 import type { Stage } from '../stage/renderer';
 import { AxesOverlay } from './axes';
 import { ComOverlay } from './com';
 import { EffectorsOverlay } from './effectors';
 import { EllipsoidOverlay } from './ellipsoid';
-import { StopsOverlay } from './stops';
 import { FanOverlay } from './fan';
-import { TargetOverlay } from './target';
-import { PALETTE } from '../stage/palette';
 import { RunsOverlay } from './runs';
+import { StopsOverlay } from './stops';
+import { TargetOverlay } from './target';
 import { TrailOverlay } from './trail';
 import { WorkspaceOverlay } from './workspace';
 

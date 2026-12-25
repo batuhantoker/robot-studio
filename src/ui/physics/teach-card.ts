@@ -1,6 +1,6 @@
 /** Hand the gains to a learner and watch it practise. */
-import type { ControlLab } from '../../app/controller/learn/lab';
-import type { Method } from '../../app/controller/learn/run';
+import type { ControlLab } from '../../app/modes/physics/learn/lab';
+import type { Method } from '../../app/modes/physics/learn/run';
 import { GAIN_KEYS } from '../../core/control/gains';
 import { runColor } from '../../scene/overlays/runs';
 import { h } from '../dom/h';

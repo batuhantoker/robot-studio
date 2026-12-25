@@ -1,7 +1,7 @@
 /** For robots with several limbs: which one the math panel explains (all limbs stay live). */
-import type { LiveBus } from '../../app/live/bus';
 import { limbLabel } from '../../app/robots/body';
 import type { RobotSession } from '../../app/robots/session';
+import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';

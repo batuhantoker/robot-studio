@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { handSurface } from '@/app/controller/grasp/surface';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { handSurface } from '@/app/modes/motion/grasp/surface';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import type { RobotSession } from '@/app/robots/session';
 import { CONTACT, linkGap } from '@/core/prosthesis/closure';
 import { graspClip } from '@/core/prosthesis/grasp/clip';

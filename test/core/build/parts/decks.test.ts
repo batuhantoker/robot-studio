@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bodyFor } from '@/app/robots/body';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import type { RobotSession } from '@/app/robots/session';
 import { solids } from '@/cad/common/lowest';
 import { BASE_IDS, basePart } from '@/core/build/parts/table';

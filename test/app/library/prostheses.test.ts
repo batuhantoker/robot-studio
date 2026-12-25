@@ -1,9 +1,9 @@
 /** The hands as the library lists them: a group of their own, counted in motors. */
 import { describe, expect, it } from 'vitest';
+import type { Catalog, CatalogRobot } from '@/app/library/catalog';
 import { buildEntries } from '@/app/library/entries';
 import { applyFilter } from '@/app/library/filter/apply';
 import { EMPTY_FILTER } from '@/app/library/filter/types';
-import type { Catalog, CatalogRobot } from '@/app/robots/catalog';
 import type { Prosthesis } from '@/core/prosthesis/motors';
 // @ts-expect-error plain JS fetch scripts
 import { PROSTHESES } from '../../../scripts/robots/prosthetics/catalog/index.mjs';

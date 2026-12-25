@@ -1,5 +1,5 @@
 /** The modes: a segmented switch in the desktop top bar, a button and a menu of cards on phones. */
-import { othersPlay, starts } from '../../app/scene/parked';
+import { othersPlay, starts } from '../../app/stage/others/parked';
 import type { Store } from '../../app/state/store';
 import type { Mode, StudioState } from '../../app/state/types';
 import { h } from '../dom/h';

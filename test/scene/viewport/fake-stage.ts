@@ -1,7 +1,7 @@
 /** A viewport on a stage without WebGL, two robots to stand on it, and where they are drawn. */
 import * as THREE from 'three';
 import { expect, vi } from 'vitest';
-import { stageBase } from '@/app/scene/frame';
+import { stageBase } from '@/app/stage/frame';
 import type { RobotBase } from '@/app/state/types';
 import type { Assembly } from '@/cad/assembly/types';
 import { lowestZ, solids } from '@/cad/common/lowest';

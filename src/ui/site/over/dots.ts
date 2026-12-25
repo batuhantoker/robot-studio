@@ -1,5 +1,5 @@
 /** Where on the stage something can be pulled or added at what is picked. */
-import type { Handle } from '../../../app/controller/site/edit/now';
+import type { Handle } from '../../../app/site/edit/now';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { round } from '../../../core/site/edit/foot';
 import { handles } from '../../../core/site/edit/grow';

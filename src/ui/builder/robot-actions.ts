@@ -1,5 +1,5 @@
 /** Actions on the active robot: build with it, export, duplicate, delete, or make an editable CAD twin. */
-import { roleOf } from '../../app/library/parts';
+import { roleOf } from '../../app/library/builder/parts';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';

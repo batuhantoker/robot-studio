@@ -1,6 +1,6 @@
 /** The robots in public/robots: fetched locally, never committed, so tests that need them only run where the pack is. */
 import { existsSync, readFileSync } from 'node:fs';
-import type { CatalogRobot } from '@/app/robots/catalog';
+import type { CatalogRobot } from '@/app/library/catalog';
 
 const ROOT = 'public/robots/';
 export const pack = existsSync(`${ROOT}index.json`);

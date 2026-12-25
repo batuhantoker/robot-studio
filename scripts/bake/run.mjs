@@ -15,7 +15,7 @@ const start = Date.now();
 async function bake() {
   const server = await createServer({ root: ROOT, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
   try {
-    const { bakePresets } = await server.ssrLoadModule('/src/app/presets/bake.ts');
+    const { bakePresets } = await server.ssrLoadModule('/src/app/library/presets/bake.ts');
     const files = bakePresets((id, ms) => console.log(`bake: ${id} ${(ms / 1000).toFixed(1)} s`));
     fs.mkdirSync(out, { recursive: true });
     let bytes = 0;

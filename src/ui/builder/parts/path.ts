@@ -1,5 +1,5 @@
 /** The three connected parts of a built robot, each with its drawing and its figure. A click opens the list to choose another from. */
-import type { PartCard } from '../../../app/library/parts';
+import type { PartCard } from '../../../app/library/builder/parts';
 import type { Part } from '../../../core/build/choices';
 import { h, replace } from '../../dom/h';
 import { icon } from '../../shell/icons';

@@ -8,7 +8,7 @@ import { presetsFor } from '@/core/motion/presets';
 import { standingStops } from '@/core/motion/stand-stops';
 import type { MotionRobot } from '@/core/motion/types';
 import { solveWholeBody } from '@/core/solvers/ik/multi';
-import { arrange, taskSetup, wholeBody } from '@/app/controller/task/setup';
+import { arrange, taskSetup, wholeBody } from '@/app/modes/task/setup';
 import type { RobotSession } from '@/app/robots/session';
 import { isClip, planTask } from '@/core/task/plan/check';
 import { chain, humanoid } from '../../support/humanoid';

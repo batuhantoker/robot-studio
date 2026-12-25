@@ -1,5 +1,5 @@
 /** The quintic blend used for every segment, and the Hermite terms a via adds. */
-import { planOf } from '../../../app/controller/modes/trajectory';
+import { planOf } from '../../../app/modes/trajectory/playback';
 import { compile, isVia } from '../../../core/trajectory/plan';
 import { blend } from '../../../core/trajectory/quintic/profile';
 import { h } from '../../dom/h';

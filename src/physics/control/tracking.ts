@@ -2,7 +2,7 @@
  * Port of serial_arm/simulation.py, for any model: PID tracking, optionally with MuJoCo's bias force,
  * torque clipped to each joint's limit and applied through qfrc_applied (see plant.ts).
  */
-import type { SimReadout } from '../../app/live/bus';
+import type { SimReadout } from '../../app/state/live/bus';
 import { type Follower, follow, followersOf } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
 import { state } from '../runtime/arrays';

@@ -1,6 +1,6 @@
 /** A catalog arm as its foot is measured: the chain from its root to the flange, over the joints that really move it. */
-import type { CatalogRobot } from '@/app/robots/catalog';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import type { CatalogRobot } from '@/app/library/catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { type RobotSession, syncModel } from '@/app/robots/session';
 import { armFit } from '@/cad/assembly/mjcf/mounts';
 import { ownTool } from '@/cad/assembly/mjcf/own-tools';

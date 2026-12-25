@@ -1,5 +1,5 @@
 /** The furthest ahead an arm can stand on a base with nothing for the builder to say, weighed with the studio's tool and with the real one. */
-import { toolWeight } from '@/app/library/tool-weight';
+import { toolWeight } from '@/app/library/builder/tool-weight';
 import { armFit } from '@/cad/assembly/mjcf/mounts';
 import { checkBuild } from '@/core/build/checks/check';
 import type { ArmPart, BasePart } from '@/core/build/parts/types';

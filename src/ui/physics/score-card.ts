@@ -1,6 +1,6 @@
 /** How the current gains are doing, and how every try so far compares. */
-import type { ControlLab } from '../../app/controller/learn/lab';
-import type { Attempt } from '../../app/controller/learn/attempts';
+import type { Attempt } from '../../app/modes/physics/learn/attempts';
+import type { ControlLab } from '../../app/modes/physics/learn/lab';
 import type { RunStats } from '../../core/control/score';
 import { h, replace } from '../dom/h';
 

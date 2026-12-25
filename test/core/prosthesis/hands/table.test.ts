@@ -1,6 +1,6 @@
 /** The table of grips as a whole: complete for every catalog hand, and it builds the way the app loads it. */
 import { describe, expect, it } from 'vitest';
-import { GraspController } from '@/app/controller/grasp/controller';
+import { GraspController } from '@/app/modes/motion/grasp/controller';
 import { presetsFor } from '@/core/motion/presets';
 import { GRASPS } from '@/core/prosthesis/hands/table';
 // @ts-expect-error plain JS fetch scripts

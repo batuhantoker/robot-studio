@@ -1,7 +1,7 @@
 /** Physics mode's panel: the control lab, then how the motors and tracking are doing right now. */
-import type { Scope } from '../../app/controller/learn/groups';
-import type { LiveBus } from '../../app/live/bus';
+import type { Scope } from '../../app/modes/physics/learn/groups';
 import type { RobotSession } from '../../app/robots/session';
+import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { STAND_SECONDS } from '../../physics/control/stand';

@@ -29,17 +29,17 @@ import '@/ui/styles/guide.css';
 import '@/ui/styles/pilot.css';
 import '@/ui/styles/lab.css';
 import { mountFolding } from '@/ui/shell/fold';
-import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { createLayout } from '@/ui/shell/layout';
+import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { initialState } from './bootstrap/initial-state';
 import { mountPanels } from './bootstrap/mount-panels';
-import { openStage, showArrival, takeStage } from './bootstrap/stage-link';
-import { bindScene } from './controller/stage/scene';
-import { Studio } from './controller/studio/studio';
-import { catalog, loadCatalog } from './robots/catalog';
-import { settleTool } from './robots/fitted';
-import { saveScene } from './scene/storage';
+import { catalog, loadCatalog } from './library/catalog';
+import { settleTool } from './robots/tools/fitted';
+import { openStage, showArrival, takeStage } from './site/link/arrival';
+import { bindScene } from './stage/scene';
+import { saveScene } from './stage/storage';
 import { Store } from './state/store';
+import { Studio } from './studio/studio';
 
 // Before the statistics, which send the whole address: a stage in it is nobody else's business.
 const link = takeStage();

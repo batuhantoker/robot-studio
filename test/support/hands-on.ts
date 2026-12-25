@@ -1,7 +1,7 @@
 /** A stage worked on by hand, for tests without a page: seen from straight above, its middle at pixel 500, 500 and a metre 100 px long. */
 import { vi } from 'vitest';
-import { Editing } from '@/app/controller/site/edit/editing';
-import type { Studio } from '@/app/controller/studio/studio';
+import { Editing } from '@/app/site/edit/editing';
+import type { Studio } from '@/app/studio/studio';
 import type { Placed } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { deskOf } from './site-desk';

@@ -1,7 +1,7 @@
 /** What the Stage tab works with, for tests without a page: the real stage, which isn't drawn, and robots that only stand there. */
 import { vi } from 'vitest';
 import { initialState } from '@/app/bootstrap/initial-state';
-import { SiteController } from '@/app/controller/site/controller';
+import { SiteController } from '@/app/site/controller';
 import { Store } from '@/app/state/store';
 import type { StudioState } from '@/app/state/types';
 import type { Item, Site } from '@/core/site/types';

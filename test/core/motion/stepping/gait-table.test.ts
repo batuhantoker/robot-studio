@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { footingOf } from '@/app/controller/motion/footing';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { footingOf } from '@/app/modes/motion/footing';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { bodyOf } from '@/core/motion/body';
 import table from '@/core/motion/stepping/gaits.json';
 import { steppingRung } from '@/core/motion/presets';

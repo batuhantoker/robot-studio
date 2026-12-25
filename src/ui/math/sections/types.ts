@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../../app/live/bus';
+import type { Snapshot } from '../../../app/state/live/bus';
 import type { StudioState } from '../../../app/state/types';
 import type { Limb } from '../../../core/chain/limbs/types';
 import type { IkResult } from '../../../core/solvers/ik/types';

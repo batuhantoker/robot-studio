@@ -1,10 +1,10 @@
 /** Robot builder: compose a chain from the joint catalogue; every edit re-validates and rebuilds. */
-import { armFit } from '../../cad/assembly/mjcf/mounts';
-import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
-import { roleOf } from '../../app/library/parts';
-import { bindToolLink, fitTool, fittedTool, twinToolIssue } from '../../app/robots/fitted';
+import { roleOf } from '../../app/library/builder/parts';
+import { bindToolLink, fitTool, fittedTool, twinToolIssue } from '../../app/robots/tools/fitted';
 import type { Store } from '../../app/state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../../app/state/types';
+import { armFit } from '../../cad/assembly/mjcf/mounts';
+import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
 import { EFFECTOR_KINDS, EFFECTOR_LIST, isEffectorKind } from '../../core/robot/effectors/kinds';
 import { JOINT_KINDS } from '../../core/robot/joints/kinds';
 import { addLabel, addableKinds, kindChoices } from '../../core/robot/joints/placement';

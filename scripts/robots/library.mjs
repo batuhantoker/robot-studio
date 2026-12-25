@@ -5,7 +5,7 @@ import path from 'node:path';
 import { libraryEntries, updateReadme } from './library/render.mjs';
 import { MANIFEST, STUDIO } from './paths.mjs';
 
-// Matches src/app/presets/load.ts: the other serial-arm files are test fixtures, not library robots.
+// Matches src/app/library/presets/load.ts: the other serial-arm files are test fixtures, not library robots.
 const studio = path.join(STUDIO, 'presets', 'studio');
 const presets = [
   path.join(STUDIO, 'presets', 'serial-arm', 'original_4dof.json'),

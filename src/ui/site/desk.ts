@@ -1,6 +1,6 @@
 /** What the parts of the Stage tab work with. */
-import type { SiteController } from '../../app/controller/site/controller';
-import type { Editing } from '../../app/controller/site/edit/editing';
+import type { SiteController } from '../../app/site/controller';
+import type { Editing } from '../../app/site/edit/editing';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { Vec3 } from '../../core/math/linear/vec';

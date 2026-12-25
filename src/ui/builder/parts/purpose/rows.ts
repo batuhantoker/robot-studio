@@ -1,5 +1,5 @@
 /** The rows of the question: a purpose with its picture, the way round it, and a robot that does one. */
-import type { RobotCard } from '../../../../app/library/robots-for';
+import type { RobotCard } from '../../../../app/library/builder/robots-for';
 import { PURPOSES, type PurposeId } from '../../../../core/purpose/table';
 import { h } from '../../../dom/h';
 import { icon } from '../../../shell/icons';

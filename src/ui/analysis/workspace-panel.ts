@@ -1,5 +1,5 @@
 /** Workspace & limits of the whole robot: every limb sampled, coloured by what limits it. */
-import type { WorkspaceStudy } from '../../app/controller/workspace/study';
+import type { WorkspaceStudy } from '../../app/modes/workspace';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { WorkspaceMetric } from '../../scene/overlays/workspace';

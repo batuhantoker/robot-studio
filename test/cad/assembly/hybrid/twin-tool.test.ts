@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
-import { sessionFromTwin } from '@/app/robots/from-twin';
-import { restTwin } from '@/app/robots/twin-rest';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
+import { sessionFromTwin } from '@/app/robots/load/from-twin';
+import { restTwin } from '@/app/robots/load/twin-rest';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { limbQ } from '@/core/chain/limbs/types';
 import { toStudioDict } from '@/core/robot/io/export';

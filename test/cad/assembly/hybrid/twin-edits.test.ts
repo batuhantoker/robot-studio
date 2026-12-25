@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
-import { sessionFromTwin } from '@/app/robots/from-twin';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
+import { sessionFromTwin } from '@/app/robots/load/from-twin';
+import { restTwin } from '@/app/robots/load/twin-rest';
 import { pose } from '@/app/robots/session';
-import { restTwin } from '@/app/robots/twin-rest';
 import { cadPlan } from '@/cad/assembly/hybrid/match';
 import type { Assembly } from '@/cad/assembly/types';
 import { chainFrames } from '@/core/chain/kinematics/frames';

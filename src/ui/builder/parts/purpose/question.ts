@@ -1,7 +1,7 @@
 /** "What is it for?" on top of the Build tab: one line that opens into the purposes, and behind each the robots that do it. */
-import type { Builds } from '../../../../app/controller/studio/builds';
-import { type RobotCard, robotsFor } from '../../../../app/library/robots-for';
-import { catalog } from '../../../../app/robots/catalog';
+import { type RobotCard, robotsFor } from '../../../../app/library/builder/robots-for';
+import { catalog } from '../../../../app/library/catalog';
+import type { Builds } from '../../../../app/library/edit/builds';
 import type { Store } from '../../../../app/state/store';
 import type { StudioState } from '../../../../app/state/types';
 import { recipeText } from '../../../../core/build/link';

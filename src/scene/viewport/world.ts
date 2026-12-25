@@ -1,6 +1,6 @@
 /** What the robots stand in: the studio set or a flight world, drawn from the active robot's placement and moved as it is driven. */
 import type * as THREE from 'three';
-import { ORIGIN, reanchorPoint, relativeBase, stageBase } from '../../app/scene/frame';
+import { ORIGIN, reanchorPoint, relativeBase, stageBase } from '../../app/stage/frame';
 import type { RobotBase } from '../../app/state/types';
 import { rodrigues } from '../../core/math/linear/mat3';
 import { type Transform, compose } from '../../core/math/linear/transform';

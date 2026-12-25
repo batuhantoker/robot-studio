@@ -1,5 +1,5 @@
 /** What is wrong on the stage, one thing at a time at its top left, with the button that puts it right. */
-import type { Wrong } from '../../../app/controller/site/wrong';
+import type { Wrong } from '../../../app/site/problems/wrong';
 import { type Problem, about } from '../../../core/site/check/problem';
 import { h } from '../../dom/h';
 import { whileStaging } from '../../shell/staging';

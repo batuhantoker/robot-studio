@@ -10,15 +10,15 @@ import { mountProblems } from '../../ui/site/problems/line';
 import { sharing } from '../../ui/site/share';
 import { mountVoice } from '../../ui/site/voice';
 import type { SceneControls } from '../../ui/stage/scene-robots/controls';
-import { bindSiteClipboard } from '../controller/site/edit/clipboard';
-import { bindSiteKeys } from '../controller/site/edit/keys';
-import { bindSiteViews, seeThings, viewCentre, viewThings } from '../controller/site/place';
-import { stopped } from '../controller/site/stopped';
-import { Touching } from '../controller/site/touching';
-import { Wrong } from '../controller/site/wrong';
-import type { Studio } from '../controller/studio/studio';
-import { catalog } from '../robots/catalog';
-import { linkTo } from '../site/sharing';
+import { catalog } from '../library/catalog';
+import { bindSiteClipboard } from '../site/edit/clipboard';
+import { bindSiteKeys } from '../site/edit/keys';
+import { linkTo } from '../site/link/sharing';
+import { bindSiteViews, seeThings, viewCentre, viewThings } from '../site/place';
+import { stopped } from '../site/problems/stopped';
+import { Touching } from '../site/problems/touching';
+import { Wrong } from '../site/problems/wrong';
+import type { Studio } from '../studio/studio';
 
 /** Has the keys of the stage while it has the focus. */
 function focusable(canvas: HTMLCanvasElement): HTMLCanvasElement {

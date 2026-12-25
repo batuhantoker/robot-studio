@@ -1,5 +1,5 @@
 /** The dots and the knob at what is picked. While something is in hand they are away. */
-import type { Handle } from '../../../app/controller/site/edit/now';
+import type { Handle } from '../../../app/site/edit/now';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { h } from '../../dom/h';
 import { icon } from '../../shell/icons';

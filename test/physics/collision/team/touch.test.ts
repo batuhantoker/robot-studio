@@ -1,9 +1,9 @@
 /** The team checker against one ordinary model of the same robots: both must find the same contacts. */
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { CatalogRobot } from '@/app/robots/catalog';
+import type { CatalogRobot } from '@/app/library/catalog';
 import { moduleLabel } from '@/app/robots/contact';
-import { sessionFromCatalog } from '@/app/robots/from-catalog';
+import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { bodyShapes } from '@/cad/assembly/drawn';
 import type { RobotSpec } from '@/core/robot/schema/types';
 import { ModelHandle } from '@/physics/model/handle';

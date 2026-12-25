@@ -1,7 +1,7 @@
 /** Where the viewport draws the robots, and where it says they stand. */
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { stageBase } from '@/app/scene/frame';
+import { stageBase } from '@/app/stage/frame';
 import { FLAT, POINT, SQUAT, close, loop, low, stage, turned } from './fake-stage';
 
 describe('where a robot stands', () => {

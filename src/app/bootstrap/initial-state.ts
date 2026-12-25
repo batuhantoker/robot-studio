@@ -1,17 +1,17 @@
 /** Starting state: library from presets, fetched CAD and saved robots; the URL can pick the robot, or bring one built from parts. */
-import { buildEntries } from '../library/entries';
-import { openLinked } from '../library/linked';
-import { loadMine } from '../library/storage';
-import { arriving } from '../controller/site/robots';
-import { persist } from '../controller/studio/library-actions';
-import type { Catalog } from '../robots/catalog';
-import { ORIGIN } from '../scene/frame';
-import { resumed } from '../scene/parked';
-import { MAIN_KEY, restoreScene } from '../scene/storage';
-import { loadSites } from '../site/storage';
-import type { StudioState } from '../state/types';
 import { loadSurroundings } from '../../scene/stage/surroundings';
-import type { Arrival } from './stage-link';
+import type { Catalog } from '../library/catalog';
+import { persist } from '../library/edit/actions';
+import { buildEntries } from '../library/entries';
+import { openLinked } from '../library/link/built';
+import { loadMine } from '../library/storage';
+import type { Arrival } from '../site/link/arrival';
+import { arriving } from '../site/robots';
+import { loadSites } from '../site/storage';
+import { ORIGIN } from '../stage/frame';
+import { resumed } from '../stage/others/parked';
+import { MAIN_KEY, restoreScene } from '../stage/storage';
+import type { StudioState } from '../state/types';
 
 /** `sent` is the stage that came with the address, if one did. */
 export function initialState(catalog: Catalog | null, sent: Pick<Arrival, 'site' | 'library'> | null = null): StudioState {
