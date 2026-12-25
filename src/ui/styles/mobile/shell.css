@@ -13,6 +13,7 @@
   .brand { padding-right: 0; margin: 0; border: none; }
   .brand span { display: none; }
   .robot-title { display: grid; grid-template-columns: minmax(0, auto) auto; align-items: center; align-content: center; gap: 0 4px; height: 42px; padding: 0 6px 0 8px; }
+  .robot-title > span { display: contents; }
   .robot-title b { max-width: 100%; font-size: 14px; }
   .robot-title small { display: block; grid-column: 1; grid-row: 2; font-size: 10.5px; line-height: 1.2; }
   .robot-title .chev { grid-column: 2; grid-row: 1 / 3; }

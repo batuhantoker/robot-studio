@@ -13,7 +13,7 @@ export function mountTopbar(el: HTMLElement, store: Store<StudioState>, titleOf:
   enabled: (m: Mode) => boolean = () => true, onHelp: () => void = () => undefined, graphs: HTMLElement | null = null): void {
   const name = h('b');
   const detail = h('small');
-  const title = h('button.robot-title', { title: 'Choose a robot', onclick: () => reveal('robots') }, name, detail, icon(ICON.chevron, 'ico chev'));
+  const title = h('button.robot-title', { title: 'Choose a robot', onclick: () => reveal('robots') }, h('span', {}, name, detail), icon(ICON.chevron, 'ico chev'));
   const toggleTour = () => store.set({ touring: !store.state.touring });
   const tour = h('button.tourchip', { onclick: toggleTour, title: 'A guided tour of the loaded robot' }, h('i.dot'), h('span', {}, 'Auto tour'));
   const help = h('button.icon-btn.help', { onclick: onHelp, title: 'Show me around  ( ? )', 'aria-label': 'Show me around' }, icon(ICON.help));
