@@ -5,7 +5,7 @@ import { stuck } from '@/core/site/check/stuck';
 import type { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { pack } from '../../../support/pack';
-import { type Member, crewed } from '../../../support/site/crew';
+import { type Member, crewed, opened } from '../../../support/site/crew';
 
 const DEG = Math.PI / 180;
 
@@ -28,7 +28,7 @@ describe.skipIf(!pack)('two robots', () => {
     ['one belt and one pallet', 'packing', { x: 0.47, y: -1.01, yaw: 270 * DEG }, { from: 'belt-4', to: 'pallet-1', stand: 0.5 }],
     ['a machine and past it', 'machining', { x: 0.13, y: 0.89, yaw: 135 * DEG }, { from: 'belt-1', to: 'belt-5', stand: 0.6 }],
   ])('%s: %s', async (_, id, at, set) => {
-    const { plant, crew } = await crewed(id, 180, { at, set });
+    const { plant, crew } = await crewed(opened(id), 180, { at, set });
     for (let minute = 0; minute < 2; minute++) {
       const { laid, met } = works(plant, crew, 60);
       expect(met).toEqual([]);
@@ -37,7 +37,7 @@ describe.skipIf(!pack)('two robots', () => {
   });
 
   it('that stand too near to each other for that say so, and still never touch', async () => {
-    const { plant, crew } = await crewed('storage', 180, { at: { x: 4.64, y: -2.51, yaw: 135 * DEG }, set: { from: 'pallet-2', to: 'belt-1', stand: 0.6 } }), { met } = works(plant, crew, 40);
+    const { plant, crew } = await crewed(opened('storage'), 180, { at: { x: 4.64, y: -2.51, yaw: 135 * DEG }, set: { from: 'pallet-2', to: 'belt-1', stand: 0.6 } }), { met } = works(plant, crew, 40);
     expect(met).toEqual([]);
     expect(stuck(plant).map(({ words }) => words.at(-1))).toEqual([' can’t get past another robot.', ' can’t get past another robot.']);
   });

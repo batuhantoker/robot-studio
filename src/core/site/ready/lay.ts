@@ -10,6 +10,8 @@ export interface Ready {
   items: readonly Item[];
   /** Those that work there. */
   robots?: readonly Omit<Placement, 'key'>[];
+  /** Those that do it where the library lacks one of them. */
+  seconds?: readonly Omit<Placement, 'key'>[];
   /** Where others go, in turn. */
   places: readonly Spot[];
 }

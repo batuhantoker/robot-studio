@@ -5,6 +5,8 @@ const WAY = { width: 0.6, height: 0.6, speed: 0.4 }, HIGH = { ...WAY, height: 1 
 const main = line(spot(-4.3, 1.8), ['infeed-1', { ...WAY, what: 'box', every: 6 }], ['belt-1', { ...WAY, length: 1 }], ['merge-1', WAY], ['belt-2', { ...WAY, length: 2.4 }], ['inspection-1', { ...WAY, side: 'right', bad: 5 }],
   ['curve-1', TURN], ['belt-6', { ...WAY, length: 0.8 }], ['split-1', { ...WAY, side: 'right', sends: 'tote' }], ['belt-3', { ...WAY, length: 0.6 }]);
 
+const JOB = { from: 'belt-3', to: 'pallet-1', stand: 0.4 };
+
 export const sorting: Ready = {
   id: 'sorting',
   name: 'Sorting line',
@@ -26,6 +28,7 @@ export const sorting: Ready = {
     thing('pallet-1', 4.5, -1.2, 90, { load: 'none', high: 1.05, swap: true }),
     thing('rack-1', 4.9, 4.15, -90, { bays: 1, wide: 3, gap: 1.2, look: 2 }),
   ],
-  robots: [arm('armor-staubli-rx160', 'suction', spot(4.5, -2.25, 140), { from: 'belt-3', to: 'pallet-1', stand: 0.4 })],
+  robots: [arm('armor-staubli-rx160', 'suction', spot(4.5, -2.25, 140), JOB)],
+  seconds: [arm('armor-kawasaki-rs025n', 'suction', spot(4.5, -2.25, 140), JOB)],
   places: [spot(-0.9, 1.06), spot(-3.4, 0.3), spot(-3.4, -1.6), spot(1.6, -4.4)],
 };

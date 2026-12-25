@@ -54,6 +54,14 @@ describe.each(READY.map((r) => [r.id, r] as const))('the ready-made stage %s', (
   });
 });
 
+it('has another robot for the same job where the library lacks one', () => {
+  for (const ready of READY.filter((r) => r.robots)) {
+    const [first, second, half] = [() => true, () => false, (robot: string) => !ready.robots![0].entry!.startsWith(robot)].map((has) => siteOf(ready, 'mine', 'Mine', has)), jobOf = ({ robots }: Site) => { const { stand: _, ...job } = robots![0].set!; return job; };
+    expect(second.robots![0].entry).not.toBe(first.robots![0].entry);
+    expect([jobOf(second), half, isUntouched(second)]).toEqual([jobOf(first), second, true]);
+  }
+});
+
 it('offers stages by names and numbers of their own', () => {
   for (const all of [READY.map((r) => r.id), READY.map((r) => r.name), ...READY.map((r) => r.items.map((i) => i.id))]) expect(new Set(all).size).toBe(all.length);
   expect(READY.every((r) => r.places.length === 4)).toBe(true);

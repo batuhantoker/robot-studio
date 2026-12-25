@@ -24,5 +24,6 @@ export const storage: Ready = {
     thing('passer-1', 0, 0, 0, { look: 7 }, [[-6, -4.2], [6, -4.2], [6, 2.4], [-4, 2.4]]),
   ],
   robots: [arm('armor-fanuc-crx20ia-l', 'vacuum_pad', spot(3.63, -2.57), { from: 'pallet-2', to: 'belt-1', stand: 0.6 })],
+  seconds: [arm('armor-kawasaki-rs025n', 'vacuum_pad', spot(3.45, -2.34), { from: 'pallet-2', to: 'belt-1', stand: 0.5 })],
   places: [spot(3.9, -2.3), spot(-0.4, -1.8, 90), spot(-2, -3, 90), spot(4.6, 0.4)],
 };

@@ -6,6 +6,8 @@ const WAY = { width: 0.5, height: 0.7 }, SUPPLY = { width: 0.5, height: 0.75 }, 
 const out = line(spot(-4.2, 0.8), ['belt-2', { ...WAY, length: 5.8 }], ['sealer-1', WAY], ['curve-1', TURN], ['belt-3', { ...WAY, length: 1 }], ['curve-2', TURN], ['belt-4', { ...WAY, length: 3.1 }]);
 const BENCH = { length: 1.2, panel: true }, bays = [-2.6, -0.4, 1.8];
 
+const JOB = { from: 'belt-4', to: 'pallet-1', stand: 0.5 };
+
 export const packing: Ready = {
   id: 'packing',
   name: 'Packing line',
@@ -25,6 +27,7 @@ export const packing: Ready = {
     thing('passer-1', 0, 0, 0, { look: 7, walks: 'back' }, [[-5.4, -2.6], [-2.9, -2.6], [-2.9, -4.8], [5.9, -4.8], [5.9, 3]]),
     thing('rack-1', 5.1, 4.35, -90, { bays: 1, wide: 2.7, gap: 1.2, look: 4 }),
   ],
-  robots: [arm('armor-kuka-kr16', 'vacuum_pad', spot(-0.6, -2.15, 45), { from: 'belt-4', to: 'pallet-1', stand: 0.5 })],
+  robots: [arm('armor-kuka-kr16', 'vacuum_pad', spot(-0.6, -2.15, 45), JOB)],
+  seconds: [arm('armor-kawasaki-rs025n', 'vacuum_pad', spot(-0.6, -2.15, 45), JOB)],
   places: [spot(-0.05, -2.15), spot(-3.6, -0.4), spot(-4.8, 2.4, 90), spot(-4, -3.8)],
 };

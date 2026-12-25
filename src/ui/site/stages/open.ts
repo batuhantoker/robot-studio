@@ -43,5 +43,8 @@ export const readyStages = (desk: Desk): Ready[] => READY.map((r) => ({
   name: r.name,
   // With the robots that work there, or one: the other places are for as many as there are.
   plan: planOf({ ...siteOf(r, r.id), robots: siteOf(r, r.id).robots!.slice(0, r.robots?.length || 1) }),
-  open: () => change(desk, () => desk.start(siteOf(r, freshSite().id, freeName(r.name, desk.store.state.site))), desk.seeWork),
+  open: () => change(desk, () => {
+    const { site, library } = desk.store.state;
+    desk.start(siteOf(r, freshSite().id, freeName(r.name, site), (robot) => library.some((e) => e.id === robot)));
+  }, desk.seeWork),
 }));

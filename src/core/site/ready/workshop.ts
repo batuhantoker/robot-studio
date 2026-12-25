@@ -3,6 +3,8 @@ import { type Ready, arm, line, spot, thing } from './lay';
 
 const LOW = { width: 0.3, height: 0.65 };
 
+const JOB = { from: 'belt-1', at: 'press-1', to: 'belt-2', stand: 0.4 };
+
 export const workshop: Ready = {
   id: 'workshop',
   name: 'Workshop',
@@ -23,6 +25,7 @@ export const workshop: Ready = {
     thing('trolley-2', 2.6, -0.4, 0, { load: 'blank' }),
     thing('area-1', 1, 0.62, 0, { length: 1.8, width: 1.2, color: 'blue' }),
   ],
-  robots: [arm('armor-doosan-m1013', 'parallel', spot(-0.85, 2.15, 90), { from: 'belt-1', at: 'press-1', to: 'belt-2', stand: 0.4 })],
+  robots: [arm('armor-doosan-m1013', 'parallel', spot(-0.85, 2.15, 90), JOB)],
+  seconds: [arm('armor-kawasaki-rs013n', 'parallel', spot(-0.85, 2.15, 90), JOB)],
   places: [spot(1, 0.4), spot(-1, -0.4), spot(3, -2.2, 90), spot(-1, -2.6, 90)],
 };

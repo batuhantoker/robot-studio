@@ -5,18 +5,20 @@ import { stuck } from '@/core/site/check/stuck';
 import { problems } from '@/core/site/check/all';
 import { Things } from '@/core/site/run/things';
 import { pack } from '../../../support/pack';
-import { crewed } from '../../../support/site/crew';
+import { crewed, opened } from '../../../support/site/crew';
 
 /** Laid in this many seconds at the least; a machine that takes its time is what keeps a robot waiting. */
 const SECONDS = 180;
 const LEAST: Readonly<Record<string, number>> = { machining: 9, packing: 18, sorting: 24, workshop: 9, storage: 16 };
 
 describe.skipIf(!pack)('the robot of a ready-made stage', () => {
-  it.each(Object.keys(LEAST))('does its job in %s', async (id) => {
-    const { plant, crew: [{ key, session, worker, hand: { arm, whole } }] } = await crewed(id, 180);
+  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('does its job in %s, as the %s choice', async (id, choice) => {
+    const { plant, crew: [{ key, session, worker, hand: { arm, whole } }] } = await crewed(opened(id, choice === 'first'), 180);
     const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>(), was = plant.tally.of(key).parts;
+    let begins = 0;
     for (let i = 0; i < 60 * SECONDS; i++) {
       plant.advance(1 / 60);
+      if (worker.says.state === 'works') begins ||= plant.time;
       if (i % 12) continue;
       // Its own stand is a part of it.
       const near = things.all().filter((t) => t.id !== key && t.good?.id !== worker.held?.good.id);
@@ -25,5 +27,7 @@ describe.skipIf(!pack)('the robot of a ready-made stage', () => {
     }
     expect([...hits, ...wrong, ...problems(plant.layout, new Map())]).toEqual([]);
     expect(plant.tally.of(key).parts - was).toBeGreaterThanOrEqual(LEAST[id]);
+    // It has gone to where it waits, and then right to work.
+    expect(begins - (plant.time - SECONDS)).toBeLessThan(5);
   });
 });
