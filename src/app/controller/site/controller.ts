@@ -13,6 +13,7 @@ import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
 import { stageTime } from './pace';
 import { type Drawn, alike, gathered, lacking, standAs } from './robots';
+import { bindOwnStage } from './setting';
 import { itemNow } from './standing';
 
 export class SiteController {
@@ -40,7 +41,8 @@ export class SiteController {
     });
     store.on(['scene'], () => this.robotsMoved());
     store.on(['picked'], () => this.mark());
-    store.on(['mode'], (s) => s.mode === 'stage' ? this.enter(s) : s.picked.length && this.pick());
+    bindOwnStage(store);
+    store.on(['mode'], (s) => s.mode !== 'stage' && s.picked.length && this.pick());
   }
 
   /** With every frame, `dt` seconds after the last, in which the robots made `made` seconds of theirs. */
@@ -185,10 +187,5 @@ export class SiteController {
     const { picked } = this.store.state, there = picked.map((id) => this.standing(id));
     if (there.includes(null)) this.pick(...picked.filter((_, i) => there[i]));
     else this.view.pick(there.filter((t) => t !== null));
-  }
-
-  /** The builder works on the user's own stage, whatever setting was there. */
-  private enter({ surroundings }: StudioState): void {
-    if (surroundings.environment !== 'built') this.store.set({ surroundings: { ...surroundings, environment: 'built' } });
   }
 }

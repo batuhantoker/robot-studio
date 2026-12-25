@@ -8,6 +8,7 @@ describe('the stage builder', () => {
     expect(studio.viewport.site.visible).toBe(false);
     store.set({ mode: 'stage' });
     expect(store.state.surroundings.environment).toBe('built');
+    studio.site.add('bench', { x: 2, y: 0, yaw: 0 });
     store.set({ mode: 'motion' });
     expect(store.state.surroundings.environment).toBe('built');
   });

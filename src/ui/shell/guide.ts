@@ -20,14 +20,15 @@ interface Step {
 
 const STEPS: Step[] = [
   { target: '.robot-title', title: 'Your robot', text: 'Click its name to browse the library: arms, humanoids, legged, CAD.' },
-  { target: '.modes', phone: '.mode-button', title: 'Modes', text: 'Eight ways to use the robot. Each mode changes the stage and the bar under it.' },
+  { target: '.modes', phone: '.mode-button', title: 'Modes', text: 'Nine ways to use the robot. Each mode changes the stage and the bar under it.' },
   { target: '.dock-stack > *', mode: 'motion', click: '.motion-bar .seg .tb:not(.on)', title: 'The mode’s bar', text: 'Controls for the current mode live under the robot. Here: demo motions.' },
   { target: '.dock-stack > *', mode: 'trajectory', title: 'Trajectory', text: 'Add stops, drag them in the view, scrub the path, then render a video.' },
   { target: '.stage-tools .stage-robots', title: 'On stage', text: 'Put up to four robots on one stage. They run together, and stop before they touch.' },
   { target: '.view-panel', click: '.stage-tools .stage-view', title: 'View', text: 'Looks, glass and section cutaways, explode, overlays. Isolate a part to see what it’s made of.' },
-  { target: '.stage-tools > .stage-settings:not(.view-panel):not(.scene-panel)', click: '.stage-tools > .stage-gear:not(.stage-robots):not(.stage-view)', title: 'Surroundings', text: 'Backdrop, floor and a setting: desk, lab, work cell… with loose parts to pick up.' },
-  { target: '.side.left:not(.closed) nav.tabs, .side.left .rail', phone: '.dock button[data-tab="robots"], .dock button[data-tab="build"]', title: 'Robots and Build', text: 'Browse the library. Or build your own robot: from a base, an arm and a tool, or an arm joint by joint.' },
-  { target: '.side.right:not(.closed) nav.tabs, .side.right .rail', phone: '.dock', title: 'Live, Math, Analysis', text: 'Live numbers, the math behind them, and the current mode’s charts.' },
+  { target: '.stage-tools > .stage-settings:not(.view-panel):not(.scene-panel)', click: '.stage-tools > .stage-gear:not(.stage-robots):not(.stage-view)', title: 'Surroundings', text: 'Backdrop, floor and a setting: your own stage, a desk, a lab, a work cell… with loose parts to pick up.' },
+  { target: '.side.left:not(.closed) nav.tabs, .side.left .rail', phone: '.dock button[data-tab="robots"], .dock button[data-tab="build"]', title: 'Robots and Build', text: 'Browse the library. Or get a new robot: say what it is for, choose a base, an arm and a tool, or draw an arm joint by joint.' },
+  { target: '.side.left:not(.closed) .site-tab, .side.left .rail', phone: '.dock button[data-tab="stage"]', mode: 'stage', title: 'Stage', text: 'Build the place your robots work in: belts, machines, people. It runs while you build.' },
+  { target: '.side.right:not(.closed) nav.tabs, .side.right .rail', phone: '.dock', mode: 'pose', title: 'Live, Math, Analysis', text: 'Live numbers, the math behind them, and the current mode’s charts.' },
   { target: '.graphs-chip', title: 'Graphs', text: 'How joints, torque and the tool change over time, in every mode. Hover to read any moment.' },
   { target: '.top-right .help', title: 'That’s it', text: 'Replay this any time with ?. Shortcuts: / search, [ ] panels, G graphs.' },
 ];
