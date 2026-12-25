@@ -10,7 +10,7 @@ const partsOf = (set: Settings) => [...new Set(layout(site(item(ID, 0, 0, 0, set
 
 describe('a workbench', () => {
   it('has drawers where there is room for them, and what is switched on', () => {
-    expect([partsOf({}), partsOf({ length: 1 }), partsOf(ALL)]).toEqual([['top', 'leg', 'drawers'], ['top', 'leg'], ['top', 'leg', 'drawers', 'panel', 'lamp', 'vice']]);
+    expect([partsOf({}), partsOf({ length: 1 }), partsOf(ALL)]).toEqual([['top', 'shelf', 'leg', 'drawers'], ['top', 'shelf', 'leg'], ['top', 'shelf', 'leg', 'drawers', 'panel', 'lamp', 'vice']]);
   });
 
   it('has goods laid on it beside the vice, the lamp and the panel, never in them', () => {

@@ -38,7 +38,7 @@ describe('a robot’s hand', () => {
   });
 
   it('sets a good down on a clear bit of floor, and not under the bench’s leg', () => {
-    const plant = stage(), g = held(plant), leg = plant.layout.items.get('bench-1')!.solids[1].at;
+    const plant = stage(), g = held(plant), leg = plant.layout.items.get('bench-1')!.solids.find((s) => s.part === 'leg')!.at;
     expect(letGo(plant, g, { x: leg.x, y: leg.y, z: 0.01, yaw: 0 })).toBe(false);
     expect(letGo(plant, g, { x: 5, y: 1, z: 0.01, yaw: 0.3 })).toBe(true);
     expect([g.on, g.by, g.at]).toEqual([null, null, { x: 5, y: 1, z: 0, yaw: 0.3 }]);

@@ -1,6 +1,6 @@
 /** Draws a workbench: a thick wooden top on a steel frame with a shelf below, and what it can have besides. */
 import * as THREE from 'three';
-import { type BenchSet, DRAWERS, LEG, TOP } from '../../../core/site/storage/bench';
+import { type BenchSet, DRAWERS, LEG, SHELF, TOP } from '../../../core/site/storage/bench';
 import { tube } from '../building/post';
 import type { Draw } from '../drawing';
 import { PAINT, paint } from '../paints';
@@ -32,11 +32,10 @@ export const drawBench: Draw<BenchSet> = ({ set }) => {
     drum(group, 0.026, 0.012, PAINT.plastic(), i * x, j * y, 0, 0.02, 16);
   }
   for (const i of [-1, 1]) block(group, [LEG * 0.7, length - 2 * LEG, LEG], PAINT.frame(), i * x, 0, under - LEG);
-  for (const j of [-1, 1]) for (const z of [under - LEG, 0.15]) block(group, [depth - 2 * LEG, LEG * 0.7, LEG], PAINT.frame(), 0, j * y, z);
-  block(group, [LEG * 0.7, length - 2 * LEG, LEG], PAINT.frame(), -x, 0, 0.15);
-  // The shelf stops short of the front, for the feet of who stands there.
-  const shelf = depth * 0.62;
-  block(group, [shelf, length - LEG - 0.02, 0.018], PAINT.top(), -(depth - LEG - shelf) / 2 + 0.01, 0, 0.2);
+  for (const j of [-1, 1]) for (const z of [under - LEG, SHELF.high - SHELF.thick - LEG]) block(group, [depth - 2 * LEG, LEG * 0.7, LEG], PAINT.frame(), 0, j * y, z);
+  block(group, [LEG * 0.7, length - 2 * LEG, LEG], PAINT.frame(), -x, 0, SHELF.high - SHELF.thick - LEG);
+  const shelf = depth * SHELF.deep;
+  block(group, [shelf, length - LEG - 0.02, SHELF.thick], PAINT.top(), -(depth - LEG - shelf) / 2 + 0.01, 0, SHELF.high - SHELF.thick);
   if (length >= DRAWERS.from) drawers(group, set);
   if (panel) drawPanel(group, set);
   if (lamp) drawLamp(group, set);

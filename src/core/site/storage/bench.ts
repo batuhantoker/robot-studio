@@ -14,6 +14,8 @@ export interface BenchSet extends Record<string, number | boolean> {
 }
 
 export const TOP = 0.04, LEG = 0.05;
+/** The shelf below: its thickness and its upper side (m), and how much of the depth it takes from the back, short of the feet of who stands there. */
+export const SHELF = { thick: 0.018, high: 0.218, deep: 0.62 };
 /** What it can have besides (m): a block of drawers under one end, a panel at the back, a lamp at one corner of that and a vice at the front. */
 export const DRAWERS = { wide: 0.45, high: 0.4, from: 1.2 };
 export const PANEL = { deep: 0.03, high: 0.8 };
@@ -43,7 +45,10 @@ export function moreOf({ length, depth, height, panel, lamp, vice }: BenchSet): 
 
 /** The top is used this far from the front: no arm reaches further (m). */
 const USED = 0.8;
-const slab = (length: number, depth: number, height: number, off = 0): Solid => ({ part: 'top', shape: 'box', at: upon(height - TOP, off), size: [depth, length, TOP], top: true });
+/** The top with the beams that carry it. */
+const slab = (length: number, depth: number, height: number, off = 0): Solid => ({ part: 'top', shape: 'box', at: upon(height - (TOP + LEG), off), size: [depth, length, TOP + LEG], top: true });
+/** The shelf with the beam behind it. */
+const shelf = (length: number, depth: number): Solid => ({ part: 'shelf', shape: 'box', at: upon(SHELF.high - SHELF.thick - LEG, (LEG + SHELF.deep * depth - depth) / 2), size: [SHELF.deep * depth + LEG, length, SHELF.thick + LEG] });
 
 export const bench: Kind<BenchSet, undefined> = {
   id: 'bench',
@@ -62,6 +67,7 @@ export const bench: Kind<BenchSet, undefined> = {
     const { length, depth, height } = set;
     return [
       slab(length, depth, height),
+      shelf(length, depth),
       ...[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]): Solid => ({
         part: 'leg', shape: 'box', at: upon(0, (i * (depth - LEG)) / 2, (j * (length - LEG)) / 2), size: [LEG, LEG, height - TOP],
       })),
