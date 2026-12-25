@@ -5,16 +5,18 @@ import { type Good, type GoodId, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
 import type { Pose, Site } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
+import { Tally } from './tally';
 import { Turn } from './turn';
 
 export class Plant {
-  /** Seconds since the start, and how many the step being made covers. */
+  /** Seconds since the start, and how many the step being made covers; 0 between steps. */
   time = 0;
   dt = 0;
   layout: Layout;
   /** The robots on the floor, as the stage has them now. */
   robots: readonly Body[] = [];
   readonly goods = new Map<string, Good>();
+  readonly tally = new Tally(this);
   chance: () => number;
   /** Goes up with every good that changes hands. */
   moves = 0;
@@ -34,6 +36,7 @@ export class Plant {
     if (site.id !== this.layout.site.id) this.clear();
     this.layout = layout(site);
     this.order = runningOrder(this.layout);
+    this.tally.refit();
     for (const id of [...this.turns.keys()]) if (!this.layout.items.has(id)) this.forget(id);
     const changed: Turn[] = [];
     for (const [id, placed] of this.layout.items) {
@@ -53,6 +56,7 @@ export class Plant {
   /** Everything from the beginning. */
   restart(): void {
     this.clear();
+    this.tally.refit();
     for (const id of this.layout.items.keys()) this.begin(id);
   }
 
@@ -62,7 +66,9 @@ export class Plant {
       this.dt = seconds / steps;
       this.time += this.dt;
       for (const id of this.order) this.turns.get(id)!.step();
+      this.tally.step(this.dt);
     }
+    this.dt = 0;
   }
 
   turn(item: string): Turn | undefined {
@@ -124,11 +130,13 @@ export class Plant {
     const good = newGood(what, `${what}-${++this.made}`);
     this.goods.set(good.id, good);
     this.move(good, on);
+    if (this.dt) this.tally.made(good);
     good.at = at;
     return good;
   }
 
   drop(good: Good): void {
+    this.tally.gone(good, this.dt > 0);
     this.move(good, null);
     this.goods.delete(good.id);
   }
@@ -137,6 +145,7 @@ export class Plant {
   move(good: Good, on: string | null, by: string | null = null): void {
     this.moves++;
     const at = this.poseOf(good), to = on ? this.layout.items.get(on) : null;
+    if (on || by) this.tally.passes(good, on, by);
     if (good.on) this.carried.set(good.on, this.on(good.on).filter((g) => g !== good));
     if (on) this.carried.set(on, [...this.on(on), good]);
     [good.on, good.by] = [on, by];
@@ -151,7 +160,7 @@ export class Plant {
   private clear(): void {
     [this.time, this.made] = [0, 0];
     this.chance = rng(this.seed);
-    for (const kept of [this.goods, this.carried, this.turns]) kept.clear();
+    for (const kept of [this.goods, this.carried, this.turns, this.tally]) kept.clear();
     this.moves++;
   }
 

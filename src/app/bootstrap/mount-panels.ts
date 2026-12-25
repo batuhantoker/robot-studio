@@ -96,7 +96,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
     told();
     if (issue) layout.setLoading(issue, true);
   });
-  const panes = mountRightTabs(layout.right, store);
+  const panes = mountRightTabs(layout.right, store), robots = sceneControls(studio);
   mountLive(panes.live, store, studio.bus);
   mountMath(panes.math, store, studio.bus, () => studio.ik.result);
   mountAnalysisPane(panes.analysis, store, [
@@ -111,7 +111,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
     }) },
     { modes: ['physics'], el: physicsPanel(store, studio.bus, studio.analysis, () => studio.session) },
     { modes: ['workspace'], el: workspacePanel(store, studio.analysis) },
-    { modes: ['stage'], el: siteReport(store, studio.site) },
+    { modes: ['stage'], el: siteReport({ store, site: studio.site, robots, addOperator: (at) => (studio.site.pick(at), desk.add('operator', { at })) }) },
   ]);
   const stack = h('div.toolbar-stack.dock-stack');
   layout.hudBottom.append(stack);
@@ -121,14 +121,13 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   mountTaskBar(stack, store, studio.task);
   mountRubikBar(stack, store, studio.rubik);
   mountPilotBar(stack, store, studio.pilot, studio.bus);
-  mountSiteBar(stack, store, studio.site);
+  mountSiteBar(stack, { store, site: studio.site, robots, camera: studio.viewport.siteCamera });
   mountPilotPad(layout.stage, store, studio.pilot);
   mountTrajectoryBar(stack, store, studio.bus, studio.analysis, { list: () => studio.trajectoryPresets(), load: (id) => studio.loadTrajectoryPreset(id) });
   mountMaterialLegend(layout.hudTop, store, () => studio.session?.assembly ?? null);
   mountPartsCard(layout.hudTop, store, () => studio.session?.assembly ?? null, (o) => studio.viewport.flash(o), view.parts);
   mountRenderOverlay(layout.stage, studio.recorder);
   mountStageSettings(layout.tools, store);
-  const robots = sceneControls(studio);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
   mountUndo(layout.tools, store, studio.site);
   const desk = mountStageDesk(layout, left.stage, stack, studio, robots);

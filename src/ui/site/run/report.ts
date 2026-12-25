@@ -1,22 +1,101 @@
-/** The Analysis tab of the Stage mode: how the line is doing, item by item. */
-import type { SiteController } from '../../../app/controller/site/controller';
-import type { Store } from '../../../app/state/store';
-import type { StudioState } from '../../../app/state/types';
+/** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how each thing and everyone there is doing. */
 import { called } from '../../../core/site/edit/change';
+import type { Layout } from '../../../core/site/layout';
+import { clock, duration } from '../../../core/site/run/duration';
+import { isPerson } from '../../../core/site/run/leads';
+import { type Tally, isEnd } from '../../../core/site/run/tally';
+import { verdict } from '../../../core/site/run/verdict';
 import { h, replace } from '../../dom/h';
+import type { Desk } from '../desk';
+import { flowsOf, robotSays } from './flows';
+import { type Row, SHARES, SHOWN, hide, row, say } from './row';
+import { sentence } from './sentence';
+import { rateOf, steadily } from './steady';
 
-export function siteReport(store: Store<StudioState>, site: SiteController): HTMLElement {
-  const rows = h('div.site-says');
-  const el = h('div.section', {}, h('header', {}, h('span.cap', {}, 'The line')), rows);
+export interface Watched extends Pick<Desk, 'store' | 'site' | 'robots'> {
+  /** Put an operator to work at a machine. */
+  addOperator(at: string): void;
+}
+
+const HINT = 'Put Parts in at one end of a belt and Parts out at the other, and this counts what comes through.';
+
+/** The counts under the rate. Nothing is turned down on most stages, so that row comes with the first. */
+function counts(): { el: HTMLElement; show(tally: Tally): void } {
+  const lines = ['Came in', 'Went out', 'Turned down', 'On the way', 'One part takes'].map((label) => [h('dt', {}, label), h('dd')]);
+  return {
+    el: h('dl.kv', {}, ...lines.flat()),
+    show({ came, went, turned, onTheWay, takes }) {
+      [came, went, turned, onTheWay.length, takes === null ? '–' : duration(takes)].forEach((v, i) => say(lines[i][1], String(v)));
+      for (const el of lines[2]) hide(el, !turned);
+    },
+  };
+}
+
+/** A titled list of rows, which stay in place while the same ones are in it. */
+function list(aside = ''): { el: HTMLElement; show(title: string, ids: readonly string[], of: (id: string) => Row): void } {
+  const title = h('span.cap'), rows = h('div'), el = h('div.section', {}, h('header', {}, title, aside ? h('span.cap.mu', {}, aside) : null), rows);
+  let was = '';
+  return {
+    el,
+    show(text, ids, of) {
+      const now = ids.join();
+      say(title, text);
+      if (now !== was) replace(rows, ...ids.map((id) => of(id).el));
+      was = now;
+    },
+  };
+}
+
+export function siteReport({ store, site, robots, addOperator }: Watched): HTMLElement {
+  const { plant } = site, { tally } = plant, rows = new Map<string, Row>(), lists: ReturnType<typeof list>[] = [], steady = steadily();
+  const since = h('span.cap.mu'), rate = h('div.big'), count = counts(), told = sentence((id) => site.pick(id), addOperator), hint = h('p.note');
+  const figures = h('div', {}, rate, h('div.cap.mu.site-unit', {}, 'Parts an hour'), count.el, told.el), flows = h('div'), who = list();
+  const key = h('div.site-key', {}, ...SHARES.map(({ look, label }) => h('span', { class: look }, label)));
+  const el = h('div.site-report', {}, h('div.section', {}, h('header', {}, h('span.cap', {}, 'How it runs'), since), figures, hint), flows, who.el);
+  let known: Layout | null = null, seen = false, ran = 0;
+
+  /** The rows there are; those that stay keep their element. */
+  const arrange = (layout: Layout, people: readonly string[]) => {
+    const all = flowsOf(layout), there = new Set([...all.flatMap(({ ids }) => ids), ...people]);
+    const rowOf = (id: string): Row => {
+      const placed = layout.items.get(id), made = rows.get(id) ?? row(!placed || isPerson(placed) ? 'who' : isEnd(placed) ? 'end' : 'flow', () => site.pick(id));
+      rows.set(id, made);
+      return made;
+    };
+    for (const id of rows.keys()) if (!there.has(id)) rows.delete(id);
+    while (lists.length < all.length) lists.push(list('Last 10 min'));
+    all.forEach(({ title, ids }, i) => lists[i].show(title, ids, rowOf));
+    who.show('People and robots', people, rowOf);
+    const shown = lists.slice(0, all.length).map((l) => l.el);
+    if (shown.length !== flows.childElementCount) replace(flows, ...shown);
+    if (shown.at(-1) !== key.parentElement) shown.at(-1)?.append(key);
+  };
+
   const render = () => {
-    if (store.state.mode !== 'stage') return;
-    const { plant } = site;
-    replace(rows, ...store.state.site.items.flatMap((i) => {
-      const say = plant.says(i.id);
-      return say ? [h('div.site-say', { class: say.state }, h('b', {}, called(i)), h('span.mu', {}, say.text))] : [];
-    }));
+    if (store.state.mode !== 'stage' || el.offsetParent === null) return void (seen = false);
+    const { layout } = plant, { items } = layout, fresh = !seen || layout !== known || tally.time < ran, crew = robots.robots(), plays = crew.some(({ key: k }) => robots.doing(k)?.plays);
+    const name = (id: string) => called(items.get(id)!.item);
+    arrange(layout, [...[...items].filter(([, p]) => isPerson(p)).map(([id]) => id), ...crew.map((r) => r.key)]);
+    [known, seen, ran] = [layout, true, tally.time];
+    for (const part of [figures, flows]) hide(part, !tally.runs);
+    hide(hint, tally.runs);
+    hide(who.el, !tally.runs && !plays);
+    say(since, tally.runs ? `${store.state.surroundings.motion ? 'Running' : 'Paused at'} ${clock(tally.time)}` : '');
+    say(hint, plays ? HINT : `Nothing runs yet. ${HINT}`);
+    for (const r of crew) rows.get(r.key)!.show(r.name, robotSays(robots.doing(r.key)));
+    if (!tally.runs) return;
+    say(rate, String(rateOf(tally)));
+    count.show(tally);
+    told.show(steady(verdict(plant), fresh), name);
+    let off = false;
+    for (const [id, r] of rows) {
+      const said = plant.says(id), of = tally.of(id);
+      if (said) r.show(name(id), said, of);
+      off ||= of.off >= SHOWN && !isPerson(items.get(id)!);
+    }
+    key.classList.toggle('all', off);
   };
   site.watch(render, 4);
-  store.on(['mode', 'site'], render);
+  store.on(['mode', 'tab', 'surroundings'], render);
   return el;
 }

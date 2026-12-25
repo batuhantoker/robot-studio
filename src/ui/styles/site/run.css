@@ -1,2 +1,66 @@
-/* The Stage mode's dock bar, and its report in the Analysis tab. */
-.site-say { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12px; }
+/* The Stage mode's dock bar, and how the stage runs in the Analysis tab. */
+.site-report, .site-bar { --waits: #a7afb9; --held: #dd6f1a; }
+/* Small grey text on tinted ground wants to be darker than elsewhere. */
+.site-report { --mute: #69707a; }
+.site-report [hidden], .site-bar [hidden] { display: none !important; }
+
+/* Nothing moves when a word or a number in it changes. */
+.site-bar .site-run { min-width: 74px; }
+.site-bar .site-run i { font-style: normal; }
+.site-bar .site-rate b { min-width: 3ch; font-weight: inherit; text-align: right; }
+.site-bar .site-rate { gap: 4px; }
+
+.site-unit { margin-top: 5px; }
+.site-report .kv { margin: 14px 0 0; }
+.site-verdict { margin: 14px 0 0; padding: 9px 11px; border-radius: var(--r); background: #f1f3f6; color: var(--ink-2); font-size: 12px; line-height: 1.45; text-wrap: pretty; }
+.site-named { white-space: nowrap; }
+.site-named b, .site-named button { max-width: 100%; padding: 0; border: none; background: none; color: var(--ink); font: inherit; font-weight: 650; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.site-named button { border-radius: 3px; cursor: pointer; }
+.site-named button:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 2px; }
+.site-verdict .tb { display: flex; margin-top: 8px; background: var(--paper); }
+
+/* A thing in the line: what went through it, what it does, and how the last ten minutes went. */
+.site-flow { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 8px 8px 11px; border: none; border-radius: var(--r); background: none; text-align: left; cursor: pointer; }
+.site-flow:hover { background: var(--hover); }
+.site-flow > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.site-flow b { overflow: hidden; font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.site-flow i { flex: none; font-size: 11.5px; font-style: normal; }
+.site-flow .site-state { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; color: var(--mute); font-size: 11px; }
+.site-flow .site-state span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-flow.who { display: grid; grid-template-columns: minmax(60px, auto) auto; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; }
+.site-flow.who .site-state { margin: 0; }
+.site-flow .site-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--waits); }
+.site-flow .site-dot.go { background: var(--green); }
+.site-flow .site-dot.wait { background: var(--held); }
+.site-flow .site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--waits); }
+
+.site-share { display: flex; gap: 2px; height: 6px; margin-top: 7px; contain: strict; }
+.site-share i { flex: 0 1 0; border-radius: 2px; background: var(--ink); transition: flex-grow 0.25s linear; }
+.site-share .wait { background: var(--waits); }
+.site-share .room { background: var(--held); }
+.site-share .off { background: none; box-shadow: inset 0 0 0 1px var(--waits); }
+.site-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line-2); color: var(--mute); font-size: 11px; }
+.site-key span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--ink); }
+.site-key .wait::before { background: var(--waits); }
+.site-key .room::before { background: var(--held); }
+.site-key .off::before { background: none; box-shadow: inset 0 0 0 1px var(--waits); }
+.site-key:not(.all) .off { display: none; }
+
+/* The stage is narrow between both columns. */
+@media (max-width: 1290px) {
+  .site-bar { gap: 5px; }
+  .site-bar .tb { padding: 0 7px; }
+  .site-bar .seg .tb { padding: 0 6px; }
+  .site-bar .site-run { min-width: 68px; }
+  .site-bar .site-above .ico { display: none; }
+}
+/* On phones one row: the mode's name is in the top bar, the rate in Analysis. */
+@media (max-width: 760px), (max-height: 500px) {
+  .hud .dock-stack > .site-bar { flex-wrap: nowrap; justify-content: space-between; }
+  .hud .dock-stack > .site-bar .bar-note { flex: 1; order: 0; }
+  .site-bar > .cap, .site-bar .site-rate, .site-bar .site-above span, .site-bar .site-run span { display: none; }
+  .site-bar .site-above, .site-bar .site-run { width: 40px; min-width: 0; padding: 0; }
+  .site-bar .site-above { order: 1; }
+  .site-bar .seg .tb { padding: 0 9px; }
+  .site-bar .site-above .ico { display: block; width: 18px; height: 18px; }
+}
