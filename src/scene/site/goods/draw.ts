@@ -6,6 +6,7 @@ import { block, drum, merged } from '../shapes';
 import { drawCarton } from './carton';
 import { RAW } from './metal';
 import { milled } from './milled';
+import { pressed } from './pressed';
 import { drawTote } from './tote';
 import { turned } from './turned';
 
@@ -13,6 +14,7 @@ type DrawGood = (size: Good['size'], done: readonly string[]) => THREE.Group;
 
 const blank: DrawGood = (size, done) => {
   if (done.includes('milled') || done.includes(BEGUN)) return milled(size);
+  if (done.includes('pressed')) return pressed(size);
   const g = new THREE.Group();
   block(g, size, RAW());
   return g;

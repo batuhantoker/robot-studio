@@ -1,9 +1,14 @@
-/** A cardboard box: taped flaps, a label and arrows that say which way is up. */
+/** A cardboard box: its flaps shut, and taped or not yet; with a label, and arrows that say which way is up. */
 import * as THREE from 'three';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { Pieces, type Side, patch } from './pieces';
 
-const CARD = '#c8a278', TAPE = '#ab8757', SEAM = '#8f7050', PRINT = '#77593c', LABEL = '#f1f2f0', INK = '#2b2f34';
+export const TAPED = '#ab8757', SEAM = '#8f7050';
+const CARD = '#c8a278', INSIDE = '#4b3a27', PRINT = '#77593c', LABEL = '#f1f2f0', INK = '#2b2f34';
+/** Of the tape, with how far it runs up and down both ends (m). */
+export const TAPE = { wide: 0.048, down: 0.06 } as const;
+/** Of the board, and between the two flaps (m). */
+const BOARD = 0.003, GAP = 0.004;
 
 /** Two arrows over a line. */
 function arrows(p: Pieces, side: Side, at: Vec3, s: number): void {
@@ -22,11 +27,28 @@ function label(p: Pieces, side: Side, [x, y, z]: Vec3, w: number, h: number): vo
   for (const [v, long] of [[-0.2, 0.72], [-0.33, 0.5]]) p.sheet(side, patch(long * w, 0.05 * h, (long / 2 - 0.42) * w, v * h), '#8b9096', on);
 }
 
-export function drawCarton([l, w, h]: Readonly<Vec3>): THREE.Group {
-  const p = new Pieces(), wide = Math.min(0.05, w * 0.18), down = h * 0.2, edge = 0.0035;
+/** Tape along the seam, and up and down both ends. */
+function taped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number): void {
+  const { wide, down } = TAPE, runs = down - edge, mid = (down + edge) / 2;
   p.box([l, w, h], CARD, [0, 0, 0], 0, edge);
-  p.sheet('z', patch(l - 2 * edge, wide), TAPE, [0, 0, h]).sheet('z', patch(l - 2 * edge, 0.0015), SEAM, [0, 0, h + 0.0004]);
-  for (const s of ['x', '-x'] as const) p.sheet(s, patch(wide, down - edge, 0, -(down + edge) / 2), TAPE, [s === 'x' ? l / 2 : -l / 2, 0, h]);
+  p.sheet('z', patch(l - 2 * edge, wide), TAPED, [0, 0, h]).sheet('z', patch(l - 2 * edge, 0.0015), SEAM, [0, 0, h + 0.0004]);
+  for (const s of ['x', '-x'] as const) for (const [z, up] of [[h, -1], [0, 1]]) p.sheet(s, patch(wide, runs, 0, up * mid), TAPED, [s === 'x' ? l / 2 : -l / 2, 0, z]);
+}
+
+/** Its long flaps lie side by side on the ends, and nothing holds them yet. */
+function untaped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number): void {
+  p.box([l, w, h], CARD, [0, 0, 0], 0, edge).sheet('z', patch(l - 2 * edge, GAP), INSIDE, [0, 0, h]);
+  for (const s of ['x', '-x'] as const) {
+    const end = s === 'x' ? 1 : -1;
+    p.sheet(s, patch(w - 2 * edge, 0.0012), SEAM, [(end * l) / 2, 0, h - edge]);
+    // The seam goes on over the rounded edge.
+    p.box([edge, GAP, edge + BOARD], INSIDE, [(end * (l - edge + 0.0012)) / 2, 0, h - edge - BOARD + 0.0006]);
+  }
+}
+
+export function drawCarton(size: Readonly<Vec3>, done: readonly string[]): THREE.Group {
+  const p = new Pieces(), [l, w, h] = size, edge = 0.0035;
+  (done.includes('sealed') ? taped : untaped)(p, size, edge);
   // Where the board is glued to itself.
   p.sheet('y', patch(0.0015, h - 2 * edge), SEAM, [l / 2 - 0.035, w / 2, h / 2]);
   label(p, 'y', [-0.2 * l, w / 2, h * 0.56], l * 0.3, h * 0.36);

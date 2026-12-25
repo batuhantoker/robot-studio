@@ -161,6 +161,8 @@ export class Plant {
     this.turns.set(id, turn);
     for (const { what, at } of kind.stock?.(it) ?? []) {
       const good = this.make(what, id, at);
+      // What is in store has been shut before.
+      if (what === 'carton' || what === 'box') good.done.push('sealed');
       kind.runs?.laid?.(turn, good);
     }
   }
