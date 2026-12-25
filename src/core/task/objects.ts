@@ -6,6 +6,7 @@ export interface GripRange {
   min: number;
   max: number;
   rest: number;
+  takes?: string;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
@@ -32,8 +33,9 @@ export function taskObject(kind: EffectorKind, s: number, grip: GripRange): Task
     return { kind: 'carton', label: 'Carton', size: [w, 2.6 * s, h], hold: w, open: Math.min(grip.max, w + 0.9 * s), graspZ: 0.25 * h };
   }
   if (kind === 'suction') {
+    // A little wider than the lip all round, or the cup would leak.
     const h = 0.7 * s;
-    return { kind: 'carton', label: 'Carton', size: [1.9 * s, 1.4 * s, h], hold: grip.min, open: grip.max, graspZ: h };
+    return { kind: 'carton', label: 'Carton', size: [2.2 * s, 1.7 * s, h], hold: grip.min, open: grip.max, graspZ: h };
   }
   if (kind === 'vacuum_pad') {
     const h = 2.2 * s;
@@ -44,4 +46,10 @@ export function taskObject(kind: EffectorKind, s: number, grip: GripRange): Task
     return { kind: 'plate', label: 'Steel plate', size: [2.8 * s, 2.1 * s, h], hold: grip.min, open: grip.max, graspZ: h };
   }
   return null;
+}
+
+/** How wide (m) parts lying about may be, across their narrower side, for a gripper to take them: between its jaws, or all under its cup. */
+export function partWidths({ size }: TaskObject, { min, max, takes }: GripRange): [number, number] {
+  const made = Math.min(size[0], size[1]);
+  return takes === 'top' ? [made, Infinity] : [Math.min(made, 2 * min), Math.max(made, 0.6 * max)];
 }

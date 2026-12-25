@@ -129,10 +129,9 @@ describe.skipIf(!pack)('a robot built from the library', () => {
   });
 
   it('drives a gripper that came with the arm', async () => {
-    const s = await open('armor-husky', 'franka_panda'), { grip, fingers } = s.rigs[s.defaultFocus]!;
+    const s = await open('armor-husky', 'franka_panda'), { grip } = s.rigs[s.defaultFocus]!;
     grip!.set(0.05);
-    expect(fingers!.map((f) => s.rest[f.adr])).toEqual([0.025, 0.025]);
-    expect(fingers![0].adr).toBe(arrays(s.handle.model).jnt_qposadr[s.handle.id(OBJ.joint, `${ARM}finger_joint1`)]);
+    expect([1, 2].map((k) => s.rest[arrays(s.handle.model).jnt_qposadr[s.handle.id(OBJ.joint, `${ARM}finger_joint${k}`)]])).toEqual([0.025, 0.025]);
     s.dispose();
   });
 

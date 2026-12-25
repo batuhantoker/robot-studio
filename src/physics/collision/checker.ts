@@ -6,7 +6,7 @@ import type { MjData } from '@mujoco/mujoco';
 import type { Contact } from '../../core/collision/hull';
 import { type Follower, follow } from '../model/followers';
 import type { ModelHandle } from '../model/handle';
-import { type DataArrays, state } from '../runtime/arrays';
+import { type DataArrays, arrays, state } from '../runtime/arrays';
 import { eachContact } from './contacts';
 import { lowestZ } from './floor';
 
@@ -72,6 +72,15 @@ export class CollisionChecker {
   lowest(q: number[], geoms: number[]): number {
     this.frames(q);
     return Math.min(...geoms.map((g) => this.low(g)));
+  }
+
+  /** What touches at this pose may do so from now on, where `meant` says so of the two bodies. */
+  permit(q: number[], meant: (a: number, b: number) => boolean): void {
+    const { geom_bodyid } = arrays(this.handle.model);
+    this.place(q);
+    eachContact(this.data, (g1, g2) => {
+      if (meant(geom_bodyid[g1], geom_bodyid[g2])) this.designed.add(pairKey(g1, g2));
+    });
   }
 
   dispose(): void {

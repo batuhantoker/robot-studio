@@ -16,6 +16,7 @@ import type { TaskClip, TaskObject } from '../../../core/task/types';
 import { isClip } from '../../../core/task/plan/check';
 import type { RobotSession } from '../../robots/session';
 import { bodyFor } from '../../robots/body';
+import { raised } from '../../robots/home';
 import { type Mount, mountOf } from './mount';
 import { planBetween, towards } from './plan';
 import { defaultSpots } from './spots';
@@ -38,9 +39,9 @@ export interface TaskSetup {
   base: Vec3;
   radius: number;
   probe: (q: number[]) => string | null;
-  /** One arm of a multi-limb robot: the limb planned with, and its chain pose (and jaw opening) as a whole-robot pose. */
+  /** One arm of a multi-limb robot: the limb planned with, and its chain pose as a whole-robot pose. */
   limb?: number;
-  expand?: (q: number[], gap?: number) => number[];
+  expand?: (q: number[]) => number[];
   /** Preferred work height (a standing robot's bench) and the heading the opening spots face. */
   work?: number;
   heading?: number;
@@ -79,8 +80,7 @@ function gripperSetup(s: RobotSession, limb: number): TaskSetup | null {
   const object = taskObject(rig.kind, rig.size, rig.grip!);
   if (!object) return null;
   const l = s.limbs[limb];
-  const start = rig.ready ? s.qposAdr.map((adr, i) => rig.ready!.get(adr) ?? s.home[i]) : s.home;
-  const home = s.spec ? s.home : limbQ(l, easeOffLimits(s, start, l.index, 0.05, 0.08));
+  const home = s.spec ? s.home : limbQ(l, easeOffLimits(s, raised(s), l.index, 0.05, 0.08));
   const f = chainFrames(l.chain, home);
   const chain = s.spec ? l.chain : armChain(s, limb, home);
   const body = bodyFor(s), part = body.partOf[limb];
@@ -88,11 +88,9 @@ function gripperSetup(s: RobotSession, limb: number): TaskSetup | null {
   const standing = s.category !== 'arm' && !!part?.shoulder;
   const radius = s.spec ? reachEstimate(s.spec) : standing ? 1.05 * part.reach! : [...f.origins, f.tip.p].slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, f.origins[i])), 0);
   const base = s.spec ? s.spec.base : standing ? part.shoulder! : f.origins[0];
-  const fingers = (rig.fingers ?? []).map((g) => ({ ...g, at: s.qposAdr.indexOf(g.adr) })).filter((g) => g.at >= 0);
-  const expand = s.spec ? undefined : (qc: number[], gap?: number) => {
+  const expand = s.spec ? undefined : (qc: number[]) => {
     const q = [...s.home];
     l.index.forEach((i, k) => (q[i] = qc[k]));
-    if (gap !== undefined) fingers.forEach((g) => (q[g.at] = g.shut + g.per * gap));
     return q;
   };
   const probe = (q: number[]) => {
@@ -120,7 +118,7 @@ export function taskSetup(s: RobotSession, focus = 0): TaskSetup | null {
 
 /** A clip planned on one arm's chain, played as whole-robot poses. */
 export const wholeBody = (clip: TaskClip, expand: NonNullable<TaskSetup['expand']>): TaskClip =>
-  ({ ...clip, at: (t) => { const p = clip.at(t); return { q: expand(p.q, p.gap), gap: p.gap }; } });
+  ({ ...clip, at: (t) => { const p = clip.at(t); return { q: expand(p.q), gap: p.gap }; } });
 
 export interface Arranged {
   setup: TaskSetup;

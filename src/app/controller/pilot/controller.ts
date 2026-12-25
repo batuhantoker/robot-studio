@@ -1,8 +1,8 @@
 /**
  * Pilot: drive the active robot with WASD and the mouse at speeds its legs or wheels allow. The robot
  * stays at the origin and the world moves under it; the camera rides behind it or looks out from it.
- * A fixed arm has neither, so Pilot steers its tool instead (arm/); a robot built from parts takes both
- * at once (ground/rider.ts); an aerial robot flies (flight/).
+ * A fixed arm has neither, so Pilot steers its tool instead (arm/); a robot built from parts, or one that
+ * rolls and has grippers, takes both at once (ground/rider.ts); an aerial robot flies (flight/).
  */
 import type { Command } from '../../../core/motion/locomotion';
 import type { RobotSession } from '../../robots/session';

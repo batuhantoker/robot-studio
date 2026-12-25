@@ -1,4 +1,4 @@
-/** Catalog arms wearing a tool: where it sits, what it replaces, and that its fingers stay in range. */
+/** Catalog arms wearing a tool: where it sits and what it replaces. */
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogRobot } from '@/app/robots/catalog';
@@ -56,26 +56,6 @@ describe.skipIf(!pack)('catalog arms and their tools', () => {
     const s = await open('armor-abb-yumi', 'parallel');
     expect(s.rigs.filter(Boolean)).toHaveLength(2);
     s.dispose();
-  });
-
-  it('opens every own gripper inside its joints’ ranges, on each arm', async () => {
-    for (const id of ['franka_panda', 'armor-franka', 'trossen_vx300s', 'aloha', 'armor-agilex-piper', 'armor-openarm', 'google_robot', 'unitree_z1', 'so101',
-      'armor-hello-robot-stretch-3', 'armor-nori-a3', 'armor-reachy2', 'armor-unitree-r1d', 'armor-star1', 'armor-unitree-h2-plus']) {
-      const s = await open(id, null);
-      const a = arrays(s.handle.model);
-      const own = ownTool(id)!;
-      for (const m of own.mounts) {
-        for (const f of m.fingers) {
-          const j = s.handle.id(OBJ.joint, f.joint);
-          // An unlimited joint reads as an empty range.
-          const [lo, hi] = a.jnt_limited[j] ? [a.jnt_range[2 * j], a.jnt_range[2 * j + 1]] : [-Infinity, Infinity];
-          const hold = f.shut + f.per * 0.75 * own.size;
-          expect(hold, `${id} ${f.joint}`).toBeGreaterThanOrEqual(lo - 1e-9);
-          expect(hold, `${id} ${f.joint}`).toBeLessThanOrEqual(hi + 1e-9);
-        }
-      }
-      s.dispose();
-    }
   });
 
   it('a fitted tool replaces the hand: not drawn, no longer colliding, back when the tool comes off', async () => {

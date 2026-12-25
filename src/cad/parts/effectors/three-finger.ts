@@ -89,9 +89,11 @@ export const threeFingerGripper: EffectorBuilder = (o) => {
     hullCylinder(s * 1.05, s * 0.94, palm + span),
   );
   adapterPlate(g, mats, s);
-  // Fingertip pad, in the pivot frame before the finger leans in.
-  const tip = { x: -L2 * Math.sin(TILT) - s * 0.21, y: L1 + L2 * Math.cos(TILT) * 0.6 };
-  const radiusAt = (lean: number) => rim + tip.x * Math.cos(lean) - tip.y * Math.sin(lean);
+  // How close to the axis a finger that leans in comes: the nearer end of its pad, or the rounded tip past it.
+  const radiusAt = (lean: number) => {
+    const turn = TILT + lean, along = L2 * Math.sin(turn);
+    return rim - L1 * Math.sin(lean) - Math.max(s * 0.21 * Math.cos(turn) + Math.max(0.3 * along, 0.9 * along), s * 0.13 + along);
+  };
   const leanFor = (gap: number) => {
     let [lo, hi] = [-0.6, 0.6];
     for (let i = 0; i < 30; i++) {
@@ -106,7 +108,7 @@ export const threeFingerGripper: EffectorBuilder = (o) => {
     pivots.forEach((p) => (p.rotation.z = lean));
     nut.position.y = s * 0.1 * lean;
   };
-  const grip = { min: Math.max(2 * radiusAt(0.6), s * 0.2), max: 2 * radiusAt(-0.6), rest: 2 * radiusAt(0), set };
+  const grip = { min: Math.max(2 * radiusAt(0.6), s * 0.2), max: 2 * radiusAt(-0.6), rest: 2 * radiusAt(0), takes: 'three' as const, deep: s * 1.25, set };
   set(grip.rest);
   return { group: g, grip, reach: palm + span, payload: payloadBall(g, mats, s, o.payload, reach - span * 0.3, at(2.2)) };
 };

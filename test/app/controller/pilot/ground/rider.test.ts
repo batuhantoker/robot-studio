@@ -1,9 +1,9 @@
-/** Driving a robot built from parts and moving its arm in the same moment. */
+/** Driving a robot and moving its arm in the same moment: one built from parts, and one that rolls and came with arms. */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { setBase } from '@/app/controller/stage/scene';
 import { norm, sub } from '@/core/math/linear/vec';
-import { type Parts, stageBuilt } from '../../../../support/built';
+import { type Parts, stageBuilt, stageFromLibrary } from '../../../../support/built';
 import { pack } from '../../../../support/pack';
 import { FRAME } from '../../../../support/studio';
 
@@ -148,5 +148,39 @@ describe.skipIf(!pack)('an arm on a robot that drives', () => {
     store.set({ mode: 'pose' });
     expect(of(arm, store.state.q)).toEqual(moved);
     expect(of(base, store.state.q)).toEqual(of(base, s.home));
+  });
+});
+
+describe.skipIf(!pack)('a robot that rolls and came with arms', () => {
+  // Stretch stands with its arm stowed, too close to its base to move; its lift goes straight up. Nori's wrists come to their limits.
+  it.each([['armor-nori-a3', 2, 0.1], ['armor-hello-robot-stretch-3', 1, 0.005]])('%s works its own grippers, on %i arms, as it drives', async (id, arms, aside) => {
+    const { studio, store, s, play } = await stageFromLibrary(id), { pilot } = studio;
+    store.set({ mode: 'pilot' });
+    const { steering } = pilot['pilots'].ground.rider, jaws = steering['gripper'], tool = () => steering.tool.at(steering.q).p;
+    expect(pilot.armState()).toMatchObject({ grips: true, arms });
+    for (let k = 0; k < arms; k++) {
+      const { min, max } = jaws.grip!, from = tool(), x = pilot.pose.x;
+      for (const gap of [min, max, min, max]) {
+        pilot.armGrip();
+        play(50);
+        expect(jaws['gap']).toBeCloseTo(gap, 9);
+      }
+      pilot.steer(0, 1);
+      pilot.nudge([0, 0, 1]);
+      play(150);
+      pilot.steer(0, 0);
+      pilot.nudge(null);
+      play(10);
+      const [x1, y1, z1] = tool();
+      expect(z1).toBeGreaterThan(from[2] + 0.2);
+      expect(Math.hypot(x1 - from[0], y1 - from[1])).toBeLessThan(aside);
+      expect(pilot.pose.x).toBeGreaterThan(x + 0.1);
+      expect(s.collision!.hit(steering.q)).toBeNull();
+      pilot.armNext();
+      play(1);
+    }
+    const left = [...steering.q];
+    store.set({ mode: 'pose' });
+    for (const i of s.rigs.flatMap((r, l) => (r?.grip ? s.limbs[l].index : []))) expect(store.state.q[i]).toBe(left[i]);
   });
 });

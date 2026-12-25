@@ -4,11 +4,13 @@ import { buildMjcfAssembly } from '../../cad/assembly/mjcf/build';
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { toolSite } from '../../cad/assembly/mjcf/tool';
 import { creaseOf, paintAssembly } from '../../cad/materials/paint/apply';
+import type { GripControl } from '../../cad/parts/effectors/types';
 import { chainFrames } from '../../core/chain/kinematics/frames';
 import { limbQ, mergeLimbs } from '../../core/chain/limbs/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import { bodyOf } from '../../core/motion/body';
 import { jointsFor, motorMap } from '../../core/prosthesis/motors';
+import type { CollisionChecker } from '../../physics/collision/checker';
 import { modelChecker } from '../../physics/collision/from-model';
 import { jointTorqueLimits } from '../../physics/extract/actuators';
 import { readBodies } from '../../physics/extract/bodies';
@@ -38,6 +40,8 @@ export type Identity = Pick<RobotSession, 'id' | 'title' | 'category' | 'builtOn
 const rootBody = (h: ModelHandle): string => h.name(OBJ.body, Math.min(1, arrays(h.model).nbody - 1)) || 'world';
 
 type Reach = Omit<CatalogChain, 'tip'> & { tip: TipSpec };
+/** Steps of a gripper's travel looked at for contacts. */
+const OPENINGS = 16;
 const sameChain = (a: Reach, b: CatalogChain | null | undefined) => !!b && a.joints.join() === b.joints.join();
 
 export const manifestOf = (robot: CatalogRobot, h: ModelHandle): CatalogChain[] =>
@@ -58,6 +62,29 @@ const inModel = (c: Reach, prefix: string): Reach => ({
   tip: 'site' in c.tip ? { site: prefix + c.tip.site } : { ...c.tip, body: prefix + c.tip.body },
 });
 
+/** What a robot reaches with, each by its number in the manifest: a chain through a finger is part of its gripper, one that ends on the way there part of that arm. */
+function reachesOf({ robot, plan, prefix }: Member, h: ModelHandle) {
+  const { mounts = [] } = plan?.own ?? {}, fingers = mounts.flatMap((m) => m.fingers.map((f) => f.joint));
+  const all = [...manifestOf(robot, h), ...plan?.chains ?? []], arms = mounts.map((m) => all[m.limb].joints);
+  return all.flatMap((c, limb) => {
+    const tooled = !!plan?.limbs.includes(limb), hand = mounts.find((m) => m.limb === limb)?.body;
+    if (!hand && (c.joints.some((j) => fingers.includes(j)) || arms.some((a) => c.joints.every((j) => a.includes(j))))) return [];
+    // The manifest can end a gripper's chain at the camera on its wrist, and name it for that.
+    const name = (hand && 'body' in c.tip && c.name === c.tip.body ? hand : c.name) ?? `chain ${limb + 1}`;
+    return [{ ...inModel(tooled ? { ...c, tip: { site: toolSite(limb) } } : toFlange(c, robot, limb), prefix), name, limb }];
+  });
+}
+
+/** Jaws may touch each other and the wrist behind them: their hulls are wider than what is drawn. */
+function freeJaws(collision: CollisionChecker, { min, max, rest, set }: GripControl, arm: ModelChain, home: number[]): void {
+  const own = (body: number) => arm.attach[body].joint >= 0;
+  for (let k = 0; k <= OPENINGS; k++) {
+    set(min + ((max - min) * k) / OPENINGS);
+    collision.permit(home, (a, b) => own(a) && own(b));
+  }
+  set(rest);
+}
+
 function tipOf(h: ModelHandle, mc: ModelChain, tip: TipSpec): Vec3 {
   const d = state(h.data);
   if ('site' in tip) {
@@ -73,9 +100,7 @@ function tipOf(h: ModelHandle, mc: ModelChain, tip: TipSpec): Vec3 {
 /** Takes the handle over: disposing of the session frees it. */
 export function sessionFromModel(handle: ModelHandle, members: Member[], who: Identity): RobotSession {
   const m = arrays(handle.model), bodies = readBodies(handle), owner = ownersOf(bodies, members);
-  const chains = members.flatMap(({ robot, plan, prefix }, member) => [...manifestOf(robot, handle), ...plan?.chains ?? []].map((c, limb) => ({
-    ...inModel(plan?.limbs.includes(limb) ? { ...c, tip: { site: toolSite(limb) } } : toFlange(c, robot, limb), prefix), name: c.name ?? `chain ${limb + 1}`, member, limb,
-  })));
+  const chains = members.flatMap((x, member) => reachesOf(x, handle).map((c) => ({ ...c, member })));
   const first = members.map((_, i) => chains.findIndex((c) => c.member === i));
   const models = chains.map((c) => chainFromModel(handle, c.joints, c.tip, c.name));
   const { joints, limbs, keys } = mergeLimbs(models.map((mc, i) => ({ name: chains[i].name, chain: mc.chain, keys: mc.jointIds })));
@@ -120,11 +145,12 @@ export function sessionFromModel(handle: ModelHandle, members: Member[], who: Id
     qposAdr, rest, followers, home, tol: contactTol(reach), tools: [...tools.keys()], nameOf: (b) => tools.get(b),
     floorZ: settles && members.length < 2 ? null : assembly.floorZ, aboveFloor: settles ? (b) => owner[b] > 0 : undefined,
   });
+  rigs.forEach((r, i) => r?.grip && members[chains[i].member].plan?.own && freeJaws(collision, r.grip, models[i], home));
   return {
     ...who, source: 'cad', spec: null, joints, limbs, defaultFocus: focus, handle, assembly, qposAdr,
     dofAdr: keys.map((j) => m.jnt_dofadr[j]),
     torqueLimits: jointTorqueLimits(handle, keys),
-    home, rest, followers, collision, prosthesis, rigs,
+    home, rest, followers, collision, prosthesis, rigs, listed: chains.map((c) => c.limb),
     grips: rigs.some((r) => r?.grip) || !!prosthesis,
     mujocoTips: () => models.map((mc, i) => tipOf(handle, mc, chains[i].tip)),
     dispose() {

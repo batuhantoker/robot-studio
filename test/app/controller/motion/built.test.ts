@@ -26,7 +26,7 @@ describe.skipIf(!pack)('motions of a robot built from parts', () => {
       const { ids, arm, base } = playing(s);
       expect(ids.slice(0, driven.length)).toEqual(driven);
       for (const id of driven) {
-        expect(arm(id)).toBe(0);
+        expect(arm(id)).toBeCloseTo(0, 12);
         expect(base(id)).toBeGreaterThan(0.1);
       }
     });

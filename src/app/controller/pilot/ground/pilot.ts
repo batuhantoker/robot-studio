@@ -80,7 +80,7 @@ export class GroundPilot {
     this.cmd = { ...STILL };
     this.steering.reset();
     this.train.start(rig);
-    this.train.q = this.rider.enter(s, this.train.q);
+    this.train.q = this.rider.enter(s, this.train.q, rig.drive.kind === 'wheels');
     this.steering.arrows = this.rider.steering.active;
     this.hands.enter(s, rig);
     const { eye, height } = eyeOf(s, rig.forward, overlay);

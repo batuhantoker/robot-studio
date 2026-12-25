@@ -1,6 +1,6 @@
 /**
  * Vacuum cup: a venturi ejector with silencer and vacuum switch, a spring-loaded level compensator, and a
- * bellows cup. The bellows draw in and the switch lamp lights when suction is on.
+ * bellows cup. The bellows draw in and the switch lamp lights when suction is on; the lip stays on the part.
  */
 import * as THREE from 'three';
 import { hullBox, hullCylinder } from '../../common/hull';
@@ -38,27 +38,30 @@ export const suctionCup: EffectorBuilder = (o) => {
   );
   const lamp = part(block(s * 0.1, s * 0.06, s * 0.04).translate(s * 0.3, s * 0.46, s * 0.575), mats, 'accent', { label: 'Status LED', layer: 'sensor', explode: at(bodyOpen, 0, 0.5) });
   lamp.material = mats.get('accent').clone();
-  // The flexible tip compresses towards the plunger when the vacuum pulls.
-  const tipGroup = new THREE.Group();
+  // The flexible tip shortens when the vacuum pulls, and the spring pushes the plunger out after it.
+  const sprung = new THREE.Group(), tipGroup = new THREE.Group();
   tipGroup.position.y = flex0 * s;
   tipGroup.add(
     part(lathe(cup(s, (cup0 - flex0) * s, (R - flex0) * s)), mats, 'rubber', { label: 'Suction cup', layer: 'structure', explode: at(cupOpen) }),
     part(lathe(bellows(s, 0, (cup0 - flex0) * s)), mats, 'rubber', { label: 'Bellows', layer: 'structure', explode: at(bellowsOpen) }),
   );
   const plunger: Profile = [[0, 0.68], [0.1, 0.68], [0.1, 0.72], [0.07, 0.72], [0.07, flex0 - 0.08], [0, flex0 - 0.08]];
+  sprung.add(
+    part(lathe(plunger.map(([r, y]) => [r * s, y * s]), 24), mats, 'steel', { label: 'Plunger', layer: 'drive', explode: at(plungerOpen) }),
+    part(lathe(solidCylinder(s * 0.15, s * (flex0 - 0.12), s * flex0, s * 0.02), 24), mats, 'brass', { label: 'Cup fitting', layer: 'structure', explode: at(fittingOpen) }),
+    tipGroup,
+  );
   g.add(
     part(block(s * 1.2, s * 0.52, s * 0.84).translate(0, s * 0.4, 0), mats, 'shell', { label: 'Ejector body', layer: 'housing', explode: at(bodyOpen) }),
     part(lathe(venturi(s), 32).rotateZ(-Math.PI / 2).translate(0, s * 0.4, 0), mats, 'brass', { label: 'Venturi nozzle', layer: 'drive', explode: at(venturiOpen) }),
     part(block(s * 0.42, s * 0.28, s * 0.14).translate(s * 0.18, s * 0.4, s * 0.49), mats, 'cap', { label: 'Vacuum switch', layer: 'sensor', explode: at(bodyOpen, 0, 0.5) }),
     part(lathe(hollowCylinder(s * 0.17, s * 0.11, s * 0.66, s * sleeveEnd, s * 0.02)), mats, 'alu', { label: 'Guide sleeve', layer: 'housing', explode: at(sleeveOpen) }),
     part(coil(s * 0.08, s * 0.016, s * 0.7, s * (sleeveEnd - 0.03), Math.max(3, (sleeveEnd - 0.73) / 0.05)), mats, 'steel', { label: 'Spring', layer: 'drive', explode: at(springOpen) }),
-    part(lathe(plunger.map(([r, y]) => [r * s, y * s]), 24), mats, 'steel', { label: 'Plunger', layer: 'drive', explode: at(plungerOpen) }),
-    tipGroup,
+    sprung,
     lamp,
     part(lathe(finnedShell(s * 0.16, s * 0.16, 0, s * 0.34, 3), 32).rotateZ(-Math.PI / 2).translate(s * 0.6, s * 0.4, 0), mats, 'cap', { label: 'Silencer', layer: 'structure', explode: at(bodyOpen, 0.6) }),
     ...hoseStub(mats, new THREE.Vector3(-s * 0.6, s * 0.4, 0), s, ['Air fitting', 'Air line'], bodyOpen, -1),
     part(hexNut(s * 0.36, s * 0.08, s * 0.17, s * 0.7), mats, 'steel', { label: 'Lock nut', layer: 'fastener', explode: at(nutOpen) }),
-    part(lathe(solidCylinder(s * 0.15, s * (flex0 - 0.12), s * flex0, s * 0.02), 24), mats, 'brass', { label: 'Cup fitting', layer: 'structure', explode: at(fittingOpen) }),
     hullBox(s * 1.2, s * 0.52, s * 0.84, new THREE.Vector3(0, s * 0.4, 0)),
     hullCylinder(s * 0.17, s * 0.66, s * flex0),
     hullCylinder(s * 0.78, s * flex0, reach),
@@ -66,11 +69,12 @@ export const suctionCup: EffectorBuilder = (o) => {
   adapterPlate(g, mats, s);
   const light = lamp.material as THREE.MeshPhysicalMaterial;
   const set = (gap: number) => {
-    const on = gap <= 0;
-    tipGroup.scale.y = on ? 0.86 : 1;
+    const on = gap <= 0, drawn = on ? 0.14 : 0;
+    tipGroup.scale.y = 1 - drawn;
+    sprung.position.y = drawn * (R - flex0) * s;
     light.emissiveIntensity = on ? 1.4 : 0.15;
   };
-  const grip = { min: 0, max: s, rest: s, set };
+  const grip = { min: 0, max: s, rest: s, takes: 'top' as const, cups: [[0, 0, s * 0.78]] as [number, number, number][], set };
   set(grip.rest);
   return { group: g, grip, reach, payload: null };
 };

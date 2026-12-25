@@ -27,6 +27,8 @@ function swung({ ctx, home, seed, heading = 0 }: TaskSetup, to: number): number[
 /** `across` lets what it carries go over the base, high up, when it cannot go round. */
 export function planBetween(t: TaskSetup, pick: Vec3, place: Vec3, { object = t.object, across = true } = {}): TaskClip | PlanProblem {
   const { mount, base } = t, cycle = { ctx: t.ctx, home: t.home, pick, place, object, lift: t.lift, base };
+  // The probe sees a robot's own jaws as they are now: open, not as a cycle cut short left them.
+  t.rig.grip?.set(object.open);
   if (!mount) return planTask(cycle, t.probe);
   for (const [where, p] of [['pick', pick], ['place', place]] as const) if (covers(mount, p, object)) return { where, message: `The ${where} spot is under the robot` };
   const carry = { lifts: across ? [liftOver(mount, Math.max(pick[2], place[2]), object)] : [], meets: (p: Vec3) => (meets(mount, p, object) ? 'the base' : null) };

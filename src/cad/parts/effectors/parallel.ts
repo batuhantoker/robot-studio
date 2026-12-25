@@ -74,7 +74,7 @@ export const parallelGripper: EffectorBuilder = (o) => {
     jaws.forEach(({ jaw, k }) => (jaw.position.x = k * (gap / 2 + face)));
     pinion.rotation.y = gap / 2 / pitchR;
   };
-  const grip = { min: s * 0.05, max: s * 1.4, rest: s * 0.62, set };
+  const grip = { min: s * 0.05, max: s * 1.4, rest: s * 0.62, takes: 'sides' as const, deep: s * 1.3, set };
   set(grip.rest);
   return { group: g, grip, reach, payload: payloadBall(g, mats, s, o.payload, tipY - 0.05 * s - pad / 2, at(2.6)) };
 };

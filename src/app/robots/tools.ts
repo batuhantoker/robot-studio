@@ -1,7 +1,7 @@
 /** What a catalog arm carries once compiled: a fitted studio tool, its own gripper, or nothing. */
 import type { DrawnTools } from '../../cad/assembly/mjcf/build';
 import { type ArmFit, type ToolMount, armFit } from '../../cad/assembly/mjcf/mounts';
-import { type DrivenRig, ownRig, ownTool } from '../../cad/assembly/mjcf/own-tools';
+import { type DrivenRig, type OwnTool, ownRig, ownTool } from '../../cad/assembly/mjcf/own-tools';
 import { buildRig, toolBody, toolPoint, toolSite } from '../../cad/assembly/mjcf/tool';
 import type { ModuleInfo } from '../../cad/assembly/types';
 import { MaterialSet } from '../../cad/materials/library';
@@ -21,6 +21,8 @@ export interface ToolPlan {
   limbs: number[];
   /** Chains the manifest lacks. */
   chains: CatalogChain[];
+  /** The gripper the robot came with. */
+  own?: OwnTool;
   drawn?: DrawnTools;
   /** What the tool replaces: a regex of body, geom or mesh names. */
   hide?: string;
@@ -74,6 +76,7 @@ export function toolPlan(robot: CatalogRobot, kind: EffectorKind | null): ToolPl
       xml: own.mounts.map((m) => ({ body: m.body, xml: toolPoint(m) })),
       limbs: own.mounts.map((m) => m.limb),
       chains: own.mounts.flatMap((m) => (m.joints ? [{ name: m.body, joints: m.joints, tip: { site: toolSite(m.limb) } }] : [])),
+      own,
       modules: [],
       rig: (limb, h, rest) => {
         const m = own.mounts.find((x) => x.limb === limb);

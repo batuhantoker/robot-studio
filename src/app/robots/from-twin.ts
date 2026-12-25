@@ -2,6 +2,7 @@
 import { type TwinFit, buildHybridAssembly } from '../../cad/assembly/hybrid/build';
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
+import { withXml } from '../../cad/assembly/mjcf/tool';
 import { paintAssembly } from '../../cad/materials/paint/apply';
 import { chainFrames } from '../../core/chain/kinematics/frames';
 import { chainFromSpec } from '../../core/chain/model/from-spec';
@@ -18,7 +19,7 @@ import { type CatalogRobot, fetchRobotFiles } from './catalog';
 import { contactTol, moduleLabel } from './contact';
 import { restingFloorZ } from './resting-floor';
 import type { RobotSession } from './session';
-import { geomRetires } from './tools';
+import { geomRetires, toolPlan } from './tools';
 import { restTwin, twinScale } from './twin-rest';
 
 /** The arm's measured flange and what a tool replaces there, when the arm is known; one with its own tool has no seat for another. */
@@ -32,8 +33,10 @@ function twinFit(robot: CatalogRobot, ref: TwinRef, cad: ModelHandle): TwinFit {
 }
 
 export async function sessionFromTwin(id: string, spec: RobotSpec, ref: TwinRef, robot: CatalogRobot): Promise<RobotSession> {
-  const cad = await ModelHandle.fromFiles(await fetchRobotFiles(robot), robot.xml);
-  const source = robot.chains?.[ref.chainIndex] ?? robot.chain;
+  // An arm with its own gripper can be on a chain the manifest lacks.
+  const plan = toolPlan(robot, null), files = await fetchRobotFiles(robot);
+  const cad = await ModelHandle.fromFiles(plan ? withXml(files, robot.xml, plan.xml) : files, robot.xml);
+  const source = [...robot.chains ?? [], ...plan?.chains ?? []][ref.chainIndex] ?? robot.chain;
   if (!source) throw new Error(`${robot.title} has no movable chain to edit`);
   const mc = chainFromModel(cad, source.joints, source.tip, robot.id);
   const rest = restTwin(mc.chain, spec.name);
