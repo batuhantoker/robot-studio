@@ -10,9 +10,10 @@ import type { SiteController } from './controller';
 const STAYS = 300, STUCK = 3000;
 
 /** What stands or is made differently than before; nothing when all of it does, as on another stage. */
-function moved(was: Layout | null, now: Layout): string[] {
-  const ids = now.site.items.filter((i) => was?.items.get(i.id)?.item !== i).map((i) => i.id);
-  return ids.length < now.site.items.length || ids.length === 1 ? ids : [];
+function moved(was: Layout | null, { site: { items, robots = [] } }: Layout): string[] {
+  const ids = items.filter((i) => was?.items.get(i.id)?.item !== i).map((i) => i.id), before = was?.site.robots ?? [];
+  const those = robots.filter((r) => { const o = before.find((b) => b.key === r.key); return o && (o.at.x !== r.at.x || o.at.y !== r.at.y || o.at.yaw !== r.at.yaw); });
+  return ids.length < items.length || ids.length === 1 ? [...ids, ...those.map((r) => r.key)] : [];
 }
 
 export class Wrong {
@@ -23,7 +24,7 @@ export class Wrong {
   private told: ReadonlySet<string> = new Set();
 
   /** `busy` while something is in hand: until it is let go only what was told before stays. `touching` is what robots run into. */
-  constructor(private readonly site: Pick<SiteController, 'plant' | 'standings'>, private readonly busy: () => boolean, private readonly touching: () => readonly Problem[] = () => []) {}
+  constructor(private readonly site: Pick<SiteController, 'plant' | 'standings'>, private readonly busy: () => boolean, private readonly touching: (last: readonly string[]) => readonly Problem[] = () => []) {}
 
   /** The worst first. Ask a few times a second. */
   look(now: number): Problem[] {
@@ -33,7 +34,7 @@ export class Wrong {
       if (ids.length) this.last = ids;
       [this.layout, this.still] = [layout, problems(layout, this.site.standings(), this.last)];
     }
-    const said = new Set(this.still.map((p) => about(p)[0])), slow = stuck(plant).filter((p) => !said.has(about(p)[0])), all = [...this.touching(), ...this.still, ...slow], busy = this.busy();
+    const said = new Set(this.still.map((p) => about(p)[0])), slow = stuck(plant).filter((p) => !said.has(about(p)[0])), all = [...this.touching(this.last), ...this.still, ...slow], busy = this.busy();
     for (const id of this.since.keys()) if (!all.some((p) => p.id === id)) this.since.delete(id);
     for (const { id } of all) if (!this.since.has(id) || (busy && !this.told.has(id))) this.since.set(id, now);
     const shown = all.filter((p) => now - this.since.get(p.id)! >= (slow.includes(p) ? STUCK : STAYS));
@@ -43,7 +44,7 @@ export class Wrong {
 
   /** The stage with a problem put right, as everything stands now; null when nothing helps. */
   mend({ id }: Problem): Site | null {
-    const { layout } = this.site.plant, robots = this.site.standings(), problem = [...this.touching(), ...problems(layout, robots, this.last)].find((p) => p.id === id);
+    const { layout } = this.site.plant, robots = this.site.standings(), problem = [...this.touching(this.last), ...problems(layout, robots, this.last)].find((p) => p.id === id);
     return problem?.tries ? mended(problem, layout, robots) : null;
   }
 }

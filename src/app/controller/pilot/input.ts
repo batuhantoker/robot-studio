@@ -9,7 +9,11 @@ const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyZ', 'KeyX']);
 const PRESSES = new Set(['Tab', 'Space', 'KeyR', 'KeyT']);
 
-const typing = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input, select, textarea, [contenteditable]');
+/** Whether a key is for the field that has the focus: a slider takes only the arrows and Tab. */
+function typing({ target, code }: KeyboardEvent): boolean {
+  const field = (target as HTMLElement | null)?.closest?.<HTMLInputElement>('input, select, textarea, [contenteditable]');
+  return !!field && (field.type !== 'range' || code === 'Tab' || code.startsWith('Arrow'));
+}
 
 export class PilotInput {
   private readonly held = new Set<string>();
@@ -29,7 +33,7 @@ export class PilotInput {
   constructor(private readonly canvas: HTMLCanvasElement, private readonly active: () => boolean, onCamera: () => void, private readonly pov: () => boolean,
     onNumber: (n: number) => void = () => undefined, onPress: (code: string) => void = () => undefined) {
     addEventListener('keydown', (e) => {
-      if (!this.active() || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!this.active() || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'KeyC' && !e.repeat) onCamera();
       if (/^Digit[1-9]$/.test(e.code) && !e.repeat) onNumber(Number(e.code.slice(5)));
       if (PRESSES.has(e.code)) {

@@ -12,6 +12,7 @@ import type { SceneControls } from '../../ui/stage/scene-robots/controls';
 import { bindSiteClipboard } from '../controller/site/edit/clipboard';
 import { bindSiteKeys } from '../controller/site/edit/keys';
 import { bindSiteViews, seeThings, viewCentre, viewThings } from '../controller/site/place';
+import { Touching } from '../controller/site/touching';
 import { Wrong } from '../controller/site/wrong';
 import type { Studio } from '../controller/studio/studio';
 import { catalog } from '../robots/catalog';
@@ -26,7 +27,7 @@ function focusable(canvas: HTMLCanvasElement): HTMLCanvasElement {
 }
 
 export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElement, studio: Studio, robots: SceneControls): Desk {
-  const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note');
+  const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note'), touching = new Touching(studio);
   const desk: Desk = {
     store, site, editing, robots, note,
     add: (kind, set) => {
@@ -49,7 +50,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   mountSitePanel(tab, desk);
   mountChosenBar(stack, desk);
   mountOver(layout.stage, desk);
-  mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing));
+  mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing, (last) => touching.problems(last)));
   const act = (i: 1 | 2) => { const it = actsOn(desk, store.state.picked)[i]; if (it.off) note(it.title.split('  (')[0]); else it.run(); };
   bindSiteKeys(studio, editing, { copy: () => act(1), remove: () => act(2) });
   bindSiteClipboard(studio, editing);

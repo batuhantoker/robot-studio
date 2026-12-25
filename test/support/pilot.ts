@@ -77,7 +77,7 @@ export function pilot(kind: Kind, other: Other | null, { start = { x: 0, y: 0, y
   if (other) s.neighbours = (q, drive = { x: 0, y: 0, yaw: 0 }) => (looks++, touches(q, drive) ? [FOOT] : []);
   const mode = { mode: 'pilot', explode: 0, surroundings: { environment: 'open' } };
   const viewport = {
-    canvas: { addEventListener() {}, style: {} }, overlay: new THREE.Group(), bystanderKeys: () => ['r2'],
+    canvas: { addEventListener() {}, style: {} }, overlay: new THREE.Group(), bystanderKeys: () => ['r2'], site: { visible: false },
     stage: { camera: new THREE.PerspectiveCamera(32), controls: { target: new THREE.Vector3(), update() {} } },
     setWorldShift() {}, backOff() {}, supportBelow: () => -Infinity, sceneryHit: () => null, props: () => ({ near: () => null }),
     settleActive: () => ((drawn = height(s.posed)), []), keepView: () => () => {},

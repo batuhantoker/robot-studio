@@ -36,7 +36,7 @@ export interface Meeting {
 /** Worked out the first time a robot shares the stage. */
 const known = new WeakMap<Assembly, BodyShape[]>();
 
-function shapesOf({ assembly }: RobotSession): BodyShape[] {
+export function shapesOf({ assembly }: RobotSession): BodyShape[] {
   const shapes = known.get(assembly) ?? bodyShapes(assembly.drawn, moduleLabel(assembly));
   known.set(assembly, shapes);
   return shapes;

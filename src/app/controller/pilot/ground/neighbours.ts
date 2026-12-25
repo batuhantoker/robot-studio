@@ -1,4 +1,4 @@
-/** Keeps a robot that drives clear of the others on the stage: what a step would touch, and what it can still do of a command. */
+/** Keeps a robot that drives clear of the others and of what stands on the stage that is built: what a step would touch, and what it can still do of a command. */
 import type { Vec3 } from '../../../../core/math/linear/vec';
 import { type Command, STILL, advanceBase } from '../../../../core/motion/locomotion';
 import { solveWholeBody } from '../../../../core/solvers/ik/multi';
@@ -41,10 +41,10 @@ export class Neighbours {
     this.stances = measureStances(s, rig);
   }
 
-  /** How a step looks out for the other robots; null without any. */
+  /** How a step looks out for them; null where there is nobody and nothing. */
   lookout(s: RobotSession, { q: now, pose }: Standing): Look | null {
-    const { neighbours } = s;
-    if (!neighbours || !this.viewport.bystanderKeys().length) return null;
+    const { neighbours } = s, { viewport } = this;
+    if (!neighbours || !(viewport.site.visible || viewport.bystanderKeys().length)) return null;
     const stops = stopper(neighbours(now, pose));
     return (at, ...poses) => {
       for (const q of poses) {

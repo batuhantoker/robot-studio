@@ -2,7 +2,9 @@
 import { rodrigues } from '../../../core/math/linear/mat3';
 import { TOOL_MODES, isPendulum } from '../../../core/robot/config/pendulum';
 import { misplacedJoint } from '../../../core/robot/joints/placement';
+import { nameOf as thingName } from '../../../core/site/building/who';
 import { state } from '../../../physics/runtime/arrays';
+import { scrapes } from '../../collision/scenery';
 import { groundingOf, stanceOf } from '../../robots/body';
 import { jointLimits } from '../../robots/focus';
 import { type RobotSession, type Touch, pose } from '../../robots/session';
@@ -164,7 +166,7 @@ export class Control {
     return programOf(session, state, motion) ? undefined : latest.q;
   }
 
-  /** What the robot in control would touch of the others as they stand, itself `drive` from its placement. */
+  /** What the robot in control would touch of the others as they stand and of the stage that is built, itself `drive` from its placement. */
   private neighbours(q: number[], drive?: RobotBase): Touch[] {
     const { store, viewport, crew, check } = this.studio;
     const key = viewport.activeKey, session = this.loader.get(key);
@@ -174,9 +176,10 @@ export class Control {
       const { x, y, yaw } = stageBase(viewport.placement, drive);
       me.at = { R: rodrigues([0, 0, 1], yaw), p: [x, y, me.at.p[2]] };
     }
-    return check.meetings([me, ...check.placed(crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
+    const { site: { plant }, viewport: { site: { shelf, visible } } } = this.studio, things = visible ? shelf.things?.all() ?? [] : [];
+    return [...check.meetings([me, ...check.placed(crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
       const { a, b } = m.contact, [mine, theirs, robot] = m.a === key ? [a, b, m.b] : [b, a, m.a];
       return { a: mine, b: `${nameOf(store.state, robot)} · ${theirs}`, robot, dist: m.dist };
-    });
+    }), ...scrapes([me], things).map(({ part, id }) => ({ a: part, b: thingName(plant.layout, id), robot: id, dist: -Infinity }))];
   }
 }
