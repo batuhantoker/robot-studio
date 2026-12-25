@@ -32,7 +32,7 @@ export function mended(problem: Problem, layout: Layout, robots: Robots): Site |
     const site = make();
     if (site === layout.site) continue;
     const next = laidOut(site), now = problems(next, standingOn(site, robots));
-    if (next.next.size >= layout.next.size && now.every((p) => p.id !== problem.id && were.has(p.id))) return site;
+    if (next.next.size >= layout.next.size && now.every((p) => p.id !== problem.id && (were.has(p.id) || p.id === problem.leads))) return site;
   }
   return null;
 }

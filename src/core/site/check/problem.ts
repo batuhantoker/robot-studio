@@ -14,6 +14,8 @@ export interface Problem {
   label?: string;
   /** Sites that may put it right, the best first; each is only worked out when it is asked for. */
   tries?: readonly (() => Site)[];
+  /** The one that may come in its place, by its id: what is missing next. */
+  leads?: string;
   /** Nothing is changed: these are brought into view. */
   shows?: readonly string[];
 }

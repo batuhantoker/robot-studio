@@ -1,6 +1,7 @@
 /** Which goods come to each thing, and machines that get what they can't work on. */
 import { bringsOf, few, plural, supplied } from '../edit/landing/machine';
 import { GOODS, type GoodId } from '../goods';
+import { kindOf, made } from '../kinds';
 import { type Layout, type Placed, end } from '../layout';
 import type { Problem } from './problem';
 
@@ -44,11 +45,11 @@ export function refused(layout: Layout): Map<string, GoodId[]> {
 
 export function goods(layout: Layout): Problem[] {
   return [...refused(layout)].map(([id, all]) => {
-    const takes = layout.items.get(id)!.kind.takes!, { site } = supplied(layout, layout.site, id, takes, true);
-    const brings = site.items.flatMap((i, n) => (i === layout.site.items[n] ? [] : [i.set.what]))[0];
+    const takes = layout.items.get(id)!.kind.takes!, { site } = supplied(layout, layout.site, id, takes, true), fed = site.items.find((i, n) => i !== layout.site.items[n]);
+    const brings = fed && String(made(kindOf(fed.kind)!, fed).set.what);
     return {
       id: `goods:${id}`, level: 'care', words: [{ id }, ` takes ${few.format(takes.map(plural))}, but ${few.format(all.map(plural))} come.`],
-      ...(isGood(String(brings ?? '')) && { label: `Bring ${plural(brings as GoodId)}`, tries: [() => site] }),
+      ...(brings && { label: `Bring ${plural(brings as GoodId)}`, tries: [() => site] }),
     };
   });
 }
