@@ -9,7 +9,8 @@ import type { Plant } from './plant';
 export function away({ size: [l, w, h] }: Good, at: Pose, [x, y, z]: Vec3): number {
   const c = Math.cos(at.yaw), s = Math.sin(at.yaw), dx = x - at.x, dy = y - at.y;
   const out = (v: number, half: number) => Math.max(0, Math.abs(v) - half);
-  return Math.hypot(out(c * dx + s * dy, l / 2), out(-s * dx + c * dy, w / 2), out(z - at.z - h / 2, h / 2));
+  const r = at.roll ?? 0, v = c * dy - s * dx, up = z - at.z;
+  return Math.hypot(out(c * dx + s * dy, l / 2), out(Math.cos(r) * v + Math.sin(r) * up, w / 2), out(Math.cos(r) * up - Math.sin(r) * v - h / 2, h / 2));
 }
 
 /** The nearest good within `reach` of a point on the stage that can be taken. */

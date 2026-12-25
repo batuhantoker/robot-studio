@@ -134,7 +134,8 @@ export class Turn implements Now, Around {
   /** Have a good lie here that is let go at `on` on the stage; false when it can't, and nothing has changed. */
   receive(good: Good, on: Pose): boolean {
     const at = into(this.at, on), pose = this.lies(good, at);
-    if (!pose || Math.hypot(pose.x - at.x, pose.y - at.y, pose.z - at.z) > SLIP.by || Math.abs(turned(pose.yaw - at.yaw)) > SLIP.turn) return false;
+    if (!pose || Math.hypot(pose.x - at.x, pose.y - at.y, pose.z - at.z) > SLIP.by) return false;
+    if ((['yaw', 'roll', 'tilt'] as const).some((way) => Math.abs(turned((pose[way] ?? 0) - (at[way] ?? 0))) > SLIP.turn)) return false;
     this.plant.move(good, this.id);
     good.at = pose;
     this.runs?.laid?.(this, good);

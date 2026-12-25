@@ -33,7 +33,7 @@ function anySite(seed: number): Site {
   };
   const items: unknown[] = [], ids: string[] = [];
   for (let i = 0, n = upTo(40); i < n; i++) {
-    const kind = one(r() < 0.3 ? PAIR : KINDS), next = ids.filter((d) => d.startsWith(`${kind.id}-`)).length + 1, id = `${kind.id}-${r() < 0.8 ? next : 1000 + upTo(9e5)}`;
+    const kind = one(r() < 0.5 ? PAIR : KINDS), next = ids.filter((d) => d.startsWith(`${kind.id}-`)).length + 1, id = `${kind.id}-${r() < 0.8 ? next : 1000 + upTo(9e5)}`;
     const set = Object.entries(kind.fields).filter(() => r() < 0.5).map(([k, f]): [string, Setting] => [k,
       f.type === 'number' ? one([f.min, f.min + Math.round((r() * (f.max - f.min)) / f.step) * f.step, f.min + r() * (f.max - f.min)])
         : f.type === 'switch' ? r() < 0.5 : f.type === 'choice' ? one(f.options)[0] : one(['bench-1', 'bench-2', ...ids])]);

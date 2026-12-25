@@ -1,8 +1,12 @@
 /** Draws goods by what they are and what has been done to them; goods that look alike share their shape. */
 import * as THREE from 'three';
 import { GOODS, type Good, type GoodId } from '../../../core/site/goods';
+import { BEGUN } from '../../../core/site/machines/cnc/tended';
 import { PAINT } from '../paints';
 import { block, drum, merged } from '../shapes';
+import { RAW } from './metal';
+import { milled } from './milled';
+import { turned } from './turned';
 
 type DrawGood = (size: Good['size'], done: readonly string[]) => THREE.Group;
 
@@ -27,15 +31,17 @@ const tote: DrawGood = ([l, w, h]) => {
   return g;
 };
 
-const blank: DrawGood = (size) => {
+const blank: DrawGood = (size, done) => {
+  if (done.includes('milled') || done.includes(BEGUN)) return milled(size);
   const g = new THREE.Group();
-  block(g, size, PAINT.alu());
+  block(g, size, RAW());
   return g;
 };
 
-const roundBar: DrawGood = ([d, , h]) => {
+const roundBar: DrawGood = ([d, , h], done) => {
+  if (done.includes('turned') || done.includes(BEGUN)) return turned();
   const g = new THREE.Group();
-  drum(g, d / 2, h, PAINT.steel(), 0, 0, 0, d / 2, 32);
+  drum(g, d / 2, h, RAW(), 0, 0, 0, d / 2, 64);
   return g;
 };
 
