@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { rng } from '@/core/math/random/rng';
 import { mended, problems } from '@/core/site/check/all';

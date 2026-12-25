@@ -1,4 +1,3 @@
-import '../../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { flat } from '@/core/site/frames';
 import { indoors } from '@/core/site/edit/place';

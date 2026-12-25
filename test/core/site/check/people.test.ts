@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { idle } from '@/core/site/check/people';
 import { layout } from '@/core/site/layout';

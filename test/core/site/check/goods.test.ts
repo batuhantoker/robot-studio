@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { goods, refused } from '@/core/site/check/goods';
 import { infeed } from '@/core/site/belts/feeds';

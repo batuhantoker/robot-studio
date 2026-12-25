@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { expect, it } from 'vitest';
 import { copied, freed, pasted } from '@/core/site/edit/copy';
 import { followed, followers } from '@/core/site/edit/next';

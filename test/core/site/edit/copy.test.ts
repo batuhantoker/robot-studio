@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { copied, freed, pasted } from '@/core/site/edit/copy';
 import { FULL, type Robots } from '@/core/site/edit/place';

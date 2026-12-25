@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { GROUPS } from '@/core/site/kinds';
 import type { Site } from '@/core/site/types';

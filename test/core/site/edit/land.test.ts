@@ -1,4 +1,3 @@
-import '../../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { fullNote } from '@/core/site/edit/land';
 import { FULL } from '@/core/site/edit/place';

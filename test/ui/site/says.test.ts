@@ -1,4 +1,3 @@
-import '../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Say } from '@/core/site/run/behaviour';
