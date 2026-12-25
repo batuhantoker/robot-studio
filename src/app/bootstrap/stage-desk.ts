@@ -12,6 +12,7 @@ import type { SceneControls } from '../../ui/stage/scene-robots/controls';
 import { bindSiteClipboard } from '../controller/site/edit/clipboard';
 import { bindSiteKeys } from '../controller/site/edit/keys';
 import { bindSiteViews, seeThings, viewCentre, viewThings } from '../controller/site/place';
+import { stopped } from '../controller/site/stopped';
 import { Touching } from '../controller/site/touching';
 import { Wrong } from '../controller/site/wrong';
 import type { Studio } from '../controller/studio/studio';
@@ -50,7 +51,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   mountSitePanel(tab, desk);
   mountChosenBar(stack, desk);
   mountOver(layout.stage, desk);
-  mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing, (last) => touching.problems(last)));
+  mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing, (last) => [...stopped(studio, last), ...touching.problems(last)]));
   const act = (i: 1 | 2) => { const it = actsOn(desk, store.state.picked)[i]; if (it.off) note(it.title.split('  (')[0]); else it.run(); };
   bindSiteKeys(studio, editing, { copy: () => act(1), remove: () => act(2) });
   bindSiteClipboard(studio, editing);

@@ -24,7 +24,7 @@ interface Touch extends Scrape {
 }
 
 /** Every robot as it is drawn. */
-function drawn({ store: { state }, session, bus: { latest }, motion: { clip }, crew, check }: Studio): Placed[] {
+export function drawn({ store: { state }, session, bus: { latest }, motion: { clip }, crew, check }: Studio): Placed[] {
   const lead = session && latest?.session === session ? latest : null, does = acting(state);
   const body = (does === 'motion' && lead && clip?.body?.(lead.time)) || null;
   return check.placed([...(lead ? [{ key: state.activeKey, session: lead.session, q: lead.q, body, running: does !== state.mode }] : []), ...crew.poses()]);
@@ -32,6 +32,16 @@ function drawn({ store: { state }, session, bus: { latest }, motion: { clip }, c
 
 const solid = (at: Spot, { min, max }: Box3): Solid =>
   ({ part: 'arm', shape: 'box', at: { ...out(at, { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, yaw: 0 }), z: min.z }, size: [max.x - min.x, max.y - min.y, max.z - min.z] });
+
+/** The robots as they stand, these with the room that all of them takes up, arms and all. */
+export function roomy(standings: Robots, rooms: Iterable<readonly [key: string, room: readonly Box3[]]>): Robots {
+  const all = new Map(standings);
+  for (const [key, room] of rooms) {
+    const r = all.get(key);
+    if (r) all.set(key, { ...r, solids: [...r.solids, ...room.map((box) => solid(r.at, box))] });
+  }
+  return all;
+}
 
 export class Touching {
   private readonly met = new Map<string, Touch>();
@@ -57,10 +67,7 @@ export class Touching {
   }
 
   private problem(id: string, { robot, id: thing, room }: Touch, layout: Layout, last: readonly string[]): Problem {
-    const robots = (): Robots => {
-      const all = this.studio.site.standings(), r = all.get(robot);
-      return r ? new Map(all).set(robot, { ...r, solids: [...r.solids, ...room.map((box) => solid(r.at, box))] }) : all;
-    };
+    const robots = () => roomy(this.studio.site.standings(), [[robot, room]]);
     return {
       id, level: 'wrong', words: [{ id: robot }, ' touches ', { id: thing }, '.'], label: 'Move it out',
       tries: (last.includes(thing) && !last.includes(robot) ? [thing, robot] : [robot, thing]).map((o) => () => freed(layout, o, robots())),
