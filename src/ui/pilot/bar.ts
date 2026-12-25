@@ -106,7 +106,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     const choices = view.drives?.() ?? [];
     drives.style.display = choices.length > 1 ? '' : 'none';
     replace(drives, ...choices.map((d) => h('button.tb', { class: kind === d ? 'on' : '', onclick: () => view.setDrive?.(d) }, d === 'wheels' ? 'Wheels' : 'Legs')));
-    replace(keys, key('W S', 'drive'), key('A D', kind === 'wheels' ? 'steer' : 'turn'), kind === 'legs' ? key('Q E', 'side step') : null, key('⇧', 'faster'), key('C', 'camera'));
+    replace(keys, key('W S', 'drive'), key('A D', kind === 'wheels' ? 'steer' : 'turn'), view.sideways?.() ? key('Q E', kind === 'legs' ? 'side step' : 'sideways') : null, key('⇧', 'faster'), key('C', 'camera'));
     replace(cams, ...(['chase', 'pov'] as const).map((c) => h('button.tb', {
       class: view.camera === c ? 'on' : '',
       onclick: () => view.camera !== c && view.toggleCamera(),

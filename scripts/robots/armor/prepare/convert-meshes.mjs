@@ -7,7 +7,8 @@ export const meshKey = (src, hull) => (hull ? `hull:${src}` : src);
 
 // Converts each { src, hull } once into meshDir; returns Map(meshKey -> { file, faces, up? } | { error }).
 // `upAxis`: rotate Collada files by their declared up_axis (ROS tools ignore it, so off by default).
-export async function convertMeshes(items, meshDir, workDir, { upAxis = false } = {}) {
+// `maxFaces`: thin a drawn mesh to this many faces, by its upstream file name.
+export async function convertMeshes(items, meshDir, workDir, { upAxis = false, maxFaces = {} } = {}) {
   fs.mkdirSync(meshDir, { recursive: true });
   const names = uniqueNames(items);
   const out = new Map();
@@ -15,11 +16,12 @@ export async function convertMeshes(items, meshDir, workDir, { upAxis = false } 
   for (const { src, hull } of items) {
     const key = meshKey(src, hull);
     const faces = hull ? 0 : binaryStlFaces(src);
-    if (faces > 0 && faces <= STL_MAX_FACES) {
+    const most = hull ? undefined : maxFaces[path.basename(src)];
+    if (faces > 0 && faces <= (most ?? STL_MAX_FACES)) {
       const file = `${names.get(key)}.stl`;
       fs.copyFileSync(src, path.join(meshDir, file));
       out.set(key, { file, faces });
-    } else jobs.push({ src, hull, key, upAxis, dest: path.join(meshDir, names.get(key)) });
+    } else jobs.push({ src, hull, key, upAxis, maxFaces: most, dest: path.join(meshDir, names.get(key)) });
   }
   if (jobs.length) {
     const results = JSON.parse(await runHelper('meshes.py', jobs, workDir));

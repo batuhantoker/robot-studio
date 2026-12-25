@@ -62,5 +62,5 @@ it('writes the foot of every arm', async () => {
   const arms = (await loadCatalog())!.robots.filter((r) => (r.category ?? 'arm') === 'arm' && !LEFT_OUT.has(r.id));
   const table: Record<string, Foot> = only ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
   for (const r of arms) if (!only || only.includes(r.id)) table[r.id] = await footOf(r);
-  fs.writeFileSync(OUT, `{\n${Object.entries(table).map(([id, foot]) => `  ${JSON.stringify(id)}: ${JSON.stringify(foot)}`).join(',\n')}\n}\n`);
+  fs.writeFileSync(OUT, `{\n${arms.filter(({ id }) => table[id]).map(({ id }) => `  ${JSON.stringify(id)}: ${JSON.stringify(table[id])}`).join(',\n')}\n}\n`);
 });

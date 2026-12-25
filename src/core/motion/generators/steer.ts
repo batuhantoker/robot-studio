@@ -4,12 +4,15 @@ import { enforceLimits } from '../../chain/limbs/limits';
 import { limbQ } from '../../chain/limbs/types';
 import { dot } from '../../math/linear/vec';
 import type { Body } from '../body';
+import { trailOf } from '../caster';
 import type { MotionClip, MotionRobot } from '../types';
 
 export interface Wheel {
   spin: number;
   /** Robot joint that turns the wheel about the vertical, its sense (+1 when its axis points up), or null. */
   steer: number | null;
+  /** A caster's hinge, which turns by itself, or null. */
+  free: number | null;
   sense: number;
   ahead: number;
   across: number;
@@ -25,9 +28,10 @@ export function wheelsOf(robot: MotionRobot, q: number[], body: Body): Wheel[] {
     const spinning = l.chain.joints.map((j, i) => (j.continuous ? i : -1)).filter((i) => i >= 0);
     const spinAt = spinning.at(-1) ?? l.index.length - 1;
     const s = spinAt - 1;
-    const steerable = s >= 0 && l.chain.joints[s].type === 'hinge' && owners.get(l.index[s]) === 1 && Math.abs(f.axes[s][2]) > 0.8;
+    const upright = s >= 0 && l.chain.joints[s].type === 'hinge' && owners.get(l.index[s]) === 1 && Math.abs(f.axes[s][2]) > 0.8;
+    const free = upright && !!trailOf(l.chain.joints[s], f.origins[s], f.tip.p, body.forward), steerable = upright && !free;
     return {
-      spin: l.index[spinAt], steer: steerable ? l.index[s] : null, sense: steerable ? Math.sign(f.axes[s][2]) : 1,
+      spin: l.index[spinAt], steer: steerable ? l.index[s] : null, free: free ? l.index[s] : null, sense: steerable ? Math.sign(f.axes[s][2]) : 1,
       ahead: dot(p.role.tip, body.forward), across: dot(p.role.tip, body.left),
     };
   });

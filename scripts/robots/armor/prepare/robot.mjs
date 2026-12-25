@@ -9,7 +9,7 @@ import { resolveMesh } from '../resolve/mesh-path.mjs';
 import { resolveSource } from '../resolve/source.mjs';
 import { convertMeshes, meshKey } from './convert-meshes.mjs';
 import { fitFaceBudget } from './face-budget.mjs';
-import { finishUrdf, loadUrdf, setLimits } from './urdf-rewrite.mjs';
+import { finishUrdf, loadUrdf, mirrorMeshes, setLimits } from './urdf-rewrite.mjs';
 
 // Fetches, converts and compiles one catalog robot into public/robots/armor/<slug>/; returns raw facts.
 export async function prepareRobot(robot, repoDirs = robot.dirs) {
@@ -21,11 +21,12 @@ export async function prepareRobot(robot, repoDirs = robot.dirs) {
   const model = loadUrdf(fs.readFileSync(src.urdf, 'utf8'), path.basename(src.urdf));
   const notes = [...model.notes];
   setLimits(model, robot.limits);
+  mirrorMeshes(model, robot.mirror);
 
   const refs = [...new Set(model.meshRefs.map((r) => r.ref))];
   const resolved = new Map(refs.map((ref) => [ref, resolveMesh(ref, src.ctx)]));
   const missing = refs.filter((ref) => !resolved.get(ref));
-  if (missing.length) notes.push(`${missing.length} mesh file(s) missing upstream, parts dropped: ${missing.slice(0, 3).join(', ')}`);
+  if (missing.length) notes.push(`${missing.length} mesh file(s) not in the checkout, parts dropped: ${missing.slice(0, 3).join(', ')}`);
   const srcs = [...new Set([...resolved.values()].filter(Boolean))];
   for (const { key, dir } of src.repos) await pullLfs(key, dir, srcs.filter((s) => s.startsWith(dir + path.sep)));
 
@@ -36,7 +37,7 @@ export async function prepareRobot(robot, repoDirs = robot.dirs) {
     if (src) items.set(meshKey(src, r.hull), { src, hull: r.hull });
   }
   const upAxis = { upAxis: Boolean(robot.colladaUpAxis) };
-  const meshes = await convertMeshes([...items.values()], path.join(out, 'meshes'), work, upAxis);
+  const meshes = await convertMeshes([...items.values()], path.join(out, 'meshes'), work, { ...upAxis, maxFaces: robot.maxFaces });
   const decimated = await fitFaceBudget(meshes, [...items.values()], path.join(out, 'meshes'), work, upAxis);
   if (decimated) notes.push(decimated);
   fs.writeFileSync(path.join(work, 'meshes.json'), JSON.stringify(Object.fromEntries(meshes), null, 1));
@@ -48,7 +49,7 @@ export async function prepareRobot(robot, repoDirs = robot.dirs) {
   const fileFor = (r) => meshes.get(meshKey(resolved.get(r.ref), r.hull))?.file ?? null;
   fs.writeFileSync(path.join(out, 'robot.urdf'), finishUrdf(model, fileFor));
 
-  const facts = await compileInChild(`armor/${robot.slug}`, robot.category, robot.rootQuat, { base: robot.base, home: robot.home, maxChains: robot.maxChains, extraGeoms: robot.extraGeoms, dropGeoms: robot.dropGeoms, polycoef: robot.polycoef, exclude: robot.exclude, mass: robot.mass, tips: robot.tips });
+  const facts = await compileInChild(`armor/${robot.slug}`, robot.category, robot.rootQuat, { base: robot.base, home: robot.home, maxChains: robot.maxChains, extraGeoms: robot.extraGeoms, dropGeoms: robot.dropGeoms, polycoef: robot.polycoef, exclude: robot.exclude, mass: robot.mass, tips: robot.tips, stand: robot.stand });
   if (facts.error) throw new Error(`MuJoCo: ${facts.error}`);
   if (facts.errors?.length) throw new Error(facts.errors.join('; '));
 

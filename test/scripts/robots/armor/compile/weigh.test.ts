@@ -5,7 +5,7 @@ import { bodyMasses } from '../../../../../scripts/robots/armor/compile/measure.
 // @ts-expect-error The build scripts are plain JavaScript.
 import { setGeomDefaults } from '../../../../../scripts/robots/armor/compile/mjcf-post.mjs';
 // @ts-expect-error The build scripts are plain JavaScript.
-import { weigh } from '../../../../../scripts/robots/armor/compile/weigh.mjs';
+import { balance, weigh } from '../../../../../scripts/robots/armor/compile/weigh.mjs';
 // @ts-expect-error The build scripts are plain JavaScript.
 import { finishUrdf, loadUrdf } from '../../../../../scripts/robots/armor/prepare/urdf-rewrite.mjs';
 // @ts-expect-error The build scripts are plain JavaScript.
@@ -16,7 +16,7 @@ import { parseXml } from '../../../../../scripts/robots/mjcf/parse-xml.mjs';
 import { createLoader } from '../../../../../scripts/robots/verify/compile.mjs';
 
 interface Body { mass: number; pos: number[]; inertia: number[] }
-interface Mass { kg: number; byVolume?: boolean; centresByVolume?: boolean; links?: Record<string, number> }
+interface Mass { kg: number; byVolume?: boolean; centresByVolume?: boolean; links?: Record<string, number>; centre?: number[] }
 
 let loader: { mj: any; compile: (file: string) => { model?: any; error?: string } };
 beforeAll(async () => { loader = await createLoader(); });
@@ -32,6 +32,12 @@ const box = (tag: string, length: number, x = 0) => `<${tag}><origin xyz="${x} 0
 const part = (length: number, x = 0) => box('visual', length, x) + box('collision', length, x);
 const stated = (kg: number) => `<inertial><mass value="${kg}"/><inertia ixx="${kg}" iyy="${kg}" izz="${kg}" ixy="0" ixz="0" iyz="0"/></inertial>`;
 
+// Both links of `weighed` start at the same spot.
+function balancePoint(bodies: Map<string, Body>): number[] {
+  const all = [...bodies.values()], kg = all.reduce((sum, b) => sum + b.mass, 0);
+  return [0, 1, 2].map((i) => all.reduce((sum, b) => sum + b.mass * b.pos[i], 0) / kg);
+}
+
 // Two links on one joint, taken the way compile/child.mjs takes a robot.
 function weighed(base: string, arm: string, mass?: Mass): Record<string, Body> {
   const urdf = `<robot name="r"><link name="base">${base}</link><link name="arm">${arm}</link>
@@ -42,6 +48,7 @@ function weighed(base: string, arm: string, mass?: Mass): Record<string, Body> {
   setGeomDefaults(root);
   const measure = (tree: unknown) => bodyMasses(compiled(writeXml(tree), '/r.xml'));
   if (mass) weigh(root, mass, measure);
+  if (mass?.centre) balance(root, mass.centre, balancePoint(measure(root)));
   return Object.fromEntries(measure(root));
 }
 
@@ -81,5 +88,11 @@ describe("a robot whose maker's figure is all there is", () => {
     expect([base.mass, arm.mass]).toEqual([3, 5].map((v) => expect.closeTo(v, 4)));
     expect(weighed(part(1), part(3), { kg: 8, links: { arm: 0 } }).base.mass).toBeCloseTo(8);
     expect(() => weighed(part(1), part(3), { kg: 8, links: { leg: 1 } })).toThrow(/no link leg/);
+  });
+
+  it('balances where its maker says, by moving the centre of the heaviest link', () => {
+    const bodies = weighed(part(3), part(1, 2), { kg: 8, centre: [0.1, -0.2, 0.3] });
+    expect(balancePoint(new Map(Object.entries(bodies)))).toEqual([0.1, -0.2, 0.3].map((v) => expect.closeTo(v, 4)));
+    expect([bodies.base.mass, bodies.arm.mass, ...bodies.arm.pos]).toEqual([6, 2, 2, 0, 0].map((v) => expect.closeTo(v, 4)));
   });
 });

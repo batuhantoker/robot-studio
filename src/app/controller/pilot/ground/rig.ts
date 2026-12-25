@@ -6,6 +6,7 @@ import { chainFrames } from '../../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../../core/chain/limbs/types';
 import { type Vec3, cross, dot } from '../../../../core/math/linear/vec';
 import type { Body, BodyPart } from '../../../../core/motion/body';
+import { type Caster, trailOf } from '../../../../core/motion/caster';
 import { type GaitSpec, type Wheel, gaitTopSpeed, gaitTopTurn, maxCurvature } from '../../../../core/motion/locomotion';
 import { gaitPhases } from '../../../../core/motion/paths/gait';
 import { readyPose } from '../../../../core/motion/ready';
@@ -30,8 +31,12 @@ export interface LegRig {
 export interface WheelRig {
   kind: 'wheels';
   wheels: Wheel[];
+  /** Wheels that only follow. */
+  casters: Caster[];
   /** Tightest curvature (steered robots), or 0 for skid and differential drive. */
   curvature: number;
+  /** Drives to either side as well, on mecanum wheels. */
+  sideways: boolean;
 }
 
 export type Drive = LegRig['kind'] | WheelRig['kind'];
@@ -96,7 +101,7 @@ function wheelRig(s: RobotSession, body: Body, parts: BodyPart[], ground: number
   const chains = limbs.map((l) => s.limbs[l]);
   const uses = new Map<number, number>();
   for (const l of chains) for (const i of l.index) uses.set(i, (uses.get(i) ?? 0) + 1);
-  const wheels: Wheel[] = [];
+  const wheels: Wheel[] = [], casters: Caster[] = [];
   let maxSteer = 0.6;
   chains.forEach((l) => {
     const f = chainFrames(l.chain, limbQ(l, s.home));
@@ -106,24 +111,25 @@ function wheelRig(s: RobotSession, body: Body, parts: BodyPart[], ground: number
     if (spin === undefined) return;
     // A wheel's own vertical hinge steers it; one shared with other wheels is a rocker or a turret.
     const steer = ks.find((k) => k !== spin && hinge(k) && Math.abs(f.axes[k][2]) > 0.8 && uses.get(l.index[k]) === 1);
+    const tip = f.tip.p, steerSign = Math.sign(f.axes[steer ?? 0][2]) || 1;
+    const rolls = { spin: l.index[spin], spinSign: Math.sign(dot(f.axes[spin], left)) || 1, radius: Math.min(Math.max(tip[2] - ground, 0.01), 1) };
     if (steer !== undefined) {
-      const [lo, hi] = l.chain.joints[steer].limits;
-      maxSteer = Math.min(maxSteer, Math.abs(lo), Math.abs(hi));
+      const hinge = l.chain.joints[steer], at = f.origins[steer], trail = trailOf(hinge, at, tip, body.forward);
+      if (trail) return void casters.push({ ...rolls, hinge: l.index[steer], hingeSign: steerSign, at, trail });
+      maxSteer = Math.min(maxSteer, ...hinge.limits.map(Math.abs));
     }
-    const tip = f.tip.p;
-    wheels.push({
-      spin: l.index[spin], spinSign: Math.sign(dot(f.axes[spin], left)) || 1,
-      steer: steer === undefined ? null : l.index[steer], steerSign: Math.sign(f.axes[steer ?? 0][2]) || 1,
-      at: [tip[0], tip[1], ground], radius: Math.min(Math.max(tip[2] - ground, 0.01), 1),
-    });
+    wheels.push({ ...rolls, steer: steer === undefined ? null : l.index[steer], steerSign, at: [tip[0], tip[1], ground] });
   });
   const r = wheels.reduce((a, w) => a + w.radius, 0) / Math.max(wheels.length, 1);
   const topSpeed = Math.min(Math.max(8 * r, 0.3), 2.5);
   const curvature = maxCurvature(wheels, body.forward, Math.max(maxSteer, 0.05));
-  const cy = wheels.reduce((a, w) => a + dot(w.at, left), 0) / Math.max(wheels.length, 1);
-  const track = Math.max(...wheels.map((w) => Math.abs(dot(w.at, left) - cy)), 0.05);
+  const middle = (way: Vec3) => wheels.reduce((a, w) => a + dot(w.at, way), 0) / Math.max(wheels.length, 1);
+  const cx = middle(body.forward), cy = middle(left);
+  if (s.mecanum) for (const w of wheels) w.slant = Math.sign((dot(w.at, body.forward) - cx) * (dot(w.at, left) - cy));
+  // Turning on the spot, a mecanum wheel runs at its distance across and ahead put together.
+  const track = Math.max(...wheels.map((w) => Math.abs(dot(w.at, left) - cy) + (w.slant ? Math.abs(dot(w.at, body.forward) - cx) : 0)), 0.05);
   const topTurn = curvature > 0 ? topSpeed * curvature : Math.min(Math.max(topSpeed / track, 0.6), 2.5);
-  return { drive: { kind: 'wheels', wheels, curvature }, parts, forward: body.forward, ready: [...s.home], topSpeed, topTurn };
+  return { drive: { kind: 'wheels', wheels, casters, curvature, sideways: !!s.mecanum }, parts, forward: body.forward, ready: [...s.home], topSpeed, topTurn };
 }
 
 /**

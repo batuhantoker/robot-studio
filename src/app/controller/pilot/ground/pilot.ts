@@ -49,6 +49,12 @@ export class GroundPilot {
     return this.rig?.drive.kind ?? null;
   }
 
+  /** Whether it goes sideways too, on legs or mecanum wheels. */
+  get sideways(): boolean {
+    const drive = this.rig?.drive;
+    return drive?.kind === 'legs' || !!drive?.sideways;
+  }
+
   /** The drives on offer; more than one only for legs that end in wheels. */
   drives(): Drive[] {
     const s = this.studio.session;

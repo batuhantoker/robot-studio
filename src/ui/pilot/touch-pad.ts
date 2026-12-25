@@ -1,7 +1,7 @@
 /**
  * Pilot on a touch screen: a stick at the bottom left of the stage drives (up and down) and turns or steers
- * (left and right), with side steps for legs and a run toggle beside it. An arm that is driven about has a stick
- * of its own at the bottom right, for its tool. Shown only for touch, only in Pilot.
+ * (left and right), beside it a run toggle and, for legs and mecanum wheels, two buttons for going sideways. An arm
+ * that is driven about has a stick of its own at the bottom right, for its tool. Shown only for touch, only in Pilot.
  */
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
@@ -11,6 +11,7 @@ import { heldButton, thumbStick } from './stick';
 export interface PilotPadView {
   available(): boolean;
   kind(): 'legs' | 'wheels' | 'arm' | 'flight' | null;
+  sideways(): boolean;
   steer(x: number, y: number): void;
   sideStep(v: number): void;
   armState(): object | null;
@@ -74,7 +75,7 @@ export function mountPilotPad(stage: HTMLElement, store: Store<StudioState>, vie
     const hold = (label: string, title: string, v: number) => heldButton(label, title, v, (x) => view.sideStep(x));
     replace(side,
       h('button.tb', { class: view.running ? 'on' : '', title: 'Run: full speed', onclick: () => (view.running = !view.running) }, 'Run'),
-      ...(view.kind() === 'legs' ? [hold('◀', 'Side step left', 1), hold('▶', 'Side step right', -1)] : []),
+      ...(view.sideways() ? [hold('◀', 'To the left', 1), hold('▶', 'To the right', -1)] : []),
       ...(view.kind() === 'arm' ? [hold('▲', 'Raise the tool', -1), hold('▼', 'Lower the tool', 1)] : []),
       ...(view.kind() === 'flight' ? [hold('▲', 'Climb', -1), hold('▼', 'Descend', 1)] : []));
   };

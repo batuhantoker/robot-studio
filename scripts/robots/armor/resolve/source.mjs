@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runHelper, unzip } from '../prepare/python.mjs';
+import { callerOf } from './caller.mjs';
 import { ensureRepo, repoDir } from './checkout.mjs';
 import { download } from './download.mjs';
 import { listFiles, packageMap } from './packages.mjs';
@@ -33,7 +34,7 @@ export async function resolveSource(robot, workDir, repoDirs = robot.dirs) {
   else if (robot.xacro) {
     urdf = path.join(workDir, 'expanded.urdf');
     const job = {
-      input: path.join(main, robot.xacro),
+      input: robot.call ? callerOf(robot, main) : path.join(main, robot.xacro),
       output: urdf,
       args: robot.args ?? {},
       packages: Object.fromEntries(packages),

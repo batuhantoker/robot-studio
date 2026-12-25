@@ -143,6 +143,8 @@ export interface Wheel {
   /** Contact point in the robot frame, and rolling radius. */
   at: Vec3;
   radius: number;
+  /** Mecanum wheels only: which way the rollers slant, 1 at the left front and right rear, -1 at the other two. */
+  slant?: number;
 }
 
 /** Point the turn rotates about: the axle of the wheels that do not steer, else the middle of all wheels. */
@@ -161,8 +163,9 @@ export interface WheelState {
 /**
  * Wheel angles and rates for speed `v` and either a curvature (steered robots: every wheel's heading is
  * tangent to its circle about the turn centre) or a yaw rate (skid and differential drive, wheels straight).
+ * Mecanum wheels take a speed to the left as well.
  */
-export function wheelState(wheels: Wheel[], forward: Vec3, v: number, curvature: number, yawRate: number): WheelState {
+export function wheelState(wheels: Wheel[], forward: Vec3, v: number, curvature: number, yawRate: number, lateral = 0): WheelState {
   const left = cross(UP, forward), x0 = pivot(wheels, forward);
   const steered = wheels.some((w) => w.steer !== null);
   const cx = wheels.reduce((s, w) => s + dot(w.at, left), 0) / wheels.length;
@@ -174,7 +177,7 @@ export function wheelState(wheels: Wheel[], forward: Vec3, v: number, curvature:
       o.rate.push((v * Math.sign(side || 1) * Math.hypot(a * k, side)) / w.radius);
     } else {
       o.steer.push(0);
-      o.rate.push((v - yawRate * b) / w.radius);
+      o.rate.push((v - yawRate * b - (w.slant ?? 0) * (lateral + yawRate * a)) / w.radius);
     }
     return o;
   }, { steer: [], rate: [] });

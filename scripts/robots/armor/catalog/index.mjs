@@ -5,6 +5,7 @@ import alvarez from './alvarez.mjs';
 import armsMisc from './arms-misc.mjs';
 import berkeley from './berkeley.mjs';
 import booster from './booster.mjs';
+import clearpath from './clearpath.mjs';
 import deepRobotics from './deep-robotics.mjs';
 import drones from './drones.mjs';
 import epson from './epson.mjs';
@@ -16,17 +17,19 @@ import kawasaki from './kawasaki.mjs';
 import kuka from './kuka.mjs';
 import leggedMisc from './legged-misc.mjs';
 import luwu from './luwu.mjs';
+import mir from './mir.mjs';
 import mitsubishi from './mitsubishi.mjs';
 import mobileMisc from './mobile-misc.mjs';
 import nasaJpl from './nasa-jpl.mjs';
 import pollen from './pollen.mjs';
+import robotnik from './robotnik.mjs';
 import sourceRobotics from './source-robotics.mjs';
 import unitree from './unitree.mjs';
 import universalRobots from './universal-robots.mjs';
 
 // Gallery order (by slug), as on armor.dc-engineer.com/gallery/.
 export const ARMOR_ROBOTS = [
-  ...[abb, armorOriginals, alvarez, armsMisc, berkeley, booster, deepRobotics, drones, epson, fanuc, hightorque, humanoidsMisc, jaka, kawasaki, kuka, leggedMisc, luwu, mitsubishi, mobileMisc, nasaJpl, pollen, sourceRobotics, unitree, universalRobots].flat(),
+  ...[abb, armorOriginals, alvarez, armsMisc, berkeley, booster, clearpath, deepRobotics, drones, epson, fanuc, hightorque, humanoidsMisc, jaka, kawasaki, kuka, leggedMisc, luwu, mir, mitsubishi, mobileMisc, nasaJpl, pollen, robotnik, sourceRobotics, unitree, universalRobots].flat(),
 ].sort((a, b) => a.slug.localeCompare(b.slug));
 export const armorId = (slug) => `armor-${slug}`;
 export const ARMOR_IDS = ARMOR_ROBOTS.map((r) => armorId(r.slug));

@@ -1,9 +1,10 @@
 """Converts robot meshes to files MuJoCo reads: binary STL, or OBJ when STL's face cap would truncate.
 
-usage: meshes.py jobs.json   (jobs: [{"src", "dest", "hull"?, "decimate"?, "upAxis"?}], dest without extension)
+usage: meshes.py jobs.json   (jobs: [{"src", "dest", "hull"?, "decimate"?, "maxFaces"?, "upAxis"?}], dest without extension)
 Collada <unit> is applied so output is in metres; <up_axis> only with "upAxis", since ROS tools ignore it and
 models are authored that way. "hull" writes the convex hull, which is
-all MuJoCo collides with, so collision meshes stay small enough for its 4 GB WASM heap.
+all MuJoCo collides with, so collision meshes stay small enough for its 4 GB WASM heap. "maxFaces" thins a mesh that
+is drawn, as far as its shape allows: its hidden insides go first.
 """
 import json
 import sys
@@ -64,10 +65,48 @@ def load(src, up_axis=False):
     return mesh, scale, up
 
 
+def outer_shell(mesh, views=64, across=256):
+    """The faces that show from outside, found by looking at the mesh from all round, `across` cells wide."""
+    cell = np.ptp(mesh.bounds, axis=0).max() / across
+    points, face = trimesh.sample.sample_surface(mesh, int(3 * mesh.area / cell**2), seed=1)
+    points = np.vstack([points, mesh.triangles_center])
+    face = np.concatenate([face, np.arange(len(mesh.faces))])
+    k = np.arange(views) + 0.5
+    z, turn = 1 - 2 * k / views, np.pi * (1 + 5**0.5) * k
+    ring = np.sqrt(1 - z * z)
+    seen = np.zeros(len(mesh.faces), bool)
+    for eye in np.stack([np.cos(turn) * ring, np.sin(turn) * ring, z], 1):
+        u = np.cross(eye, np.eye(3)[np.argmin(np.abs(eye))])
+        u /= np.linalg.norm(u)
+        cells = np.floor(np.stack([points @ u, points @ np.cross(eye, u)], 1) / cell).astype(int)
+        cells -= cells.min(axis=0)
+        pixel = cells[:, 0] * (cells[:, 1].max() + 1) + cells[:, 1]
+        depth = points @ eye
+        nearest = np.full(pixel.max() + 1, -np.inf)
+        np.maximum.at(nearest, pixel, depth)
+        seen[face[depth > nearest[pixel] - 2 * cell]] = True
+    return mesh.submesh([np.flatnonzero(seen)], append=True)
+
+
+def thin(mesh, faces):
+    import fast_simplification
+
+    # A Collada file splits every edge by its normals and textures.
+    mesh.merge_vertices(merge_tex=True, merge_norm=True)
+    mesh = outer_shell(mesh)
+    if len(mesh.faces) <= faces:
+        return mesh
+    # Open edges are held: a flat face would shrink away from them, which costs a quadric nothing.
+    held = {"target_count": faces, "agg": 1, "preserve_border": True}
+    return trimesh.Trimesh(*fast_simplification.simplify(mesh.vertices, mesh.faces, **held), process=False)
+
+
 def convert(job):
     mesh, scale, up = load(job["src"], job.get("upAxis", False))
     if job.get("hull"):
         mesh = mesh.convex_hull
+    elif job.get("maxFaces") and len(mesh.faces) > job["maxFaces"]:
+        mesh = thin(mesh, job["maxFaces"])
     elif job.get("decimate") and len(mesh.faces) > job["decimate"]:
         # Loaded unprocessed, an STL is a soup of separate triangles, and decimating those tears holes in the surface.
         mesh.merge_vertices()

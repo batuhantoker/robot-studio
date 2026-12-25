@@ -21,6 +21,13 @@ const REACHED: [id: string, level: number[], up: number[], height: number, down:
   ['franka_panda', [0.023, 1.316, -0.092, -0.467, 0, 2.972, -1.241], [0, -0.255, 0, -0.467, 0, 2.972, -1.241], -0.4, [0, 1.763, 0, -1.26, 0, 3.021, 2.37]],
   ['armor-epson-gx8-c452s', [1.571, 0, 0, 0], [0, 0, 0, 0], 0.1, [1.571, 0, -0.199, 0]],
 ];
+/** The maker's reach, and how far the flange is from the wrist's centre if it measures to that (mm). */
+const STATED: [id: string, reach: number, flange: number][] = [
+  ['armor-fanuc-crx20ia-l', 1418, 0],
+  ['armor-fanuc-crx30ia', 1889, 0],
+  ['armor-fanuc-p350ia', 2606, 175],
+  ['armor-kuka-kr8-arc', 1441, 80],
+];
 
 /** Where the arm balances, ahead of its foot and to the left. */
 function balance(s: RobotSession, foot: Foot, q: number[]): number[] {
@@ -50,6 +57,11 @@ describe('how the arms stand and reach', () => {
       expect([Math.abs(x), Math.abs(y)], id).toEqual([0, 0]);
       expect(Math.min(f.radius, f.shoulder), id).toBeGreaterThan(0.03);
     }
+  });
+
+  it.each(STATED)('%s reaches what its maker states, from a foot at zero', (id, reach, flange) => {
+    expect(Math.abs(1000 * FEET[id].reach - reach - flange)).toBeLessThan(10);
+    expect(FEET[id].pos).toEqual([0, 0, 0]);
   });
 
   it('has the casting pull less than the whole arm, and the arm face ahead within its turn', () => {
