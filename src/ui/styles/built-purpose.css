@@ -1,0 +1,61 @@
+/* "What is it for?" on top of the Build tab: its line, the purposes, and the robots of one. */
+.built-for, .built-question { --mute: #69707a; }
+.built-for { display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; margin: 6px 0 0; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); text-align: left; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
+.built-for[hidden], .built-question[hidden], .built-question [hidden] { display: none; }
+.built-for:hover { border-color: var(--faint); box-shadow: var(--shadow-1); }
+.built-for .built-tile, .built-purpose .built-tile { flex: none; width: 46px; height: 36px; }
+.built-for > span:not(.built-tile) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.built-for small { color: var(--mute); font-size: 11px; }
+.built-for b { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.built-for > .ico { width: 14px; height: 14px; color: var(--mute); }
+/* Nobody said yet: one line, for those who want it. */
+.built-for.open-ended { height: 34px; padding-left: 11px; border-style: dashed; background: none; }
+.built-for.open-ended > span { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+.built-for.open-ended small { color: var(--ink); font-size: 12px; font-weight: 600; }
+.built-for.open-ended b { color: var(--mute); font-size: 11.5px; font-weight: 500; }
+
+.built-picture { display: block; }
+.item-art { display: block; width: 50px; height: 37.5px; }
+.built-for .item-art, .built-purpose .item-art { width: 42px; height: 31.5px; }
+
+/* Open, it has the tab to itself. */
+.asking > :not(.built-question) { display: none !important; }
+.built-question { display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - 58px); margin-bottom: -40px; padding-top: 6px; }
+.built-asked { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; }
+.built-asked b { flex: 1; min-width: 0; font-size: 15px; letter-spacing: -0.2px; }
+.built-back { width: 28px; height: 28px; margin-left: -7px; }
+.built-back .ico { transform: rotate(180deg); }
+.built-question > .note { flex: none; margin: 2px 0 0; }
+.built-question > .note:empty { display: none; }
+.built-purpose { grid-template-columns: 46px minmax(0, 1fr); padding: 4px 8px 4px 4px; }
+.built-question .built-choices { gap: 5px; }
+.built-question .built-robot + .built-robot { margin-top: 1px; }
+/* The way round it stays in sight; the list fades where more of it follows. */
+.built-question .built-choices { flex: 0 1 auto; padding-bottom: 28px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.built-question > .built-choice { margin: 0 0 18px; }
+.built-question .built-choice b { display: block; white-space: normal; line-height: 1.3; }
+.built-question .built-choice small { display: block; line-height: 1.35; }
+.built-question .built-choice .ico:not(.built-check) { width: 24px; height: 24px; color: var(--mute); }
+.built-question .built-choice:disabled { border-style: dashed; background: none; cursor: default; box-shadow: none; }
+.built-question .built-choice:disabled:hover { border-color: var(--line); }
+.built-question .built-choice:disabled .built-tile { opacity: 0.55; }
+.built-question .built-choice:disabled b { color: var(--mute); }
+
+.built-robot { grid-template-columns: 76px minmax(0, 1fr) !important; align-items: stretch !important; gap: 0 11px !important; }
+.built-robot .built-tile { width: 76px; height: auto; min-height: 92px; }
+.robot-art { display: block; width: 72px; height: 87px; }
+.built-robot > span:last-of-type { align-self: center; padding: 3px 0; }
+.built-robot-says { display: block; margin-top: 5px; font-size: 11.5px; line-height: 1.4; }
+.built-robot-figures { display: flex; flex-wrap: wrap; gap: 1px 9px; margin-top: 5px; font-size: 11px; font-weight: 650; }
+
+/* In a list of parts: which of them are for the work of this robot. */
+.built-group { flex: none; margin: 6px 2px 0; color: var(--mute); font-size: 11px; font-weight: 650; }
+.built-choices > .built-group:first-child { margin-top: 0; }
+.built-for ~ .built { --for-h: 52px; }
+.built-for.open-ended ~ .built { --for-h: 40px; }
+
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+  .built-robot { grid-template-columns: 62px minmax(0, 1fr) !important; gap: 0 9px !important; }
+  .built-robot .built-tile { width: 62px; }
+  .robot-art { width: 60px; height: 72px; }
+}

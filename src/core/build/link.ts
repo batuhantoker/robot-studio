@@ -1,4 +1,5 @@
-/** A built robot as part of a web address, and back: `build=<base>.<arm>.<tool>.<x mm>.<y mm>.<turn °>.<load g>`, then its `name`. */
+/** A built robot as part of a web address, and back: `build=<base>.<arm>.<tool>.<x mm>.<y mm>.<turn °>.<load g>`, what it is `for`, and its `name`. */
+import { isPurpose } from '../purpose/table';
 import { type RobotBuild, parseBuild } from './recipe';
 
 /** Catalog ids hold no dots. */
@@ -25,7 +26,8 @@ export function recipeText({ base, arm, tool, at, load }: RobotBuild): string {
   return [base, arm, ...(tool || numbers.length ? [tool ?? ''] : []), ...numbers].join('.');
 }
 
-function readRecipe(text: string): RobotBuild | null {
+/** Null for a text that names no base or no arm. */
+export function readRecipe(text: string): RobotBuild | null {
   const [base, arm = '', tool, x, y, turn, load] = text.split('.');
   if (!ID.test(base) || !ID.test(arm)) return null;
   const read = (s: string | undefined, per: number) => (s ? Number(s) / per : undefined);
@@ -36,10 +38,10 @@ function readRecipe(text: string): RobotBuild | null {
 export const plainName = (name: string): string => name.replace(/\s+/g, ' ').replace(/\p{C}/gu, '').trim().slice(0, LONGEST_NAME).trim();
 
 /** What the address of a built robot carries. A robot called after its parts needs no name in it. */
-export const buildQuery = (build: RobotBuild, name: string | null): Record<'build' | 'name', string | null> => ({ build: recipeText(build), name });
+export const buildQuery = (build: RobotBuild, name: string | null): Record<'build' | 'for' | 'name', string | null> => ({ build: recipeText(build), for: build.purpose ?? null, name });
 
 /** The robot an address asks for, or null when it asks for none that can be read. */
 export function readBuildQuery(q: URLSearchParams): { build: RobotBuild; name: string | null } | null {
-  const build = readRecipe(q.get('build') ?? '');
-  return build && { build, name: plainName(q.get('name') ?? '') || null };
+  const build = readRecipe(q.get('build') ?? ''), purpose = q.get('for');
+  return build && { build: isPurpose(purpose) ? { ...build, purpose } : build, name: plainName(q.get('name') ?? '') || null };
 }

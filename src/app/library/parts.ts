@@ -1,9 +1,11 @@
 /** The bases, arms and tools a robot can be built from, as the builder lists them, and the partner a part gets first. */
 import { fixedTool, ownTool } from '../../cad/assembly/mjcf/own-tools';
-import { kg, sum } from '../../core/build/checks/words';
+import { capital, kg, sum } from '../../core/build/checks/words';
 import { type Part, type PartsInfo, changed, pairUp, whyNot } from '../../core/build/choices';
 import { ARM_IDS, BASE_IDS, armPart, basePart } from '../../core/build/parts/table';
 import type { RobotBuild } from '../../core/build/recipe';
+import { PURPOSES } from '../../core/purpose/table';
+import { armSuits, toolSuits } from '../../core/purpose/work';
 import { EFFECTOR_KINDS, EFFECTOR_LIST } from '../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../core/robot/schema/types';
 import type { Catalog } from '../robots/catalog';
@@ -31,6 +33,8 @@ export interface PartCard {
 export interface PartRow extends PartCard {
   /** Why it doesn't work with the other parts, in a few words. */
   why: string | null;
+  /** It does what the robot is for; null where that makes no difference. */
+  suits: boolean | null;
   patch: Partial<RobotBuild>;
   /** What a search looks in. */
   words: string;
@@ -51,6 +55,7 @@ export function partsInfo(catalog: Catalog | null): PartsInfo {
     maker: (id) => find(id)?.vendor ?? find(id)?.maker ?? '',
     tool: toolWeight,
     grips: (arm) => !!ownTool(arm) || takesTool(arm),
+    takes: takesTool,
   };
 }
 
@@ -71,8 +76,6 @@ function toolCard(arm: string, kind: EffectorKind | null): PartCard {
   return plainCard(kind, label, use, sum(toolWeight(arm, kind).kg));
 }
 
-const capital = (s: string): string => s[0].toUpperCase() + s.slice(1);
-
 /** What is at the end of an arm that takes none of the tools; null for one that does. */
 export function keptTool(arm: string): PartCard | null {
   if (takesTool(arm)) return null;
@@ -87,17 +90,29 @@ export function partCards(b: RobotBuild, catalog: Catalog | null): Record<Part, 
 
 const known = (ids: string[], catalog: Catalog | null): string[] => ids.filter((id) => robotIn(catalog, id));
 
-/** Every part that could take the place of one of this robot's: those that work first, each lot in the order of the library. */
+/** Every tool, those for the work of this robot first. */
+function toolRows(b: RobotBuild, row: (card: PartCard, patch: Partial<RobotBuild>, more: string) => PartRow): PartRow[] {
+  const kinds = EFFECTOR_LIST.map((e) => e.kind).filter((k) => k !== 'flange'), rows = [...kinds, null].map((k) => row(toolCard(b.arm, k), { tool: k }, k ? '' : 'flange'));
+  const asked = b.purpose ? PURPOSES[b.purpose].tools : [], place = (r: PartRow) => (asked.indexOf(r.patch.tool ?? 'flange') + 1 || (r.suits ? 50 : 100));
+  return rows.sort((a, z) => place(a) - place(z));
+}
+
+/** Every part that could take the place of one of this robot's: those for its work first, then those that work with the other parts, each lot in the order of the library. */
 export function partRows(part: Part, b: RobotBuild, catalog: Catalog | null): PartRow[] {
   const info = partsInfo(catalog);
-  const row = (card: PartCard, patch: Partial<RobotBuild>, more: string): PartRow =>
-    ({ ...card, patch, why: whyNot(changed(b, patch), part, info), words: `${card.name} ${card.detail} ${more}`.toLowerCase() });
-  if (part === 'tool') return [...EFFECTOR_LIST.filter((e) => e.kind !== 'flange').map((e) => row(toolCard(b.arm, e.kind), { tool: e.kind }, '')), row(toolCard(b.arm, null), { tool: null }, 'flange')];
+  const suits = (now: RobotBuild): boolean | null => (!b.purpose || part === 'base' ? null : part === 'tool' ? toolSuits(b.purpose, now.tool ?? 'flange') : armSuits(b.purpose, now.arm, info));
+  const row = (card: PartCard, patch: Partial<RobotBuild>, more: string): PartRow => {
+    const now = changed(b, patch);
+    const why = whyNot(now, part, info), does = suits(now);
+    return { ...card, patch, why, suits: does && (part === 'tool' || !why), words: `${card.name} ${card.detail} ${more}`.toLowerCase() };
+  };
+  if (part === 'tool') return toolRows(b, row);
   const rows = known(part === 'base' ? BASE_IDS : ARM_IDS, catalog).map((id) => {
     const r = robotIn(catalog, id)!, title = cadTitle(r);
     return { title, ...row(robotCard(id, catalog), part === 'base' ? { base: id } : { arm: id }, `${title} ${(r.tags ?? []).join(' ')}`) };
   });
-  return rows.sort((a, z) => Number(!!a.why) - Number(!!z.why) || a.title.localeCompare(z.title));
+  const lot = (r: PartRow) => (r.why ? 2 : Number(r.suits === false));
+  return rows.sort((a, z) => lot(a) - lot(z) || a.title.localeCompare(z.title));
 }
 
 /** Rows that have every word of a search in them. */

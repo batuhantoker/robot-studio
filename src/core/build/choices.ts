@@ -1,4 +1,5 @@
 /** A build with another part in it, whether that part works there, and a partner for a part that has none. */
+import { workOf } from '../purpose/work';
 import { checkBuild, misfit } from './checks/check';
 import type { Loadout } from './checks/types';
 import { armPart, basePart } from './parts/table';
@@ -15,6 +16,8 @@ export interface PartsInfo {
   tool(arm: string, kind: RobotBuild['tool']): Loadout['tool'];
   /** The arm has a gripper of its own, or takes one. */
   grips(arm: string): boolean;
+  /** Its end is free for a tool. */
+  takes(arm: string): boolean;
 }
 
 /** What a new robot is asked to lift (kg), and how far its arm goes from the usual spot to the middle between the wheels or feet: the first that works. */
@@ -26,7 +29,7 @@ const BARE = { kg: 0, length: 0 };
 export function loadoutOf(b: RobotBuild, info: PartsInfo): Loadout | null {
   const base = basePart(b.base), arm = armPart(b.arm);
   if (!base || !arm) return null;
-  return { base, arm, at: b.at, tool: info.tool(b.arm, b.tool), load: b.load, names: { base: info.name(b.base), arm: info.name(b.arm) } };
+  return { base, arm, at: b.at, tool: info.tool(b.arm, b.tool), load: b.load, names: { base: info.name(b.base), arm: info.name(b.arm) }, work: workOf(b, info) };
 }
 
 /** The build changed, its arm still on the deck and its load one that a link can carry. */

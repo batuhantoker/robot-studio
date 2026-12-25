@@ -1,6 +1,7 @@
 /** What the parts weigh, against what the base may carry and what the arm may lift. */
 import { care, gauge, stop } from './answer';
 import type { Checked, Finding, Gauge, Loadout } from './types';
+import { pressing } from './work';
 import { kg, list, sum } from './words';
 
 /** Less than this over a limit is rounding (kg). */
@@ -47,8 +48,9 @@ function inHandFinding(l: Loadout, limit: number | null, total: number): Finding
     const what = tool.kg ? `; ${weigh(inHand(l), sum(total))}` : `, so ${kg(load)} may be too much`;
     return care('arm', 'Payload unknown', `What the ${arm} may lift isn't known${what}.`);
   }
-  if (!over(total, limit)) return null;
   if (over(tool.kg, limit)) return stop('tool', 'Tool too heavy', `The ${arm} lifts ${kg(limit)}; the tool alone weighs ${sum(tool.kg, limit)}.`);
+  if (l.work?.push) return pressing(l, limit);
+  if (!over(total, limit)) return null;
   const what = tool.kg ? `; ${weigh(inHand(l), sum(total, limit))}` : `, not ${sum(load, limit)}`;
   return stop('arm', `Can't lift ${kg(load)}`, `The ${arm} lifts ${kg(limit)}${what}.`);
 }

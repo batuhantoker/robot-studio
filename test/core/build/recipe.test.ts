@@ -42,6 +42,11 @@ describe('reading a build back', () => {
     expect(Math.abs(read({ ...GOOD, at: { yaw: -1e308 } })!.at.yaw)).toBeLessThanOrEqual(Math.PI);
   });
 
+  it('remembers what the robot is for, when it is one of the purposes there are', () => {
+    expect(read({ ...GOOD, purpose: 'sand' })).toEqual({ ...GOOD, purpose: 'sand' });
+    for (const purpose of ['juggle', '', 3, null, 'constructor']) expect(read({ ...GOOD, purpose })).toEqual(GOOD);
+  });
+
   it('keeps only what belongs to a build', () => {
     const raw = JSON.parse('{"base":"a","arm":"b","__proto__":{"load":99},"constructor":1,"html":"<script>","at":{"x":0.1,"z":4}}');
     const build = parseBuild(raw)!;

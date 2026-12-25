@@ -71,7 +71,7 @@ export function addMine(store: Store<StudioState>, spec: RobotSpec, twin?: TwinR
   return id;
 }
 
-export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): Omit<LibraryActions, 'build' | 'remove'> {
+export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): Omit<LibraryActions, 'forJob' | 'build' | 'remove'> {
   const active = () => store.state.library.find((e) => e.id === store.state.activeId);
   return {
     create: () => addMine(store, parseRobot(blankRobot())),

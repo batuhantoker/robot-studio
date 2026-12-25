@@ -4,6 +4,7 @@ import { reaching } from './reach';
 import { roomOnDeck } from './room';
 import { tipping } from './tipping';
 import type { Figures, Finding, Loadout, Measured } from './types';
+import { toolForWork } from './work';
 
 function wholeWeight({ base, arm, tool }: Loadout): number | null {
   const own = base.rating?.mass ?? null, mass = arm.rating?.mass ?? null;
@@ -13,7 +14,7 @@ function wholeWeight({ base, arm, tool }: Loadout): number | null {
 /** The findings come worst first: what stops it, then what to take care with. `measured` is what a search on the robot itself found; the tables do without. */
 export function checkBuild(l: Loadout, measured: Measured | null = null): { figures: Figures; findings: Finding[] } {
   const deck = onBase(l), wrist = atWrist(l), tip = tipping(l), reach = reaching(l, measured);
-  const all = [deck.finding, wrist.finding, tip.finding, roomOnDeck(l), reach.finding].filter((f) => f !== null);
+  const all = [deck.finding, wrist.finding, tip.finding, roomOnDeck(l), reach.finding, toolForWork(l)].filter((f) => f !== null);
   return {
     figures: { deck: deck.figure, wrist: wrist.figure, tip: tip.figure, ...reach.figure, weight: wholeWeight(l) },
     findings: [...all.filter((f) => f.level === 'stop'), ...all.filter((f) => f.level === 'care')],

@@ -1,0 +1,195 @@
+{
+  "sand": {
+    "name": "Sand and polish",
+    "doing": "sanding",
+    "says": "Smooths wood, metal and paint.",
+    "work": "cover",
+    "goal": "surface",
+    "tools": ["sander"],
+    "pushes": true,
+    "load": { "is": [1.36, 2.04, 6.8], "source": "https://www.ati-ia.com/app_content/Documents/9610-50-1035.pdf", "note": "13.3 to 66.7 N, for a sander of 2.68 kg. The usual 20 N is chosen here." },
+    "pace": { "is": null, "note": "Depends on the paper and the paint; no maker of a sander states one." },
+    "robots": [
+      { "build": "armor-husky.ur5e.sander.-60.0.0.2039", "says": "For a light finish, as between two coats of paint." },
+      { "build": "armor-husky.kuka_iiwa14.sander.-205.0.0.4077", "says": "For raw wood and bare metal, which take a firm push." },
+      { "build": "armor-ridgeback.armor-ur10e.sander.85.0.0.6116", "says": "For large surfaces such as doors and table tops." }
+    ]
+  },
+  "pick": {
+    "name": "Pick and place",
+    "doing": "picking",
+    "says": "Moves things from spot to spot.",
+    "work": "move",
+    "goal": "belt",
+    "tools": ["parallel", "suction", "soft_gripper", "three_finger", "magnet"],
+    "load": { "is": [null, 1, 8], "source": "https://www.fanucamerica.com/applications/picking-packaging", "note": "Small arms for this lift up to 7 kg, deltas up to 8 kg. The usual 1 kg is chosen here." },
+    "pace": { "is": null, "note": "As quick as the arm moves; it is counted in things a minute." },
+    "robots": [
+      { "build": "armor-husky.ur5e.soft_gripper.-5", "says": "For fruit, bread and other things that bruise." },
+      { "build": "armor-husky.franka_panda..-45.0.0.2000", "says": "For small parts. It comes with its own gripper." },
+      { "build": "armor-husky.ur5e.parallel.-140.0.0.4000", "says": "For boxes and metal parts." },
+      { "build": "armor-ridgeback.armor-ur10e.parallel.85.0.0.10000", "says": "For heavy boxes and castings." }
+    ]
+  },
+  "palletize": {
+    "name": "Pack and palletize",
+    "doing": "palletizing",
+    "says": "Stacks boxes or sacks on pallets.",
+    "work": "move",
+    "goal": "pallet",
+    "tools": ["vacuum_pad", "carton_clamp", "suction"],
+    "load": { "is": [null, 11.5, 32], "source": "https://blog.robotiq.com/hubfs/Product-sheets/Robotiq%20Palletizing%20Solution/Robotiq%20Turnkey%20Palletizing%20Solutions%20-%20Comparison%20Sheet_EN.pdf", "note": "Ready-made cells with cobots stack boxes of up to 11.5 to 32 kg." },
+    "pace": { "is": null, "note": "As quick as the arm moves; those cells stack 10 to 13 boxes a minute." },
+    "robots": [
+      { "build": "armor-husky.ur5e.vacuum_pad.-120.0.0.2000", "says": "For wide, light cartons, which fifteen cups hold level." },
+      { "build": "armor-husky.ur5e.suction.-125.0.0.4000", "says": "For small boxes with a smooth top." },
+      { "build": "armor-ridgeback.armor-ur10e.vacuum_pad.85.0.0.8000", "says": "For filled cartons." },
+      { "build": "armor-rb-robout.armor-fanuc-crx20ia-l.vacuum_pad.60.0.0.12500", "says": "For the heaviest cartons and the highest stacks." }
+    ]
+  },
+  "load": {
+    "name": "Load a machine",
+    "doing": "loading a machine",
+    "says": "Raw parts in, finished parts out.",
+    "work": "move",
+    "goal": "machine",
+    "tools": ["parallel", "three_finger", "magnet"],
+    "load": { "is": [null, 2, null], "source": "https://blog.robotiq.com/getting-started-with-collaborative-robots-machine-tending-application", "note": "The arm has to lift the tool, the heaviest raw part and a fifth more. The usual 2 kg is chosen here." },
+    "pace": { "is": null, "note": "As quick as the arm moves; it waits for the machine most of the time." },
+    "robots": [
+      { "build": "armor-husky.ur5e.three_finger.-60.0.0.2000", "says": "For round parts, which three fingers centre." },
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.parallel.5.0.0.3000", "says": "For small machines. Compact and quick." },
+      { "build": "armor-husky.kuka_iiwa14.parallel.-225.0.0.5000", "says": "For heavier parts." },
+      { "build": "armor-ridgeback.armor-fanuc-crx20ia-l.parallel.85.0.0.10000", "says": "For heavy blanks and large machines." }
+    ]
+  },
+  "weld": {
+    "name": "Weld a seam",
+    "doing": "welding",
+    "says": "Joins two parts along their edge.",
+    "work": "line",
+    "goal": "edge",
+    "tools": ["torch"],
+    "load": { "is": [null, 1, null], "note": "Room for the cable and the wire in it; no figure found, so 1 kg is chosen here." },
+    "pace": { "is": [0.017, 0.038], "source": "https://blog.hirebotics.com/robotic-mig-welding-speed-gmaw", "note": "40 to 90 inches a minute." },
+    "robots": [
+      { "build": "armor-husky.ur5e.torch.35", "says": "For small parts and short seams." },
+      { "build": "armor-husky.armor-doosan-m1013.torch.-225", "says": "For long seams and large frames." },
+      { "build": "armor-rb-robout.armor-kuka-kr8-arc.torch.0.0.0.2000", "says": "For heavy frames. Its arm is made for arc welding." }
+    ]
+  },
+  "spot": {
+    "name": "Weld spots on car bodies",
+    "doing": "spot welding",
+    "says": "Presses two sheets together with a gun and welds them in one point.",
+    "work": "points",
+    "goal": "edge",
+    "tools": [],
+    "load": { "is": [80, null, 235], "source": "https://www.yaskawa.eu.com/Global%20Assets/Downloads/Brochures_Catalogues/Applications/Welding/Brochure%20Spot%20Welding_05.2022.pdf", "note": "What robots for it carry, with a gun of about 78 kg." },
+    "pace": { "is": null, "note": "It works only where it stops." },
+    "hold": { "is": null, "note": "Depends on the sheets; not looked up." },
+    "robots": [],
+    "missing": "Needs a welding gun and a stronger arm, which aren’t there yet."
+  },
+  "paint": {
+    "name": "Paint",
+    "doing": "painting",
+    "says": "Sprays paint evenly over a part.",
+    "work": "cover",
+    "goal": "surface",
+    "tools": ["spray_gun"],
+    "load": { "is": [null, 0.5, null], "note": "Room for the hoses; no figure found, so 0.5 kg is chosen here." },
+    "pace": { "is": [0.5, 0.8], "source": "https://www.paint.org/wp-content/uploads/2023/04/Painting-Robots_Mar-2022.pdf", "note": "Seldom over 1 m/s." },
+    "distance": { "is": 0.2, "source": "https://cdn.quable.com/sames/f2f77fcd-d8f2-480d-8a50-front/original/Airspray-A35-gun-SAMES-KREMLIN-instructions-manual-DRT582057110-US-B.pdf" },
+    "robots": [
+      { "build": "armor-husky.ur5e.spray_gun.25.0.0.500", "says": "For small parts." },
+      { "build": "armor-husky.armor-doosan-m1013.spray_gun.-230.0.0.500", "says": "For doors and panels." },
+      { "build": "armor-rb-robout.armor-fanuc-crx30ia.spray_gun.15.0.0.500", "says": "For cabinets, car bodies and other tall things." }
+    ]
+  },
+  "glue": {
+    "name": "Glue and seal",
+    "doing": "gluing",
+    "says": "Lays a bead of glue or sealant.",
+    "work": "line",
+    "goal": "edge",
+    "tools": ["dispenser"],
+    "load": { "is": [null, 0.5, null], "note": "The cartridge; the pump is weighed without it. No figure found, so 0.5 kg is chosen here." },
+    "pace": { "is": null, "note": "Goes with how fast the glue flows; no maker of a dispenser states one." },
+    "distance": { "is": null, "source": "https://www.assemblymag.com/articles/83440-dispensing-with-six-axis-robots", "note": "A few millimetres, kept to 0.2 mm." },
+    "robots": [
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.dispenser.65.0.0.500", "says": "For small housings. Compact and quick." },
+      { "build": "armor-husky.ur5e.dispenser.-25.0.0.500", "says": "For longer lines." },
+      { "build": "armor-ridgeback.armor-ur10e.dispenser.85.0.0.500", "says": "For window frames and long seams." }
+    ]
+  },
+  "screw": {
+    "name": "Drive screws",
+    "doing": "driving screws",
+    "says": "Puts screws in and tightens them.",
+    "work": "points",
+    "goal": "surface",
+    "tools": ["screwdriver"],
+    "load": { "is": [null, 0.5, null], "note": "Room for the screw and the cable; no figure found, so 0.5 kg is chosen here." },
+    "pace": { "is": null, "note": "It works only where it stops." },
+    "hold": { "is": null, "source": "https://onrobot.com/storage/datasheets/screwdriver/datasheet_screwdriver_v1.7_en.pdf", "note": "As long as the screw takes at up to 340 turns a minute." },
+    "robots": [
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.screwdriver.35.0.0.500", "says": "For small parts on a bench." },
+      { "build": "armor-husky.ur5e.screwdriver.-70.0.0.500", "says": "For larger parts." },
+      { "build": "armor-ridgeback.armor-ur10e.screwdriver.85.0.0.500", "says": "For large frames and machine beds." }
+    ]
+  },
+  "deburr": {
+    "name": "Deburr and mill",
+    "doing": "deburring",
+    "says": "Rounds sharp edges, cuts shapes.",
+    "work": "line",
+    "goal": "edge",
+    "tools": ["spindle"],
+    "pushes": true,
+    "load": { "is": [1.22, 2.04, 4.28], "source": "https://www.ati-ia.com/products/deburr/deburring_Models.aspx", "note": "12 to 42 N, for a spindle of 1.13 kg. The usual 20 N is chosen here." },
+    "pace": { "is": null, "note": "Depends on the cutter and the metal; no maker of a spindle states one." },
+    "robots": [
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.spindle.-40.0.0.4077", "says": "For small castings. Compact and stiff." },
+      { "build": "armor-husky.kuka_iiwa14.spindle.-210.0.0.4077", "says": "For long edges and tight corners. It has a joint more." },
+      { "build": "armor-ridgeback.armor-fanuc-crx20ia-l.spindle.85.0.0.6116", "says": "For large castings and deeper cuts." }
+    ]
+  },
+  "check": {
+    "name": "Check and scan",
+    "doing": "checking",
+    "says": "Looks at a part from every side.",
+    "work": "cover",
+    "goal": "surface",
+    "tools": ["flange"],
+    "load": { "is": [null, 3, null], "source": "https://www.creaform3d.com/en/products/r-series-automated-quality-control-solutions/technical-specifications", "note": "A scanner for robots of 2.91 kg." },
+    "pace": { "is": [0.1, 0.8], "source": "https://epubl.ktu.edu/object/elaba:236266870/236266870.pdf", "note": "A thesis: most exact at 100 mm/s, and 500 to 800 mm/s as the best compromise." },
+    "distance": { "is": 0.3, "source": "https://www.creaform3d.com/en/products/r-series-automated-quality-control-solutions/technical-specifications" },
+    "robots": [
+      { "build": "armor-anymal.armor-kinova-gen3..0.0.0.500", "says": "Walks its round with a small camera." },
+      { "build": "armor-husky.armor-doosan-m1013..-210", "says": "For tall and wide things, with a light camera." },
+      { "build": "armor-husky.ur5e..-40.0.0.3000", "says": "Carries a full 3D scanner." },
+      { "build": "armor-rb-robout.armor-fanuc-crx30ia..15.0.0.3000", "says": "For car bodies and other large things, with a full 3D scanner." }
+    ]
+  },
+  "carry": {
+    "name": "Fetch and carry",
+    "doing": "carrying",
+    "says": "Drives over, picks up, brings back.",
+    "work": "move",
+    "goal": "shelf",
+    "tools": ["parallel", "soft_gripper", "three_finger", "suction"],
+    "load": { "is": [null, 1, 12], "source": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%c3%a4tter/Data-Sheet_MMO-700.pdf", "note": "The most a robot of this kind is sold with. The usual 1 kg is chosen here." },
+    "pace": { "is": null, "note": "As quick as the base drives." },
+    "robots": [
+      {
+        "robot": "armor-hello-robot-stretch-3", "says": "For homes and offices. Narrow, and complete as it comes.",
+        "lifts": { "is": 2, "source": "https://docs-arch.hello-robot.com/0.3/hardware/hardware_guide_stretch_3/" },
+        "reaches": { "is": 0.52, "source": "https://docs-arch.hello-robot.com/0.3/hardware/hardware_guide_stretch_3/" }
+      },
+      { "build": "armor-husky.ur5e.parallel.-140.0.0.4000", "says": "On wheels, for halls and yards." },
+      { "build": "armor-unitree-b2.ur5e.parallel.25.0.0.4000", "says": "On legs, for places with steps." },
+      { "build": "armor-ridgeback.armor-ur10e.parallel.85.0.0.10000", "says": "For heavy boxes on smooth floors. It also drives sideways." }
+    ]
+  }
+}

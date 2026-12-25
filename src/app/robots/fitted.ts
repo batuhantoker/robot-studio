@@ -48,7 +48,7 @@ const OURS = ['tool', 'build'];
 function writeLink(s: StudioState): void {
   const q = params(), link = linkOf(s);
   if (!q || (!link && !OURS.some((k) => q.has(k)))) return;
-  for (const k of [...OURS, 'robot', 'name']) q.delete(k);
+  for (const k of [...OURS, 'robot', 'for', 'name']) q.delete(k);
   for (const [k, v] of link ?? []) q.set(k, v);
   const search = q.toString() && `?${q.toString().replaceAll('%3A', ':')}`;
   if (search === location.search && history.state?.entry === s.activeId) return;

@@ -8,4 +8,6 @@ export const TRASH = svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.
 export const CHECK = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>');
 export const TURN = svg('<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4.5 4.5v4h4"/>');
 export const ARROW = svg('<path d="M5 12h13M13 7l5 5-5 5"/>');
+export const PARTS = svg('<path d="M4 14h13v3.5H4z"/><circle cx="7.5" cy="18.5" r="1.8"/><circle cx="13.5" cy="18.5" r="1.8"/><path d="M8 14v-3l3-5 6 1.5"/><circle cx="18" cy="8" r="1.3"/>');
+export const JOB = svg('<path d="M9 5H7a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3.5" width="6" height="3.5" rx="1"/><path d="M9 13.5l2.2 2.2 4-4.6"/>');
 export const LINK_OUT = svg('<path d="M8 16L17 7M10 7h7v7"/>');

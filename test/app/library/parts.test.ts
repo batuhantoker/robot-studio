@@ -68,6 +68,29 @@ describe('the list for a part', () => {
   });
 });
 
+describe('the lists of a robot that is for something', () => {
+  const suits = (part: 'base' | 'arm' | 'tool', of: Partial<RobotBuild>) => partRows(part, { ...build, ...of }, catalog).map((r) => [r.id, r.suits]);
+
+  it('begin with the tools for it, the usual one first, and keep all others', () => {
+    const rows = suits('tool', { purpose: 'deburr' });
+    expect(rows[0]).toEqual(['spindle', true]);
+    expect(rows.at(-1)).toEqual([NO_TOOL, false]);
+    expect(rows.map(([, does]) => does)).toEqual(rows.map(([, does]) => does).sort().reverse());
+    expect(rows).toHaveLength(partRows('tool', build, catalog).length);
+  });
+
+  it('put an arm that can do it before one that only fits', () => {
+    // The Panda has a hand of its own in place of the sander.
+    expect(suits('arm', { purpose: 'sand', tool: 'sander' })).toEqual([['ur5e', true], ['franka_panda', false], ['giant', false]]);
+    expect(suits('arm', { purpose: 'pick' }).slice(0, 2)).toEqual([['franka_panda', true], ['ur5e', true]]);
+  });
+
+  it('say nothing of it for a base, or while nobody said what the robot is for', () => {
+    expect(suits('base', { purpose: 'sand' }).every(([, does]) => does === null)).toBe(true);
+    expect([...suits('arm', {}), ...suits('tool', {})].every(([, does]) => does === null)).toBe(true);
+  });
+});
+
 describe('beginning a robot', () => {
   it('keeps the part it starts from and opens the list for its partner', () => {
     expect(firstChoice('franka_panda', catalog)).toMatchObject({ open: 'base', build: { base: 'cart', arm: 'franka_panda' } });

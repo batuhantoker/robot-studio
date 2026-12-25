@@ -25,6 +25,7 @@ const info: PartsInfo = {
   maker: (id) => ({ aft: 'A', weak: 'A' })[id] ?? 'B',
   tool: (_, kind) => (kind === 'spindle' ? { kg: 50, length: 0.2 } : kind ? { kg: 0.4, length: 0.1 } : { kg: 0, length: 0 }),
   grips: (id) => id !== 'bare',
+  takes: (id) => id !== 'bare',
 };
 const build: RobotBuild = { base: 'cart', arm: 'arm', tool: 'parallel', at: { x: 0, y: 0, yaw: 0 }, load: 1 };
 

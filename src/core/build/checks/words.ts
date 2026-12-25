@@ -10,7 +10,12 @@ export function sum(v: number, limit = -Infinity): string {
   return `${+v.toFixed(digits)} kg`;
 }
 
+/** The force a weight presses with; what is left of one is never rounded up. */
+export const newtons = (v: number, left = false): string => `${Math[left ? 'floor' : 'round'](v * 9.81)} N`;
+
 export const cm = (m: number): string => `${Math.max(1, Math.round(100 * m))} cm`;
+
+export const capital = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
 /** "the arm, its control box and 5 kg" */
 export function list(items: string[], last: 'and' | 'or' = 'and'): string {

@@ -11,6 +11,8 @@ import { newRobotButton } from './new-robot';
 import { robotRow } from './robot-row';
 
 export interface LibraryActions {
+  /** Asks what a new robot is for. */
+  forJob(): void;
   /** A robot of the base or arm with this id and a partner for it; of a usual base without one. */
   build(part?: string): void;
   create(): void;
@@ -34,7 +36,7 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
   const list = h('div.robot-list');
   el.append(
     h('div.row', { style: 'margin-top:12px' },
-      newRobotButton({ fromParts: () => actions.build(), jointByJoint: actions.create }),
+      newRobotButton({ forJob: actions.forJob, fromParts: () => actions.build(), jointByJoint: actions.create }),
       h('button.tb', { onclick: () => file.click() }, 'Import'),
       h('button.tb', { onclick: () => void actions.refreshCatalog(), title: 'Load the list of robots again' }, 'Refresh'),
       file),

@@ -3,6 +3,7 @@ import { TOOL_MODES, isPendulum } from '../../core/robot/config/pendulum';
 import { deletedNote } from '../../ui/builder/deleted';
 import { mountBuilder } from '../../ui/builder/panel';
 import { mountPartsPanel } from '../../ui/builder/parts/panel';
+import { mountQuestion } from '../../ui/builder/parts/purpose/question';
 import { ikPanel } from '../../ui/analysis/ik-panel';
 import { physicsPanel } from '../../ui/analysis/physics-panel';
 import { trajectoryPanel } from '../../ui/analysis/trajectory-panel';
@@ -62,11 +63,16 @@ export function mountPanels(layout: Layout, studio: Studio): void {
   // The Build tab of a built robot has no place for what went wrong in the library.
   const base = libraryActions(store, (m) => (active()?.build ? layout.setLoading(m, true) : store.set({ draftError: m })), () => studio.session);
   const remove = () => deleted(removeRobot(store, (id) => studio.addRobot(id)));
+  const question = mountQuestion(left.build, store, studio.builds, {
+    byParts: (fresh) => (fresh ? actions.build() : parts.choose('base')),
+    back: () => (reveal('robots'), left.robots.querySelector<HTMLElement>('.new-robot > button')?.focus()),
+  });
   const parts = mountPartsPanel(left.build, store, studio.builds, remove);
   const actions = {
     ...base,
     remove,
     create: () => (base.create(), reveal('build')),
+    forJob: () => (reveal('build'), question.ask()),
     build: (part?: string) => {
       const next = firstChoice(part, catalog());
       if (!next) return layout.setLoading('The parts didn’t load. Check your connection and try again.', true);

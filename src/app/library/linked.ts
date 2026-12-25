@@ -34,6 +34,10 @@ export function linkIssue(q: URLSearchParams, catalog: Catalog | null): string |
   return armPart(asked.arm) && inCatalog(asked.arm, catalog) ? null : 'This link needs an arm that isn’t in the library.';
 }
 
+/** The user's robot, for what the link says it is for; one that says nothing changes nothing. */
+const takenUp = (own: LibraryEntry, purpose: RobotBuild['purpose']): LibraryEntry =>
+  (!purpose || purpose === own.build!.purpose ? own : { ...own, build: { ...own.build!, purpose } });
+
 /**
  * The robot of this address: the user's own where they have the same one, else a new one on top of the library.
  * `last` is the one this page showed, for a user with two alike. Null when there is none to open.
@@ -44,7 +48,7 @@ export function openLinked(library: LibraryEntry[], q: URLSearchParams, catalog:
   const build = changed(asked.build, {}), text = recipeText(build);
   const same = library.filter((e) => e.build && recipeText(e.build) === text);
   const own = same.find((e) => e.id === last) ?? same.find((e) => givenName(e.title, e.build!, catalog) === asked.name) ?? same[0];
-  if (own) return { library, id: own.id };
+  if (own) return { library: library.map((e) => (e === own ? takenUp(own, build.purpose) : e)), id: own.id };
   const entry = partsEntry({ id: newRobotId(), title: asked.name ?? partsName(build, catalog, namesBeside(library, null)), build }, catalog);
   return { library: [entry, ...library], id: entry.id };
 }
