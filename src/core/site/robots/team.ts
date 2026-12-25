@@ -6,12 +6,14 @@ import type { Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import type { Arm } from './arm/types';
 import { type JobSet, PLACE, hasJob } from './fields';
+import { StandIn } from './work/stand-in';
 import { Worker } from './work/worker';
 
 export class Team {
   private readonly workers = new Map<string, Worker>();
   /** Why a robot can't do its job, whatever stands on the stage. */
   private readonly unfit = new Map<string, Say>();
+  private standIns: ReadonlyMap<string, StandIn> = new Map();
 
   constructor(private readonly plant: Plant) {}
 
@@ -28,7 +30,7 @@ export class Team {
   /** What a robot with a job does; null for one that has none, or isn't there yet. */
   says(key: string): Say | null {
     const worker = this.workers.get(key);
-    return worker?.lets ?? worker?.says ?? this.unfit.get(key) ?? null;
+    return worker?.lets ?? worker?.says ?? this.unfit.get(key) ?? this.standIns.get(key)?.says ?? null;
   }
 
   /** Whether one of them has a good in its hand. */
@@ -42,6 +44,14 @@ export class Team {
     this.unfit.delete(key);
     if (there) there.moved(arm);
     else if (job) this.workers.set(key, new Worker(this.plant, key, job, arm, this.others(key), q));
+  }
+
+  /** `runs` the stage ahead, with somebody standing in for each robot that hasn't come yet. */
+  standsIn(runs: () => void): void {
+    const { plant } = this, away = (plant.layout.site.robots ?? []).filter((r) => !this.workers.has(r.key));
+    this.standIns = new Map(away.flatMap(({ key, at }) => { const job = this.jobOf(key); return job ? [[key, new StandIn(plant, key, at, job)]] : []; }));
+    runs();
+    this.standIns = new Map();
   }
 
   /** It is taken off its work, or can't do it at all. */
@@ -71,7 +81,7 @@ export class Team {
   }
 
   step(dt: number): void {
-    for (const worker of this.workers.values()) worker.step(dt);
+    for (const one of [...this.workers.values(), ...this.standIns.values()]) one.step(dt);
   }
 
   private others = (key: string) => (): Worker[] => [...this.workers.values()].filter((w) => w.key !== key);

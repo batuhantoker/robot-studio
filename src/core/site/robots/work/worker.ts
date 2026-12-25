@@ -7,18 +7,16 @@ import type { Plant } from '../../run/plant';
 import type { Pose } from '../../types';
 import type { Arm } from '../arm/types';
 import type { JobSet } from '../fields';
-import { type Errand, choose, shut, spots, unreached } from './errand';
+import { type Errand, alike, choose, shut, spots, unreached } from './errand';
 import { Passer } from './passer';
 import { type Asked, Planner } from './planner';
 
 /** Its jaws take this long to close on a good and to let go of it, and it looks about for something to do so often, or where something is wrong (s). */
 const GRIPS = 0.4, OPENS = 0.3, LOOKS = 0.2, STUCK = 1;
-/** A good that has moved no more than this lies where it lay (m). */
-const STILL = 2e-3;
+/** What has just come to rest is for whoever has waited longer, for so long (s). */
+const FIRST = 0.8;
 /** So often it waits for room at the same place before it looks for another, and so long it looks for a way before it says that there is none (s). */
 const TRIES = 5, PATIENT = 8;
-
-const alike = (a: Pose, b: Pose): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < STILL;
 
 export class Worker extends Passer {
   says: Say = say('waits', 'Looks for something to do');
@@ -29,8 +27,11 @@ export class Worker extends Passer {
   private took: Errand | null = null;
   /** A machine it has filled, which it starts once its arm is out. */
   private starts = '';
-  /** Since when it has found no way. */
+  /** Since when it has found no way, and why not. */
   private shut = Infinity;
+  private failed: Say | null = null;
+  /** Since when it has had nothing to do. */
+  private idle = 0;
   private readonly lain = new Map<string, { at: Pose; time: number }>();
 
   constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], q: readonly number[] = arm.ready) {
@@ -77,18 +78,25 @@ export class Worker extends Passer {
     [this.says, this.shut] = [say('works', text), Infinity];
   }
 
-  /** Why it doesn't get on. */
+  /** Why it doesn't get on. When somebody else took what it found no way for, it doesn't just wait for the next. */
   private stops(why: Say): void {
     const { time } = this.plant;
-    this.shut = why.passing ? Math.min(this.shut, time) : Infinity;
-    this.says = why.passing && time - this.shut < PATIENT ? say('waits', 'Looks for a way') : why;
+    if (why.passing) [this.shut, this.failed] = [Math.min(this.shut, time), why];
+    else if (why.state === 'blocked') this.shut = Infinity;
+    const isNew = time - this.shut < PATIENT;
+    this.says = why.passing && isNew ? say('waits', 'Looks for a way') : this.shut < Infinity && !isNew ? this.failed! : why;
   }
 
   private stateOf = (good: Good): 'lies' | 'rides' | 'taken' => {
-    const { plant } = this, at = plant.poseOf(good), was = this.lain.get(good.id), lies = !!was && alike(was.at, at);
+    const { plant } = this, at = plant.poseOf(good), was = this.lain.get(good.id), lies = !!was && alike(was.at, at), wait = LOOKS / 2 + (this.team().some((o) => o.comesFirst(this, good)) ? FIRST : 0);
     if (!lies) this.lain.set(good.id, { at: { ...at }, time: plant.time });
-    return this.team().some((o) => o.wants === good && o.isBefore(this)) ? 'taken' : lies && plant.time - was.time > LOOKS / 2 ? 'lies' : 'rides';
+    return this.team().some((o) => o.wants === good && o.isBefore(this)) ? 'taken' : lies && plant.time - was.time > wait ? 'lies' : 'rides';
   };
+
+  /** Whether it has waited longer than another for what comes there, and gets at it as far as it knows. */
+  private comesFirst(other: Worker, { on }: Good): boolean {
+    return !this.held && !this.wants && this.shut === Infinity && this.set.from === on && this.idle < other.idle;
+  }
 
   /** What it came for has moved on, or somebody else has it. */
   protected isLate(): boolean {
@@ -168,7 +176,7 @@ export class Worker extends Passer {
       this.says = say('waits', `Waits for room ${placeOf(plant.layout, to)}`);
       return tries > TRIES ? this.brings() : this.waits(LOOKS, () => this.lays(to, at, tries + 1));
     }
-    [this.held, this.left] = [null, good];
+    [this.held, this.left, this.idle] = [null, good, plant.time];
     this.rests();
     // By the time its jaws are open it knows which of them lie still.
     for (const id of [this.set.from, this.set.at]) for (const next of plant.on(id)) this.stateOf(next);

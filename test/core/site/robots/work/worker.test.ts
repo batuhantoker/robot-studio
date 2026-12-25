@@ -9,12 +9,12 @@ import { chain, item } from '../../../../support/site/made';
 
 const HERE = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
 const one = (items: Item[], set: Settings, arm?: Worker['arm']): Plant => staffed(items, { at: HERE, set, arm });
-const says = (plant: Plant) => plant.team.says('main')!, robot = (plant: Plant) => plant.team.worker('main')!;
+const robot = (plant: Plant) => plant.team.worker('main')!;
 
-/** All that it says in so long, one after the other. */
-function talk(plant: Plant, seconds: number): string[] {
+/** All that one says in so long, one after the other. */
+function talk(plant: Plant, seconds: number, key = 'main'): string[] {
   const all: string[] = [];
-  runs(plant, seconds, () => { const { state, text } = says(plant); if (all.at(-1) !== `${state}: ${text}`) all.push(`${state}: ${text}`); });
+  runs(plant, seconds, () => { const { state, text } = plant.team.says(key)!; if (all.at(-1) !== `${state}: ${text}`) all.push(`${state}: ${text}`); });
   return all;
 }
 
@@ -70,6 +70,22 @@ describe('what it can’t do it says', () => {
   });
 });
 
+describe('two at the end of one belt', () => {
+  const two = (far: number) => staffed([...feed(8), ...away(2, 0.35, 0), ...away(3, far, 1)], { at: HERE, set: ACROSS }, { at: { ...HERE, y: 1 }, set: { from: 'belt-1', to: 'belt-3' } });
+
+  it('take turns: what comes next is for whoever has waited longer', () => {
+    const plant = runs(two(0.35), 130), [one, other] = ['main', 'r2'].map((key) => plant.tally.of(key).parts);
+    expect(one + other).toBeGreaterThan(12);
+    expect(Math.abs(one - other)).toBeLessThanOrEqual(1);
+  });
+
+  it('go on when one of them can’t, which keeps saying why while the other takes it all', () => {
+    const plant = runs(two(1.1), 40), { parts } = plant.tally.of('main');
+    expect(talk(plant, 40, 'r2')).toEqual(['blocked: Can’t reach Belt 3']);
+    expect(plant.tally.of('main').parts).toBeGreaterThanOrEqual(parts + 4);
+  });
+});
+
 describe('when the stage changes', () => {
   /** With something in its hand. */
   const busy = () => {
@@ -91,7 +107,7 @@ describe('when the stage changes', () => {
     const plant = busy(), { site } = plant.layout;
     plant.refit({ ...site, items: site.items.filter((i) => i.id !== 'belt-2' && i.id !== 'outfeed-2') });
     runs(plant, 10);
-    expect(says(plant).text).toBe('Has nowhere to put what it holds');
+    expect(plant.team.says('main')!.text).toBe('Has nowhere to put what it holds');
     expect(robot(plant).held).not.toBeNull();
   });
 });

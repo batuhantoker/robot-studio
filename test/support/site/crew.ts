@@ -21,7 +21,7 @@ export interface Member {
   worker: Worker;
 }
 
-/** After `warm` seconds without them; `more` of the same robot stand and work elsewhere. */
+/** After `warm` seconds that the stage ran ahead; `more` of the same robot stand and work elsewhere. */
 export async function crewed(id: string, warm: number, ...more: { at: Spot; set: Settings }[]): Promise<{ plant: Plant; crew: Member[] }> {
   const all = siteOf(READY.find((r) => r.id === id)!, 'x'), first = all.robots!.find((r) => r.entry)!, [robot, tool] = first.entry!.replace('cad:', '').split(WEARS);
   const robots = [first, ...more].map(({ at, set }, i) => ({ key: i ? `r${i + 1}` : first.key, at, set: set! })), plant = new Plant({ ...all, robots });
@@ -31,7 +31,7 @@ export async function crewed(id: string, warm: number, ...more: { at: Spot; set:
     raise(sessions[i], high);
     return { id: key, x: at.x, y: at.y, r: 0.5, solids: standSolids(boltedAt(sessions[i].assembly), high).map((s) => ({ ...s, at: { ...out(at, s.at), z: s.at.z } })) };
   });
-  for (let t = 0; t < warm; t++) plant.advance(1);
+  plant.team.standsIn(() => { for (let t = 0; t < warm; t++) plant.advance(1); });
   const crew = robots.map(({ key, at }, i): Member => {
     const session = sessions[i], hand = handOf(session, { R: rodrigues([0, 0, 1], at.yaw), p: [at.x, at.y, -session.assembly.floorZ] }) as Hand;
     plant.team.seat(key, hand.arm, hand.own(session.home));

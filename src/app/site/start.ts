@@ -53,6 +53,6 @@ export function startSite(studio: Studio, site: Site): void {
   if (!surroundings.motion) store.set({ surroundings: { ...surroundings, motion: true } });
   // People walk round the robots where they stand now.
   desk.goesOn(0, 0);
-  const until = performance.now() + MOMENT;
-  for (let t = 0; t < BEHIND && performance.now() < until; t++) desk.plant.advance(1);
+  const { plant } = desk, until = performance.now() + MOMENT;
+  plant.team.standsIn(() => { for (let t = 0; t < BEHIND && performance.now() < until; t++) plant.advance(1); });
 }

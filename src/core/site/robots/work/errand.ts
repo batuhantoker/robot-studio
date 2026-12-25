@@ -40,7 +40,7 @@ export interface Chooser {
   passes(leg: Leg, held: Held | null): boolean;
 }
 
-interface Task {
+export interface Task {
   goods: readonly Good[];
   from: string;
   to: string;
@@ -51,13 +51,17 @@ interface Task {
 const GOODS_AT_ONCE = 3, PLACES = 3, WAYS = 12;
 /** How much of its reach an arm likes to work at. */
 const BEST = 0.6;
+/** A good that has moved no more than this lies where it lay (m). */
+const STILL = 2e-3;
+
+export const alike = (a: Pose, b: Pose): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < STILL;
 
 const seen = (plant: Plant) => ({
   layout: plant.layout, allGoods: () => [...plant.goods.values()], places: (g: Good, i: string) => plant.places(g, i), says: (i: string) => plant.says(i), offers: (i: string) => plant.on(i).filter((g) => plant.free(g)),
 });
 
 /** The most urgent first: a machine is emptied before it is filled. */
-function tasks({ plant, set }: Chooser): Task[] {
+export function tasks({ plant, set }: Pick<Chooser, 'plant' | 'set'>): Task[] {
   const around = seen(plant), { layout, layout: { items } } = plant, there = (id: string) => (items.has(id) ? id : ''), [from, at, to] = [set.from, set.at, set.to].map(there), name = nameOf(layout, at);
   const offered = !from ? [] : items.get(from)!.kind.group === 'machines' ? finished({ around }, from) : around.offers(from);
   if (!at) return from && to ? [{ goods: suited({ around }, to, offered), from, to, text: (g) => `Brings ${aGood(g.what)} to ${nameOf(layout, to)}` }] : [];
@@ -67,9 +71,9 @@ function tasks({ plant, set }: Chooser): Task[] {
   ];
 }
 
-/** On a conveyor the good that is furthest along comes first, elsewhere the one that is nearest. */
-function inTurn({ plant, planner }: Chooser, { goods, from }: Task): Good[] {
-  const exit = plant.layout.items.get(from)!.ports.find((p) => p.way === 'out')?.at, [x, y] = exit ? [exit.x, exit.y] : planner.arm.base.p, far = (g: Good) => { const p = plant.poseOf(g); return Math.hypot(p.x - x, p.y - y); };
+/** On a conveyor the good that is furthest along comes first, elsewhere the one that is nearest to `base`. */
+export function inTurn(plant: Plant, base: readonly number[], { goods, from }: Task): Good[] {
+  const exit = plant.layout.items.get(from)!.ports.find((p) => p.way === 'out')?.at, [x, y] = exit ? [exit.x, exit.y] : base, far = (g: Good) => { const p = plant.poseOf(g); return Math.hypot(p.x - x, p.y - y); };
   return [...goods].sort((a, b) => far(a) - far(b));
 }
 
@@ -110,7 +114,7 @@ export function choose(now: Chooser): Errand | Say | undefined {
   if (off) return unreached(now, off);
   let why: Say | null = null, soon = '', coming = false, passes = true;
   const past = (held: Held | null) => ({ fits: (leg: Leg) => { const ok = now.passes(leg, held); passes &&= ok; return ok; } });
-  for (const task of tasks(now)) for (const good of inTurn(now, task).slice(0, GOODS_AT_ONCE)) {
+  for (const task of tasks(now)) for (const good of inTurn(plant, arm.base.p, task).slice(0, GOODS_AT_ONCE)) {
     const { from, to } = task, lies = plant.poseOf(good), holds = holdsFor(arm.grip, good, (GOODS[good.what] as GoodKind).steel), a = aGood(good.what);
     const is = now.stateOf(good);
     if (is !== 'lies' && !soon) [soon, coming] = [from, is === 'rides'];

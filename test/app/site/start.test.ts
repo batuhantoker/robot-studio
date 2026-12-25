@@ -76,6 +76,8 @@ it.skipIf(!pack)('opens with the robot that works there, which gets to work by i
   startSite(studio, siteOf(ready('workshop'), 'mine'));
   const [works] = ready('workshop').robots!;
   expect(store.state.scene).toMatchObject([{ entryId: 'cad:armor-doosan-m1013', base: works.at, set: works.set }]);
+  // It counts from the start, although it is still on its way.
+  expect([plant.tally.of('main').parts, plant.tally.went].map((n) => n > 4)).toEqual([true, true]);
   while (studio.session?.id !== 'armor-doosan-m1013') await new Promise((done) => setImmediate(done));
   play(4);
   expect([studio.session.assembly.stand, studio.session.rigs[0]!.kind, plant.team.jobOf('main')!.at]).toEqual([0.4, 'parallel', 'press-1']);

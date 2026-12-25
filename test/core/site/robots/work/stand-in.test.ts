@@ -1,0 +1,57 @@
+/** Who does the work of a robot that hasn't come yet, while the stage is run ahead. */
+import { describe, expect, it } from 'vitest';
+import { Plant } from '@/core/site/run/plant';
+import type { Item, Settings } from '@/core/site/types';
+import { away, feed, runs, staffed } from '../../../../support/site/arms';
+import { item, site } from '../../../../support/site/made';
+
+const AT = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
+const empty = (items: Item[], set: Settings): Plant => new Plant({ ...site(...items), robots: [{ key: 'main', at: AT, set }] });
+const press = item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 }), LOADS = { from: 'belt-1', at: 'press-1', to: 'belt-2' };
+
+function ahead(plant: Plant, seconds: number, each: () => void = () => {}): Plant {
+  plant.team.standsIn(() => void runs(plant, seconds, each));
+  return plant;
+}
+
+describe('somebody stands in for a robot', () => {
+  it('and gets as much done as it does itself, in its name', () => {
+    for (const [items, set] of [[[...feed(8), ...away(2, 0.35, 0)], ACROSS], [[...feed(), ...away(2, 0.4, 0.5), press], LOADS]] as const) {
+      const without = ahead(empty([...items], set), 120), itself = runs(staffed([...items], { at: AT, set, arm: { up: 0.4 } }), 120), { parts } = itself.tally.of('main');
+      expect(parts).toBeGreaterThan(5);
+      expect(Math.abs(without.tally.of('main').parts - parts)).toBeLessThanOrEqual(2);
+      expect(Math.abs(without.tally.went - itself.tally.went)).toBeLessThanOrEqual(2);
+      expect(without.tally.of('main').works).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('but takes only what lies still, and has nothing in its hands afterwards', () => {
+    const plant = empty([...feed(8), ...away(2, 0.35, 0)], ACROSS), were = new Map<string, number>();
+    let most = 0;
+    ahead(plant, 60, () => {
+      for (const g of plant.goods.values()) if (g.on === 'belt-1') were.set(g.id, plant.poseOf(g).x);
+      most = Math.max(most, ...[...plant.goods.values()].filter((g) => g.by).map(() => 1));
+    });
+    const taken = [...were].filter(([id]) => plant.goods.get(id)?.on !== 'belt-1').map(([, x]) => x);
+    expect(taken.length).toBeGreaterThan(4);
+    expect(Math.max(...taken) - Math.min(...taken)).toBeLessThan(0.01);
+    expect(most).toBe(0);
+  });
+
+  it('waits where there is no room, and for a robot that has no job there is nobody', () => {
+    const full = ahead(empty([...feed(), item('belt-2', 0.8, 0, 0, { width: 0.3, height: 0.65, length: 0.6 })], ACROSS), 90), { parts } = full.tally.of('main');
+    ahead(full, 30, () => expect(full.says('main')!.state).toBe('waits'));
+    expect(full.tally.of('main').parts).toBe(parts);
+    const idle = empty(feed(), {});
+    ahead(idle, 1, () => expect(idle.says('main')).toBeNull());
+  });
+
+  it('only while it is run ahead, and never beside the robot itself', () => {
+    const plant = ahead(empty([...feed(), ...away(2, 0.35, 0)], ACROSS), 30), { parts } = plant.tally.of('main');
+    expect(plant.says('main')).toBeNull();
+    runs(plant, 30);
+    expect(plant.tally.of('main').parts).toBe(parts);
+    const there = staffed([...feed(), ...away(2, 0.35, 0)], { at: AT, set: ACROSS }), worker = there.team.worker('main')!;
+    ahead(there, 5, () => expect(there.says('main')).toBe(worker.lets ?? worker.says));
+  });
+});
