@@ -4,7 +4,7 @@ import { applyTransform } from '@/core/math/linear/transform';
 import { endOf } from '@/core/site/robots/arm/upright';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item, Settings } from '@/core/site/types';
-import { type Worker, away, feed, runs, staffed } from '../../../../support/site/arms';
+import { type Worker, armAt, away, feed, runs, staffed } from '../../../../support/site/arms';
 import { chain, item } from '../../../../support/site/made';
 
 const HERE = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
@@ -83,6 +83,18 @@ describe('two at the end of one belt', () => {
     const plant = runs(two(1.1), 40), { parts } = plant.tally.of('main');
     expect(talk(plant, 40, 'r2')).toEqual(['blocked: Can’t reach Belt 3']);
     expect(plant.tally.of('main').parts).toBeGreaterThanOrEqual(parts + 4);
+  });
+
+  it.each<[string, (plant: Plant) => void]>([
+    ['what it couldn’t reach comes nearer', (plant) => plant.refit(two(0.35).layout.site)],
+    ['it is told to do something else', (plant) => { const { site } = plant.layout, [main, r2] = site.robots!; plant.refit({ ...site, robots: [main, { ...r2, set: ACROSS }] }); }],
+    ['it is put down anew', (plant) => plant.team.seat('r2', armAt({ ...HERE, y: 1 }, { up: 0.5 }))],
+  ])('and looks again when %s', (_, changes) => {
+    const plant = runs(two(1.1), 40);
+    expect(plant.team.says('r2')!.state).toBe('blocked');
+    changes(plant);
+    runs(plant, 1.2);
+    expect(talk(plant, 3, 'r2').filter((says) => says.startsWith('blocked'))).toEqual([]);
   });
 });
 

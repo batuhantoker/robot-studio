@@ -36,9 +36,11 @@ export class StandIn {
       const lies = plant.poseOf(good), was = seen.get(good);
       now.set(good, { ...lies });
       if (!was || !alike(was, lies) || !plant.take(good, null, key)) continue;
-      if (!plant.put(good, to, place) && !plant.put(good, from, lies)) plant.drop(good);
-      if (plant.layout.items.get(to)!.kind.group === 'machines') plant.tell(to, 'start');
-      return task.text(good);
+      if (plant.put(good, to, place)) {
+        if (plant.layout.items.get(to)!.kind.group === 'machines') plant.tell(to, 'start');
+        return task.text(good);
+      }
+      if (!plant.put(good, from, lies)) plant.drop(good);
     }
     return '';
   }

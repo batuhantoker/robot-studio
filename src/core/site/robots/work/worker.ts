@@ -40,13 +40,14 @@ export class Worker extends Passer {
 
   /** The stage has changed: it goes on, and looks for new ways if something is different within its reach. */
   refit(set: JobSet): void {
+    const planner = new Planner(this.plant, this.arm), isNear = planner.stands !== this.planner.stands;
+    if (isNear || (['from', 'at', 'to'] as const).some((id) => set[id] !== this.set[id])) this.shut = Infinity;
+    if (isNear) this.looks(planner);
     this.set = set;
-    const planner = new Planner(this.plant, this.arm);
-    if (planner.stands !== this.planner.stands) this.looks(planner);
   }
 
   override moved(arm: Arm): void {
-    this.wants = null;
+    [this.wants, this.shut] = [null, Infinity];
     super.moved(arm);
   }
 
