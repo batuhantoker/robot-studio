@@ -15,8 +15,8 @@ import { Rig } from './rig';
 const FIRST = { turn: Math.atan2(-0.68, 0.62), lift: 0.6 };
 /** One thing is looked at from at least so far up (rad), over what stands in front of it. */
 const LIFTED = 0.28;
-/** Seconds it takes to glide along to something out of view. */
-const GLIDE = 0.4;
+/** So much room is round what is brought close, in sizes of it, and round where the work is on a stage that opens. Seconds it takes to glide along to something out of view. */
+const CLOSE = 1.5, ROUND = 1.7, GLIDE = 0.4;
 
 export class SiteCamera {
   private readonly rig: Rig;
@@ -76,16 +76,20 @@ export class SiteCamera {
     this.visit(this.fits.whole(this.move.goal));
   }
 
-  /** All of the place, however often it is asked for. */
-  all(): void {
-    this.near = null;
-    this.move.go(this.fits.whole(this.move.goal));
-  }
-
   /** The same for some of what stands there, in the stage's frame. */
   close(box: THREE.Box3): void {
+    this.visit(this.about(box, CLOSE));
+  }
+
+  /** All of the place, or some of it with what is round that, however often it is asked for. */
+  all(box?: THREE.Box3): void {
+    this.near = null;
+    this.move.go(box ? this.about(box, ROUND) : this.fits.whole(this.move.goal));
+  }
+
+  private about(box: THREE.Box3, room: number): () => Look {
     const { turn, lift } = this.move.goal, points = corners(box);
-    this.visit(() => this.fits.look(points, { turn, lift: Math.max(lift, LIFTED) }, 1.5));
+    return () => this.fits.look(points, { turn, lift: Math.max(lift, LIFTED) }, room);
   }
 
   /** Glide along to something that is out of view. */

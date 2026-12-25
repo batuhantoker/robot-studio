@@ -1,12 +1,13 @@
 /** Changes to a site. Each returns a new site and leaves the old one as it was. */
 import type { Kind } from '../kind';
 import { fitting, kindOf } from '../kinds';
-import type { Item, Path, Settings, Site, Spot } from '../types';
+import { PLACE } from '../robots/fields';
+import type { Item, Path, Placement, Settings, Site, Spot } from '../types';
 
 export type Patch = Partial<Pick<Item, 'at' | 'set' | 'name' | 'path'>>;
 
 /** The settings that fit and differ from how the kind comes. */
-export const differing = (kind: Kind, set: Readonly<Record<string, unknown>>): Settings =>
+export const differing = (kind: Pick<Kind, 'fields'>, set: Readonly<Record<string, unknown>>): Settings =>
   Object.fromEntries(Object.keys(kind.fields).filter((k) => k in set).map((k) => [k, fitting(kind, k, set[k])] as const).filter(([k, v]) => v !== kind.fields[k].start));
 
 const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf('-') + 1)) || 0;
@@ -32,10 +33,17 @@ export function added(site: Site, kind: Kind, at: Spot, set: Settings = {}, path
   return [{ ...site, items: [...site.items, { id, kind: kind.id, at, set: differing(kind, { ...newLook(site, kind), ...set }), ...(path && { path }) }] }, id];
 }
 
-/** `set` names only the settings that change; an empty name takes the item's own away. */
+/** A robot's place with these settings and no others. */
+export function placed({ set: _, ...robot }: Placement, set: Settings): Placement {
+  const now = differing(PLACE, set);
+  return { ...robot, ...(Object.keys(now).length && { set: now }) };
+}
+
+/** An item by its id or a robot by its key. `set` names only the settings that change; an empty name takes the item's own away. */
 export function changed(site: Site, id: string, { set, name, ...rest }: Patch): Site {
   return {
     ...site,
+    ...(set && site.robots && { robots: site.robots.map((r) => (r.key === id ? placed(r, { ...r.set, ...set }) : r)) }),
     items: site.items.map((i) => {
       const kind = i.id === id && kindOf(i.kind);
       if (!kind) return i;
@@ -51,14 +59,20 @@ export function moved(site: Site, to: Readonly<Record<string, Spot>>): Site {
   return { ...site, items: site.items.map((i) => at(i, i.id)), ...(site.robots && { robots: site.robots.map((r) => at(r, r.key)) }) };
 }
 
+/** Settings in which each item that is named goes by another id, or isn't named any more; the same ones where nothing changes. */
+export function renamed({ fields }: Pick<Kind, 'fields'>, set: Settings, to: (id: string) => string | undefined): Settings {
+  const all = Object.entries(set), next = all.flatMap(([k, v]) => { const id = v && fields[k]?.type === 'item' ? to(String(v)) : v; return id === undefined ? [] : [[k, id] as const]; });
+  return next.length === all.length && next.every(([, v], i) => v === all[i][1]) ? set : Object.fromEntries(next);
+}
+
 /** Without some of its items and robots, of which one always stays; settings that name one of them name none. */
 export function without(site: Site, ids: readonly string[]): Site {
-  const items = site.items.filter((i) => !ids.includes(i.id)).map((i) => {
-    const lost = Object.keys(i.set).filter((k) => kindOf(i.kind)?.fields[k]?.type === 'item' && ids.includes(String(i.set[k])));
-    return lost.length ? { ...i, set: Object.fromEntries(Object.entries(i.set).filter(([k]) => !lost.includes(k))) } : i;
+  const left = (id: string) => (ids.includes(id) ? undefined : id), items = site.items.filter((i) => !ids.includes(i.id)).map((i) => {
+    const kind = kindOf(i.kind), set = kind ? renamed(kind, i.set, left) : i.set;
+    return set === i.set ? i : { ...i, set };
   });
-  const robots = site.robots?.filter((r) => !ids.includes(r.key));
-  return { ...site, items, ...(robots && { robots: robots.length ? robots : site.robots!.slice(0, 1) }) };
+  const robots = site.robots?.filter((r) => !ids.includes(r.key)), stay = robots?.length ? robots : site.robots?.slice(0, 1);
+  return { ...site, items, ...(stay && { robots: stay.map((r) => { const set = r.set && renamed(PLACE, r.set, left); return set === r.set ? r : placed(r, set!); }) }) };
 }
 
 /** What the user reads for an item: the name they gave it, else its kind, and from the second on its number, which it keeps when another one goes. */

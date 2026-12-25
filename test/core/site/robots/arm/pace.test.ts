@@ -1,0 +1,44 @@
+/** How fast an arm goes along its way. */
+import { describe, expect, it } from 'vitest';
+import { paced } from '@/core/site/robots/arm/pace';
+import type { Leg } from '@/core/site/robots/arm/types';
+import { endOf } from '@/core/site/robots/arm/upright';
+import { armAt } from '../../../../support/site/arms';
+
+const arm = armAt({ x: 0, y: 0, yaw: 0 }), DT = 0.004;
+const poses = (n: number) => Array.from({ length: n + 1 }, (_, i) => arm.ready.map((v, k) => (k ? v : v + (1.8 * i) / n)));
+/** The speed of the first joint, every so often. */
+const speeds = (leg: Leg) => Array.from({ length: Math.floor(leg.time / DT) }, (_, i) => (leg.at((i + 1) * DT)[0] - leg.at(i * DT)[0]) / DT);
+
+describe('on its way it', () => {
+  const leg = paced(arm, poses(40)), v = speeds(leg);
+
+  it('begins and ends at rest, where the way does', () => {
+    expect(leg.at(0)).toEqual(poses(40)[0]);
+    leg.at(leg.time).forEach((q, k) => expect(q).toBeCloseTo(poses(40)[40][k], 9));
+    expect(leg.at(leg.time + 5)).toEqual(leg.at(leg.time));
+    expect(v[0]).toBeLessThan(0.1);
+    expect(v.at(-1)).toBeLessThan(0.1);
+  });
+
+  it('is never faster than a joint or its tool may be, and gets going without a jerk', () => {
+    expect(Math.max(...v)).toBeLessThan(2.001);
+    expect(Math.min(...v)).toBeGreaterThan(-1e-9);
+    const reach = Math.hypot(...endOf(arm, arm.ready).p.slice(0, 2));
+    expect(Math.max(...v) * reach).toBeLessThan(1.53);
+    v.slice(1).forEach((s, i) => expect(Math.abs(s - v[i]) / DT).toBeLessThan(9));
+  });
+
+  it('comes to rest where it is told to on the way', () => {
+    const rests = paced(arm, poses(40), [20]), all = speeds(rests), middle = all.findIndex((_, i) => rests.at(i * DT)[0] >= poses(40)[20][0] - 1e-3);
+    expect(rests.time).toBeGreaterThan(leg.time);
+    expect(all[middle]).toBeLessThan(0.1);
+  });
+});
+
+it('takes no time where it is already, and gets there between two poses', () => {
+  expect(paced(arm, [arm.ready, [...arm.ready]]).time).toBe(0);
+  const leg = paced(arm, [poses(1)[0], poses(1)[1]]);
+  expect(leg.time).toBeGreaterThan(1);
+  expect(leg.at(leg.time)[0]).toBeCloseTo(arm.ready[0] + 1.8, 9);
+});

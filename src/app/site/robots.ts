@@ -1,10 +1,14 @@
 /** The robots as a part of the stage that is built: they stand where the site has them, and the site has them where they stand. */
+import type { Transform } from '../../core/math/linear/transform';
 import { out } from '../../core/site/frames';
 import type { Solid } from '../../core/site/kind';
+import { standSolids } from '../../core/site/robots/stand';
 import type { Body } from '../../core/site/run/behaviour';
 import type { Placement, Spot } from '../../core/site/types';
 import { footOf } from '../../scene/site/marks/foot';
+import { boltedAt } from '../../scene/viewport/stand';
 import { armReach } from '../robots/reach/along-floor';
+import type { RobotSession } from '../robots/session';
 import { ORIGIN } from '../stage/frame';
 import { MAX_ROBOTS } from '../stage/loader';
 import { SPACING, handover, nextKey } from '../stage/scene';
@@ -29,34 +33,44 @@ const ROOM = 0.5;
 
 const loaded = ({ viewport, crew, session }: Studio, key: string) => (key === viewport.activeKey ? session : crew.session(key));
 
+/** The stand under a robot at `at`, if it has one. */
+const standAt = (robot: RobotSession | null | undefined, at: Spot): Solid[] =>
+  (robot?.assembly.stand ? standSolids(boltedAt(robot.assembly), robot.assembly.stand).map((s) => ({ ...s, at: { ...out(at, s.at), z: s.at.z } })) : []);
+const spotOf = ({ R, p: [x, y] }: Transform): Spot => ({ x, y, yaw: Math.atan2(R[3], R[0]) });
+
 export const drawnRobots = (studio: Studio): Drawn => ({
   preview: (key, at) => studio.previewBase(key, at),
   settle: () => studio.viewport.setAnchor(studio.viewport.placement),
   footOf(key, at) {
     const { viewport } = studio, robot = loaded(studio, key), drawn = viewport.placeOf(key);
     if (!robot || !drawn) return null;
-    const { R, p: [x, y] } = drawn, foot = footOf(robot.assembly.root, viewport.site.group, { x, y, yaw: Math.atan2(R[3], R[0]) });
-    return { ...foot, at: out(at, foot.at) };
+    const [plate] = standAt(robot, at), foot = footOf(robot.assembly.root, viewport.site.group, spotOf(drawn));
+    return plate ? { ...plate, part: foot.part, size: [plate.size[0], plate.size[1], foot.size[2]] } : { ...foot, at: out(at, foot.at) };
   },
   reach(key) {
     const robot = loaded(studio, key);
     return robot ? armReach(robot) : undefined;
   },
   bodies: () => studio.store.state.scene.flatMap(({ key }) => {
-    const p = studio.viewport.placeOf(key)?.p;
-    return p ? [{ id: key, x: p[0], y: p[1], r: ROOM }] : [];
+    const drawn = studio.viewport.placeOf(key), at = drawn && spotOf(drawn);
+    return at ? [{ id: key, x: at.x, y: at.y, r: ROOM, solids: standAt(loaded(studio, key), at) }] : [];
   }),
 });
 
-export const placements = (scene: readonly SceneRobot[]): Placement[] => scene.map(({ key, entryId, base: { x, y, yaw } }) => ({ key, entry: entryId, at: { x, y, yaw } }));
+export const placements = (scene: readonly SceneRobot[]): Placement[] =>
+  scene.map(({ key, entryId, base: { x, y, yaw }, set }) => ({ key, entry: entryId, at: { x, y, yaw }, ...(set && { set }) }));
 
-const same = (a: Placement, b: Placement): boolean => a.key === b.key && a.entry === b.entry && a.at.x === b.at.x && a.at.y === b.at.y && a.at.yaw === b.at.yaw;
+const same = (a: Placement, b: Placement): boolean =>
+  a.key === b.key && a.entry === b.entry && a.at.x === b.at.x && a.at.y === b.at.y && a.at.yaw === b.at.yaw && JSON.stringify(a.set) === JSON.stringify(b.set);
+
+/** On its place, with what that asks of it. */
+const standing = ({ set: _, ...r }: SceneRobot, { at, set }: Placement): SceneRobot => ({ ...r, base: { ...at }, ...(set && { set }) });
 
 export const alike = (a: readonly Placement[] = [], b: readonly Placement[] = []): boolean => a.length === b.length && a.every((r, i) => same(r, b[i]));
 
 /** Those of a site's robots that the library has, before any robot stands on the stage. */
 export const arriving = (robots: readonly Placement[], library: readonly LibraryEntry[]): SceneRobot[] =>
-  robots.flatMap(({ key, entry, at }) => (entry && library.some((e) => e.id === entry) ? [{ key, entryId: entry, base: { ...at }, parked: null }] : []));
+  robots.flatMap((r) => (r.entry && library.some((e) => e.id === r.entry) ? [standing({ key: r.key, entryId: r.entry, base: r.at, parked: null }, r)] : []));
 
 /** Those it doesn't have. */
 export const lacking = (robots: readonly Placement[] = [], library: readonly LibraryEntry[]): Placement[] =>
@@ -84,7 +98,7 @@ export function standAs(s: StudioState, wanted: readonly Placement[]): Partial<S
   claim((w, r) => r.key === w.key && r.entryId === w.entry);
   claim((w, r) => r.entryId === w.entry);
   claim((w) => !w.entry);
-  for (const [{ at }, r] of found) scene.push({ ...r, base: { ...at } });
+  for (const [place, r] of found) scene.push(standing(r, place));
   for (const r of arriving(wanted.filter((w) => !found.has(w)), s.library)) scene.push(scene.some((o) => o.key === r.key) ? { ...r, key: nextKey(scene) } : r);
   const front = Math.min(...wanted.map((w) => w.at.y)) - 1.5;
   if (wanted.some((w) => !w.entry)) left.forEach((r, i) => scene.push({ ...r, base: { ...ORIGIN, x: i * SPACING, y: front } }));

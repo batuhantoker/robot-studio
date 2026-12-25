@@ -17,6 +17,8 @@ export interface Thing {
   y: number;
   r: number;
   good?: Good;
+  /** In the hand of whoever may touch it: with its tool it does. */
+  held?: boolean;
 }
 
 /** Nobody meets a mark, and a wall that is cut away for the eye is there all the same. */
@@ -47,6 +49,7 @@ export class Things {
     }
     [this.layout, this.seen] = [layout, now];
     this.things = [...this.still, ...this.moving.map((id) => thing(id, met(solidsNow(plant, id))))];
+    for (const { id, solids } of plant.robots) if (solids?.length) this.things.push(thing(id, solids));
     for (const g of goods.values()) if (!g.by) this.things.push(thing(g.id, [boxOf(g, plant.poseOf(g))], g));
     return this.things;
   }

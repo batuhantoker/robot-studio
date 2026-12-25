@@ -4,8 +4,9 @@ import type { Solid } from '../kind';
 import { kindOf, made } from '../kinds';
 import { type Layout, layout as laidOut } from '../layout';
 import { LIMITS } from '../saved';
+import { PLACE } from '../robots/fields';
 import type { Item, Site, Spot } from '../types';
-import { added, moved } from './change';
+import { added, moved, placed, renamed } from './change';
 import { alike, freeEnds } from './landing/ends';
 import { around, boxOf } from './landing/floor';
 import { isHall } from './landing/hall';
@@ -20,6 +21,9 @@ export interface Copies {
   ids: string[];
 }
 
+/** By the id of what was copied its copy's. */
+type Doubles = Copies & { now: ReadonlyMap<string, string> };
+
 /** Where something goes that keeps its place among others. */
 type Move = (at: Spot) => Spot;
 
@@ -29,7 +33,7 @@ const ROW = 12;
 const shifted = (x: number, y: number): Move => (at) => ({ ...at, x: at.x + x + 0, y: at.y + y + 0 });
 
 /** New things like these. What they say about each other is true of the copies too; what they say about others stays only on the same stage. */
-function doubles(site: Site, items: readonly Item[], move: Move, stays: boolean, lift = 0): Copies {
+function doubles(site: Site, items: readonly Item[], move: Move, stays: boolean, lift = 0): Doubles {
   const now = new Map<string, string>();
   for (const { id, kind: name, at, set: { look: _, ...set }, path } of items) {
     const kind = kindOf(name), height = kind?.ports && lift ? made(kind, { set }).set.height : undefined;
@@ -38,11 +42,8 @@ function doubles(site: Site, items: readonly Item[], move: Move, stays: boolean,
     now.set(id, copy);
     site = next;
   }
-  const ids = [...now.values()], linked = (i: Item): Item => {
-    const fields = kindOf(i.kind)?.fields ?? {}, set = Object.entries(i.set).flatMap(([k, v]) => (fields[k]?.type !== 'item' || (stays && !now.has(String(v))) ? [[k, v]] : now.has(String(v)) ? [[k, now.get(String(v))!]] : []));
-    return { ...i, set: Object.fromEntries(set) };
-  };
-  return { site: { ...site, items: site.items.map((i) => (ids.includes(i.id) ? linked(i) : i)) }, ids };
+  const ids = [...now.values()], linked = (i: Item): Item => ({ ...i, set: renamed(kindOf(i.kind)!, i.set, (id) => now.get(id) ?? (stays ? id : undefined)) });
+  return { site: { ...site, items: site.items.map((i) => (ids.includes(i.id) ? linked(i) : i)) }, ids, now };
 }
 
 /** The solids of some things and robots, as they stand. */
@@ -92,7 +93,7 @@ export function copied(layout: Layout, ids: readonly string[], robots: Robots): 
   const joins = bots.length ? null : onward(layout, robots, items);
   if (joins) return joins;
   const move = beside(layout, robots, [...items.map((i) => i.id), ...bots.map((r) => r.key)], first), copies = doubles(site, items, move, true);
-  const more = bots.reduce((all, r) => [...all, { ...r, key: nextKey(all.map((o) => o.key)), at: move(r.at) }], [...there]);
+  const more = bots.reduce((all, r) => [...all, placed({ ...r, key: nextKey(all.map((o) => o.key)), at: move(r.at) }, renamed(PLACE, r.set ?? {}, (id) => copies.now.get(id) ?? id))], [...there]);
   return { site: { ...copies.site, ...(bots.length && { robots: more }) }, ids: [...copies.ids, ...more.slice(there.length).map((r) => r.key)] };
 }
 

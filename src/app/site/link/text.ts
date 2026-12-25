@@ -1,6 +1,6 @@
 /** A whole stage as a short text for an address, and back. What comes out is what went in. */
 import { LIMITS, readSite } from '../../../core/site/saved';
-import type { Item, Placement, Site, Spot } from '../../../core/site/types';
+import type { Item, Placement, Settings, Site, Spot } from '../../../core/site/types';
 import { fullName, shortName } from './short-names';
 
 /** Stands before it in an address. What comes after a # never goes to a server. */
@@ -36,13 +36,20 @@ function row(name: string | number, ...rest: unknown[]): unknown[] {
   return [name, ...rest];
 }
 
+/** Each setting and its value, one after the other; 0 for none. */
+function setRow(set: Settings = {}): unknown[] | 0 {
+  const sets = Object.entries(set).flatMap(([k, v]) => [shortName(k), v]);
+  return sets.length ? sets : 0;
+}
+const setOf = (sets: unknown): Record<string, unknown> => Object.fromEntries(pairs(sets).map(([k, v]) => [fullName(k), v]));
+
 /** Items of a kind are mostly numbered one after the other: only a number that isn't the next one is written down. */
 function itemRows(items: readonly Item[]): unknown[] {
   const last = new Map<string, number>();
   return items.map(({ id, kind, at, set, name, path = [] }) => {
-    const n = Number(id.slice(kind.length + 1)), next = (last.get(kind) ?? 0) + 1, sets = Object.entries(set).flatMap(([k, v]) => [shortName(k), v]);
+    const n = Number(id.slice(kind.length + 1)), next = (last.get(kind) ?? 0) + 1;
     last.set(kind, n);
-    return row(shortName(kind), ...spotRow(at), sets.length ? sets : 0, name ?? 0, path.length ? path.flatMap((p) => p.map((v) => written(v, metres))) : 0, n === next ? 0 : n);
+    return row(shortName(kind), ...spotRow(at), setRow(set), name ?? 0, path.length ? path.flatMap((p) => p.map((v) => written(v, metres))) : 0, n === next ? 0 : n);
   });
 }
 
@@ -51,18 +58,15 @@ function itemsOf(rows: unknown[]): unknown[] {
   return rows.map((r) => {
     const [short, x = 0, y = 0, yaw = 0, sets, name, path, number] = list(r), kind = fullName(short), n = Number(number) || (last.get(kind) ?? 0) + 1;
     last.set(kind, n);
-    return {
-      id: `${kind}-${n}`, kind, at: spotOf(x, y, yaw), name, path: pairs(path).map((p) => p.map((v) => read(v, metres))),
-      set: Object.fromEntries(pairs(sets).map(([k, v]) => [fullName(k), v])),
-    };
+    return { id: `${kind}-${n}`, kind, at: spotOf(x, y, yaw), name, path: pairs(path).map((p) => p.map((v) => read(v, metres))), set: setOf(sets) };
   });
 }
 
-const robotRow = ({ key, entry, at }: Placement) => row(key, ...spotRow(at), entry ?? 0);
+const robotRow = ({ key, entry, at, set }: Placement) => row(key, ...spotRow(at), entry ?? 0, setRow(set));
 
 function robotOf(r: unknown): unknown {
-  const [key, x = 0, y = 0, yaw = 0, entry] = list(r);
-  return { key, entry, at: spotOf(x, y, yaw) };
+  const [key, x = 0, y = 0, yaw = 0, entry, sets] = list(r);
+  return { key, entry, at: spotOf(x, y, yaw), set: setOf(sets) };
 }
 
 const toText = (bytes: Uint8Array): string =>

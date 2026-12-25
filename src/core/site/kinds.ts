@@ -26,7 +26,7 @@ function within({ min, max, step }: NumberField, v: number): number {
 }
 
 /** A value a field takes, or how the field starts. */
-export function fitting(kind: Kind, key: string, v: unknown): Setting {
+export function fitting(kind: Pick<Kind, 'fields'>, key: string, v: unknown): Setting {
   const f = kind.fields[key];
   if (f.type === 'number') return typeof v === 'number' && Number.isFinite(v) ? within(f, v) : f.start;
   if (f.type === 'switch') return typeof v === 'boolean' ? v : f.start;
@@ -41,7 +41,7 @@ function corners(path: Path): Path | undefined {
 }
 
 /** An item as its kind reads it. */
-export function made(kind: Kind, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
+export function made(kind: Pick<Kind, 'fields' | 'path'>, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
   const set: Settings = Object.fromEntries(Object.keys(kind.fields).map((k) => [k, fitting(kind, k, item.set[k])]));
   return { set, path: (item.path && corners(item.path)) ?? kind.path ?? [], gaps };
 }

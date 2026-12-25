@@ -124,6 +124,8 @@ export interface Kind<S extends Settings = any, M = any> {
   stands?(it: Made<S>): Spot[];
   /** Where a good like this one is set down on it, the best place first; without it anywhere on a `top`. */
   nests?(it: Made<S>, good: Good): Pose[];
+  /** What is laid on it has left the stage for good: it is taken away with it. */
+  takesOut?(it: Made<S>): boolean;
   /** What it can work on, for a machine that can't work on everything; the usual one first. */
   takes?: readonly GoodId[];
   /** Goods that lie on it when the site starts. Each is `laid`, after `start`. */

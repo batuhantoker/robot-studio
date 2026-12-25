@@ -47,10 +47,15 @@ export function replaced(layout: Layout, item: Item): Site {
   return inWalls(layout, [...sets].reduce((s, [id, set]) => changed(s, id, { set }), now), item.id);
 }
 
+function robotSet(site: Site, key: string, set: Settings): Site {
+  const now = changed(site, key, { set }), of = ({ robots }: Site) => JSON.stringify(robots?.find((r) => r.key === key)?.set);
+  return of(now) === of(site) ? site : now;
+}
+
 /** A setting changed in the panel. Goods go on coming into the piece where they did, and nothing else is changed on it. */
 export function adjusted(layout: Layout, id: string, set: Settings): Site {
   const { site, items } = layout, p = items.get(id);
-  if (!p) return site;
+  if (!p) return robotSet(site, id, set);
   const next = differing(p.kind, { ...p.item.set, ...set }), now = made(p.kind, { ...p.item, set: next }).set;
   if (Object.keys(now).every((k) => now[k] === p.it.set[k])) return site;
   const item = { ...p.item, set: next }, enters = p.ports.find((q) => q.way === 'in'), there = enters && portsAt(p, item).find((q) => q.id === enters.id);

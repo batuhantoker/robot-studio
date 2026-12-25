@@ -37,6 +37,12 @@ describe('a copy', () => {
     expect(copy(s, ['operator-1']).site.items.at(-1)!.set).toMatchObject({ from: 'belt-1', at: 'mill-1', to: 'belt-2', look: 2 });
   });
 
+  it('of a robot with its line works on the new one, and on its own at the same', () => {
+    const works = { ...clicks(['infeed', 'belt', 'bench']).site, robots: [{ key: 'main', at: flat(0, -3), set: { from: 'belt-1', to: 'bench-1', stand: 0.4 } }] }, there: Robots = arm(flat(0, -3));
+    expect(copy(works, ['infeed-1', 'belt-1', 'main'], there).site.robots!.map((r) => r.set)).toEqual([works.robots[0].set, { from: 'belt-2', to: 'bench-1', stand: 0.4 }]);
+    expect(copy(works, ['main'], there).site.robots![1].set).toEqual(works.robots[0].set);
+  });
+
   it('stands flush in a row when things are stored in it', () => {
     let s = site(item('rack-1', 0, 0, 0.3)), last = 'rack-1';
     for (let i = 0; i < 3; i++) { const next = copy(s, [last]); [s, last] = [next.site, next.ids[0]]; }

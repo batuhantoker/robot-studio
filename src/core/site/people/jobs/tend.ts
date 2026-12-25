@@ -1,7 +1,7 @@
 /** Tending a machine: taking out what is done, putting in what comes, and starting it. */
 import type { Good } from '../../goods';
 import { into, out } from '../../frames';
-import type { Say } from '../../run/behaviour';
+import type { Around, Say } from '../../run/behaviour';
 import type { Spot } from '../../types';
 import { type Work, restsFrom, worksAt } from '../hands/busy';
 import type { Walker } from '../walk/walker';
@@ -30,7 +30,7 @@ function panelOf(now: Walker, item: string): Work | null {
 }
 
 /** What a machine is done with: what has been worked on, once it waits to get rid of it. */
-export function finished({ around }: Walker, item: string): Good[] {
+export function finished({ around }: { readonly around: Pick<Around, 'says' | 'offers'> }, item: string): Good[] {
   return around.says(item)?.state === 'blocked' ? around.offers(item).filter((g) => g.done.length > 0) : [];
 }
 

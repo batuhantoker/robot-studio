@@ -5,7 +5,7 @@
 import { GAP } from '../../belts/parts/ride';
 import { end } from '../../layout';
 import type { Plant } from '../plant';
-import { type Lead, type Leads, isMachine, isStorage, isTended, reached } from './leads';
+import { type Lead, type Leads, isMachine, isStorage, isTended, jobOf, reached } from './leads';
 import { isEnd } from './tally';
 
 export interface Holdup {
@@ -46,7 +46,7 @@ export const blocked = (plant: Plant, id: string, start: string): number => Math
 const taken = ({ tally }: Plant, all: readonly Lead[]): readonly Lead[] => all.filter(({ to }) => tally.sound(to) > 0);
 
 export function holdup(plant: Plant, on: Leads, start: string): Holdup {
-  const { tally, layout: { items, from: joints } } = plant, seen = new Set<string>(), still = lately(plant, start);
+  const { tally, layout, layout: { items, from: joints } } = plant, seen = new Set<string>(), still = lately(plant, start);
   // What holds the start up for less than that is held up no more than it.
   const most = blocked(plant, start, start), held = (id: string) => blocked(plant, id, start) > (most > STANDS ? Math.min(most, HELD) : HELD);
   /** Whether these, who take turns, are as busy as they can be. */
@@ -92,7 +92,7 @@ export function holdup(plant: Plant, on: Leads, start: string): Holdup {
     if (further) return waits ? further : { ...further, yet: true };
     if (tended && (busy(tended) || (turns && !busy(by) && tally.of(tended).works > TURN))) return sure(tended);
     // Every part goes twice through the hands of someone who works on it at a place, and once through that place.
-    const own = String(items.get(by)!.it.set.at ?? '');
+    const own = String(jobOf(layout, by).at ?? '');
     if (busy(by) || turns) return sure(by, tally.of(tended ?? (items.has(own) ? own : by)).every);
     if (beyond && held(by)) return beyond;
     return tally.of(to).waits > 0.5 && !held(by) ? { ...UNKNOWN, after: at } : { ...UNKNOWN, before: to };

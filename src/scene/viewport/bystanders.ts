@@ -9,6 +9,7 @@ import { Cutaway } from '../teardown/cutaway';
 import { explodeParts } from '../teardown/explode';
 import { carry } from './active-robot';
 import { type Grounding, groundBystander } from './floor-lift';
+import { Stand } from './stand';
 
 /** Held as the active robot is: the holder carries its placement, the carrier inside it a body pose. */
 interface Bystander {
@@ -18,6 +19,7 @@ interface Bystander {
   assembly: Assembly;
   cutaway: Cutaway;
   grounding: Grounding;
+  stand: Stand;
 }
 
 export class Bystanders {
@@ -32,14 +34,14 @@ export class Bystanders {
   /** Stand a posed robot that isn't driven at its stage base. */
   add(key: string, assembly: Assembly, grounding: Grounding, base: RobotBase): void {
     this.remove(key);
-    const holder = new THREE.Group(), carrier = new THREE.Group();
+    const holder = new THREE.Group(), carrier = new THREE.Group(), stand = new Stand();
     carrier.add(assembly.root);
-    holder.add(carrier);
+    holder.add(carrier, stand.group);
     this.group.add(holder);
     explodeParts(assembly.root, 0, null, moduleOf);
     const cutaway = new Cutaway(assembly.root, assembly.kind);
     cutaway.apply('solid', null, this.look);
-    this.others.set(key, { holder, carrier, carried: false, assembly, cutaway, grounding });
+    this.others.set(key, { holder, carrier, carried: false, assembly, cutaway, grounding, stand });
     this.place(key, base);
   }
 
@@ -49,6 +51,7 @@ export class Bystanders {
     b.holder.position.x = base.x;
     b.holder.position.y = base.y;
     b.holder.rotation.z = base.yaw;
+    b.stand.fit(b.assembly);
     this.ground(b);
     b.holder.updateMatrixWorld(true);
   }
@@ -79,9 +82,9 @@ export class Bystanders {
     return this.others.get(key);
   }
 
-  /** Each robot's model by its key. */
+  /** Each robot's model, and its stand, by its key. */
   models(): [string, THREE.Object3D][] {
-    return [...this.others].map(([key, b]) => [key, b.assembly.root]);
+    return [...this.others].flatMap(([key, b]): [string, THREE.Object3D][] => [[key, b.assembly.root], [key, b.stand.group]]);
   }
 
   /** The circle each one takes up on the floor, its height counted in. */

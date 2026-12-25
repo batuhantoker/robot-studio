@@ -1,6 +1,7 @@
 /** A stage of several robots, saved and brought back. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { initialState } from '@/app/bootstrap/initial-state';
+import { saveSite } from '@/app/site/storage';
 import { ORIGIN } from '@/app/stage/frame';
 import { freshRobot } from '@/app/stage/others/parked';
 import { addToScene, removeFromScene } from '@/app/stage/scene';
@@ -8,6 +9,7 @@ import { restoreScene, saveScene } from '@/app/stage/storage';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, StudioState } from '@/app/state/types';
 import { library, loaded, memory, studio } from '../../support/scene-store';
+import { item } from '../../support/site/made';
 
 describe('scene storage', () => {
   beforeEach(() => memory.clear());
@@ -36,6 +38,17 @@ describe('scene storage', () => {
     expect(initialState(null)).toMatchObject({ mode: 'pose', q: [1, 2], targets: [] });
     vi.stubGlobal('location', { search: '?robot=ur5e' });
     expect(initialState(null)).toMatchObject({ activeId: 'preset:ur5e', activeKey: 'main', ...freshRobot() });
+  });
+
+  it('brings a robot back with its job and its stand, and leaves out what it can’t know', () => {
+    const store = studio(), key = addToScene(store, 'cad:panda'), set = { from: 'belt-1', to: 'pallet-1', stand: 0.4 };
+    store.set({ scene: store.state.scene.map((r) => (r.key === key ? { ...r, set } : r)) });
+    saveScene(store.state);
+    expect(restoreScene(library)!.robots.map((r) => r.set)).toEqual([undefined, set]);
+    const saved = JSON.parse(memory.get('robot-studio.scene.v1')!);
+    [saved.robots[0].set, saved.robots[1].set] = ['x', { from: 3, stand: 99, colour: 'red' }];
+    memory.set('robot-studio.scene.v1', JSON.stringify(saved));
+    expect(restoreScene(library)!.robots.map((r) => r.set)).toEqual([undefined, { stand: 1.2 }]);
   });
 
   it('brings back a stage saved before robots kept their mode', () => {
@@ -83,6 +96,15 @@ describe('scene storage', () => {
     memory.set('robot-studio.scene.v1', JSON.stringify({ activeKey: 'main', robots: [{ key: 'main', entryId: 'mine:1', base: ORIGIN }, { key: 'r2', entryId: 'preset:x', base: ORIGIN }] }));
     expect(restoreScene([built, preset])).toBeNull();
     expect(restoreScene([built, preset, ...library])!.robots.map((r) => r.entryId)).toEqual(['mine:1', 'preset:x']);
+  });
+
+  it('puts a lone robot back in its place on a stage that is built, with its job if it is the one that has it', () => {
+    const set = { from: 'belt-1', stand: 0.4 }, base = { x: 1, y: 2, yaw: 0.5 };
+    memory.set('robot-studio:surroundings', JSON.stringify({ environment: 'built' }));
+    saveSite({ id: 's', name: 'Hall', items: [item('belt-1')], robots: [{ key: 'main', entry: 'preset:ur5e', at: base, set }] });
+    const comes = (search: string) => { vi.stubGlobal('location', { search }); return initialState(null).scene; };
+    for (const search of ['', '?robot=preset:ur5e']) expect(comes(search)).toEqual([{ key: 'main', entryId: 'preset:ur5e', base, set, parked: null }]);
+    expect(comes('?robot=preset:panda')).toEqual([{ key: 'main', entryId: 'preset:panda', base, parked: null }]);
   });
 
   it('starts a lone robot fresh, as before', () => {

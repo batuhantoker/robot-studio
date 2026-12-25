@@ -23,6 +23,7 @@ describe('what a row tells', () => {
 
   it('is what a robot does, that it holds still, or that it isn’t there yet', () => {
     expect(robotSays({ label: 'Wave', plays: true })).toEqual({ text: 'Wave', state: 'works' });
+    expect(robotSays({ label: 'Waits for Press', plays: true, state: 'waits' })).toEqual({ text: 'Waits for Press', state: 'waits' });
     // In control it goes by the mode it is in.
     for (const still of [null, { label: 'Stage', plays: false }]) expect(robotSays(still)).toEqual({ text: 'Holds its pose' });
     expect(robotSays({ label: 'Loading…', plays: false })).toEqual({ text: 'Loading…' });

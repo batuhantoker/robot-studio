@@ -1,4 +1,4 @@
-/** A ready-made stage as it opens: robots stand where they touch nothing, and it is in the middle of its work. */
+/** A ready-made stage as it opens: with the robots that work there, and in the middle of its work. Where the library lacks one, those that are there stand where they touch nothing. */
 import { matMul, matVec, rodrigues } from '../../core/math/linear/mat3';
 import { sub } from '../../core/math/linear/vec';
 import { turned } from '../../core/site/frames';
@@ -6,7 +6,10 @@ import { type Thing, Things } from '../../core/site/run/things';
 import type { Placement, Site, Spot } from '../../core/site/types';
 import { scrapes } from '../collision/scenery';
 import type { Placed } from '../collision/stage';
+import { fitTool } from '../library/edit/tools';
+import { fittedTool } from '../robots/tools/fitted';
 import type { Studio } from '../studio/studio';
+import { received } from './link/sharing';
 import { drawn } from './problems/touching';
 
 /** So much of its work is behind it (s), or as much as can be done in a moment (ms). */
@@ -37,13 +40,19 @@ export function settled(robots: readonly Placement[], there: readonly Placed[], 
 }
 
 export function startSite(studio: Studio, site: Site): void {
-  const { site: desk, store } = studio, places = (site.robots ?? []).map((r) => r.at);
-  desk.open(site);
-  const { site: now, surroundings } = store.state;
-  desk.open({ ...now, robots: settled(now.robots ?? [], drawn(studio), places, new Things(desk.plant).all()) });
+  const { site: desk, store } = studio, { surroundings, library } = store.state, { site: own, tools, missing } = received(site, library, null);
+  const robots = own.robots ?? [], work = robots.filter((r) => r.entry), places = robots.filter((r) => !r.entry);
+  if (work.length && !missing) {
+    for (const [arm, tool] of tools) if (fittedTool(arm) !== tool) fitTool(store, store.state.library.find((e) => e.catalogId === arm)!, tool);
+    desk.open({ ...own, robots: work });
+  } else {
+    desk.open({ ...own, robots: places });
+    const { site: now } = store.state;
+    desk.open({ ...now, robots: settled(now.robots ?? [], drawn(studio), places.map((r) => r.at), new Things(desk.plant).all()) });
+  }
   if (!surroundings.motion) store.set({ surroundings: { ...surroundings, motion: true } });
   // People walk round the robots where they stand now.
-  desk.tick(0, 0);
+  desk.goesOn(0, 0);
   const until = performance.now() + MOMENT;
   for (let t = 0; t < BEHIND && performance.now() < until; t++) desk.plant.advance(1);
 }

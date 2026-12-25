@@ -22,6 +22,7 @@ import { SiteController } from '../site/controller';
 import { Editing } from '../site/edit/editing';
 import { bindSitePointer } from '../site/edit/pointer';
 import { drawnRobots } from '../site/robots';
+import { Shift } from '../site/work/shift';
 import { relativeBase } from '../stage/frame';
 import { MAX_ROBOTS, RobotLoader, type Status } from '../stage/loader';
 import { nameOf } from '../stage/names';
@@ -85,6 +86,8 @@ export class Studio {
     this.site = new SiteController(store, this.viewport.site, drawnRobots(this));
     new GraspController(this);
     this.recorder = new TrajectoryRecorder(this);
+    const shift = new Shift(this);
+    this.crew.works = (key, ahead) => shift.at(key, ahead);
     const tick = frameLoop({
       store, bus: this.bus, overlays: this.overlays, ik: this.ik,
       session: () => this.session, physics: () => this.physics, motion: () => this.motion.clip, task: () => this.task.clip,
@@ -93,13 +96,16 @@ export class Studio {
       pilot: (s, dt) => this.pilot.step(s, dt),
       focusJoint: () => this.analysis.focusJoint(),
       crew: this.crew, check: this.check, name: (key) => nameOf(store.state, key),
+      goesOn: (dt, made) => this.site.goesOn(dt, made),
     });
     const hud = wireTeardownHud(this, host);
     this.viewport.onFrame((dt) => {
-      const made = tick(dt);
+      shift.begins();
+      tick(dt);
+      shift.draws();
       hud(dt);
       this.physics?.tick(dt);
-      this.site.tick(dt, made);
+      this.site.draw(dt);
     });
     wireStore(this);
     watchReach(store, () => this.session);

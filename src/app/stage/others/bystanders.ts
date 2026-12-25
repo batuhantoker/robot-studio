@@ -5,10 +5,11 @@ import type { Viewport } from '../../../scene/viewport/viewport';
 import type { MotionPlayer } from '../../modes/motion/player';
 import { groundingOf } from '../../robots/body';
 import type { RobotSession } from '../../robots/session';
+import { raise } from '../../robots/stand';
 import type { Store } from '../../state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '../../state/types';
 import type { RobotLoader, Status } from '../loader';
-import { SPACING, setBase, setEntry, switchTo } from '../scene';
+import { SPACING, setBase, setEntry, standOf, switchTo } from '../scene';
 import type { Crew } from './crew';
 import { programOf } from './program';
 
@@ -54,6 +55,7 @@ export class Bystanders {
   /** `time` and `motion` carry on what the robot was just doing in control; one with no fields of its own holds `q`. */
   standBy(r: SceneRobot, s: RobotSession, time?: number, motion?: MotionPlayer, q = s.home): void {
     const parked = r.parked?.q.length === s.joints.length ? r.parked : null;
+    raise(s, standOf(r));
     this.viewport.addBystander(r.key, s.assembly, groundingOf(s), r.base);
     this.crew.join(r.key, { session: s, program: parked && programOf(s, parked, motion, this.extras), q: parked?.q ?? q, focus: parked?.focus ?? s.defaultFocus }, time);
   }
@@ -93,13 +95,16 @@ export class Bystanders {
       }
       const session = this.loader.get(r.key)!;
       // An edited robot comes back as a new session, which takes over where the old one was.
-      if (this.crew.session(r.key) === session) this.viewport.placeBystander(r.key, r.base);
-      else this.standBy(r, session, this.crew.leave(r.key)?.time);
+      if (this.crew.session(r.key) === session) {
+        raise(session, standOf(r));
+        this.viewport.placeBystander(r.key, r.base);
+      } else this.standBy(r, session, this.crew.leave(r.key)?.time);
       moved = true;
       this.arrived(r.key);
     }
-    const active = s.scene.find((r) => r.key === s.activeKey);
+    const active = s.scene.find((r) => r.key === s.activeKey), driven = active && this.loader.get(active.key);
     const here = this.viewport.placement;
+    if (active && driven && this.viewport.activeKey === active.key && raise(driven, standOf(active))) this.viewport.restand();
     if (active && this.viewport.activeKey === active.key && (active.base.x !== here.x || active.base.y !== here.y || active.base.yaw !== here.yaw)) {
       this.viewport.setAnchor(active.base);
       moved = true;

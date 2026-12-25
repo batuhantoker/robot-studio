@@ -1,5 +1,7 @@
 /** What the scene offers the panel: its robots, what each is doing, and what can be done with them. */
 import type * as THREE from 'three';
+import type { EffectorKind } from '../../../core/robot/schema/types';
+import type { State } from '../../../core/site/run/behaviour';
 import type { Base } from '../../../scene/overlays/handles/base-gizmo';
 
 export interface SceneRobotView {
@@ -13,6 +15,16 @@ export interface Doing {
   label: string;
   /** Moves with the stage's play button. */
   plays: boolean;
+  /** How it gets on, for one that has a job on the stage. */
+  state?: State;
+}
+
+/** What a robot could do on the stage that is built. */
+export interface Skill {
+  /** Whether it holds things: it has a tool for that, one fits its flange, or it lacks one and can't be given it just like that. Null for a robot that has no use for one. */
+  tool: 'has' | 'fits' | 'lacks' | null;
+  /** It is bolted down, so it can be on a stand as well. */
+  stands: boolean;
 }
 
 /** Bases are in metres and radians, in the stage frame. */
@@ -20,6 +32,10 @@ export interface SceneControls {
   robots(): SceneRobotView[];
   /** Null when it holds its pose. */
   doing(key: string): Doing | null;
+  /** Null while it isn't loaded. */
+  skill(key: string): Skill | null;
+  /** Fit another tool to an arm of the library. */
+  equip(key: string, kind: EffectorKind): void;
   /** The contact that stopped playback, robots named, for as long as it holds; `pair` when two of them met. */
   stopped(): { contact: string; pair: boolean } | null;
   /** Everyone back to the beginning. */

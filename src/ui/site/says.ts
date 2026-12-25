@@ -26,7 +26,7 @@ export function thingSays(plant: Pick<Plant, 'layout' | 'says'>, id: string): To
 }
 
 export function robotSays(now: Doing | null): Told {
-  if (now?.plays) return { text: now.label, state: 'works' };
+  if (now?.plays) return { text: now.label, state: now.state ?? 'works' };
   // One in control answers with its mode, which plays nothing here; any other word is about a robot that isn't there yet.
   return { text: !now || now.label === modeInfo('stage').label ? 'Holds its pose' : now.label };
 }

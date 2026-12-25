@@ -1,0 +1,97 @@
+/** A robot at work on the stage, from good to good. */
+import { describe, expect, it } from 'vitest';
+import { applyTransform } from '@/core/math/linear/transform';
+import { endOf } from '@/core/site/robots/arm/upright';
+import type { Plant } from '@/core/site/run/plant';
+import type { Item, Settings } from '@/core/site/types';
+import { type Worker, away, feed, runs, staffed } from '../../../../support/site/arms';
+import { chain, item } from '../../../../support/site/made';
+
+const HERE = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
+const one = (items: Item[], set: Settings, arm?: Worker['arm']): Plant => staffed(items, { at: HERE, set, arm });
+const says = (plant: Plant) => plant.team.says('main')!, robot = (plant: Plant) => plant.team.worker('main')!;
+
+/** All that it says in so long, one after the other. */
+function talk(plant: Plant, seconds: number): string[] {
+  const all: string[] = [];
+  runs(plant, seconds, () => { const { state, text } = says(plant); if (all.at(-1) !== `${state}: ${text}`) all.push(`${state}: ${text}`); });
+  return all;
+}
+
+describe('from a belt to another', () => {
+  it('it brings one good after the other, each where its tool is on the way', () => {
+    const plant = one([...feed(), ...away(2, 0.35, 0)], ACROSS), seen = new Set<string>();
+    runs(plant, 60, () => {
+      const { held, arm, q } = robot(plant);
+      if (!held) return;
+      seen.add(held.good.id);
+      const [x, y] = applyTransform(arm.base, endOf(arm, q).p), { at } = held.good;
+      expect(held.good.by).toBe('main');
+      expect(Math.hypot(at.x - x, at.y - y)).toBeCloseTo(Math.hypot(held.hold.at[0], held.hold.at[1]), 6);
+    });
+    expect(seen.size).toBeGreaterThan(7);
+    expect(plant.tally.went).toBeGreaterThan(4);
+    expect(plant.tally.came - plant.tally.went).toBe(plant.goods.size);
+  });
+
+  it('says what it does and what it waits for', () => {
+    expect(new Set(talk(one([...feed(), ...away(2, 0.35, 0)], ACROSS), 30))).toEqual(new Set(['waits: Looks for something to do', 'waits: Waits for something on Belt', 'waits: Waits for Belt', 'works: Brings a metal block to Belt 2']));
+  });
+
+  it('waits with what it has over a full belt, and goes on once there is room', () => {
+    const plant = one([...feed(), item('belt-2', 0.8, 0, 0, { width: 0.3, height: 0.65, length: 0.6 })], ACROSS);
+    expect(talk(plant, 60).at(-1)).toBe('blocked: Belt 2 is full');
+    plant.drop(plant.on('belt-2').at(-1)!);
+    expect(talk(plant, 12)).toContain('works: Brings a metal block to Belt 2');
+  });
+});
+
+it('a machine is loaded, started once the arm is out of it, and emptied before the next part goes in', () => {
+  const plant = one([...feed(), ...away(2, 0.4, 0.5), item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 })], { from: 'belt-1', at: 'press-1', to: 'belt-2' }, { up: 0.4 }), all = talk(plant, 80);
+  expect(all.filter((s) => s.startsWith('works')).slice(0, 4)).toEqual(['works: Loads Press', 'works: Unloads Press', 'works: Loads Press', 'works: Unloads Press']);
+  expect(plant.tally.went).toBeGreaterThan(0);
+  expect([...plant.goods.values()].filter((g) => g.on === 'belt-2').every((g) => g.done.length === 1)).toBe(true);
+});
+
+describe('what it can’t do it says', () => {
+  const heavy = { up: 0.5, lifts: 0.5 }, cartons = chain({ x: -1.7, y: 0.55, yaw: 0 }, ['infeed-1', { every: 5 }], ['belt-1', { length: 1.2 }]);
+  it.each<[string, Item[], Settings, Worker['arm']?]>([
+    ['blocked: A metal block is too heavy for it', [...feed(), ...away(2, 0.35, 0)], ACROSS, heavy],
+    ['blocked: Its tool can’t hold a carton', [...cartons, ...away(2, 0.35, 0)], ACROSS],
+    ['blocked: Has nowhere to take things from', away(2, 0.35, 0), { to: 'belt-2' }],
+    ['blocked: Has nowhere to put things', feed(), { from: 'belt-1' }],
+    ['blocked: Can’t reach Belt 2', [...feed(), ...away(2, 2.2, 0)], ACROSS],
+    ['blocked: Can’t reach Belt', [...feed().map((i) => ({ ...i, at: { ...i.at, x: i.at.x - 1 } })), ...away(2, 0.35, 0)], ACROSS],
+  ])('%s', (said, items, set, arm) => expect(talk(one(items, set, arm), 22).at(-1)).toBe(said));
+
+  it('only after it has looked for a way for a while, but at once where nothing of it is in reach', () => {
+    expect(talk(one([...feed(), ...away(2, 1.1, 0)], ACROSS), 22).slice(-2)).toEqual(['waits: Looks for a way', 'blocked: Can’t reach Belt 2']);
+    expect(talk(one([...feed(), ...away(2, 2.2, 0)], ACROSS), 1.5)).toEqual(['waits: Looks for something to do', 'blocked: Can’t reach Belt 2']);
+  });
+});
+
+describe('when the stage changes', () => {
+  /** With something in its hand. */
+  const busy = () => {
+    const plant = one([...feed(), ...away(2, 0.35, 0)], ACROSS);
+    while (!robot(plant).held) runs(plant, 0.1);
+    return plant;
+  };
+
+  it('it finishes what it is at, and then does what it is told now', () => {
+    const plant = busy(), { site } = plant.layout, { good } = robot(plant).held!;
+    plant.refit({ ...site, items: [...site.items, item('belt-3', 0.8, -0.35, 0, { width: 0.3, height: 0.65, length: 1.4 })], robots: [{ ...site.robots![0], set: { ...ACROSS, to: 'belt-3' } }] });
+    while (good.by) runs(plant, 0.1);
+    expect(good.on).toBe('belt-2');
+    runs(plant, 10);
+    expect(plant.on('belt-3').length).toBeGreaterThan(0);
+  });
+
+  it('it holds on to it where that is gone', () => {
+    const plant = busy(), { site } = plant.layout;
+    plant.refit({ ...site, items: site.items.filter((i) => i.id !== 'belt-2' && i.id !== 'outfeed-2') });
+    runs(plant, 10);
+    expect(says(plant).text).toBe('Has nowhere to put what it holds');
+    expect(robot(plant).held).not.toBeNull();
+  });
+});

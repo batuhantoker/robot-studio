@@ -16,14 +16,14 @@ export function yours(open: Site): Site[] {
 /** One they only had a look at isn't kept: it is among the ready-made ones. */
 const justLooked = (s: Site): boolean => READY.some((r) => isNamed(s.name, r.name)) && isUntouched(s);
 
-function change({ store, site, see }: Desk, open: () => void): void {
+function change({ store, site, see }: Desk, open: () => void, look = see): void {
   const was = store.state.site;
   // Its things may have the same ids as those that are picked here.
   site.pick();
   open();
   if (was.id !== store.state.site.id && justLooked(was)) dropSite(was.id);
-  // All of it, wherever the camera was on the last one.
-  see();
+  // Wherever the camera was on the last one.
+  look();
 }
 
 export function openStage(desk: Desk, next: Site): void {
@@ -41,7 +41,7 @@ export function freeName(name: string, open: Site): string {
 export const readyStages = (desk: Desk): Ready[] => READY.map((r) => ({
   id: r.id,
   name: r.name,
-  // One robot in it: the other places are for as many as there are.
-  plan: planOf({ ...siteOf(r, r.id), robots: siteOf(r, r.id).robots!.slice(0, 1) }),
-  open: () => change(desk, () => desk.start(siteOf(r, freshSite().id, freeName(r.name, desk.store.state.site)))),
+  // With the robots that work there, or one: the other places are for as many as there are.
+  plan: planOf({ ...siteOf(r, r.id), robots: siteOf(r, r.id).robots!.slice(0, r.robots?.length || 1) }),
+  open: () => change(desk, () => desk.start(siteOf(r, freshSite().id, freeName(r.name, desk.store.state.site))), desk.seeWork),
 }));

@@ -23,6 +23,13 @@ describe('what is under a point', () => {
     expect(things.below(2, 0, 3)).toBe(0.85);
   });
 
+  it('is what a robot stands on, too', () => {
+    const { plant, things } = on(item('bench-1', 2));
+    plant.robots = [{ id: 'main', x: 5, y: 0, r: 0.5, solids: [{ part: 'stand', shape: 'box', at: { x: 5, y: 0, z: 0, yaw: 0 }, size: [0.3, 0.3, 0.6] }] }, { id: 'r2', x: 8, y: 0, r: 0.5 }];
+    plant.advance(0.1);
+    expect([things.below(5, 0, 3), things.below(8, 0, 3), things.all().map((t) => t.id)]).toEqual([0.6, 0, ['bench-1', 'main']]);
+  });
+
   it('is never a mark on the floor', () => {
     expect(on(item('area-1'), item('lane-1')).things.all()).toEqual([]);
   });

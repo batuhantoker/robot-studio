@@ -1,4 +1,6 @@
 /** A stage with several robots persists in localStorage; a lone robot starts fresh on reload, as it always has. */
+import { differing } from '../../core/site/edit/change';
+import { PLACE } from '../../core/site/robots/fields';
 import type { LibraryEntry, Parked, RobotBase, SceneRobot, StudioState } from '../state/types';
 import { freshRobot, isParked, park } from './others/parked';
 
@@ -41,7 +43,8 @@ export function restoreScene(library: LibraryEntry[]): SavedScene | null {
   for (const r of stored) {
     if (typeof r?.key !== 'string' || keys.has(r.key) || !ids.has(r.entryId) || !isBase(r.base)) continue;
     keys.add(r.key);
-    robots.push({ key: r.key, entryId: r.entryId, base: { x: r.base.x, y: r.base.y, yaw: r.base.yaw }, parked: isParked(r.parked) ? { ...freshRobot(), ...r.parked } : null });
+    const { x, y, yaw } = r.base, set = r.set && typeof r.set === 'object' ? differing(PLACE, r.set) : {};
+    robots.push({ key: r.key, entryId: r.entryId, base: { x, y, yaw }, ...(Object.keys(set).length && { set }), parked: isParked(r.parked) ? { ...freshRobot(), ...r.parked } : null });
   }
   if (robots.length < 2) return null;
   ours = true;

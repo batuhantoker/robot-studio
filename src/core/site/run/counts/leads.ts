@@ -1,6 +1,7 @@
-/** Where goods go on from each thing: over a joint, or in the hands of someone who works there. */
+/** Where goods go on from each thing: over a joint, or in the hands of a person or a robot that works there. */
 import type { GroupId } from '../../kind';
 import { type Layout, type Placed, end } from '../../layout';
+import type { Settings } from '../../types';
 
 export interface Lead {
   to: string;
@@ -10,25 +11,34 @@ export interface Lead {
 
 export type Leads = ReadonlyMap<string, readonly Lead[]>;
 
-const isOf = (group: GroupId) => ({ kind }: Placed): boolean => kind.group === group;
+const isOf = (group: GroupId) => (p?: Placed): boolean => p?.kind.group === group;
 export const isPerson = isOf('people'), isStorage = isOf('storage'), isMachine = isOf('machines');
+/** Whoever has hands. What isn't a thing of the stage is a robot, named by its key. */
+export const isSomeone = (p?: Placed): boolean => !p || isPerson(p);
 /** Someone has to load it: nothing leads in. */
 export const isTended = (p: Placed): boolean => isMachine(p) && !!p.kind.stands && p.ports.every(({ way }) => way !== 'in');
 
-/** The places a person goes round, in their order: they take from the first, work at the next, and bring to the last. */
-export const stopsOf = (layout: Layout, { it: { set } }: Placed): string[] =>
-  ['from', 'at', 'to'].map((k) => String(set[k] ?? '')).filter((id) => layout.items.has(id));
+/** What somebody is there for. */
+export const jobOf = ({ items, site: { robots = [] } }: Layout, id: string): Settings => items.get(id)?.it.set ?? robots.find((r) => r.key === id)?.set ?? {};
+
+/** The places somebody goes round, in their order: they take from the first, work at the next, and bring to the last. */
+export function stopsOf(layout: Layout, id: string): string[] {
+  const set = jobOf(layout, id);
+  return ['from', 'at', 'to'].map((k) => String(set[k] ?? '')).filter((stop) => layout.items.has(stop));
+}
 
 export function leads(layout: Layout): Leads {
-  const all = new Map<string, Lead[]>([...layout.items.keys()].map((id) => [id, []]));
+  const robots = (layout.site.robots ?? []).map((r) => r.key), all = new Map<string, Lead[]>([...layout.items.keys(), ...robots].map((id) => [id, []]));
   for (const [id, placed] of layout.items) {
     for (const p of placed.ports) {
       const to = layout.next.get(end(id, p.id));
       if (to) all.get(id)!.push({ to: to.item });
     }
-    if (!isPerson(placed)) continue;
-    const stops = stopsOf(layout, placed);
-    stops.slice(1).forEach((to, i) => to !== stops[i] && all.get(stops[i])!.push({ to, by: id }));
+  }
+  for (const [by] of all) {
+    if (!isSomeone(layout.items.get(by))) continue;
+    const stops = stopsOf(layout, by);
+    stops.slice(1).forEach((to, i) => to !== stops[i] && all.get(stops[i])!.push({ to, by }));
   }
   return all;
 }

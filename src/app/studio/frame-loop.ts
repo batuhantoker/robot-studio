@@ -42,6 +42,8 @@ export interface LoopDeps {
   crew: Crew;
   check: StageCheck;
   name: (key: string) => string;
+  /** The stage that is built goes on, in a frame of `wall` seconds in which robots made `made`. */
+  goesOn: (wall: number, made: number) => void;
 }
 
 /** Seconds the first frame after a robot was loaded or switched may count for, so nobody leaps by the time that took. */
@@ -67,6 +69,9 @@ function leadOf(d: LoopDeps, s: RobotSession, st: StudioState, step: number, dt:
     goes: true,
   });
   const holds = (q: number[]): Lead => ({ at: () => ({ q: attainable(s, q), time: st.time }), simulating: false, goes: false });
+  const { crew, crew: { clock } } = d, job = st.mode === 'stage' && crew.works(st.activeKey, 0);
+  // Once the stage has gone on this is where its work has it.
+  if (job) return { at: (u) => ({ q: attainable(s, crew.works(st.activeKey, clock + u * dt - crew.clock) ?? job), time: st.time }), simulating: false, goes: true };
   const mode = acting(st);
   if (mode === 'trajectory' && st.waypoints[0]?.length === s.joints.length) {
     const play = player(jointLimits(s), planOf(st)), end = st.duration;
@@ -116,8 +121,7 @@ function carryOn(d: LoopDeps): void {
   });
 }
 
-/** Each frame returns how many seconds of their clock the robots made. */
-export function frameLoop(d: LoopDeps): (wall: number) => number {
+export function frameLoop(d: LoopDeps): (wall: number) => void {
   const { store, crew } = d;
   const guard = stageGuard(d.check, d.name);
   carryOn(d);
@@ -127,7 +131,7 @@ export function frameLoop(d: LoopDeps): (wall: number) => number {
   return (wall) => {
     const s = d.session();
     // Everyone waits for a robot that loads; before the first one there is nobody to wait.
-    if (!s || store.state.q.length !== s.joints.length) return was ? 0 : paced(store.state, Math.min(wall, MAX_STEP));
+    if (!s || store.state.q.length !== s.joints.length) return d.goesOn(wall, was ? 0 : paced(store.state, Math.min(wall, MAX_STEP)));
     // The others follow the scrubber, so a stop on the path shows where they are by then.
     const { mode, time: shown } = store.state, playing = runs(store.state);
     if (!playing && mode === 'trajectory' && was?.session === s && was.mode === mode && was.clock === crew.clock) crew.clock += shown - was.time;
@@ -142,9 +146,11 @@ export function frameLoop(d: LoopDeps): (wall: number) => number {
     };
     const far = building ? ahead(d.check, stage, dt) : 1;
     const halt = guard((u) => stage(u * far), dt * far, playing ? `${st.sessionVersion}|${does}|${crew.version}` : null);
-    const part = halt.u * far, { q, time } = lead.at(part);
+    const part = halt.u * far;
     crew.clock += part * dt;
+    d.goesOn(wall, part * dt);
     crew.draw();
+    const { q, time } = lead.at(part);
     store.set({
       touching: halt.touching,
       stopped: playing || !halt.still ? halt.stop : st.stopped,
@@ -182,6 +188,5 @@ export function frameLoop(d: LoopDeps): (wall: number) => number {
     if (st.mode === 'physics' && st.playing) d.overlays.trail.push(posed.frames.tip.p);
     updateIndicators(s.assembly.indicators, snap.torque, s.torqueLimits);
     d.bus.publish(snap);
-    return part * dt;
   };
 }

@@ -97,15 +97,16 @@ function hit(shapes: readonly Posed[], solids: readonly Solid[]): Posed | undefi
   return undefined;
 }
 
-/** What each robot touches of these things; goods are there to be taken. */
+/** What each robot touches of these things, its own stand aside; goods are there to be taken. */
 export function scrapes(robots: readonly Placed[], things: readonly Thing[]): Scrape[] {
   return robots.flatMap((robot) => {
     const shapes = posed(robot);
     if (!shapes.length) return [];
     const [x0, x1, y0, y1] = [Math.min(...shapes.map((s) => s.c[0] - s.r)), Math.max(...shapes.map((s) => s.c[0] + s.r)), Math.min(...shapes.map((s) => s.c[1] - s.r)), Math.max(...shapes.map((s) => s.c[1] + s.r))];
-    return things.flatMap(({ id, x, y, r, good, solids }): Scrape[] => {
-      if (good || x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) return [];
-      const found = hit(shapes, solids);
+    const tool = Math.max(...shapes.map((s) => s.shape.body));
+    return things.flatMap(({ id, x, y, r, good, held, solids }): Scrape[] => {
+      if (good || id === robot.key || x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) return [];
+      const found = hit(held ? shapes.filter((s) => s.shape.body < tool) : shapes, solids);
       return found ? [{ robot: robot.key, part: found.shape.part, id }] : [];
     });
   });

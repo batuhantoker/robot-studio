@@ -46,10 +46,15 @@ export class SiteController {
   }
 
   /** With every frame, `dt` seconds after the last, in which the robots made `made` seconds of theirs. */
-  tick(dt: number, made: number): void {
+  goesOn(dt: number, made: number): void {
     if (!this.view.visible) return;
     this.plant.robots = this.robots.bodies();
     this.plant.advance(stageTime(this.store.state, dt, made));
+  }
+
+  /** Draw it as it is now, `dt` seconds after the last time. */
+  draw(dt: number): void {
+    if (!this.view.visible) return;
     this.view.pose(this.plant, this.store.state.activeKey);
     // Whoever is picked may be walking.
     if (this.store.state.picked.some((id) => this.plant.layout.items.get(id)?.kind.group === 'people')) this.mark();

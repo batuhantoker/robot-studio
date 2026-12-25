@@ -47,9 +47,11 @@ export class Robots {
     return this.models().map(([, root]) => root);
   }
 
+  /** With the stands under them, each by its robot's key. */
   private models(): [string, THREE.Object3D][] {
-    const { root } = this.active, others = this.others.models();
-    return root ? [[this.activeKey(), root], ...others] : others;
+    const { root, stand } = this.active, key = this.activeKey(), own: [string, THREE.Object3D][] = root ? [[key, root], [key, stand.group]] : [];
+    // One without a stand has nothing there, and the box round nothing is everywhere.
+    return [...own, ...this.others.models()].filter(([, o]) => o.children.length);
   }
 
   /** Camera ray through a client pixel. */

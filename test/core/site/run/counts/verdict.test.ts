@@ -37,6 +37,12 @@ describe('what a site lacks', () => {
     expect(said(plant)).not.toContain('Nobody');
   });
 
+  it('is no operator where a robot is to work, but what that is to take', () => {
+    const robots = (set: Record<string, string>) => ({ ...site(...without(milling(20), 'operator-1')), robots: [{ key: 'main', at: at(0, 5), set }] });
+    expect(verdict(new Plant(robots({ at: 'mill-1', to: 'belt-2' })))).toEqual({ words: ['Nobody loads ', { thing: 'mill-1' }, '.'] });
+    expect(said(new Plant(robots({ from: 'belt-1', at: 'mill-1', to: 'belt-2' })))).not.toContain('Nobody');
+  });
+
   it('is who brings parts to it, where somebody only works there or only empties it', () => {
     const asks = (set: Record<string, string>) => {
       const plant = new Plant(site(...without(milling(20), 'operator-1'), item('operator-1', 4, 0, 0, { to: 'belt-2', ...set })));

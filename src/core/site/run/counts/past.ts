@@ -32,7 +32,7 @@ export interface Lately {
 }
 
 /** How much of the way a good takes up where it leaves a thing, however it lies there; 0 where there is no way. */
-function along(good: Good, { ports: [first, ...more] }: Placed): number {
+function along(good: Good, { ports: [first, ...more] }: Pick<Placed, 'ports'>): number {
   const far = ({ at }: Port) => Math.hypot(at.x - good.at.x, at.y - good.at.y);
   return first ? lengthAlong(good, good.at.yaw - more.reduce((a, b) => (far(b) < far(a) ? b : a), first).at.yaw) : 0;
 }
@@ -45,8 +45,8 @@ export class Past {
     this.now[AT[state]] += dt;
   }
 
-  /** A good leaves the thing, which is `placed` like this now. */
-  pass(time: number, good: Good, placed: Placed): void {
+  /** A good leaves the thing, which is `placed` like this now, or the hand of a robot. */
+  pass(time: number, good: Good, placed: Pick<Placed, 'ports'> = { ports: [] }): void {
     if (!this.now[LEFT]++) this.now[FIRST] = time;
     this.now[LAST] = time;
     this.now[LONG] += along(good, placed);

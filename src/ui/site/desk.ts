@@ -23,7 +23,7 @@ export interface Desk {
   editing: Editing;
   /** The robots that stand there: their names, what they do, and adding one. */
   robots: SceneControls;
-  /** Open a copy of a ready-made stage: its robots stand where they touch nothing, and it is in the middle of its work. */
+  /** Open a copy of a ready-made stage: with the robots that work there, and in the middle of its work. */
   start(site: Site): void;
   /** Put a new thing on the stage where the user looks, and pick it. */
   add(kind: string, set?: Settings): void;
@@ -37,6 +37,8 @@ export interface Desk {
   blame(ids: readonly string[]): void;
   /** Glide along to things that are out of view; without any, all of the stage comes into view. */
   see(...ids: string[]): void;
+  /** Glide along to where the robots of the stage work. */
+  seeWork(): void;
   /** What has the keys of the stage while it has the focus. */
   stage: HTMLElement;
   /** Bring things, or everything, into view. */

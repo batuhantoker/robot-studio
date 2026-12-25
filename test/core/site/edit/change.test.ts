@@ -30,6 +30,15 @@ describe('changes to a site', () => {
     expect(without(now, ['main', 'r2']).robots!.map((r) => r.key)).toEqual(['main']);
   });
 
+  it('give a robot its job and its stand, with only what differs, and take away what is gone', () => {
+    let site: Site = { ...empty, robots: [{ key: 'main', entry: 'cad:a', at: flat() }, { key: 'r2', at: flat(1) }] };
+    for (let i = 0; i < 2; i++) [site] = added(site, belt, flat(i));
+    const works = changed(changed(site, 'main', { set: { from: 'belt-1', to: 'belt-2' } }), 'main', { set: { stand: 0.4 } });
+    expect(works.robots).toEqual([{ key: 'main', entry: 'cad:a', at: flat(), set: { from: 'belt-1', to: 'belt-2', stand: 0.4 } }, { key: 'r2', at: flat(1) }]);
+    expect(without(works, ['belt-2']).robots![0].set).toEqual({ from: 'belt-1', stand: 0.4 });
+    expect('set' in without(changed(works, 'main', { set: { stand: 0 } }), ['belt-1', 'belt-2']).robots![0]).toBe(false);
+  });
+
   it('change one setting, and forget it again once it is how the belt comes', () => {
     const [site, id] = added(empty, belt, flat());
     const longer = changed(site, id, { set: { length: 4 } });

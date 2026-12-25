@@ -7,9 +7,12 @@ import { chain, item, joined, portsOf } from '../made';
 
 type Link = Parameters<typeof chain>[1];
 
-/** The names of things in brackets. */
-export const said = (plant: Plant): string =>
-  verdict(plant).words.map((w) => (typeof w === 'string' ? w : 'name' in w ? w.name : `[${called(plant.layout.items.get(w.thing)!.item)}]`)).join('');
+/** The names of things in brackets, and the keys of robots. */
+export const said = (plant: Plant): string => verdict(plant).words.map((w) => {
+  if (typeof w === 'string' || 'name' in w) return typeof w === 'string' ? w : w.name;
+  const thing = plant.layout.items.get(w.thing);
+  return `[${thing ? called(thing.item) : w.thing}]`;
+}).join('');
 export const go = (plant: Plant, minutes: number): Plant => {
   for (let i = 0; i < minutes * 360; i++) plant.advance(1 / 6);
   return plant;

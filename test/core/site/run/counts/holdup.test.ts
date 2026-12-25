@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
+import { away, feed, runs, staffed } from '../../../../support/site/arms';
 import { site } from '../../../../support/site/made';
 import { go, joining, line, said, sorting } from '../../../../support/site/stages/shops';
 
@@ -31,4 +32,10 @@ it.each([['inspection-1', 0.15], ['inspection-1', 0.2], ['sealer-1', 0.1], ['sea
 it('keeps to one sentence where a line creeps along', () => {
   const plant = go(new Plant(site(...joining(line({ every: 2 }, ['belt-1'], ['inspection-1'], ['merge-1'], ['belt-3', { speed: 0.1 }]), 30))), 10);
   expect(new Set(Array.from({ length: 120 }, () => said(go(plant, 1 / 12))))).toEqual(new Set(['Parts wait in front of [Merge].']));
+});
+
+it('names a robot that gets less done than comes in, and what has to wait for it', () => {
+  const works = (every: number) => said(runs(staffed([...feed(every), ...away(2, 0.35, 0)], { at: { x: 0, y: 0, yaw: 0 }, set: { from: 'belt-1', to: 'belt-2' } }), 420));
+  expect(works(2)).toMatch(/^\[main\] sets the pace: \d\.\d s a part\. \[Parts in\] waits for it\.$/);
+  expect(works(12)).toBe('Everything keeps up. [Parts in] could bring more.');
 });

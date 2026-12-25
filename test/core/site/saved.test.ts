@@ -34,6 +34,14 @@ describe('a saved site', () => {
     expect('robots' in readSite({ items: [], robots: [7, null] })!).toBe(false);
   });
 
+  it('has what its robots do there, without what isn’t there or can’t be', () => {
+    const items = [{ id: 'belt-1', kind: 'belt', at, set: {} }, { id: 'mill-1', kind: 'mill', at, set: {} }, { id: 'lathe-1', kind: 'lathe', at, set: {} }];
+    const set = (v: unknown) => readSite({ items, robots: [{ key: 'main', at, set: v }] })!.robots![0].set;
+    expect(set({ from: 'belt-1', at: 'mill-1', to: 'belt-1', stand: 0.4 })).toEqual({ from: 'belt-1', at: 'mill-1', to: 'belt-1', stand: 0.4 });
+    expect(set({ from: 'belt-7', at: 'belt-1', to: 'lathe-1', stand: 99, extra: 1 })).toEqual({ stand: 1.2 });
+    expect([set({ stand: 0, from: '' }), set(7), set(['belt-1'])]).toEqual([undefined, undefined, undefined]);
+  });
+
   it('names only items that are there and that the setting takes', () => {
     const goes = (to: unknown, ...others: unknown[]) => readSite({ items: [{ id: 'walker-1', kind: 'walker', at, set: { to } }, ...others] })!.items[0].set;
     const bench = { id: 'bench-4', kind: 'bench', at }, belt = { id: 'belt-2', kind: 'belt', at };

@@ -35,10 +35,18 @@ export interface Good {
   by: string | null;
   /** The middle of its underside, in the frame of the item that carries it, or on the stage. */
   at: Pose;
+  /** How much of it is to be seen while it comes or goes with the pallet it lies on. */
+  fade?: number;
 }
 
 /** How long a good is along a line it is turned `yaw` from. */
 export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math.abs(l * Math.cos(yaw)) + Math.abs(w * Math.sin(yaw));
+
+/** What is in store has been shut before. */
+export function inStore(good: Good): Good {
+  if (good.what === 'carton' || good.what === 'box') good.done.push('sealed');
+  return good;
+}
 
 /** A new good, before it has a place; also to ask whether there is room for one like it. */
 export const newGood = (what: GoodId, id = ''): Good =>

@@ -102,7 +102,7 @@ export const mill: Kind<MillSet, Tended> = {
   label: 'CNC mill',
   hint: 'Cuts shapes into metal blocks',
   fields: {
-    cycle: { type: 'number', label: 'Time a part', min: 30, max: 600, step: 5, start: 45, unit: 's' },
+    cycle: { type: 'number', label: 'Time a part', min: 15, max: 600, step: 5, start: 45, unit: 's' },
     auto: { type: 'switch', label: 'Starts by itself', start: true },
     size: { type: 'choice', label: 'Size', options: [['small', 'Small'], ['large', 'Large']], start: 'small' },
   },

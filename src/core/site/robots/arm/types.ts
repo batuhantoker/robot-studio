@@ -1,0 +1,75 @@
+/** An arm at work, as its planner sees it: its joints, its tool, where it stands, what it runs into, and what may run into it. */
+import type { Chain } from '../../../chain/model/types';
+import type { Transform } from '../../../math/linear/transform';
+import type { Vec3 } from '../../../math/linear/vec';
+import type { ToolGeometry } from '../../../task/types';
+import type { Solid } from '../../kind';
+
+/** What the tool takes hold of a good with. */
+export interface Grip {
+  /** Opening between its jaws at the least and at the most (m). */
+  min: number;
+  max: number;
+  /** Two jaws take a good by its sides, three fingers or two pairs of them from all round, cups and poles by its top. */
+  takes?: 'sides' | 'three' | 'around' | 'top';
+  /** How far a good reaches up between the jaws (m). */
+  deep?: number;
+  /** Where the face of a jaw that does not move is, along the jaw axis from the tool point (m). */
+  still?: number;
+  /** Where the cups or poles are from the tool's middle, along the jaw axis and across it, and how far each reaches (m). */
+  cups?: readonly (readonly [x: number, z: number, around: number])[];
+  /** A magnet holds nothing else. */
+  onlySteel?: boolean;
+}
+
+/** A round bar with round ends, `wide` from its middle to its outside (m). */
+export interface Bar {
+  from: Vec3;
+  to: Vec3;
+  wide: number;
+  /** The same more exactly, as several bars. */
+  fine?(): readonly Bar[];
+}
+
+export interface Arm {
+  chain: Chain;
+  tool: ToolGeometry;
+  grip: Grip;
+  /** Its own frame on the stage. */
+  base: Transform;
+  /** Bent over its work: it begins here, and looks for the way to every spot from here. */
+  ready: number[];
+  /** What it lifts besides its tool (kg); null where nobody says. */
+  lifts: number | null;
+  /** Whether it touches itself, its stand or one of these in this pose, its jaws that far open; or what it has `held`, but for its tool. */
+  touches(q: readonly number[], solids: readonly Solid[], gap: number, held?: Solid): boolean;
+  /** Where its parts are on the stage in this pose, from its foot on, for other arms to keep clear of. */
+  bars(q: readonly number[]): Bar[];
+}
+
+/** A way to hold a good that stands upright. */
+export interface Hold {
+  /** The working end, from the middle of the good's underside and in the good's own frame (m). */
+  at: Vec3;
+  /** Which way the jaws close, from the good's length, and how far the tool leans across that instead of pointing straight down (rad). */
+  turn: number;
+  lean: number;
+  /** How far the jaws are open around it, and before that (m). */
+  gap: number;
+  open: number;
+}
+
+/** Poses one behind the other. */
+export type Poses = readonly (readonly number[])[];
+
+/** Where an arm is or could be: its poses from there out to where there is room all round, and how its tool leans. */
+export interface Stop {
+  out: Poses;
+  lean: number;
+}
+
+/** So long this takes (s), and where the joints are at a moment of it. */
+export interface Leg {
+  time: number;
+  at(t: number): number[];
+}

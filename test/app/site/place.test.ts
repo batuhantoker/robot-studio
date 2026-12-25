@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { Store } from '@/app/state/store';
-import { bindSiteViews, viewSite } from '@/app/site/place';
+import { bindSiteViews, seeWork, viewSite } from '@/app/site/place';
 import type { Studio } from '@/app/studio/studio';
 import { Plant } from '@/core/site/run/plant';
 import { item, site } from '../../support/site/made';
+import { at } from '../../support/site/stages/shops';
 
 /** Two benches and a robot, seen so that a pixel is a metre of the floor; `asked` is what the camera is told to show. */
 function studio() {
@@ -15,7 +16,7 @@ function studio() {
   robot.position.z = 0.6;
   robot.updateMatrixWorld();
   const say = ({ min, max }: THREE.Box3) => asked.push([min.x, min.y, max.x, max.y].map((v) => v.toFixed(1)).join(' '));
-  const siteCamera = { working: false, enter: (on: () => boolean) => void (siteCamera.working = on()), whole: () => asked.push('all'), close: say, show: (box: THREE.Box3) => { asked.push('show'); say(box); }, lookDown: () => asked.push('down') };
+  const siteCamera = { working: false, enter: (on: () => boolean) => void (siteCamera.working = on()), whole: () => asked.push('all'), all: (box?: THREE.Box3) => (box ? say(box) : asked.push('all')), close: say, show: (box: THREE.Box3) => { asked.push('show'); say(box); }, lookDown: () => asked.push('down') };
   const viewport = {
     siteCamera, site: { group }, canvas: { addEventListener: (_: string, fn: (e: object) => void) => clicks.push(fn) },
     ray: (x: number, y: number) => new THREE.Raycaster(above(x, y), new THREE.Vector3(0, 0, -1)), aim: { ray: (x: number, y: number) => ({ from: above(x, y).toArray(), dir: [0, 0, -1] }) },
@@ -65,6 +66,14 @@ it('gives the camera to the stage until another mode is entered, and shows all o
   expect([siteCamera.working, asked]).toEqual([true, []]);
   viewSite(all);
   expect(asked).toEqual(['all']);
+});
+
+it('shows where the robots of a stage work once it is opened, or all of it where none does', () => {
+  const { it: all, asked, store } = studio(), robot = (key: string, x: number, set?: object) => ({ key, at: at(x), ...(set && { set }) }), opens = (...robots: object[]) => { store.set({ site: { ...store.state.site, robots } } as object); seeWork(all); };
+  opens(robot('main', 4, { from: 'bench-1' }), robot('r2', 9));
+  opens(robot('main', 4, { from: 'bench-1' }), robot('r2', 9, { to: 'bench-2' }));
+  opens(robot('main', 4, { stand: 0.5 }));
+  expect(asked).toEqual(['2.8 -1.2 5.2 1.2', '2.8 -1.2 10.2 1.2', 'all']);
 });
 
 it('brings what is new and picked into view, and leaves the view alone for what was there', () => {

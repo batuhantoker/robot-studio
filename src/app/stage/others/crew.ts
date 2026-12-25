@@ -1,4 +1,4 @@
-/** The robots on the stage that aren't in control: each goes on with what it was left doing, all on one clock. */
+/** The robots on the stage that aren't in control: each does its job there, or goes on with what it was left doing, all on one clock. */
 import type { Transform } from '../../../core/math/linear/transform';
 import type { MotionClip } from '../../../core/motion/types';
 import type { Stand } from '../../collision/stage';
@@ -21,6 +21,8 @@ export class Crew {
   /** `start` is the clock reading at which its program stood at 0; `drawn` the one its drawn pose belongs to. */
   private readonly members = new Map<string, Member & { start: number; drawn: number }>();
   private readonly listeners: (() => void)[] = [];
+  /** Where its job on the stage will have a robot in so many seconds; null for one that has none. */
+  works: (key: string, ahead: number) => number[] | null = () => null;
 
   /** `settle` stands a robot on the floor again after its pose has changed. */
   constructor(private readonly settle: (key: string, body: Transform | null) => void) {}
@@ -47,18 +49,20 @@ export class Crew {
   }
 
   poses(clock = this.clock): Stand[] {
-    return [...this.members].map(([key, m]) => ({
-      key, session: m.session, running: !!m.program,
-      ...(m.program ? m.program.at(this.own(m, clock)) : { q: m.q, body: null }),
-    }));
+    return [...this.members].map(([key, m]) => {
+      const at = this.works(key, clock - this.clock);
+      return { key, session: m.session, running: !!at || !!m.program, ...(at ? { q: at, body: null } : m.program ? m.program.at(this.own(m, clock)) : { q: m.q, body: null }) };
+    });
   }
 
   /** Redraw every robot the clock has moved. */
   draw(): void {
     for (const p of this.poses()) {
-      const m = this.members.get(p.key)!;
-      if (m.drawn === this.clock || (!m.program && !Number.isNaN(m.drawn))) continue;
+      const m = this.members.get(p.key)!, works = !!this.works(p.key, 0), fresh = Number.isNaN(m.drawn);
+      if (!fresh && (works ? m.q === p.q : m.drawn === this.clock || !m.program)) continue;
       m.drawn = this.clock;
+      // It stays like this once its job is over.
+      if (works) m.q = p.q;
       pose(p.session, p.q, 0, m.focus);
       this.settle(p.key, p.body);
     }

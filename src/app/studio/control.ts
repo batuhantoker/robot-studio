@@ -10,6 +10,7 @@ import { DEFAULT_DURATION, defaultPlan } from '../modes/trajectory/presets';
 import { groundingOf, stanceOf } from '../robots/body';
 import { jointLimits } from '../robots/focus';
 import { type RobotSession, type Touch, pose } from '../robots/session';
+import { raise } from '../robots/stand';
 import { ORIGIN, stageBase } from '../stage/frame';
 import type { RobotLoader, Status } from '../stage/loader';
 import { nameOf } from '../stage/names';
@@ -17,6 +18,7 @@ import type { Bystanders } from '../stage/others/bystanders';
 import type { Crew } from '../stage/others/crew';
 import { acting, byHand } from '../stage/others/parked';
 import { programOf } from '../stage/others/program';
+import { standOf } from '../stage/scene';
 import type { LibraryEntry, RobotBase } from '../state/types';
 import { pinLimbs } from './input/targets';
 import type { Studio } from './studio';
@@ -144,7 +146,8 @@ export class Control {
     const outgoing = viewport.activeKey;
     const previous = outgoing !== key ? this.loader.get(outgoing) : null;
     viewport.removeBystander(key);
-    const left = crew.leave(key);
+    const left = crew.leave(key), place = store.state.scene.find((r) => r.key === key);
+    if (place) raise(session, standOf(place));
     viewport.setAssembly(session.assembly, groundingOf(session), stanceOf(session));
     viewport.activeKey = key;
     const placed = store.state.scene.find((r) => r.key === outgoing);
@@ -154,7 +157,7 @@ export class Control {
     const last = previous && this.held?.session === previous ? drawnPose(previous) : undefined;
     if (previous && placed) this.bystanders.standBy(placed, previous, store.state.time, motion, last);
     else if (outgoing !== key) this.loader.remove(outgoing);
-    viewport.setAnchor(store.state.scene.find((r) => r.key === key)?.base ?? ORIGIN);
+    viewport.setAnchor(place?.base ?? ORIGIN);
     return left;
   }
 
@@ -180,6 +183,6 @@ export class Control {
     return [...check.meetings([me, ...check.placed(crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
       const { a, b } = m.contact, [mine, theirs, robot] = m.a === key ? [a, b, m.b] : [b, a, m.a];
       return { a: mine, b: `${nameOf(store.state, robot)} · ${theirs}`, robot, dist: m.dist };
-    }), ...scrapes([me], things).map(({ part, id }) => ({ a: part, b: thingName(plant.layout, id), robot: id, dist: -Infinity }))];
+    }), ...scrapes([{ ...me, key: '' }], things).map(({ part, id }) => ({ a: part, b: store.state.scene.some((r) => r.key === id) ? 'stand' : thingName(plant.layout, id), robot: id, dist: -Infinity }))];
   }
 }

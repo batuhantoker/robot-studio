@@ -1,6 +1,8 @@
 /** A ready-made stage as it opens: where its robots stand, and how far its work has got. */
-import { openStudio } from '../../support/studio';
+import { moved, openStudio } from '../../support/studio';
 import { describe, expect, it } from 'vitest';
+import type { Catalog } from '@/app/library/catalog';
+import { buildEntries } from '@/app/library/entries';
 import { Touching } from '@/app/site/problems/touching';
 import { settled, startSite } from '@/app/site/start';
 import { READY, siteOf } from '@/core/site/ready/all';
@@ -8,6 +10,7 @@ import { spot } from '@/core/site/ready/lay';
 import { Plant } from '@/core/site/run/plant';
 import { Things } from '@/core/site/run/things';
 import type { Item } from '@/core/site/types';
+import { fetchFromPack, pack, robots } from '../../support/pack';
 import { item, site } from '../../support/site/made';
 import { stick } from '../../support/stick';
 
@@ -44,10 +47,19 @@ describe('where robots stand on it', () => {
   });
 });
 
-it('opens a while into its work, with all robots at places of their own', async () => {
-  const { studio, store } = await openStudio('iiwa14', 'planar_3r'), storage = READY.find((r) => r.id === 'storage')!, { viewport, site: desk } = studio;
+const ready = (id: string) => READY.find((r) => r.id === id)!;
+
+/** With the stage that is built around these robots, and standing still. */
+async function building(...robots: [string, ...string[]]) {
+  const all = await openStudio(...robots), { store, studio } = all;
   store.set({ surroundings: { ...store.state.surroundings, environment: 'built', motion: false }, mode: 'stage' });
-  viewport.setSurroundings(store.state.surroundings);
+  studio.viewport.setSurroundings(store.state.surroundings);
+  return all;
+}
+
+it('opens a while into its work, with all robots at places of their own where the library lacks the one that works there', async () => {
+  const { studio, store } = await building('iiwa14', 'planar_3r'), storage = ready('storage'), { site: desk } = studio;
+  store.set({ library: store.state.library.filter((e) => !storage.robots!.some((r) => r.entry!.startsWith(e.id))) });
   startSite(studio, siteOf(storage, 'mine', 'Aisle'));
   const { site: now, scene, surroundings } = store.state, at = scene.map((r) => storage.places.findIndex((p) => p.x === r.base.x && p.y === r.base.y));
   expect([now.id, now.name, surroundings.motion, scene.length, now.robots!.map((r) => r.key)]).toEqual(['mine', 'Aisle', true, 2, ['main', 'r2']]);
@@ -55,4 +67,22 @@ it('opens a while into its work, with all robots at places of their own', async 
   expect(new Touching(studio).problems()).toEqual([]);
   expect(desk.plant.time).toBeCloseTo(180, 6);
   expect(desk.plant.tally.went).toBeGreaterThan(3);
+});
+
+it.skipIf(!pack)('opens with the robot that works there, which gets to work by itself', async () => {
+  fetchFromPack();
+  const { studio, store, play, drawn } = await building('planar_3r', 'stanford_arm'), { site: { plant } } = studio;
+  store.set({ library: buildEntries({ robots } as Catalog, []) });
+  startSite(studio, siteOf(ready('workshop'), 'mine'));
+  const [works] = ready('workshop').robots!;
+  expect(store.state.scene).toMatchObject([{ entryId: 'cad:armor-doosan-m1013', base: works.at, set: works.set }]);
+  while (studio.session?.id !== 'armor-doosan-m1013') await new Promise((done) => setImmediate(done));
+  play(4);
+  expect([studio.session.assembly.stand, studio.session.rigs[0]!.kind, plant.team.jobOf('main')!.at]).toEqual([0.4, 'parallel', 'press-1']);
+  const laid = plant.tally.of('main').parts, was = drawn('main');
+  let far = 0;
+  for (let i = 0; i < 40; i++) { play(64); far = Math.max(far, moved(was, drawn('main'))); }
+  expect(far).toBeGreaterThan(0.5);
+  expect(plant.tally.of('main').parts).toBeGreaterThan(laid + 1);
+  expect([store.state.stopped, new Touching(studio).problems()]).toEqual([null, []]);
 });

@@ -40,20 +40,22 @@ function anySite(seed: number): Site {
     items.push({ id, kind: kind.id, at: at(), set: Object.fromEntries(set), name: r() < 0.3 ? one(NAMES) : '', path: Array.from({ length: 2 + upTo(6) }, () => [at(3).x, at(3).y]) });
     ids.push(id);
   }
-  const robots = Array.from({ length: upTo(5) }, (_, i) => ({ key: i ? `r${i + 1}` : 'main', at: at(), ...(r() < 0.8 && { entry: one(['cad:ur5e', 'build=cart.arm&name=Träger 部品', 'preset:x']) }) }));
+  const job = () => ({ ...(r() < 0.8 && { from: one(['belt-1', ...ids]) }), ...(r() < 0.4 && { at: 'press-1' }), ...(r() < 0.8 && { to: one(['pallet-1', ...ids]) }), ...(r() < 0.6 && { stand: one([0.4, 0.05 + 0.05 * upTo(20), 1.2]) }) });
+  const robots = Array.from({ length: upTo(5) }, (_, i) => ({ key: i ? `r${i + 1}` : 'main', at: at(), ...(r() < 0.8 && { entry: one(['cad:ur5e', 'build=cart.arm&name=Träger 部品', 'preset:x']) }), ...(r() < 0.5 && { set: job() }) }));
   return readSite({ id: `s${seed}`, name: one(NAMES), items, robots })!;
 }
 
 describe('a stage as a text', () => {
   it('comes back as it went in, whatever stands on it', async () => {
-    let paths = 0, names = 0, goes = 0, unexact = 0;
+    let paths = 0, names = 0, goes = 0, unexact = 0, jobs = 0;
     for (let seed = 1; seed <= 800; seed++) {
       const s = anySite(seed), t = await packed(s);
       expect(t).toMatch(/^1[\w-]*[a-z\d]$/i);
       expect(await unpacked(t), `site ${seed}`).toEqual(s);
+      jobs += (s.robots ?? []).filter((r) => r.set).length;
       for (const i of s.items) [paths, names, goes, unexact] = [paths + +!!i.path, names + +!!i.name, goes + +('to' in i.set), unexact + +(i.at.x * 100 !== Math.round(i.at.x * 100))];
     }
-    expect(Math.min(paths, names, goes, unexact)).toBeGreaterThan(300);
+    expect(Math.min(paths, names, goes, unexact, jobs)).toBeGreaterThan(300);
   });
 
   it('is short: a line of sixty belts takes a few hundred characters', async () => {

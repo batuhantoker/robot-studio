@@ -81,6 +81,16 @@ describe('a stage that is sent', () => {
     expect(await sent(site, theirs)).toEqual({ site: stage(undefined, 'cad:ur5e'), library: theirs, tools: new Map(), missing: 0, without: ['My arm'] });
   });
 
+  it('brings the job of a robot and its stand, and leaves them with its place when it can’t come itself', async () => {
+    const set = { from: 'bench-1', stand: 0.4 }, given = (...entries: (string | undefined)[]): Site => { const s = stage(...entries); return { ...s, robots: s.robots!.map((r) => ({ ...r, set })) }; };
+    const { site: got, missing, without } = await sent(given('cad:ur5e', 'mine:4'), theirs);
+    expect([got.robots, missing, without]).toEqual([given('cad:ur5e', undefined).robots, 0, ['My arm']]);
+    worn.ur5e = 'suction';
+    const wearing = await sent(given('cad:ur5e'), theirs);
+    delete worn.ur5e;
+    expect([wearing.site.robots, [...wearing.tools]]).toEqual([given('cad:ur5e').robots, [['ur5e', 'suction']]]);
+  });
+
   it('counts the robots that aren’t there where it arrives', async () => {
     expect((await sent(stage('cad:ur5e', 'mine:1'), [])).missing).toBe(1);
     expect((await sent(stage('mine:1', undefined), theirs, null)).missing).toBe(1);

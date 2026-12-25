@@ -1,10 +1,10 @@
-/** A line on the floor round one thing, as wide on the screen from anywhere: red for what is picked, thin and dark for what is pointed at. */
+/** A line on the floor round one thing, as wide on the screen from anywhere: red for what is picked, thin and dark for what is pointed at. Round a robot that is picked there is a ring as far as it reaches. */
 import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { footOn } from '../../../core/site/edit/snap/foot';
-import { flat, out } from '../../../core/site/frames';
+import { flat, into, out } from '../../../core/site/frames';
 import type { Standing } from '../../../core/site/solids';
 import { PALETTE } from '../../stage/palette';
 
@@ -14,8 +14,9 @@ const LOOKS = {
   picked: { color: PALETTE.accent, linewidth: 2.5 },
   pointed: { color: PALETTE.ink, linewidth: 1.25 },
 } as const;
-/** How strong it still is through what stands before it. */
-const THROUGH = 0.34;
+/** How strong it still is through what stands before it, and how strong the ring is. */
+const THROUGH = 0.34, RING = 0.55;
+const CIRCLE = Array.from({ length: 96 }, (_, i) => [i, i + 1].flatMap((k) => { const a = (k * Math.PI) / 48; return [Math.cos(a), Math.sin(a), 0]; })).flat();
 const CORNERS = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 
 const line = (look: keyof typeof LOOKS, more: Partial<THREE.MaterialParameters> = {}): LineSegments2 => {
@@ -29,6 +30,7 @@ export class Outline {
   private readonly whole: LineSegments2;
   /** The sides that face whoever looks, seen through things before them. */
   private readonly faint: LineSegments2 | null = null;
+  private readonly ring: LineSegments2 | null = null;
   private sides: number[][] = [];
   private facing = -1;
   private shape = '';
@@ -39,7 +41,9 @@ export class Outline {
     if (look === 'picked') {
       this.faint = line(look, { transparent: true, opacity: THROUGH, depthTest: false });
       this.faint.renderOrder = 5;
-      this.group.add(this.faint);
+      this.ring = line('pointed', { transparent: true, opacity: RING });
+      this.ring.geometry.setPositions(CIRCLE);
+      this.group.add(this.faint, this.ring);
     }
     this.group.visible = false;
   }
@@ -51,6 +55,12 @@ export class Outline {
     const { at, half: [l, w] } = foot, shape = `${l.toFixed(4)} ${w.toFixed(4)}`;
     this.group.position.set(at.x, at.y, ABOVE);
     this.group.rotation.z = at.yaw;
+    if (this.ring) {
+      const { x, y } = into(at, thing.at);
+      this.ring.visible = !!thing.reach;
+      this.ring.position.set(x, y, 0);
+      this.ring.scale.setScalar(thing.reach || 1);
+    }
     if (shape === this.shape) return;
     [this.shape, this.facing] = [shape, -1];
     const at4 = CORNERS.map(([i, j]) => { const p = out(flat(), flat(i * (l + AIR), j * (w + AIR))); return [p.x, p.y, 0]; });

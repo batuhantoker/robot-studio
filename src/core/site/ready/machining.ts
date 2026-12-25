@@ -1,5 +1,5 @@
 /** Metal blocks and round bars are cut by a mill and a lathe, somebody at each; what they make rides past a check and out. */
-import { type Ready, line, spot, thing } from './lay';
+import { type Ready, arm, line, spot, thing } from './lay';
 
 const LOW = { width: 0.3, height: 0.6 }, BEND = { ...LOW, side: 'right', radius: 0.5 };
 
@@ -11,9 +11,8 @@ export const machining: Ready = {
     thing('gate-1', -6.5, -3.2, 180, { stands: 'wall', width: 2.2, height: 2.6 }),
     thing('lane-1', 0, 0, 0, {}, [[-6.2, -3.2], [5.7, -3.2], [5.7, 2.6]]),
     // Blocks to the mill.
-    ...line(spot(-2.6, 2.7), ['infeed-1', { ...LOW, what: 'blank', every: 10 }], ['belt-1', { ...LOW, length: 1.7 }]),
-    thing('mill-1', 0.9, 3.65, -90),
-    thing('operator-1', 0.6, 2, 90, { at: 'mill-1', from: 'belt-1', to: 'belt-5', look: 1 }),
+    ...line(spot(-2.6, 2.1), ['infeed-1', { ...LOW, what: 'blank', every: 10 }], ['belt-1', { ...LOW, length: 2.8 }]),
+    thing('mill-1', 0.9, 3.65, -90, { cycle: 15 }),
     // Bars to the lathe.
     ...line(spot(-3.5, -2.1, 90), ['belt-2', { ...LOW, length: 1.1 }]),
     thing('lathe-1', -5.5, 0.4),
@@ -28,5 +27,6 @@ export const machining: Ready = {
     thing('bench-1', -1.9, -0.55, 90, { vice: true, lamp: true, length: 1.4 }),
     thing('area-1', 0.9, 0.72, 0, { length: 1.5, width: 1, color: 'blue' }),
   ],
+  robots: [arm('armor-ur10e', 'parallel', spot(0.95, 2.1, 62), { from: 'belt-1', at: 'mill-1', to: 'belt-5', stand: 0.6 })],
   places: [spot(0.9, 0.86), spot(3.83, -0.15, 90), spot(-0.6, 0.86), spot(1.6, -1.4)],
 };

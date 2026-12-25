@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { placements, standAs } from '@/app/site/robots';
 import { setBase } from '@/app/stage/scene';
 import type { StudioState } from '@/app/state/types';
-import { moved, without } from '@/core/site/edit/change';
+import { changed, moved, without } from '@/core/site/edit/change';
 import type { Placement, Site } from '@/core/site/types';
 import { openStudio } from '../../support/studio';
 
@@ -25,6 +25,15 @@ describe('the robots of a stage that is opened', () => {
     expect(stands(stage('a', 'b'), [{ key: 'main', entry: 'c', at: at(7) }, { key: 'r2', entry: 'b', at: at(8) }])).toEqual([['r2 b 8', 'main c 7'], 'main']);
     expect(stands(stage('a', 'b'), [{ key: 'r2', entry: 'b', at: at(8) }])).toEqual([['r2 b 8'], 'r2']);
     expect(stands(stage('a'), [{ key: 'main', entry: 'gone', at: at(1) }])).toEqual([['main a 0'], 'main']);
+  });
+
+  it('have the job and the stand of their place, or none', () => {
+    const set = { from: 'belt-1', to: 'belt-2', stand: 0.4 }, there = stage('a', 'b'), sets = (s: StudioState, wanted: Placement[]) => standAs(s, wanted).scene!.map((r) => r.set);
+    // The third waits in front.
+    expect(sets(there, [{ key: 'main', at: at(1), set }, { key: 'r2', entry: 'c', at: at(2), set }])).toEqual([set, set, undefined]);
+    const works = { ...there, scene: there.scene.map((r) => ({ ...r, set })) };
+    expect(placements(works.scene).map((r) => r.set)).toEqual([set, set]);
+    expect(sets(works, [{ key: 'main', entry: 'a', at: at(1) }, { key: 'r2', entry: 'b', at: at(2), set: { stand: 1 } }])).toEqual([undefined, { stand: 1 }]);
   });
 
   it('take the places kept for them, and wait in front when there are too few', () => {
@@ -50,6 +59,21 @@ describe('robots on the stage that is built', () => {
     drawn('main', 'r2').forEach((v, i) => expect(v).toBeCloseTo(dragged[i], 9));
     site.undo();
     drawn('main', 'r2').forEach((v, i) => expect(v).toBeCloseTo(start[i], 9));
+  });
+
+  it('go up on a stand and down again, the one in control and another, and undo takes them back', async () => {
+    const { studio, store, drawn } = await openStudio('planar_3r', 'stanford_arm'), { site, viewport } = studio, was = drawn('main', 'r2');
+    const high = () => { drawn(); return ['main', 'r2'].map((key) => Math.round(viewport.placeOf(key)!.p[2] * 1e6) / 1e6); }, [low, other] = high();
+    const stands = (key: string, stand: number) => site.change(changed(store.state.site, key, { set: { stand } }));
+    stands('main', 0.5);
+    expect(high()).toEqual([low + 0.5, other]);
+    stands('r2', 0.8);
+    expect(high()).toEqual([low + 0.5, other + 0.8]);
+    stands('main', 0.3);
+    expect(high()).toEqual([low + 0.3, other + 0.8]);
+    for (let i = 0; i < 3; i++) site.undo();
+    expect(high()).toEqual([low, other]);
+    drawn('main', 'r2').forEach((v, i) => expect(v).toBeCloseTo(was[i], 9));
   });
 
   it('are taken off and brought back, the one in control too', async () => {

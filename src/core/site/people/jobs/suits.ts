@@ -1,10 +1,13 @@
 /** Which goods somebody can ever set down at a place: some things only take certain ones, and some none at all. */
 import type { Good, GoodId } from '../../goods';
 import type { Placed } from '../../layout';
-import type { Walker } from '../walk/walker';
+import type { Around } from '../../run/behaviour';
 import { aGood, placeOf } from './words';
 
-type Seer = Pick<Walker, 'around'>;
+/** Anyone who can see the stage. */
+export interface Seer {
+  readonly around: Pick<Around, 'layout' | 'allGoods' | 'places' | 'says'>;
+}
 
 /** The goods a thing lists places for or doesn't, and those it had one for when it was empty. */
 interface Known {

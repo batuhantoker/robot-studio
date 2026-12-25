@@ -62,6 +62,13 @@ export class World {
     };
   }
 
+  /** The stage's floor is the active robot's own: the view stays with it through a change of that. */
+  onFloor(change: () => void): void {
+    const hold = this.keepView();
+    change();
+    hold();
+  }
+
   /** Make `base` the active robot's placement; the camera moves with the frame so the view holds still. */
   setAnchor(base: RobotBase): void {
     const hold = this.keepView();

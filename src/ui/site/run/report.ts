@@ -1,12 +1,12 @@
-/** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how each thing and everyone there is doing. */
-import { called } from '../../../core/site/edit/change';
+/** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how the robots at work, each thing and everyone else there are doing. */
 import type { Layout } from '../../../core/site/layout';
 import { clock, duration } from '../../../core/site/run/counts/duration';
-import { isPerson } from '../../../core/site/run/counts/leads';
+import { isPerson, isSomeone } from '../../../core/site/run/counts/leads';
 import { type Tally, isEnd } from '../../../core/site/run/counts/tally';
 import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
+import { nameOf } from '../picked/picked';
 import { robotSays } from '../says';
 import { flowsOf } from './flows';
 import { type Row, SHARES, SHOWN, hide, row, say } from './row';
@@ -48,7 +48,7 @@ function list(aside = ''): { el: HTMLElement; show(title: string, ids: readonly 
 }
 
 export function siteReport({ store, site, robots, addOperator }: Watched): HTMLElement {
-  const { plant } = site, { tally } = plant, rows = new Map<string, Row>(), lists: ReturnType<typeof list>[] = [], steady = steadily();
+  const { plant } = site, { tally } = plant, rows = new Map<string, Row & { shape: string }>(), lists: ReturnType<typeof list>[] = [], steady = steadily();
   const since = h('span.cap.mu'), rate = h('div.big'), count = counts(), told = sentence((id) => site.pick(id), addOperator), hint = h('p.note');
   const figures = h('div', {}, rate, h('div.cap.mu.site-unit', {}, 'Parts an hour'), count.el, told.el), flows = h('div'), who = list();
   const key = h('div.site-key', {}, ...SHARES.map(({ look, label }) => h('span', { class: look }, label)));
@@ -56,17 +56,18 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
   let known: Layout | null = null, seen = false, ran = 0;
 
   /** The rows there are; those that stay keep their element. */
-  const arrange = (layout: Layout, people: readonly string[]) => {
-    const all = flowsOf(layout), there = new Set([...all.flatMap(({ ids }) => ids), ...people]);
+  const arrange = (layout: Layout, working: readonly string[], people: readonly string[]) => {
+    const all = [...(working.length ? [{ title: working.length > 1 ? 'Robots' : 'Robot', ids: working }] : []), ...flowsOf(layout)], there = new Set([...all.flatMap(({ ids }) => ids), ...people]);
     const rowOf = (id: string): Row => {
-      const placed = layout.items.get(id), made = rows.get(id) ?? row(!placed || isPerson(placed) ? 'who' : isEnd(placed) ? 'end' : 'flow', () => site.pick(id));
+      const shape = people.includes(id) ? 'who' : isEnd(layout.items.get(id)) ? 'end' : 'flow', was = rows.get(id), made = was?.shape === shape ? was : { ...row(shape, () => site.pick(id)), shape };
       rows.set(id, made);
       return made;
     };
     for (const id of rows.keys()) if (!there.has(id)) rows.delete(id);
     while (lists.length < all.length) lists.push(list('Last 10 min'));
     all.forEach(({ title, ids }, i) => lists[i].show(title, ids, rowOf));
-    who.show('People and robots', people, rowOf);
+    who.show(people.every((id) => layout.items.has(id)) ? 'People' : 'People and robots', people, rowOf);
+    hide(who.el, !people.length);
     const shown = lists.slice(0, all.length).map((l) => l.el);
     if (shown.length !== flows.childElementCount) replace(flows, ...shown);
     if (shown.at(-1) !== key.parentElement) shown.at(-1)?.append(key);
@@ -75,12 +76,12 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
   const render = () => {
     if (store.state.mode !== 'stage' || el.offsetParent === null) return void (seen = false);
     const { layout } = plant, { items } = layout, fresh = !seen || layout !== known || tally.time < ran, crew = robots.robots(), plays = crew.some(({ key: k }) => robots.doing(k)?.plays);
-    const name = (id: string) => called(items.get(id)!.item);
-    arrange(layout, [...[...items].filter(([, p]) => isPerson(p)).map(([id]) => id), ...crew.map((r) => r.key)]);
+    const name = (id: string) => nameOf({ store, site, robots }, id), works = (id: string) => !!plant.team.jobOf(id), keys = crew.map((r) => r.key);
+    arrange(layout, keys.filter(works), [...[...items].filter(([, p]) => isPerson(p)).map(([id]) => id), ...keys.filter((k) => !works(k))]);
     [known, seen, ran] = [layout, true, tally.time];
     for (const part of [figures, flows]) hide(part, !tally.runs);
     hide(hint, tally.runs);
-    hide(who.el, !tally.runs && !plays);
+    if (!tally.runs && !plays) hide(who.el, true);
     say(since, tally.runs ? `${store.state.surroundings.motion ? 'Running' : 'Paused at'} ${clock(tally.time)}` : '');
     say(hint, plays ? HINT : `Nothing runs yet. ${HINT}`);
     for (const r of crew) rows.get(r.key)!.show(r.name, { state: 'waits', ...robotSays(robots.doing(r.key)) });
@@ -92,7 +93,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     for (const [id, r] of rows) {
       const said = plant.says(id), of = tally.of(id);
       if (said) r.show(name(id), said, of);
-      off ||= of.off >= SHOWN && !isPerson(items.get(id)!);
+      off ||= of.off >= SHOWN && !isSomeone(items.get(id));
     }
     key.classList.toggle('all', off);
   };

@@ -20,6 +20,16 @@ it('shows through other things on the sides that face whoever looks', () => {
   expect([see(10, 0), see(10, 10), see(0, 0)]).toEqual([1, 2, 0]);
 });
 
+it('has a ring as far as a robot reaches from its base, wherever the middle of its foot is', () => {
+  const o = new Outline('picked'), ring = lines(o)[2], foot = (x: number) => [{ ...box(1, 1), at: { x, y: 2, yaw: 0, z: 0 } }];
+  o.show({ at: { x: 1, y: 2, yaw: 0 }, solids: foot(1.25), reach: 1.4 } as never);
+  o.group.updateMatrixWorld(true);
+  const at = ring.getWorldPosition(new THREE.Vector3());
+  expect([ring.visible, at.x, at.y, ring.scale.x]).toEqual([true, 1, 2, 1.4]);
+  o.show({ at: { x: 1, y: 2, yaw: 0 }, solids: foot(1) } as never);
+  expect(ring.visible).toBe(false);
+});
+
 it('is a single thin line for what is only pointed at', () => {
   expect(lines(new Outline('pointed'))).toHaveLength(1);
 });

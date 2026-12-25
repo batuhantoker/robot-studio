@@ -25,6 +25,7 @@ export function initialState(catalog: Catalog | null, sent: Pick<Arrival, 'site'
   // The stage the user built comes back with its robots; one named by a link takes the first one's place.
   const site = sent?.site ?? loadSites()[0], surroundings = loadSurroundings(), built = !!sent || surroundings.environment === 'built';
   const came = saved?.robots ?? (built && !wanted ? arriving(site.robots ?? [], library) : []), lead = came.find((r) => r.key === saved?.activeKey) ?? came[0];
+  const place = built ? site.robots?.[0] : undefined;
   const active = library.find((e) => e.id === lead?.entryId) || (library.find((e) => e.id === wanted || e.id.endsWith(`:${wanted}`)) ?? library.find((e) => e.id === 'preset:puma560') ?? library[0]);
   return {
     library,
@@ -56,7 +57,8 @@ export function initialState(catalog: Catalog | null, sent: Pick<Arrival, 'site'
     stopped: null,
     touching: null,
     unchecked: false,
-    scene: came.length ? came : [{ key: MAIN_KEY, entryId: active.id, base: { ...((built && site.robots?.[0]?.at) || ORIGIN) }, parked: null }],
+    // After a reload that is the one that stood there, and it has its job again.
+    scene: came.length ? came : [{ key: MAIN_KEY, entryId: active.id, base: { ...(place?.at ?? ORIGIN) }, ...(place?.set && place.entry === active.id && { set: place.set }), parked: null }],
     activeKey: lead?.key ?? MAIN_KEY,
   };
 }

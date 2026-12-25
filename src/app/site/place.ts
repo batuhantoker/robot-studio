@@ -1,12 +1,16 @@
 /** Looking at a stage that is being built: all of it, some things on it, straight down, and the spot in the middle of the view. */
-import type { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { solidBox } from '../../cad/common/lowest';
+import { hasJob } from '../../core/site/robots/fields';
 import { solidsNow } from '../../core/site/run/shape';
 import type { Spot } from '../../core/site/types';
 import { extent } from '../../scene/site/extent';
 import { boxIn } from '../../scene/viewport/site/look';
 import type { Studio } from '../studio/studio';
 import { underPixel } from './edit/under';
+
+/** Where a robot works it is about so far to each side of it, and so far up (m). */
+const CELL = { wide: 1.2, high: 1.8 };
 
 /** Where something new goes: what the view is about, turned to run to the right of the picture. */
 export const viewCentre = ({ viewport }: Pick<Studio, 'viewport'>): Spot => viewport.siteCamera.middle();
@@ -38,6 +42,12 @@ export function seeThings(studio: Seen, ids: readonly string[]): void {
   const box = boxOf(studio, ids), { siteCamera } = studio.viewport;
   if (!ids.length) siteCamera.all();
   else if (!box.isEmpty()) siteCamera.show(box);
+}
+
+/** A stage that has just been opened: where its robots work, and what is round that; all of it where none does. */
+export function seeWork({ viewport: { siteCamera }, store }: Pick<Studio, 'viewport' | 'store'>): void {
+  const cells = (store.state.site.robots ?? []).filter((r) => hasJob(r.set)).map(({ at: { x, y } }) => new Box3(new Vector3(x - CELL.wide, y - CELL.wide, 0), new Vector3(x + CELL.wide, y + CELL.wide, CELL.high)));
+  siteCamera.all(cells.length ? cells.reduce((all, box) => all.union(box)) : undefined);
 }
 
 /** What is new on the stage and picked glides into view if it is out of it. */

@@ -13,6 +13,12 @@ export interface Say {
   text: string;
   /** It will never go on unless something is changed on the stage. */
   wrong?: true;
+  /** It waits for somewhere to put things. */
+  room?: true;
+  /** Something is in its way, which may only be passing. */
+  passing?: true;
+  /** What it waits for is on its way. */
+  coming?: true;
 }
 
 export interface Order {
@@ -54,6 +60,8 @@ export interface Body {
   y: number;
   /** Of the circle it takes up. */
   r: number;
+  /** What a robot stands on. */
+  solids?: readonly Solid[];
 }
 
 export interface Now<S = Settings, M = unknown> {

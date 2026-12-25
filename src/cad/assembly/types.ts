@@ -34,7 +34,9 @@ export interface Assembly {
   modules: ModuleInfo[];
   /** Per chain joint, the mesh that glows with its load. */
   indicators: (THREE.Mesh | null)[];
+  /** The floor under it, in its own frame: where it is bolted on, or below that by the height of its `stand` (m). */
   floorZ: number;
+  stand?: number;
   /** Collision volumes per chain frame; imported CAD uses its model's own geoms instead. */
   hull?: HullVolume[];
   /** All that other robots must not touch. */

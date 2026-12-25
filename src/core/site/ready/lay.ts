@@ -1,13 +1,16 @@
 /** What a ready-made stage is written down with: things one by one, and conveyors one behind the other. */
 import { into as inside, out } from '../frames';
 import { kindOf, made } from '../kinds';
-import type { Item, Path, Settings, Spot } from '../types';
+import { WEARS } from '../robots/fields';
+import type { Item, Path, Placement, Settings, Spot } from '../types';
 
 export interface Ready {
   id: string;
   name: string;
   items: readonly Item[];
-  /** Where the robots that are there go, in turn. */
+  /** Those that work there. */
+  robots?: readonly Omit<Placement, 'key'>[];
+  /** Where others go, in turn. */
   places: readonly Spot[];
 }
 
@@ -15,6 +18,9 @@ export const spot = (x: number, y: number, degrees = 0): Spot => ({ x, y, yaw: (
 
 export const thing = (id: string, x: number, y: number, degrees = 0, set: Settings = {}, path?: Path): Item =>
   ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path }) });
+
+/** An arm of the library with the tool it needs there. */
+export const arm = (id: string, tool: string, at: Spot, set: Settings): Omit<Placement, 'key'> => ({ entry: `cad:${id}${WEARS}${tool}`, at, set });
 
 /** Where goods cross the edge of an item, on the stage. */
 function crossing(item: Item, id: string): Spot {

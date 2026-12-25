@@ -1,6 +1,7 @@
 /** Counts how a site runs: what came in and went out, what left each thing, and what each did with its time. */
 import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
+import { hasJob } from '../../robots/fields';
 import type { Plant } from '../plant';
 import { isPerson } from './leads';
 import { KEPT, type Lately, MARK, Past } from './past';
@@ -12,9 +13,10 @@ const OVERDUE = 1.5;
 
 const isBad = ({ done }: Good): boolean => done.includes('rejected');
 
+const takesOut = (p?: Placed): boolean => !!p?.kind.takesOut?.(p.it);
 /** Goods only come from it, as from Parts in, or only go there, as to Parts out. */
-export const isStart = ({ ports }: Placed): boolean => ports.length > 0 && ports.every((p) => p.way === 'out');
-export const isEnd = ({ ports }: Placed): boolean => ports.length > 0 && ports.every((p) => p.way === 'in');
+export const isStart = (p?: Placed): boolean => !!p && p.ports.length > 0 && p.ports.every(({ way }) => way === 'out');
+export const isEnd = (p?: Placed): boolean => !!p && (takesOut(p) || (p.ports.length > 0 && p.ports.every(({ way }) => way === 'in')));
 /** It goes on by itself; a gate only answers to others. */
 const goesOn = ({ kind }: Placed): boolean => !!kind.runs && kind.group !== 'building' && kind.group !== 'storage';
 
@@ -31,8 +33,10 @@ export class Tally {
   private readonly way = new Map<string, { by: string; at: number }>();
   /** How long the last ones took. */
   private readonly took: number[] = [];
-  /** Things a robot has taken goods from, or set them down on: nothing else tells that it leads there. */
+  /** Things a robot without a job has taken goods from, or set them down on: nothing else tells that it leads there. */
   private readonly robots = new Set<string>();
+  /** Goods that count as out, and still lie on what will take them away. */
+  private readonly out = new Set<string>();
   /** Goods that were turned down, by what, and how many came to a thing that hadn't been. */
   private down = new Past();
   private readonly strict = new Set<string>();
@@ -69,7 +73,7 @@ export class Tally {
 
   /** The share of what came to a thing that hadn't been turned down: 0 where only such goods go, and while none has come. */
   sound(id: string): number {
-    const all = this.of(id).parts + this.plant.on(id).length;
+    const all = this.of(id).parts + (takesOut(this.plant.layout.items.get(id)) ? 0 : this.plant.on(id).length);
     return all && Math.min(1, (this.fine.get(id) ?? 0) / all);
   }
 
@@ -91,15 +95,15 @@ export class Tally {
 
   /** The site has changed: what is still there keeps its count. */
   refit(): void {
-    const { items } = this.plant.layout;
-    for (const kept of [this.things, this.robots, this.strict, this.fine]) for (const id of [...kept.keys()]) if (!items.has(id)) kept.delete(id);
-    for (const id of items.keys()) if (!this.things.has(id)) this.things.set(id, new Past());
-    this.runs = [...items.values()].some(goesOn);
+    const { items, site } = this.plant.layout, there = new Set([...items.keys(), ...(site.robots ?? []).filter((r) => hasJob(r.set)).map((r) => r.key)]);
+    for (const kept of [this.things, this.robots, this.strict, this.fine]) for (const id of [...kept.keys()]) if (!there.has(id)) kept.delete(id);
+    for (const id of there) if (!this.things.has(id)) this.things.set(id, new Past());
+    this.runs = there.size > items.size || [...items.values()].some(goesOn);
   }
 
   clear(): void {
     [this.came, this.went, this.turned, this.time, this.k] = [0, 0, 0, 0, 0];
-    for (const kept of [this.things, this.way, this.robots, this.strict, this.fine]) kept.clear();
+    for (const kept of [this.things, this.way, this.robots, this.out, this.strict, this.fine]) kept.clear();
     this.took.length = 0;
     this.down = new Past();
   }
@@ -111,8 +115,8 @@ export class Tally {
     if (this.runs) this.time += dt;
     for (const [id, past] of this.things) {
       const say = this.plant.says(id);
-      // Whoever waits with something in their hands waits for room.
-      if (say) past.does(say.state === 'waits' && isPerson(items.get(id)!) && this.plant.on(id).length ? 'blocked' : say.state, dt);
+      // Whoever waits with something in their hands waits for room, too.
+      if (say) past.does(say.state === 'waits' && (say.room || (isPerson(items.get(id)) && this.plant.on(id).length)) ? 'blocked' : say.state, dt);
       if (on) past.mark(k);
     }
     if (on) this.down.mark(k);
@@ -125,10 +129,16 @@ export class Tally {
 
   /** A good goes into other hands: to an item, or to the robot `by` that key. */
   passes(good: Good, on: string | null, by: string | null): void {
-    const at = by ? good.on : good.by && on;
-    if (at) this.robots.add(at);
+    const at = by ? good.on : good.by && on, robot = by ?? good.by;
+    if (at && !this.things.has(robot!)) this.robots.add(at);
     if (on && !isBad(good)) this.fine.set(on, (this.fine.get(on) ?? 0) + 1);
+    if (good.by) this.passed(good, good.by);
     this.leaves(good);
+    this.out.delete(good.id);
+    if (!on || !takesOut(this.plant.layout.items.get(on))) return;
+    this.passed(good, on);
+    this.ends(good);
+    this.out.add(good.id);
   }
 
   private leaves(good: Good): void {
@@ -147,10 +157,17 @@ export class Tally {
 
   /** A good is gone. While the site `runs` it has gone out, or was used up; else someone changed the site under it. */
   gone(good: Good, runs: boolean): void {
+    if (this.out.delete(good.id)) return;
     if (runs) this.leaves(good);
-    const since = this.way.get(good.id), from = good.on && this.plant.layout.items.get(good.on);
+    if (runs && good.on && isEnd(this.plant.layout.items.get(good.on))) this.ends(good);
     this.way.delete(good.id);
-    if (!runs || !since || !from || !isEnd(from)) return;
+  }
+
+  /** One that came in is out. */
+  private ends(good: Good): void {
+    const since = this.way.get(good.id);
+    if (!since) return;
+    this.way.delete(good.id);
     this.went++;
     this.took.push(this.plant.time - since.at);
     if (this.took.length > LATEST) this.took.shift();
@@ -163,6 +180,6 @@ export class Tally {
   }
 
   private passed(good: Good, id: string): void {
-    this.things.get(id)?.pass(this.plant.time, good, this.plant.layout.items.get(id)!);
+    this.things.get(id)?.pass(this.plant.time, good, this.plant.layout.items.get(id));
   }
 }

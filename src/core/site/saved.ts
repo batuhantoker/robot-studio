@@ -1,6 +1,8 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
-import { differing, newId } from './edit/change';
+import { differing, newId, placed } from './edit/change';
+import type { Kind } from './kind';
 import { kindOf } from './kinds';
+import { PLACE } from './robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
@@ -19,20 +21,20 @@ function pathOf(v: unknown): Path | undefined {
 
 const longOf = (path: Path): number => path.reduce((sum, [x, y], i) => sum + (i ? Math.hypot(x - path[i - 1][0], y - path[i - 1][1]) : 0), 0);
 
-/** Its settings without those that name an item which isn't there, or which the field doesn't take. */
-function known(items: readonly Item[], { kind, set }: Item): Settings {
-  const ok = (k: string, v: unknown) => {
-    const f = kindOf(kind)!.fields[k], to = f.type === 'item' && kindOf(items.find((i) => i.id === v)?.kind ?? '');
+/** Settings without those that name an item which isn't there, or which the field doesn't take. */
+function known(items: readonly Item[], { fields }: Pick<Kind, 'fields'>, set: Settings): Settings {
+  const ok = ([k, v]: [string, unknown]) => {
+    const f = fields[k], to = f.type === 'item' && kindOf(items.find((i) => i.id === v)?.kind ?? '');
     return f.type !== 'item' || (!!to && f.takes(to));
   };
-  return Object.fromEntries(Object.entries(set).filter(([k, v]) => ok(k, v)));
+  return Object.fromEntries(Object.entries(set).filter(ok));
 }
 
-function robotsOf(raw: unknown): Placement[] {
+function robotsOf(raw: unknown, items: readonly Item[]): Placement[] {
   const all = (Array.isArray(raw) ? raw : []).slice(0, LIMITS.robots).flatMap((r): Placement[] => {
     const at = isObject(r) ? spotOf(r.at) : null;
     if (!at || !isObject(r) || typeof r.key !== 'string' || !/^[a-z]{1,8}\d{0,3}$/.test(r.key)) return [];
-    return [{ key: r.key, ...(typeof r.entry === 'string' && r.entry.length < 300 && { entry: r.entry }), at }];
+    return [placed({ key: r.key, ...(typeof r.entry === 'string' && r.entry.length < 300 && { entry: r.entry }), at }, isObject(r.set) ? known(items, PLACE, differing(PLACE, r.set)) : {})];
   });
   return all.filter((r, i) => all.findIndex((o) => o.key === r.key) === i);
 }
@@ -49,6 +51,6 @@ export function readSite(raw: unknown): Site | null {
     if ((long += path ? longOf(path) : 0) > LIMITS.long) break;
     items.push({ id: right ? v.id : newId({ items }, kind.id), kind: kind.id, at, set: isObject(v.set) ? differing(kind, v.set) : {}, ...(name && { name }), ...(path && { path }) });
   }
-  const robots = robotsOf(raw.robots);
-  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, i) })), ...(robots.length && { robots }) };
+  const robots = robotsOf(raw.robots, items);
+  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, kindOf(i.kind)!, i.set) })), ...(robots.length && { robots }) };
 }

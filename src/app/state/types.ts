@@ -3,7 +3,7 @@ import type { Kept } from '../../core/build/checks/measured';
 import type { RobotBuild } from '../../core/build/recipe';
 import type { Contact } from '../../core/collision/hull';
 import type { RobotSpec } from '../../core/robot/schema/types';
-import type { Site } from '../../core/site/types';
+import type { Settings, Site } from '../../core/site/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Pace, StopOpts } from '../../core/trajectory/plan';
 import type { Look } from '../../scene/look/types';
@@ -168,4 +168,6 @@ export interface SceneRobot {
   base: RobotBase;
   /** Null for the active robot, and for one that hasn't been driven yet. */
   parked: Parked | null;
+  /** The job it has on the stage that is built, and the height it stands at there. */
+  set?: Settings;
 }

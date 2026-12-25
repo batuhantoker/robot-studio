@@ -20,6 +20,13 @@ const opened = (was: Layout, now: Site) => { const { next } = layout(now); retur
 
 const line = site(...chain(start, ['infeed-1'], ['belt-1'], ['curve-1'], ['belt-2'], ['outfeed-1']), item('bench-1', 0, 5));
 
+it('is a robot’s job as well, and the same stage when nothing changes', () => {
+  const works: Site = { ...line, robots: [{ key: 'main', at: start, set: { from: 'belt-1' } }] }, now = change(works, 'main', { to: 'bench-1' });
+  expect([now.robots![0].set, now.items]).toEqual([{ from: 'belt-1', to: 'bench-1' }, works.items]);
+  const all = layout(works);
+  expect([adjusted(all, 'main', { from: 'belt-1' }), adjusted(all, 'r9', { from: 'belt-2' })]).toEqual([all.site, all.site]);
+});
+
 describe('a new length', () => {
   it('moves all that is joined after the piece along, and nothing before it', () => {
     const now = change(line, 'belt-1', { length: 3.5 });

@@ -53,7 +53,7 @@ export class Touching {
     const { site, viewport: { site: view }, store: { state } } = this.studio, { plant } = site, { layout, time } = plant, all = view.shelf.things?.all() ?? [];
     if (!view.visible) return [];
     const robots = drawn(this.studio), base = (key: string) => state.scene.find((r) => r.key === key)?.base, now = new Set<string>();
-    const where = ({ robot, id }: Scrape) => JSON.stringify([base(robot), layout.items.get(id)?.item]);
+    const where = ({ robot, id }: Scrape) => JSON.stringify([base(robot), layout.items.get(id)?.item ?? base(id)]);
     for (const s of scrapes(robots, all)) {
       const id = pair('touch', s.robot, s.id), robot = robots.find((r) => r.key === s.robot)!, at = base(s.robot), known = this.met.get(id);
       if (!at) continue;

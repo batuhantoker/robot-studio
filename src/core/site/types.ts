@@ -40,6 +40,8 @@ export interface Placement {
   /** What it is in the library; without it this is a place kept for a robot. */
   entry?: string;
   at: Spot;
+  /** Its job and the height it stands at, as `PLACE` reads them; whatever robot comes to stand here takes them over. */
+  set?: Settings;
 }
 
 export interface Site {

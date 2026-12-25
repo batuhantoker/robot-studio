@@ -4,6 +4,7 @@ import type { Desk } from '../desk';
 import { actRow } from './acts';
 import type { Pointing } from './choosing';
 import { fieldRows } from './fields/rows';
+import { toolRow } from './fields/tool';
 import { heading } from './heading';
 import { type Part, pickedOn } from './picked';
 import { puller } from './pull';
@@ -20,7 +21,7 @@ export function pickedPane(desk: Desk & Pointing): HTMLElement {
     for (const p of parts) p.update(now);
   };
   const pull = puller(desk, fill), head = heading(desk);
-  const parts: Part[] = [head, fieldRows(desk, pull), spotRow(desk, pull), actRow(desk)];
+  const parts: Part[] = [head, toolRow(desk), fieldRows(desk, pull), spotRow(desk, pull), actRow(desk)];
   el.append(...parts.map((p) => p.el));
 
   // Whatever is still being typed or stepped belongs to what was picked before.
@@ -36,6 +37,7 @@ export function pickedPane(desk: Desk & Pointing): HTMLElement {
   });
   store.on(['site'], fill);
   robots.onChange(fill);
+  robots.onStatus(fill);
   site.watch(head.tick);
   fill();
 

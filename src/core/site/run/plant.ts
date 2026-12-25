@@ -1,8 +1,9 @@
 /** A site at work: its goods, what every item remembers, and the clock they all run on. */
 import { rng } from '../../math/random/rng';
 import { into } from '../frames';
-import { type Good, type GoodId, newGood } from '../goods';
+import { type Good, type GoodId, inStore, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
+import { Team } from '../robots/team';
 import type { Pose, Site } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
 import { Tally } from './counts/tally';
@@ -17,6 +18,8 @@ export class Plant {
   robots: readonly Body[] = [];
   readonly goods = new Map<string, Good>();
   readonly tally = new Tally(this);
+  /** The robots that work here. */
+  readonly team = new Team(this);
   chance: () => number;
   /** Goes up with every good that changes hands. */
   moves = 0;
@@ -33,7 +36,10 @@ export class Plant {
 
   /** Go on with the site as it is now: what is as it was carries on from where it is. Another site starts from the beginning. */
   refit(site: Site): void {
-    if (site.id !== this.layout.site.id) this.clear();
+    if (site.id !== this.layout.site.id) {
+      this.clear();
+      this.team.clear();
+    }
     this.layout = layout(site);
     this.order = runningOrder(this.layout);
     this.tally.refit();
@@ -51,6 +57,7 @@ export class Plant {
     }
     // Once all of them are there to be asked.
     for (const turn of changed) turn.adapt();
+    this.team.refit();
   }
 
   /** Everything from the beginning. */
@@ -58,6 +65,7 @@ export class Plant {
     this.clear();
     this.tally.refit();
     for (const id of this.layout.items.keys()) this.begin(id);
+    this.team.restart();
   }
 
   advance(seconds: number): void {
@@ -66,6 +74,7 @@ export class Plant {
       this.dt = seconds / steps;
       this.time += this.dt;
       for (const id of this.order) this.turns.get(id)!.step();
+      this.team.step(this.dt);
       this.tally.step(this.dt);
     }
     this.dt = 0;
@@ -79,9 +88,10 @@ export class Plant {
     return this.turns.get(item)?.m;
   }
 
-  says(item: string): Say | null {
-    const t = this.turns.get(item);
-    return t?.runs ? t.runs.says(t.m, t.it) : null;
+  /** An item, or a robot by its key; null for what has nothing to say. */
+  says(id: string): Say | null {
+    const t = this.turns.get(id);
+    return t ? t.runs?.says(t.m, t.it) ?? null : this.team.says(id);
   }
 
   orders(item: string): Order[] {
@@ -169,9 +179,7 @@ export class Plant {
     this.empty(id);
     this.turns.set(id, turn);
     for (const { what, at } of kind.stock?.(it) ?? []) {
-      const good = this.make(what, id, at);
-      // What is in store has been shut before.
-      if (what === 'carton' || what === 'box') good.done.push('sealed');
+      const good = inStore(this.make(what, id, at));
       kind.runs?.laid?.(turn, good);
     }
   }

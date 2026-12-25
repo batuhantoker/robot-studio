@@ -1,5 +1,6 @@
 /** What the panel says of the robots on the stage and of what stopped them, and its Restart. */
 import { describe, expect, it, vi } from 'vitest';
+import { fittedTool } from '@/app/robots/tools/fitted';
 import { sceneControls } from '@/app/stage/controls';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '@/app/state/types';
@@ -17,7 +18,7 @@ function stage(patch: Partial<StudioState> = {}, parts: object = {}) {
   const studio = {
     store, crew: { doing: () => null, session: () => ({}), onChange: () => {} }, take: vi.fn(), task: { clip: null, onChange: () => {} },
     motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: null }, physics: null,
-    analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), session: {}, loads: () => false, viewport: { activeKey: 'r2' }, ...parts,
+    site: { plant: { team: { says: () => null } } }, analysis: { restartPhysics: vi.fn() }, restartStage: vi.fn(), session: {}, loads: () => false, viewport: { activeKey: 'r2' }, ...parts,
   };
   return { store, studio, controls: sceneControls(studio as unknown as Studio) };
 }
@@ -37,6 +38,11 @@ describe('the robots in the panel', () => {
     expect(controls.doing('r3')).toBeNull();
     expect(controls.doing('r4')).toEqual({ label: 'Not loaded', plays: false });
     expect(stage({}, { crew, loads: () => true }).controls.doing('r4')).toEqual({ label: 'Loading…', plays: false });
+  });
+
+  it('says of one that has a job on the stage how it gets on with that, whoever is in control', () => {
+    const says = (key: string) => (key === 'r1' ? { state: 'waits', text: 'Waits for Press' } : key === 'r2' ? { state: 'works', text: 'Loads Press' } : null), { controls } = stage({}, { site: { plant: { team: { says } } } });
+    expect(['r1', 'r2', 'r3'].map(controls.doing)).toEqual([{ label: 'Waits for Press', plays: true, state: 'waits' }, { label: 'Loads Press', plays: true, state: 'works' }, null]);
   });
 
   it('says of a robot added that it is the one to load, while the one before it still stands', () => {
@@ -64,6 +70,39 @@ describe('the robots in the panel', () => {
     expect(controls.doing('r2')).toEqual({ label: 'Trajectory', plays: true });
     const moving = stage({ mode: 'stage', doing: 'motion', motion: { preset: 'eight', speed: 1, size: 1 } }, { motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: {} } });
     expect(moving.controls.doing('r2')).toEqual({ label: 'Figure 8', plays: true });
+  });
+});
+
+describe('what a robot can work with', () => {
+  /** As the one in control, or as another. */
+  const skill = (robot: object, key = 'r2') => stage({}, { session: { base: 'fixed', rigs: [null], limbs: [{}], ...robot }, crew: { doing: () => null, session: () => ({ base: 'fixed', rigs: [{ grip: {} }], limbs: [{}], id: 'other', ...robot }), onChange: () => {} } }).controls.skill(key);
+
+  it('is the tool it has, or one that fits it', () => {
+    expect(skill({ id: 'armor-ur10e' })).toEqual({ tool: 'fits', stands: true });
+    expect(skill({ id: 'armor-ur10e', rigs: [{ grip: {} }] })).toEqual({ tool: 'has', stands: true });
+    expect(skill({}, 'r1')).toEqual({ tool: 'has', stands: true });
+  });
+
+  it('is to be chosen elsewhere for an arm of the studio’s own, and for a robot built from two', () => {
+    expect(skill({ id: 'preset:iiwa14', source: 'spec' })).toEqual({ tool: 'lacks', stands: true });
+    expect(skill({ id: 'mine:1', source: 'cad', recipe: { arm: 'armor-ur10e' }, base: 'mobile' })).toEqual({ tool: 'lacks', stands: false });
+  });
+
+  it('is none for a hand, for what has two arms, walks or drives, and for an arm whose tool is a part of it', () => {
+    expect(skill({ id: 'x', prosthesis: {} })).toEqual({ tool: null, stands: false });
+    expect(skill({ id: 'preset:x', source: 'spec', limbs: [{}, {}] })).toEqual({ tool: null, stands: true });
+    for (const base of ['floating', 'mobile']) expect(skill({ id: 'x', source: 'cad', base })).toEqual({ tool: null, stands: false });
+    expect(skill({ id: 'x', source: 'cad' })).toEqual({ tool: null, stands: true });
+  });
+
+  it('is changed for the entry it stands there as', () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
+    vi.stubGlobal('location', { search: '', pathname: '/', hash: '' });
+    vi.stubGlobal('history', { replaceState() {} });
+    const all = [{ id: 'cad:armor-ur10e', title: 'UR10e', catalogId: 'armor-ur10e' }, ...library] as LibraryEntry[], { store, controls } = stage({ library: all, scene: standing('cad:armor-ur10e', 'ur5e') });
+    controls.equip('r1', 'vacuum_pad');
+    expect(store.state.library.map((e, i) => e === all[i])).toEqual([false, true, true]);
+    expect(fittedTool('armor-ur10e')).toBe('vacuum_pad');
   });
 });
 

@@ -76,6 +76,7 @@ export class Viewport {
   setWorldShift = (x: number, y: number, yaw: number): void => this.world.setShift(x, y, yaw);
   setBodyPose = (pose: Transform | null): void => this.active.setBodyPose(pose);
   radius = (): number => this.active.radius();
+  restand = (): unknown => (this.world.onFloor(() => this.active.restand()), this.refitStage());
   addBystander = (key: string, assembly: Assembly, grounding: Grounding, base: RobotBase): void => this.others.add(key, assembly, grounding, base);
   placeBystander = (key: string, base: RobotBase): void => this.others.place(key, base);
   settleBystander = (key: string, body: Transform | null): void => this.others.settle(key, body);
@@ -146,10 +147,7 @@ export class Viewport {
   }
 
   setAssembly(assembly: Assembly, grounding: Grounding = 'bolted', stance?: Stance): void {
-    // The stage's floor changes to this robot's own; the view stays with the floor.
-    const hold = this.world.keepView();
-    this.active.take(assembly, grounding, stance);
-    hold();
+    this.world.onFloor(() => this.active.take(assembly, grounding, stance));
     this.framing.reset();
     this.teardown.take(assembly, this.active.carrier);
     this.applyView(this.teardown.view, true);

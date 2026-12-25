@@ -7,6 +7,7 @@ import { type Transform, matToQuat } from '../../core/math/linear/transform';
 import { GroundContactOverlay } from '../overlays/contact/overlay';
 import type { Stance } from '../stage/scenery/setting';
 import { type Grounding, groundRobot } from './floor-lift';
+import { Stand } from './stand';
 
 /** Put a carrier at a body pose; null takes it back to rest. */
 export function carry(carrier: THREE.Object3D, pose: Transform | null): void {
@@ -28,6 +29,7 @@ export class ActiveRobot {
   /** As the robot describes it: `hand` in its own frame, turned into height above the floor once it is grounded. */
   private stance: Stance | undefined;
   readonly contacts = new GroundContactOverlay();
+  readonly stand = new Stand();
   /** The active robot is being dragged, which `drag` starts and `drop` ends. */
   dragging = false;
 
@@ -35,7 +37,7 @@ export class ActiveRobot {
     // Overlays ride with the robot so markers stay on it when a floating base settles.
     this.carrier.add(overlay);
     // On the floor, not on the robot: a body pose must not take the contact patches with it.
-    this.holder.add(this.carrier, this.contacts.group);
+    this.holder.add(this.carrier, this.contacts.group, this.stand.group);
   }
 
   get root(): THREE.Object3D | null {
@@ -45,12 +47,19 @@ export class ActiveRobot {
   take(assembly: Assembly, grounding: Grounding, stance?: Stance): void {
     this.grounding = grounding;
     this.stance = stance;
-    this.floorZ = assembly.floorZ;
     if (this.assembly) this.carrier.remove(this.assembly.root);
     this.assembly = assembly;
     // A pose the last robot was carried in is not this one's.
     this.setBodyPose(null);
     this.carrier.add(assembly.root);
+    this.restand();
+  }
+
+  /** Its floor may have come to be lower, or higher: it is on another stand. */
+  restand(): void {
+    if (!this.assembly) return;
+    this.floorZ = this.assembly.floorZ;
+    this.stand.fit(this.assembly);
   }
 
   /** Hold the active robot's frame at `pose` on its placement, in place of settling it; null hands it back to its grounding. */

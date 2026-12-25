@@ -4,7 +4,7 @@ import { waysOn } from '../../edit/lines/joined';
 import type { Plant } from '../plant';
 import { duration } from './duration';
 import { APART, HELD, type Holdup, blocked, gathers, holdup } from './holdup';
-import { type Leads, isPerson, isStorage, isTended, leads, reached } from './leads';
+import { type Leads, isPerson, isSomeone, isStorage, isTended, jobOf, leads, reached } from './leads';
 import { isEnd, isStart } from './tally';
 
 /** Words, and the names in them: of a thing on the site, or of one to put there. */
@@ -45,12 +45,12 @@ function sourcesOf(plant: Plant, ways: Leads): Source[] {
 }
 
 /** What parts wait for. */
-const waitsFor = ({ layout: { items } }: Plant, id: string): Word[] => [isPerson(items.get(id)!) ? 'Parts wait for ' : 'Parts wait in front of ', { thing: id }, '.'];
+const waitsFor = ({ layout: { items } }: Plant, id: string): Word[] => [isSomeone(items.get(id)) ? 'Parts wait for ' : 'Parts wait in front of ', { thing: id }, '.'];
 
 /** Where parts stand that have no way on. */
 function waitsAt({ layout: { items } }: Plant, id: string): Word[] {
-  const p = items.get(id)!;
-  if (isPerson(p)) return [{ thing: id }, ' waits for room.'];
+  const p = items.get(id);
+  if (!p || isPerson(p)) return [{ thing: id }, ' waits for room.'];
   return [p.ports.some(({ way }) => way === 'out') ? 'Parts wait at the end of ' : 'Parts wait in ', { thing: id }, '.'];
 }
 
@@ -65,9 +65,9 @@ function wayOut({ layout }: Plant, at: string | undefined, idle: string | undefi
 /** Parts that can't leave, by what conveyors and people do; where a robot has a hand in it, it isn't known. */
 function shut(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | null {
   const { layout, tally } = plant, { items } = layout, all = sources.map(({ id }) => ({ id, way: reached(ways, id) }));
-  const bad = all.filter(({ way }) => !way.some((id) => isEnd(items.get(id)!) || tally.hasRobot(id)));
+  const bad = all.filter(({ way }) => !way.some((id) => isEnd(items.get(id)) || tally.hasRobot(id)));
   if (!bad.length) return null;
-  const [{ id, way }] = bad, at = way.find((x) => !ways.get(x)!.length && !isPerson(items.get(x)!)) ?? way.find((x) => waysOn(layout, x).length);
+  const [{ id, way }] = bad, at = way.find((x) => !ways.get(x)!.length && !isSomeone(items.get(x))) ?? way.find((x) => waysOn(layout, x).length);
   const idle = [...items].find(([x, p]) => isEnd(p) && !all.some((a) => a.way.includes(x)))?.[0];
   const some: Word[] = ['What ', { thing: id }, ' brings can’t leave. '], none = `Nothing leaves ${tally.went ? 'any more' : 'yet'}. `;
   return { words: [...(bad.length < all.length ? some : [none]), ...wayOut(plant, at, idle)] };
@@ -89,7 +89,7 @@ function first(plant: Plant): Verdict | null {
 }
 
 const endsOf = ({ layout: { items } }: Plant, ways: Leads, from: readonly string[]): string[] =>
-  [...new Set(from.flatMap((id) => reached(ways, id)))].filter((id) => isEnd(items.get(id)!));
+  [...new Set(from.flatMap((id) => reached(ways, id)))].filter((id) => isEnd(items.get(id)));
 
 /** Where parts have gone out that weren't turned down. */
 const outlets = ({ layout: { items }, tally }: Plant): string[] => [...items].filter(([id, p]) => isEnd(p) && tally.of(id).parts && tally.sound(id)).map(([id]) => id);
@@ -101,8 +101,8 @@ function rules(plant: Plant, ways: Leads, sources: readonly Source[], { by, ever
   if (past.some((id) => used(id) && !by.includes(id)) || !endsOf(plant, ways, own).some((id) => tally.of(id).gaps)) return false;
   // Behind the first place where others join, or where something is turned down, it is another pace.
   const others = new Set(ids.filter((id) => !own.includes(id)).flatMap((id) => reached(ways, id))), stops = (id: string) => tally.turnsDown(id) || ways.get(id)!.some(({ to }) => others.has(to));
-  const first = by.flatMap((id) => (isPerson(items.get(id)!) ? [...ways.values()].flat().filter((l) => l.by === id).map(({ to }) => to) : id));
-  const last = reached(ways, first, (_, id) => stops(id)).filter((id) => isEnd(items.get(id)!) || stops(id)), sum = (of: (id: string) => number) => last.reduce((all, id) => all + of(id), 0);
+  const first = by.flatMap((id) => (isSomeone(items.get(id)) ? [...ways.values()].flat().filter((l) => l.by === id).map(({ to }) => to) : id));
+  const last = reached(ways, first, (_, id) => stops(id)).filter((id) => isEnd(items.get(id)) || stops(id)), sum = (of: (id: string) => number) => last.reduce((all, id) => all + of(id), 0);
   // Those that work side by side send their parts in bunches, so that what goes on is off by one for each more. While that is much, nothing can be told.
   const goes = sum((id) => tally.flow(id)) * (every ?? 0), off = APART + ((by.length - 1) * goes) / sum((id) => tally.of(id).gaps);
   return off < UNSURE && goes >= 1 - off;
@@ -126,12 +126,12 @@ function pace(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | 
   const found = later && (!here || (later.by.join() !== here.by.join() && all(later))) ? later : here;
   if (!found) return null;
   const { by, every } = found, before = found.before ?? (all(found) ? undefined : by[0]);
-  if (before) return isStart(items.get(before)!) ? null : { words: waitsFor(plant, before) };
+  if (before) return isStart(items.get(before)) ? null : { words: waitsFor(plant, before) };
   if (found.after) return { words: waitsAt(plant, found.after) };
   if (!by.length) return { words: ['The line is full. ', ...(late ? [{ thing: late.waits }, ' waits for room.'] : [])] };
   const names = by.flatMap((thing, i): Word[] => [...(i ? [i < by.length - 1 ? ', ' : ' and '] : []), { thing }]), many = by.length > 1;
   const waiting = found === here && !found.yet ? lates.filter(({ id, waits }) => !by.includes(waits) && reached(ways, id).some((x) => by.includes(x))).map(({ waits }) => waits) : [];
-  return { words: [...names, many ? ' set the pace: ' : ' sets the pace: ', `${duration(every!)} a part.`, ...waitFor(waiting, many || isPerson(items.get(by[0])!) ? 'them' : 'it')] };
+  return { words: [...names, many ? ' set the pace: ' : ' sets the pace: ', `${duration(every!)} a part.`, ...waitFor(waiting, many || isPerson(items.get(by[0])) ? 'them' : 'it')] };
 }
 
 /** Nothing holds the parts up; they may still gather somewhere. */
@@ -151,6 +151,6 @@ export function verdict(plant: Plant): Verdict {
   const { layout, tally } = plant, ways = leads(layout), sources = sourcesOf(plant, ways), things = [...layout.items];
   if (!sources.length) return { words: [`Nothing comes in ${tally.came ? 'any more' : 'yet'}. Put `, IN, ' at the start of a belt.'] };
   const loaded = new Set([...ways.values()].flat().map(({ to }) => to)), empty = things.find(([id, p]) => isTended(p) && !loaded.has(id) && !tally.hasRobot(id))?.[0];
-  if (empty) return { words: ['Nobody loads ', { thing: empty }, '.'], ...(!things.some(([, { it: { set } }]) => set.at === empty) && { operator: empty }) };
+  if (empty) return { words: ['Nobody loads ', { thing: empty }, '.'], ...(![...ways.keys()].some((id) => jobOf(layout, id).at === empty) && { operator: empty }) };
   return shut(plant, ways, sources) ?? trouble(plant, ways, sources) ?? first(plant) ?? pace(plant, ways, sources) ?? flows(plant, ways, sources);
 }

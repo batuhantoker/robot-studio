@@ -1,0 +1,178 @@
+/** A robot at work: it goes to a good, takes it, brings it where it belongs and lets go of it, over and over. */
+import type { Good } from '../../goods';
+import { end } from '../../layout';
+import { nameOf, placeOf, say } from '../../people/jobs/words';
+import type { Say } from '../../run/behaviour';
+import type { Plant } from '../../run/plant';
+import type { Pose } from '../../types';
+import type { Arm } from '../arm/types';
+import type { JobSet } from '../fields';
+import { type Errand, choose, shut, spots, unreached } from './errand';
+import { Passer } from './passer';
+import { type Asked, Planner } from './planner';
+
+/** Its jaws take this long to close on a good and to let go of it, and it looks about for something to do so often, or where something is wrong (s). */
+const GRIPS = 0.4, OPENS = 0.3, LOOKS = 0.2, STUCK = 1;
+/** A good that has moved no more than this lies where it lay (m). */
+const STILL = 2e-3;
+/** So often it waits for room at the same place before it looks for another, and so long it looks for a way before it says that there is none (s). */
+const TRIES = 5, PATIENT = 8;
+
+const alike = (a: Pose, b: Pose): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < STILL;
+
+export class Worker extends Passer {
+  says: Say = say('waits', 'Looks for something to do');
+  /** The good it is on the way to, and where that lies. */
+  wants: Good | null = null;
+  private lies: Pose | null = null;
+  /** What it did last to get something. */
+  private took: Errand | null = null;
+  /** A machine it has filled, which it starts once its arm is out. */
+  private starts = '';
+  /** Since when it has found no way. */
+  private shut = Infinity;
+  private readonly lain = new Map<string, { at: Pose; time: number }>();
+
+  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], q: readonly number[] = arm.ready) {
+    super(plant, key, arm, team, q);
+  }
+
+  /** The stage has changed: it goes on, and looks for new ways if something is different within its reach. */
+  refit(set: JobSet): void {
+    this.set = set;
+    const planner = new Planner(this.plant, this.arm);
+    if (planner.stands !== this.planner.stands) this.looks(planner);
+  }
+
+  override moved(arm: Arm): void {
+    this.wants = null;
+    super.moved(arm);
+  }
+
+  /** It is taken off its work: what it holds goes back where it can lie, or off the stage. */
+  ends(): void {
+    const { plant, held } = this;
+    if (held && ![this.set.from, this.set.to].some((id) => plant.places(held.good, id).some((p) => plant.put(held.good, id, p)))) plant.drop(held.good);
+    this.held = null;
+  }
+
+  protected arrives(): void {
+    if (this.held) return;
+    if (this.starts) this.plant.tell(this.starts, 'start');
+    this.starts = '';
+  }
+
+  protected thinks(): void {
+    if (this.held) return this.brings();
+    const { plant, set, planner, here, left, stateOf } = this, next = choose({ plant, set, planner, here, left, stateOf, passes: (leg, held) => this.passes(leg, held) });
+    if (this.lain.size > 200) this.lain.clear();
+    if (!next) return;
+    if (!('good' in next)) return this.idles(next);
+    [this.wants, this.lies, this.gap] = [next.good, next.lies, Math.max(this.gap, next.hold.open)];
+    this.works(next.text);
+    this.starting(next.go, next.pick, () => this.takes(next), { other: (fits) => planner.trip(here, next.pick, { gap: next.hold.open, at: [next.good, left] }, { fits, swings: true }) });
+  }
+
+  private works(text: string): void {
+    [this.says, this.shut] = [say('works', text), Infinity];
+  }
+
+  /** Why it doesn't get on. */
+  private stops(why: Say): void {
+    const { time } = this.plant;
+    this.shut = why.passing ? Math.min(this.shut, time) : Infinity;
+    this.says = why.passing && time - this.shut < PATIENT ? say('waits', 'Looks for a way') : why;
+  }
+
+  private stateOf = (good: Good): 'lies' | 'rides' | 'taken' => {
+    const { plant } = this, at = plant.poseOf(good), was = this.lain.get(good.id), lies = !!was && alike(was.at, at);
+    if (!lies) this.lain.set(good.id, { at: { ...at }, time: plant.time });
+    return this.team().some((o) => o.wants === good && o.isBefore(this)) ? 'taken' : lies && plant.time - was.time > LOOKS / 2 ? 'lies' : 'rides';
+  };
+
+  /** What it came for has moved on, or somebody else has it. */
+  protected isLate(): boolean {
+    const { plant, wants, lies } = this;
+    return !!wants && (!plant.free(wants) || !alike(plant.poseOf(wants), lies!));
+  }
+
+  /** Nothing to do: it waits over the place it takes things from. */
+  private idles(why: Say): void {
+    this.wants = null;
+    this.stops(why);
+    if (!why.coming) this.rests();
+    if (this.here === this.rest) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
+    const leg = this.planner.trip(this.here, this.rest, this.load);
+    if (leg === undefined) return;
+    // It is in nobody's way where it is, or it would have been asked to go.
+    if (leg ? !this.starting(leg, this.rest, () => this.thinks(), { asks: false }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
+  }
+
+  protected putsBack(): boolean {
+    const { held, here, plant, took } = this;
+    if (!held || here !== took?.pick || !plant.put(held.good, took.from, took.lies)) return false;
+    [this.held, this.left] = [null, held.good];
+    this.waits(OPENS, null, held.hold.open);
+    return true;
+  }
+
+  private takes(e: Errand): void {
+    const { plant } = this, late = this.isLate();
+    this.wants = null;
+    this.rest = { out: [e.pick.out.at(-1)!], lean: e.pick.lean };
+    if (late) return this.thinks();
+    this.waits(GRIPS, () => {
+      if (!plant.take(e.good, null, this.key)) return this.waits(OPENS, null, e.hold.open);
+      [this.held, this.left, this.took] = [{ good: e.good, hold: e.hold }, null, e];
+      this.brings(e);
+    }, e.hold.gap);
+  }
+
+  /** What it holds to where it was meant to go, or to the next best place there. */
+  private brings(e?: Errand): void {
+    const { plant, planner, held, here, set } = this, { layout } = plant, { good, hold } = held!;
+    const machine = layout.items.has(set.at) && !good.done.length ? set.at : '', to = e?.to ?? (machine || set.to), name = nameOf(layout, to), again = () => this.waits(0, () => this.brings(e));
+    if (!layout.items.has(to)) return this.holdsOn(say('blocked', 'Has nowhere to put what it holds'));
+    const planned = e && plant.places(good, to).find((p) => alike(p, e.at)), all = planned ? [planned] : spots({ plant, planner }, good, to);
+    let gets = false;
+    for (const at of all) {
+      const puts = planned ? [e!.put] : planner.stops(to, at, held!, true);
+      if (!puts) return again();
+      for (const put of puts) {
+        const other = (fits?: Asked['fits']) => planner.trip(here, put, { held, gap: hold.gap }, { fits, rests: this.isFed(to) }), leg = other((l) => { gets = true; return this.passes(l, held); });
+        if (leg === undefined) return again();
+        if (!leg) continue;
+        this.works(e?.text ?? `Brings it to ${name}`);
+        return void this.starting(leg, put, () => this.lays(to, at, 0), { other });
+      }
+    }
+    if (planned) return this.brings();
+    this.holdsOn(gets ? shut('Can’t get past another robot') : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
+  }
+
+  /** Whether goods come along there that it can't foresee. */
+  private isFed(id: string): boolean {
+    const { items, from } = this.plant.layout, there = items.get(id);
+    return there?.kind.group === 'belts' && there.ports.some((p) => p.way === 'in' && from.has(end(id, p.id)));
+  }
+
+  /** It can't put down what it holds: it gets out of the way and tries again. */
+  private holdsOn(why: Say): void {
+    this.stops(why);
+    if (!this.backs(() => this.brings())) this.waits(LOOKS, () => this.brings());
+  }
+
+  private lays(to: string, at: Pose, tries: number): void {
+    const { plant, held } = this, { good, hold } = held!;
+    if (!plant.put(good, to, at)) {
+      this.says = say('waits', `Waits for room ${placeOf(plant.layout, to)}`);
+      return tries > TRIES ? this.brings() : this.waits(LOOKS, () => this.lays(to, at, tries + 1));
+    }
+    [this.held, this.left] = [null, good];
+    this.rests();
+    // By the time its jaws are open it knows which of them lie still.
+    for (const id of [this.set.from, this.set.at]) for (const next of plant.on(id)) this.stateOf(next);
+    if (plant.layout.items.get(to)?.kind.group === 'machines') this.starts = to;
+    this.waits(OPENS, null, hold.open);
+  }
+}

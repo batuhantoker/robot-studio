@@ -8,6 +8,9 @@ type S = Store<StudioState>;
 
 export const SPACING = 1.2;
 
+/** How high the stand is that a robot has here (m). */
+export const standOf = ({ set }: Pick<SceneRobot, 'set'>): number => Number(set?.stand ?? 0);
+
 export function nextKey(scene: readonly { key: string }[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
 }

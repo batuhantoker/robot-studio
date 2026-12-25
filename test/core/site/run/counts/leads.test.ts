@@ -14,6 +14,13 @@ it('goes over joints, and in the hands of whoever works there', () => {
   expect(reached(on, 'infeed-1')).toEqual(['infeed-1', 'belt-1', 'operator-1', 'mill-1', 'belt-2', 'outfeed-1']);
 });
 
+it('goes in the hands of a robot that has a job there, and of no other', () => {
+  const items = milling(20).filter(({ id }) => id !== 'operator-1'), at = { x: 0, y: 0, yaw: 0 }, set = { from: 'belt-1', at: 'mill-1', to: 'belt-2' };
+  const on = leads(layout({ ...site(...items), robots: [{ key: 'main', at, set: { stand: 0.4 } }, { key: 'r2', at, set }] }));
+  expect([on.get('belt-1'), on.get('mill-1'), on.get('main')]).toEqual([[{ to: 'mill-1', by: 'r2' }], [{ to: 'belt-2', by: 'r2' }], []]);
+  expect(reached(on, 'infeed-1')).toEqual(['infeed-1', 'belt-1', 'r2', 'mill-1', 'belt-2', 'outfeed-1']);
+});
+
 it('goes round a ring once', () => {
   expect(reached(leads(layout(site(...ring()))), 'bend-1')).toEqual(['bend-1', 'bend-2', 'belt-1', 'bend-3', 'bend-4', 'merge-1']);
 });

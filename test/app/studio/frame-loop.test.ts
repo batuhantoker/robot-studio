@@ -47,7 +47,7 @@ function stage(second: RobotBase, swing = 0) {
   crew.join('b', { session: b, program: programOf(b, parked), q: out, focus: 0 });
   const loop = frameLoop({
     store, crew, check: new StageCheck(placeOf), name: (key: string) => (key === 'a' ? 'UR5e' : 'UR5e (2)'), ik: new IkMode(),
-    session: () => a, physics: () => physics, motion: () => null, task: () => null, body: () => {}, pilot, focusJoint: () => 0,
+    session: () => a, physics: () => physics, motion: () => null, task: () => null, body: () => {}, pilot, focusJoint: () => 0, goesOn: () => {},
     overlays: { fan: { show: () => {} }, trail: { push: () => {} }, update: () => {} }, bus: { publish: (s: { q: number[] }) => (shown.a = s.q) },
   } as unknown as LoopDeps);
   // A second check of its own, on what is shown after each frame.

@@ -14,7 +14,7 @@ import { catalog } from '../library/catalog';
 import { bindSiteClipboard } from '../site/edit/clipboard';
 import { bindSiteKeys } from '../site/edit/keys';
 import { linkTo } from '../site/link/sharing';
-import { bindSiteViews, seeThings, viewCentre, viewThings } from '../site/place';
+import { bindSiteViews, seeThings, seeWork, viewCentre, viewThings } from '../site/place';
 import { stopped } from '../site/problems/stopped';
 import { Touching } from '../site/problems/touching';
 import { Wrong } from '../site/problems/wrong';
@@ -43,6 +43,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
     point: (id) => editing.point(0, 0, id),
     blame: (ids) => viewport.site.blame(ids.flatMap((id) => (store.state.picked.includes(id) ? [] : site.standing(id) ?? []))),
     see: (...ids) => seeThings(studio, ids),
+    seeWork: () => seeWork(studio),
     stage: focusable(viewport.canvas),
     show: (...ids) => viewThings(studio, ids),
     pixel: (p) => viewport.aim.pixel(p),

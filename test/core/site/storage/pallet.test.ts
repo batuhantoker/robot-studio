@@ -35,6 +35,12 @@ describe('a pallet', () => {
     expect(down(plant, ID)).toHaveLength(goods.length);
   });
 
+  it('is stacked no higher than it is set to', () => {
+    const plant = of({ load: 'none', high: 1.05 });
+    expect(fill(plant, ID, 'carton')).toHaveLength(12);
+    expect(plant.says(ID)!.text).toBe('12 cartons, full');
+  });
+
   it('has a layer filled by people before the next is begun, while a robot stacks as it is told', () => {
     for (const robot of [null, 'main']) {
       const plant = of({ cartons: 2 }), [one, two, three, last] = offered(plant, ID);
@@ -42,5 +48,41 @@ describe('a pallet', () => {
       const at = plant.poseOf(last), over = { ...at, z: at.z + last.size[2] };
       expect([robot, plant.put(one, ID, over), plant.free(last)]).toEqual([robot, robot !== null, robot === null]);
     }
+  });
+});
+
+describe('one that is swapped when it is done with', () => {
+  const swapped = (set: Settings) => { const plant = of({ swap: true, ...set }); return { plant, lies: () => plant.on(ID).length, first: () => plant.on(ID)[0] }; };
+
+  it('goes once it is full, after a moment, and leaves room for as much again', () => {
+    const { plant, lies, first } = swapped({ load: 'none', high: 0.5 }), goods = fill(plant, ID, 'carton');
+    plant.advance(3.9);
+    expect([lies(), first().fade, plant.free(goods[3])]).toEqual([4, undefined, true]);
+    plant.advance(0.5);
+    expect([lies(), offered(plant, ID).length]).toEqual([4, 0]);
+    expect(first().fade).toBeGreaterThan(0);
+    expect(first().fade).toBeLessThan(1);
+    plant.advance(0.6);
+    expect([lies(), plant.goods.size]).toEqual([0, 0]);
+    expect(fill(plant, ID, 'carton')).toHaveLength(4);
+  });
+
+  it('comes again as it was once it is empty', () => {
+    const { plant, lies, first } = swapped({ cartons: 1 });
+    for (const good of down(plant, ID)) plant.drop(good);
+    plant.advance(3.9);
+    expect(lies()).toBe(0);
+    plant.advance(0.5);
+    expect([lies(), offered(plant, ID).length, first().fade! < 1]).toEqual([4, 0, true]);
+    plant.advance(1);
+    expect([offered(plant, ID).length, first().fade, first().done]).toEqual([4, undefined, ['sealed']]);
+  });
+
+  it('stays while it is neither full nor empty, and always where it isn’t set to be swapped', () => {
+    const half = swapped({ cartons: 1 }), kept = swapped({ load: 'none', high: 0.5, swap: false });
+    for (const good of offered(half.plant, ID).slice(1)) half.plant.drop(good);
+    fill(kept.plant, ID, 'carton');
+    for (const { plant } of [half, kept]) plant.advance(20);
+    expect([half.lies(), kept.lies()]).toEqual([1, 4]);
   });
 });
