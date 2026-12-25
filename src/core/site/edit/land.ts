@@ -46,7 +46,7 @@ export function thingOf(kind: Kind, set: Settings, ahead?: number): Thing {
 }
 
 /** Conveyors, and what is drawn along a line or only painted, lie across the view; everything else shows its front. */
-function facing(kind: Kind, set: Settings, { yaw }: Spot): number {
+export function facing(kind: Kind, set: Settings, { yaw }: Spot): number {
   return kind.ports || kind.path || kind.solids(made(kind, { set })).every((s) => s.mark) ? yaw : yaw - Math.PI / 2;
 }
 

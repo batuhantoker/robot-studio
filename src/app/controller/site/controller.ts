@@ -12,6 +12,7 @@ import { saveSite } from '../../site/storage';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
 import { type Drawn, alike, placements, standAs } from './robots';
+import { itemNow } from './standing';
 
 /** A tab left in the background goes on from where it was. */
 const MAX_STEP = 0.25;
@@ -48,6 +49,8 @@ export class SiteController {
     this.plant.robots = this.robots.bodies();
     if (surroundings.motion) this.plant.advance(Math.min(dt, MAX_STEP) * sitePace);
     this.view.pose(this.plant);
+    // Whoever is picked may be walking.
+    if (this.store.state.picked.some((id) => this.plant.layout.items.get(id)?.kind.group === 'people')) this.mark();
     for (const w of this.watching) {
       w.since += dt;
       if (w.since < w.every) continue;
@@ -88,8 +91,8 @@ export class SiteController {
 
   /** An item by its id, or a robot by its key, as it stands; null when it isn't there. */
   standing(id: string): Standing | null {
-    const item = this.plant.layout.items.get(id);
-    if (item) return { at: item.item.at, solids: item.solids };
+    const item = itemNow(this.plant, id);
+    if (item) return item;
     const at = this.store.state.site.robots?.find((r) => r.key === id)?.at, foot = at && this.robots.footOf(id, at);
     return at ? { at, solids: foot ? [foot] : [] } : null;
   }
@@ -110,7 +113,7 @@ export class SiteController {
   }
 
   /** The robots as they stand, by their key. */
-  private standings(): Robots {
+  standings(): Robots {
     return new Map((this.store.state.site.robots ?? []).flatMap(({ key }) => {
       const there = this.standing(key);
       return there ? [[key, there] as const] : [];

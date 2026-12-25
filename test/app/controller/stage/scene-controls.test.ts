@@ -59,7 +59,7 @@ describe('the robots in the panel', () => {
 
 describe('a robot under the pointer', () => {
   it('is not taken by a click that is for the camera looking out', () => {
-    const pilot = { lookingOut: true }, { controls } = stage({}, { pilot, viewport: { robotAt: () => 'r3' } });
+    const pilot = { lookingOut: true }, { controls } = stage({}, { pilot, viewport: { robotHit: () => ({ key: 'r3', d: 2 }) } });
     expect(controls.robotAt(1, 2)).toBeNull();
     pilot.lookingOut = false;
     expect(controls.robotAt(1, 2)).toBe('r3');

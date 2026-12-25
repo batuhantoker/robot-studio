@@ -85,7 +85,7 @@ export class Viewport {
   robotRoot = (key: string): THREE.Object3D | null => this.robots.robotRoot(key);
   robotBodies = (): THREE.Object3D[] => this.robots.robotBodies();
   ray = (x: number, y: number): THREE.Raycaster => this.robots.ray(x, y);
-  robotAt = (x: number, y: number): string | null => this.robots.robotAt(x, y);
+  robotHit = (x: number, y: number): { key: string; d: number } | null => this.robots.robotHit(x, y);
   pick = (x: number, y: number): string | null => this.robots.pick(x, y);
   frameAll = (): void => this.framing.frameAll(this.robotBodies());
   fitBox = (box: THREE.Box3): void => this.framing.fitBox(box);

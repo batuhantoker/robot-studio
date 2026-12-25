@@ -13,7 +13,6 @@ import { mountRobotActions } from '../../ui/builder/robot-actions';
 import { mountLeftTabs } from '../../ui/shell/left-tabs';
 import { mountLive } from '../../ui/live/panel';
 import { mountMath } from '../../ui/math/panel';
-import { noteLine } from '../../ui/shell/note';
 import { reveal } from '../../ui/shell/reveal';
 import { mountRightTabs } from '../../ui/shell/right-panel';
 import type { Layout } from '../../ui/shell/layout';
@@ -41,24 +40,19 @@ import { catalog } from '../robots/catalog';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
-import { mountChosenBar } from '../../ui/site/chosen/bar';
 import type { Desk } from '../../ui/site/desk';
-import { mountSitePanel } from '../../ui/site/panel';
 import { mountSiteBar } from '../../ui/site/run/bar';
 import { siteReport } from '../../ui/site/run/report';
 import { mountUndo } from '../../ui/site/undo';
-import { sharing } from '../../ui/site/share';
 import { mountStageSettings } from '../../ui/stage/settings';
 import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
-import { carryIn } from '../controller/site/carry';
-import { viewCentre, viewThings } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
-import { linkTo } from '../site/sharing';
 import { bindPhoneView } from './phone-view';
+import { mountStageDesk } from './stage-desk';
 import type { LibraryEntry } from '../state/types';
 
 /** What a robot is, unless its name says so already. */
@@ -131,18 +125,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   const robots = sceneControls(studio);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
   mountUndo(layout.tools, store, studio.site);
-  const note = noteLine(layout.hudBottom, 'deleted stage-note'), desk: Desk = {
-    store, site: studio.site, robots, note,
-    add: (kind, set) => {
-      const more = studio.site.add(kind, viewCentre(studio), set);
-      if (more) note(more);
-    },
-    carry: (kind) => carryIn(studio, kind),
-    show: (...ids) => viewThings(studio, ids),
-    share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
-  };
-  mountSitePanel(left.stage, desk);
-  mountChosenBar(stack, desk);
+  const desk = mountStageDesk(layout, left.stage, stack, studio, robots);
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));

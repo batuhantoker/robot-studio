@@ -16,7 +16,7 @@ export function bindPicking(host: HTMLElement, viewport: Viewport, store: Store<
     pointers.add(e.pointerId);
     if (pointers.size > 1) multi = true;
     down = [e.clientX, e.clientY];
-    const key = viewport.bystanderKeys().length ? viewport.robotAt(e.clientX, e.clientY) : null;
+    const key = viewport.bystanderKeys().length ? viewport.robotHit(e.clientX, e.clientY)?.key ?? null : null;
     onOther = key !== null && key !== viewport.activeKey;
   });
   const lift = (e: PointerEvent) => pointers.delete(e.pointerId);

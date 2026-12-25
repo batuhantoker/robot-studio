@@ -1,1 +1,51 @@
 /* On the stage while it is being built: names, sizes and handles over what is picked. */
+.site-over { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.site-over[hidden], .site-over > [hidden] { display: none !important; }
+.site-over > * { position: absolute; top: 0; left: 0; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; user-select: none; }
+
+.site-end, .site-corner, .site-side { width: 15px; height: 15px; padding: 0; border: 2.5px solid var(--accent); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(20, 22, 26, 0.35); }
+.site-corner { border-radius: 4px; cursor: move; }
+.site-side { width: 11px; height: 11px; border-width: 2px; opacity: 0.8; cursor: copy; }
+/* Easier to hit than they look. */
+.site-end::after, .site-corner::after, .site-side::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+.site-end:hover, .site-corner:hover, .site-side:hover { background: var(--accent); opacity: 1; }
+
+.site-plus, .site-knob { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: none; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(20, 22, 26, 0.28); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.site-plus:hover, .site-plus.on { background: var(--accent); color: #fff; }
+.site-knob { cursor: grab; }
+.site-plus .ico, .site-knob .ico { width: 17px; height: 17px; }
+
+.site-over > .site-tag, .site-over > .site-joint, .site-over > .site-svg { pointer-events: none; }
+.site-joint { width: 17px; height: 17px; border: 2.5px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px rgba(20, 22, 26, 0.35); }
+.site-tag { padding: 4px 8px; border-radius: 7px; background: rgba(21, 23, 26, 0.88); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.site-over > .site-svg { width: 100%; height: 100%; transform: none; }
+.site-svg line { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+
+/* What comes next, beside the "+" it belongs to. */
+.site-over > .site-next { width: 372px; padding: 12px 12px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-float); transform: none; animation: pop 0.14s ease-out; }
+.site-next h4 { margin: 0 0 7px 3px; font: 700 10px var(--sans); letter-spacing: 1.1px; text-transform: uppercase; }
+.site-next > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.site-next button { min-width: 0; padding: 4px 0 6px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; text-align: center; font-size: 10.5px; font-weight: 550; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+.site-next button.on { border-color: var(--line); background: #eef2f6; }
+.site-next .item-art { display: block; width: 56px; height: 42px; margin: 0 auto 2px; }
+
+@media (pointer: coarse) {
+  .site-plus, .site-knob { width: 40px; height: 40px; }
+  .site-end, .site-corner { width: 20px; height: 20px; }
+  .site-side { width: 16px; height: 16px; }
+  .site-end::after, .site-corner::after, .site-side::after { inset: -12px; }
+}
+
+/* What is said for a few seconds stands above the bar, which keeps its place. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .hud.bottom > .stage-note { position: absolute; bottom: calc(100% + 10px); left: 50%; max-width: min(560px, 100%); margin: 0; translate: -50% 0; }
+}
+
+/* On a phone what comes next is one row above the bar, pushed sideways. */
+@media (max-width: 760px), (max-height: 500px) {
+  .site-over > .site-next { top: auto; right: 8px; bottom: 66px; left: 8px; width: auto; padding: 8px 8px 6px; translate: none !important; }
+  .site-next h4 { margin-bottom: 4px; }
+  .site-next > div { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+  .site-next > div::-webkit-scrollbar { display: none; }
+  .site-next button { flex: 0 0 74px; touch-action: pan-x; }
+}

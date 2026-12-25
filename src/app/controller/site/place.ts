@@ -1,12 +1,12 @@
 /** Looking at a stage that is being built: all of it, some things on it, straight down, and the spot in the middle of the view. */
-import type { Object3D } from 'three';
+import type { Box3 } from 'three';
 import { solidBox } from '../../../cad/common/lowest';
-import { itemOn, solidsNow } from '../../../core/site/run/shape';
+import { solidsNow } from '../../../core/site/run/shape';
 import type { Spot } from '../../../core/site/types';
 import { extent } from '../../../scene/site/extent';
 import { boxIn } from '../../../scene/viewport/site/look';
-import { firstSeen } from '../../../scene/viewport/site/sight';
 import type { Studio } from '../studio/studio';
+import { underPixel } from './edit/under';
 
 /** Where something new goes: what the view is about, turned to run to the right of the picture. */
 export const viewCentre = ({ viewport }: Pick<Studio, 'viewport'>): Spot => viewport.siteCamera.middle();
@@ -17,17 +17,38 @@ export function viewSite({ viewport: { siteCamera }, store }: Pick<Studio, 'view
   else siteCamera.enter(() => store.state.mode === 'stage');
 }
 
-/** Bring items and robots close, by their ids and keys, or everything when there are none; the second time back to where the camera was. */
-export function viewThings({ viewport, site }: Pick<Studio, 'viewport' | 'site'>, ids: readonly string[]): void {
-  const { siteCamera, site: { group } } = viewport, box = extent(ids.flatMap((id) => solidsNow(site.plant, id)));
-  for (const root of ids.map((id) => viewport.robotRoot(id))) if (root) box.union(boxIn(group, solidBox(root)));
+type Seen = Pick<Studio, 'viewport' | 'site'>;
+
+/** The box round items and robots, by their ids and keys, where they are now. */
+function boxOf({ viewport, site }: Seen, ids: readonly string[]): Box3 {
+  const box = extent(ids.flatMap((id) => solidsNow(site.plant, id)));
+  for (const root of ids.map((id) => viewport.robotRoot(id))) if (root) box.union(boxIn(viewport.site.group, solidBox(root)));
+  return box;
+}
+
+/** Bring things and robots close, or everything when there are none; the second time back to where the camera was. */
+export function viewThings(studio: Seen, ids: readonly string[]): void {
+  const box = boxOf(studio, ids), { siteCamera } = studio.viewport;
   if (box.isEmpty()) siteCamera.whole();
   else siteCamera.close(box);
 }
 
+/** What is new on the stage and picked glides into view if it is out of it. */
+function showNew(studio: Studio): void {
+  const { store, viewport } = studio, all = () => new Set([...store.state.site.items.map((i) => i.id), ...store.state.scene.map((r) => r.key)]);
+  let known = all();
+  store.on(['picked'], ({ mode, picked }) => {
+    const fresh = picked.filter((id) => !known.has(id));
+    known = all();
+    const box = mode === 'stage' && fresh.length ? boxOf(studio, fresh) : null;
+    if (box && !box.isEmpty()) viewport.siteCamera.show(box);
+  });
+}
+
 /** F shows what is picked, or everything, and T looks straight down; a double click brings a thing or a robot close. */
 export function bindSiteViews(studio: Studio): void {
-  const { viewport, store, site } = studio;
+  const { viewport, store } = studio;
+  showNew(studio);
   addEventListener('keydown', (e) => {
     if (store.state.mode !== 'stage' || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea, select')) return;
     const key = e.key.toLowerCase();
@@ -38,10 +59,7 @@ export function bindSiteViews(studio: Studio): void {
   });
 
   viewport.canvas.addEventListener('dblclick', ({ clientX: x, clientY: y }) => {
-    if (store.state.mode !== 'stage') return;
-    const caster = viewport.ray(x, y), { from, dir } = viewport.aim.ray(x, y);
-    const far = (o: Object3D | null) => (o && firstSeen(caster, [o])?.distanceTo(caster.ray.origin)) ?? Infinity;
-    const robot = viewport.robotAt(x, y), id = robot && far(viewport.robotRoot(robot)) < far(viewport.site.group) ? robot : itemOn(site.plant, from, dir)?.id;
-    if (id) viewThings(studio, [id]);
+    const on = store.state.mode === 'stage' ? underPixel(studio, x, y) : null;
+    if (on) viewThings(studio, [on.id]);
   });
 }

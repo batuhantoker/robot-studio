@@ -46,8 +46,8 @@ export function sceneControls(studio: Studio): SceneControls {
     setBase: (key, base) => setBase(store, key, base),
     frameAll: () => viewport.frameAll(),
     inset: (right) => viewport.setPanelInset(right),
-    // Looking out, a click is for the camera.
-    robotAt: (x, y) => (studio.pilot.lookingOut ? null : viewport.robotAt(x, y)),
+    // Looking out, a click is for the camera; on a stage being built it picks what stands there.
+    robotAt: (x, y) => (studio.pilot.lookingOut || store.state.mode === 'stage' ? null : viewport.robotHit(x, y)?.key ?? null),
     robotRoot: (key) => viewport.robotRoot(key),
     onChange: (fn) => void store.on(['scene', 'activeKey'], fn),
     onStatus: (fn) => {

@@ -1,0 +1,44 @@
+/** The Stage tab, and all there is over the stage while it is built, with what does the work behind them. */
+import type { Layout } from '../../ui/shell/layout';
+import { noteLine } from '../../ui/shell/note';
+import { mountChosenBar } from '../../ui/site/chosen/bar';
+import type { Desk } from '../../ui/site/desk';
+import { mountOver } from '../../ui/site/over/over';
+import { mountSitePanel } from '../../ui/site/panel';
+import { actsOn } from '../../ui/site/picked/acts';
+import { sharing } from '../../ui/site/share';
+import type { SceneControls } from '../../ui/stage/scene-robots/controls';
+import { bindSiteClipboard } from '../controller/site/edit/clipboard';
+import { bindSiteKeys } from '../controller/site/edit/keys';
+import { bindSiteViews, viewCentre, viewThings } from '../controller/site/place';
+import type { Studio } from '../controller/studio/studio';
+import { catalog } from '../robots/catalog';
+import { linkTo } from '../site/sharing';
+
+export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElement, studio: Studio, robots: SceneControls): Desk {
+  const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note');
+  const desk: Desk = {
+    store, site, editing, robots, note,
+    add: (kind, set) => {
+      const more = site.add(kind, viewCentre(studio), set);
+      if (more) note(more);
+    },
+    carry: (kind) => editing.carry(kind),
+    choose: (fits, then) => editing.choose(fits, then),
+    point: (id) => editing.point(0, 0, id),
+    show: (...ids) => viewThings(studio, ids),
+    pixel: (p) => viewport.aim.pixel(p),
+    onFrame: (fn) => viewport.onFrame(() => fn()),
+    middle: () => viewCentre(studio),
+    share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
+  };
+  editing.say = note;
+  mountSitePanel(tab, desk);
+  mountChosenBar(stack, desk);
+  mountOver(layout.stage, desk);
+  const act = (i: 1 | 2) => { const it = actsOn(desk, store.state.picked)[i]; if (it.off) note(it.title.split('  (')[0]); else it.run(); };
+  bindSiteKeys(studio, editing, { copy: () => act(1), remove: () => act(2) });
+  bindSiteClipboard(studio, editing);
+  bindSiteViews(studio);
+  return desk;
+}

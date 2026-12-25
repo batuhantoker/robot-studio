@@ -61,15 +61,15 @@ export class Robots {
     return ray;
   }
 
-  /** The placement key of the robot under a canvas pixel, the active one included. */
-  robotAt(x: number, y: number): string | null {
+  /** The placement key of the robot under a canvas pixel, the active one included, and how far away it is (m). */
+  robotHit(x: number, y: number): { key: string; d: number } | null {
     const ray = this.ray(x, y);
     let best: { key: string; d: number } | null = null;
     for (const [key, root] of this.models()) {
       const hit = solidHit(ray, root);
       if (hit && (!best || hit.distance < best.d)) best = { key, d: hit.distance };
     }
-    return best?.key ?? null;
+    return best;
   }
 
   /** Module id under a canvas pixel, for click-to-isolate. */

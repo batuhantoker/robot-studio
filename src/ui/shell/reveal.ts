@@ -15,3 +15,9 @@ export function onReveal(fn: (tab: PanelTab, settings: boolean) => void): void {
 }
 
 export const sideOf = (tab: PanelTab): 'left' | 'right' => (tab === 'robots' || tab === 'build' || tab === 'stage' ? 'left' : 'right');
+
+const making: (() => void)[] = [];
+
+/** On a phone the open sheet goes away, for something on the stage that needs all of it. */
+export const makeRoom = (): void => making.forEach((fn) => fn());
+export const onMakeRoom = (fn: () => void): void => void making.push(fn);

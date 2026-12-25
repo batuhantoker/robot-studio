@@ -4,7 +4,7 @@ import type { StudioState } from '../../../app/state/types';
 import { h } from '../../dom/h';
 import { ICON, icon } from '../icons';
 import type { Layout } from '../layout';
-import { type PanelTab, onReveal, sideOf } from '../reveal';
+import { type PanelTab, onMakeRoom, onReveal, sideOf } from '../reveal';
 import { whileStaging } from '../staging';
 import { isMobile, onMobileChange } from './media';
 
@@ -54,6 +54,7 @@ export function mountMobileDock(layout: Layout, store: Store<StudioState>): void
     if (nav) new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
   }
   onReveal((tab, settings) => isMobile() && show(tab, settings));
+  onMakeRoom(() => open && set(null));
   // Picking a robot from the sheet shows it.
   store.on(['activeId'], () => isMobile() && open === 'left' && activeTab(asides.left) === 'robots' && set(null));
   store.on(['picked'], (s) => !s.picked.length && fits() && set(null));

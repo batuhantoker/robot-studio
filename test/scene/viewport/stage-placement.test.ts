@@ -124,9 +124,10 @@ describe('a robot that moves while another is in control', () => {
       camera.position.set(3, -4, z);
       camera.lookAt(3, 0, z);
       camera.updateMatrixWorld();
-      return view.robotAt(200, 200);
+      return view.robotHit(200, 200);
     };
-    expect(aim(0.75)).toBe('r2');
+    expect(aim(0.75)?.key).toBe('r2');
+    expect(aim(0.75)!.d).toBeGreaterThan(3);
     expect(aim(-0.25)).toBeNull();
   });
 

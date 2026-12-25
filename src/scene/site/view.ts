@@ -8,6 +8,7 @@ import type { Drawing } from './drawing';
 import { DRAWS } from './draws';
 import { extent } from './extent';
 import { GoodsView } from './goods/view';
+import { Ghost } from './marks/ghost';
 import { Outline } from './marks/outline';
 import { release } from './shapes';
 
@@ -36,11 +37,13 @@ export class SiteView {
   readonly shading = new THREE.Box3();
   private readonly items = new Map<string, Shown>();
   private readonly goods = new GoodsView();
-  private readonly outlines: Outline[] = [];
+  private readonly outlines = { picked: [] as Outline[], pointed: [] as Outline[] };
+  private readonly ghost = new Ghost();
   private readonly eye = new THREE.Vector3();
 
   constructor() {
     this.group.add(this.goods.group);
+    this.seeThrough.add(this.ghost.group);
     this.visible = false;
   }
 
@@ -79,13 +82,17 @@ export class SiteView {
 
   /** Mark what is picked, and nothing else. */
   pick(things: readonly Standing[]): void {
-    while (this.outlines.length < things.length) {
-      const line = new Outline();
-      this.outlines.push(line);
-      // Not a part of the place: ambient occlusion passes it by.
-      this.seeThrough.add(line.group);
-    }
-    this.outlines.forEach((o, i) => o.show(things[i] ?? null));
+    this.mark('picked', things);
+  }
+
+  /** The same for what is pointed at. */
+  point(things: readonly Standing[]): void {
+    this.mark('pointed', things);
+  }
+
+  /** Show things pale that aren't there yet, and nothing else. */
+  imagine(things: readonly Placed[]): void {
+    this.ghost.show(things);
   }
 
   /** Stand everything as it is at this moment. */
@@ -98,6 +105,19 @@ export class SiteView {
   look(from: THREE.Vector3): void {
     if (!this.visible) return;
     for (const { drawing } of this.items.values()) drawing.seen?.(drawing.group.worldToLocal(this.eye.copy(from)));
+    this.seeThrough.worldToLocal(this.eye.copy(from));
+    for (const o of this.outlines.picked) o.seen(this.eye);
+  }
+
+  private mark(look: 'picked' | 'pointed', things: readonly Standing[]): void {
+    const lines = this.outlines[look];
+    while (lines.length < things.length) {
+      const line = new Outline(look);
+      lines.push(line);
+      // Not a part of the place: ambient occlusion passes it by.
+      this.seeThrough.add(line.group);
+    }
+    lines.forEach((o, i) => o.show(things[i] ?? null));
   }
 
   private add(id: string, as: string, { item, it }: Placed): void {

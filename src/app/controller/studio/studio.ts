@@ -23,7 +23,8 @@ import { TrajectoryRecorder } from '../render/recorder';
 import { RubikController } from '../rubik/controller';
 import { SiteController } from '../site/controller';
 import { drawnRobots } from '../site/robots';
-import { bindSiteEditing } from '../site/edit/editing';
+import { Editing } from '../site/edit/editing';
+import { bindSitePointer } from '../site/edit/pointer';
 import { Bystanders } from '../stage/bystanders';
 import { Crew } from '../stage/crew';
 import { MAX_ROBOTS, RobotLoader, type Status } from '../stage/loader';
@@ -53,6 +54,7 @@ export class Studio {
   readonly rubik: RubikController;
   /** The stage the user builds. */
   readonly site: SiteController;
+  readonly editing: Editing;
   readonly recorder: TrajectoryRecorder;
   /** The robots that aren't in control. */
   readonly crew: Crew;
@@ -101,7 +103,8 @@ export class Studio {
     wireStore(this);
     watchReach(store, () => this.session);
     bindPicking(host, this.viewport, store);
-    bindSiteEditing(this);
+    this.editing = new Editing(this);
+    bindSitePointer(this, this.editing);
     bindStopDrag(this.viewport, this.overlays, store, () => this.analysis.stopTips(), (i, p) => this.analysis.moveStop(i, p, 40));
     bindLimbDrag(this.viewport, this.overlays, store, (limb, p) => {
       const s = store.state;
