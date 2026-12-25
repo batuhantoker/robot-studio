@@ -8,15 +8,19 @@ export interface Group {
   ids: readonly string[];
 }
 
-/** What stands longest comes first, so that a line keeps its number while others are built. */
+/** The lines by the names they go by everywhere, last what stands alone. What stands longest comes first, so that a line keeps its number while others are built. */
+export function linesOf(layout: Layout): Group[] {
+  const age = new Map(layout.site.items.map((it, i) => [it.id, i])), first = (line: readonly string[]) => Math.min(...line.map((id) => age.get(id)!));
+  const all = lines(layout).sort((a, b) => first(a) - first(b));
+  return [...all.filter((l) => l.length > 1).map((ids, i) => ({ title: i ? `Line ${i + 1}` : 'Line', ids })), { title: 'On their own', ids: all.filter((l) => l.length === 1).flat() }];
+}
+
 export function groupsOf(layout: Layout): Group[] {
-  const { items, site } = layout, ids = site.items.map((i) => i.id).filter((id) => items.has(id)), age = new Map(ids.map((id, i) => [id, i]));
-  const first = (line: readonly string[]) => Math.min(...line.map((id) => age.get(id)!));
-  const all = lines(layout).sort((a, b) => first(a) - first(b)), alone = all.filter((l) => l.length === 1).flat();
+  const { items, site } = layout, ids = site.items.map((i) => i.id).filter((id) => items.has(id)), all = linesOf(layout);
   return [
-    ...all.filter((l) => l.length > 1).map((line, i) => ({ title: i ? `Line ${i + 1}` : 'Line', ids: line })),
+    ...all.slice(0, -1),
     ...GROUPS.filter((g) => g.id !== 'belts' && g.id !== 'machines').map(({ id: group, label }) => ({ title: label, ids: ids.filter((id) => items.get(id)!.kind.group === group) })),
-    { title: 'On their own', ids: alone },
+    ...all.slice(-1),
   ].filter((g) => g.ids.length);
 }
 

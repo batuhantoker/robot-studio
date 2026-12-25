@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { layout } from '@/core/site/layout';
+import { groupsOf } from '@/ui/site/list/groups';
 import { flowsOf, robotSays } from '@/ui/site/run/flows';
 import { chain, item, site } from '../../../support/site';
 import { at, line, meeting, milling } from '../../../support/shops';
@@ -24,6 +25,14 @@ it('has none for plain belts, people and furniture', () => {
 it('numbers the lines as they stand, also past one without a row, and tells apart what stands alone', () => {
   const found = rows(...line({}, ['belt-1']), ...chain(at(0, 5), ['belt-2'], ['belt-3']), ...chain(at(0, 9), ['infeed-2'], ['belt-4']), item('mill-1', 0, 14));
   expect(found).toEqual([{ title: 'Line', ids: ['infeed-1', 'outfeed-1'] }, { title: 'Line 3', ids: ['infeed-2'] }, { title: 'On their own', ids: ['mill-1'] }]);
+});
+
+it('gives a line the number it has in the list of what is on the stage', () => {
+  const back = chain(at(0, 5), ['belt-2'], ['outfeed-2']), all = [...chain(at(0), ['infeed-1'], ['belt-1']), ...back, ...chain(at(0, 9), ['infeed-3'], ['outfeed-3'])];
+  for (const items of [all, [...all].reverse()]) {
+    const there = layout(site(...items)), listed = new Map(groupsOf(there).map(({ title, ids }) => [title, ids]));
+    for (const { title, ids } of flowsOf(there)) for (const id of ids) expect([title, listed.get(title)!.includes(id)]).toEqual([title, true]);
+  }
 });
 
 it('tells what a robot does: its motion, or that it holds still', () => {
