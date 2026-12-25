@@ -1,0 +1,58 @@
+/** The ready-made stages, at work for a quarter of an hour. */
+import { describe, expect, it } from 'vitest';
+import { problems } from '@/core/site/check/all';
+import { stuck } from '@/core/site/check/stuck';
+import { moved } from '@/core/site/edit/change';
+import { READY, isUntouched, siteOf } from '@/core/site/ready/all';
+import { Plant } from '@/core/site/run/plant';
+import { readSite } from '@/core/site/saved';
+import type { Site } from '@/core/site/types';
+import { told } from '../../../support/checks';
+
+/** The least that has gone out by then. */
+const OUT: Record<string, number> = { machining: 15, packing: 55, sorting: 150, workshop: 12, storage: 45, empty: 0 };
+/** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */
+const PATIENT = 20;
+
+const robotsOn = ({ robots = [] }: Site) => new Map(robots.map(({ key, at }) => [key, { at, solids: [{ part: 'robot', shape: 'box' as const, at: { ...at, z: 0 }, size: [0.5, 0.5, 0.6] as [number, number, number] }] }]));
+
+/** Who has a way to go and hasn't got on for so long. */
+function* standing(plant: Plant): Generator<string[], never> {
+  const last = new Map<string, { at: string; since: number }>();
+  for (;;) {
+    yield [...plant.layout.items].flatMap(([id, { kind }]) => {
+      if (kind.group !== 'people') return [];
+      const { at, walk } = plant.memory(id) as { at: { x: number; y: number }; walk: unknown }, now = `${at.x.toFixed(3)} ${at.y.toFixed(3)}`, was = last.get(id);
+      if (!walk || was?.at !== now) last.set(id, { at: now, since: plant.time });
+      return walk && plant.time - last.get(id)!.since > PATIENT ? [`${id}: ${plant.says(id)?.text}`] : [];
+    });
+  }
+}
+
+describe.each(READY.map((r) => [r.id, r] as const))('the ready-made stage %s', (id, ready) => {
+  it('has nothing wrong with it, nor after a quarter of an hour, and brings out parts all the time', () => {
+    const site = siteOf(ready, id), plant = new Plant(site), stands = standing(plant), said = new Set<string>();
+    const look = () => [...problems(plant.layout, robotsOn(site)), ...stuck(plant)].forEach((p) => said.add(told(plant.layout, p)));
+    look();
+    for (let t = 1; t <= 900; t++) {
+      plant.advance(1);
+      if (t % 5 === 0) stuck(plant).forEach((p) => said.add(told(plant.layout, p)));
+      stands.next().value.forEach((s) => said.add(s));
+    }
+    look();
+    expect([...said]).toEqual([]);
+    expect(plant.tally.went).toBeGreaterThanOrEqual(OUT[id]);
+  });
+
+  it('is only itself for as long as nobody changes it', () => {
+    const site = siteOf(ready, 'mine', 'Mine'), { items } = site, turned = { ...site, robots: site.robots!.slice(0, 2).map((r) => ({ ...r, entry: 'cad:ur5e', at: { ...r.at, yaw: r.at.yaw + Math.PI } })) };
+    const away = moved(site, { [items.at(-1)!.id]: { ...items.at(-1)!.at, x: items.at(-1)!.at.x + 0.1 } }), beside = { ...site, robots: [{ key: 'main', at: { x: 0.123, y: 0, yaw: 0 } }] };
+    expect([site, turned, readSite(JSON.parse(JSON.stringify(turned)))!, { ...site, robots: [] }].map(isUntouched)).toEqual([true, true, true, true]);
+    expect([away, beside, { ...site, items: items.slice(1) }, { ...site, items: items.map((i, n) => (n ? i : { ...i, set: { ...i.set, height: 7 } })) }].map(isUntouched)).toEqual([false, false, false, false]);
+  });
+});
+
+it('offers stages by names and numbers of their own', () => {
+  for (const all of [READY.map((r) => r.id), READY.map((r) => r.name), ...READY.map((r) => r.items.map((i) => i.id))]) expect(new Set(all).size).toBe(all.length);
+  expect(READY.every((r) => r.places.length === 4)).toBe(true);
+});

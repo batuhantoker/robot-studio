@@ -15,8 +15,8 @@ import { pack, robots } from './pack';
 export const FRAME = 1 / 64;
 
 const page = vi.hoisted(() => {
-  /** Takes any call; what is written on it has a width. */
-  const paper = new Proxy({}, { get: (_, key) => () => (key === 'measureText' ? { width: 20 } : undefined), set: () => true });
+  /** Takes any call; what is written on it has a width, and shades take colours. */
+  const paper = new Proxy({}, { get: (_, key) => () => (key === 'measureText' ? { width: 20 } : key === 'createLinearGradient' ? { addColorStop() {} } : undefined), set: () => true });
   const element = () => ({
     style: {}, classList: { contains: () => false }, clientWidth: 400, clientHeight: 400,
     append() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {},

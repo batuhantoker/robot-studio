@@ -2,23 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { roomOf, scrapes } from '@/app/collision/scenery';
 import type { Placed } from '@/app/collision/stage';
 import type { Vec3 } from '@/core/math/linear/vec';
-import { rodrigues } from '@/core/math/linear/mat3';
-import { matToQuat } from '@/core/math/linear/transform';
 import { out } from '@/core/site/frames';
 import { letGo, take } from '@/core/site/run/hands';
 import { Plant } from '@/core/site/run/plant';
 import { Things } from '@/core/site/run/things';
 import type { Item } from '@/core/site/types';
 import { item, site } from '../../support/site';
-
-/** A robot that is a stick, 1 m long and 6 cm thick, that lies along x with its tip at the origin of its body, which is at `p` and turned by `yaw`. */
-function stick(p: Vec3, yaw = 0, base = 'fixed', at: Vec3 = [0, 0, 0]): Placed {
-  const corners = [-1, 0].flatMap((x) => [-0.03, 0.03].flatMap((y) => [-0.03, 0.03].flatMap((z) => [x, y, z])));
-  const faces = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
-  const part = { body: 1, module: 'm', places: [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]], mesh: () => ({ vertices: corners, faces }) };
-  const frames = () => ({ xpos: Float64Array.from([0, 0, 0, ...p]), xquat: Float64Array.from([1, 0, 0, 0, ...matToQuat(rodrigues([0, 0, 1], yaw))]) });
-  return { key: 'main', q: [], body: null, running: false, at: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: at }, session: { base, assembly: { drawn: [part], modules: [{ id: 'm', label: 'stick' }] }, collision: { frames } } } as unknown as Placed;
-}
+import { stick } from '../../support/stick';
 
 function on(...items: Item[]) {
   const plant = new Plant(site(...items)), things = new Things(plant);

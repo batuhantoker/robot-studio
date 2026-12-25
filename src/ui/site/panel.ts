@@ -9,11 +9,12 @@ import type { Desk } from './desk';
 import { listPane } from './list/pane';
 import { pickedPane } from './picked/pane';
 import { stagesHead } from './stages/head';
+import { readyStages } from './stages/open';
 
 type View = 'add' | 'list';
 
 export function mountSitePanel(pane: HTMLElement, desk: Desk): void {
-  const { store } = desk, add = addPane(desk), views: Record<View, HTMLElement> = { add: add.el, list: listPane(desk) };
+  const { store } = desk, ready = readyStages(desk), add = addPane(desk, ready), views: Record<View, HTMLElement> = { add: add.el, list: listPane(desk) };
   const count = h('i'), tabs = segmented<View>([['add', 'Add'], ['list', 'On the stage']], 'add', (v) => show(v));
   const show = (view: View) => {
     tabs.set(view);
@@ -29,7 +30,7 @@ export function mountSitePanel(pane: HTMLElement, desk: Desk): void {
   standing.append(' ', count);
   show('add');
   pane.classList.add('site-tab');
-  pane.append(stagesHead(desk, (open) => (body.hidden = open)), body);
+  pane.append(stagesHead(desk, (open) => (body.hidden = open), ready), body);
   const tell = () => (count.textContent = String(store.state.site.items.length + store.state.scene.length));
   store.on(['site', 'scene'], tell);
   tell();

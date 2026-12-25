@@ -18,6 +18,7 @@ import { bindSiteViews, seeThings, viewCentre, viewThings } from '../site/place'
 import { stopped } from '../site/problems/stopped';
 import { Touching } from '../site/problems/touching';
 import { Wrong } from '../site/problems/wrong';
+import { startSite } from '../site/start';
 import type { Studio } from '../studio/studio';
 
 /** Has the keys of the stage while it has the focus. */
@@ -32,6 +33,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note'), touching = new Touching(studio);
   const desk: Desk = {
     store, site, editing, robots, note,
+    start: (next) => startSite(studio, next),
     add: (kind, set) => {
       const more = site.add(kind, viewCentre(studio), set);
       if (more) note(more);

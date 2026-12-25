@@ -1,9 +1,10 @@
 /** Where things are at an inspection station: along it from its way in, up from its belts, and aside from its middle (m). */
 import { SIDE } from '../../belts/belt';
 
-export const LONG = 1.31;
+/** A tote that is turned down ends short of the way out, else what is behind takes it for its next one. */
+export const LONG = 1.34;
 /** One belt runs under the hood, the other to where goods part. */
-export const ENDS = [0.655, LONG] as const;
+export const ENDS = [LONG / 2, LONG] as const;
 /** The hood, its opening, and the camera in the middle of it that looks down. */
 export const HOOD = { from: 0.08, to: 0.6, high: 0.56, opening: 0.36, wall: 0.03 } as const;
 export const CAMERA = 0.34;

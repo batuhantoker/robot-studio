@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() 
 vi.stubGlobal('location', { search: '?robot=planar_3r' });
 
 export function deskOf(items: Item[], keys = ['main']) {
-  const scene = keys.map((key, i) => ({ key, entryId: 'planar_3r', base: { x: 0, y: i * 2 - 20, yaw: 0 }, parked: null }));
+  const scene = keys.map((key, i) => ({ key, entryId: 'preset:planar_3r', base: { x: 0, y: i * 2 - 20, yaw: 0 }, parked: null }));
   const store = new Store<StudioState>({ ...initialState(null), mode: 'stage', scene, site: siteOf(...items) });
   const site = new SiteController(store, { visible: true, show() {}, pose() {}, pick() {} }, { preview() {}, settle() {}, footOf: () => null, bodies: () => [] });
   const names = keys.map((key) => ({ key, name: `Robot ${key}`, base: { x: 0, y: 0, yaw: 0 }, active: key === 'main' }));

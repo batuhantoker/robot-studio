@@ -11,6 +11,9 @@ export function nextName(name: string, taken: readonly string[]): string {
   }
 }
 
+/** Whether a stage is called this, or this with a number behind it. */
+export const isNamed = (name: string, base: string): boolean => name === base || (name.startsWith(`${base} `) && /^\d{1,3}$/.test(name.slice(base.length + 1)));
+
 const count = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
 
 /** "17 things, 1 robot". */

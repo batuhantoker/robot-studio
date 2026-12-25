@@ -1,5 +1,5 @@
 /** The user's stages: a new one, theirs to open, copy and delete, and ready-made ones to start from. */
-import { addSite, freshSite, isWaiting, loadSites, onSitesElsewhere } from '../../../app/site/storage';
+import { addSite, freshSite, isWaiting, onSitesElsewhere } from '../../../app/site/storage';
 import type { Site } from '../../../core/site/types';
 import { CHECK, COPY, TRASH } from '../../builder/parts/icons';
 import { h, replace } from '../../dom/h';
@@ -9,7 +9,8 @@ import type { Desk } from '../desk';
 import { group } from '../group';
 import { drawn } from '../icons';
 import { deleting } from './deleting';
-import { contentOf, goneText, nextName } from './names';
+import { contentOf, nextName } from './names';
+import { freeName, openStage, yours } from './open';
 import { planOf } from './plan';
 
 export interface StagesPane {
@@ -21,22 +22,8 @@ export interface StagesPane {
 /** The second click of a double one isn't meant for what stands there by then. */
 const single = (act: () => void) => (e: MouseEvent) => e.detail < 2 && act();
 
-/** Theirs that have something on them. The open one is as it stands here, whatever another tab has made of it. */
-function yours(open: Site): Site[] {
-  const all = loadSites().map((s) => (s.id === open.id ? open : s));
-  return (all.includes(open) ? all : [open, ...all]).filter((s) => s.items.length);
-}
-
 export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: readonly Ready[]): StagesPane {
-  const { store, site } = desk, list = h('div.site-kept');
-  const show = (next: Site) => {
-    // Its things may have the same ids as those that are picked here.
-    site.pick();
-    const gone = goneText(site.open(next));
-    // All of it, wherever the camera was on the last one.
-    desk.see();
-    if (gone) desk.note(gone);
-  };
+  const { store } = desk, list = h('div.site-kept'), show = (next: Site) => openStage(desk, next);
   const row = (s: Site): HTMLElement => {
     const open = s.id === store.state.site.id, { name } = s;
     const go = (e: MouseEvent) => {
@@ -65,8 +52,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
     else desk.note('This browser has no room left for another stage.');
   };
   const begin = (e: MouseEvent) => {
-    const names = yours(store.state.site).map((s) => s.name), { name } = freshSite();
-    show(freshSite(names.includes(name) ? nextName(name, names) : name));
+    show(freshSite(freeName(freshSite().name, store.state.site)));
     close(!e.detail);
   };
   const bin = deleting(desk, () => yours(store.state.site), show, fill);

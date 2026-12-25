@@ -4,7 +4,7 @@ import type { Editing } from '../../app/site/edit/editing';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { Vec3 } from '../../core/math/linear/vec';
-import type { Settings, Spot } from '../../core/site/types';
+import type { Settings, Site, Spot } from '../../core/site/types';
 import type { Say } from '../shell/note';
 import type { SceneControls } from '../stage/scene-robots/controls';
 
@@ -23,6 +23,8 @@ export interface Desk {
   editing: Editing;
   /** The robots that stand there: their names, what they do, and adding one. */
   robots: SceneControls;
+  /** Open a copy of a ready-made stage: its robots stand where they touch nothing, and it is in the middle of its work. */
+  start(site: Site): void;
   /** Put a new thing on the stage where the user looks, and pick it. */
   add(kind: string, set?: Settings): void;
   /** Take a new thing in hand, which goes along with the pointer until it is let go. */

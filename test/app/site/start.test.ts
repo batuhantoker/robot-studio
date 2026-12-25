@@ -1,0 +1,58 @@
+/** A ready-made stage as it opens: where its robots stand, and how far its work has got. */
+import { openStudio } from '../../support/studio';
+import { describe, expect, it } from 'vitest';
+import { Touching } from '@/app/site/problems/touching';
+import { settled, startSite } from '@/app/site/start';
+import { READY, siteOf } from '@/core/site/ready/all';
+import { spot } from '@/core/site/ready/lay';
+import { Plant } from '@/core/site/run/plant';
+import { Things } from '@/core/site/run/things';
+import type { Item } from '@/core/site/types';
+import { item, site } from '../../support/site';
+import { stick } from '../../support/stick';
+
+/** Sticks 1 m long that stand somewhere else, and lie behind the place they stand at, half a metre up. */
+function put(items: Item[], places: ReturnType<typeof spot>[], keys = ['main']) {
+  const at = spot(20, 30, 90), there = keys.map((key) => ({ ...stick([0, 0, 0.5], Math.PI / 2, 'fixed', [20, 30, 0]), key }));
+  return settled(keys.map((key) => ({ key, at })), there, places, new Things(new Plant(site(...items))).all()).map((r) => [r.key, r.at.x, r.at.y, Math.round((r.at.yaw * 180) / Math.PI)]);
+}
+const posts = (x: number, y: number, ...sides: [number, number][]) => sides.map(([i, j], n) => item(`bollard-${x}${n}`, x + 0.6 * i, y + 0.6 * j));
+const BEHIND: [number, number] = [-1, 0], AHEAD: [number, number] = [1, 0], LEFT: [number, number] = [0, 1], RIGHT: [number, number] = [0, -1];
+
+describe('where robots stand on it', () => {
+  it('is the first place, as it is, while nothing is in the way', () => {
+    expect(put([], [spot(1, 0), spot(5, 0)])).toEqual([['main', 1, 0, 0]]);
+    expect(put(posts(1, 0, AHEAD, LEFT, RIGHT), [spot(1, 0), spot(5, 0)])).toEqual([['main', 1, 0, 0]]);
+  });
+
+  it('is turned round where something is, by as little as it takes to be free', () => {
+    expect(put(posts(1, 0, BEHIND), [spot(1, 0), spot(5, 0)])).toEqual([['main', 1, 0, 180]]);
+    expect(put(posts(1, 0, BEHIND, AHEAD), [spot(1, 0), spot(5, 0)])).toEqual([['main', 1, 0, 90]]);
+    expect(put(posts(1, 0, LEFT), [spot(1, 0, -90), spot(5, 0)])).toEqual([['main', 1, 0, 90]]);
+  });
+
+  it('is the next place where no way to stand is free, and for another robot one that is left', () => {
+    const full = posts(1, 0, BEHIND, AHEAD, LEFT, RIGHT);
+    expect(put(full, [spot(1, 0), spot(5, 0)])).toEqual([['main', 5, 0, 0]]);
+    expect(put(full, [spot(1, 0), spot(5, 0), spot(9, 0, 90)], ['main', 'r2'])).toEqual([['main', 5, 0, 0], ['r2', 9, 0, 90]]);
+  });
+
+  it('is where least is touched when nothing is free, and as before when there is no place', () => {
+    const full = [...posts(1, 0, BEHIND, AHEAD, LEFT, RIGHT), item('bollard-9', 0.2, 0)];
+    expect(put(full, [spot(1, 0)])).toEqual([['main', 1, 0, 180]]);
+    expect(put([], [], ['main'])).toEqual([['main', 20, 30, 90]]);
+  });
+});
+
+it('opens a while into its work, with all robots at places of their own', async () => {
+  const { studio, store } = await openStudio('iiwa14', 'planar_3r'), storage = READY.find((r) => r.id === 'storage')!, { viewport, site: desk } = studio;
+  store.set({ surroundings: { ...store.state.surroundings, environment: 'built', motion: false }, mode: 'stage' });
+  viewport.setSurroundings(store.state.surroundings);
+  startSite(studio, siteOf(storage, 'mine', 'Aisle'));
+  const { site: now, scene, surroundings } = store.state, at = scene.map((r) => storage.places.findIndex((p) => p.x === r.base.x && p.y === r.base.y));
+  expect([now.id, now.name, surroundings.motion, scene.length, now.robots!.map((r) => r.key)]).toEqual(['mine', 'Aisle', true, 2, ['main', 'r2']]);
+  expect(at.every((i) => i >= 0) && at[0] !== at[1]).toBe(true);
+  expect(new Touching(studio).problems()).toEqual([]);
+  expect(desk.plant.time).toBeCloseTo(180, 6);
+  expect(desk.plant.tally.went).toBeGreaterThan(3);
+});
