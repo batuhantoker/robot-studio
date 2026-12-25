@@ -25,6 +25,7 @@ import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { initialState } from './bootstrap/initial-state';
 import { mountPanels } from './bootstrap/mount-panels';
 import { catalog, loadCatalog } from './library/catalog';
+import { bindAddress } from './library/link/address';
 import { bindScene } from './stage/scene';
 import { saveScene } from './stage/storage';
 import { Store } from './state/store';
@@ -35,6 +36,7 @@ inject({ mode: import.meta.env.DEV ? 'development' : 'production' });
 
 const store = new Store(initialState(await loadCatalog()));
 bindScene(store);
+bindAddress(store);
 // What the robot in control does changes every frame, so it is saved on the way out.
 document.addEventListener('visibilitychange', () => document.hidden && saveScene(store.state));
 const layout = createLayout(document.getElementById('app')!);

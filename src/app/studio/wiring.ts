@@ -1,8 +1,9 @@
 /** What follows from a change in the store, for the robot, the overlays, the analysis and the camera. */
 import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { compile } from '../../core/trajectory/plan';
+import { settleTool } from '../library/edit/tools';
 import { planOf } from '../modes/trajectory/playback';
-import { fittedTool, settleTool } from '../robots/tools/fitted';
+import { fittedTool } from '../robots/tools/fitted';
 import type { StudioState } from '../state/types';
 import { keepClipInView, keepStopsInView, keepSwingInView } from './framing';
 import { pinLimbs } from './input/targets';

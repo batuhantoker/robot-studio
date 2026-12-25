@@ -1,6 +1,7 @@
 /** What follows from a change in the store: stops, modes, the robot picked and the tool fitted. */
 import { describe, expect, it, vi } from 'vitest';
-import { fitTool, fittedTool } from '@/app/robots/tools/fitted';
+import { fitTool } from '@/app/library/edit/tools';
+import { fittedTool } from '@/app/robots/tools/fitted';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, StudioState } from '@/app/state/types';
 import type { Studio } from '@/app/studio/studio';

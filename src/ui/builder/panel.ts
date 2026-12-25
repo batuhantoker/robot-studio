@@ -1,6 +1,7 @@
 /** Robot builder: compose a chain from the joint catalogue; every edit re-validates and rebuilds. */
 import { roleOf } from '../../app/library/builder/parts';
-import { bindToolLink, fitTool, fittedTool, twinToolIssue } from '../../app/robots/tools/fitted';
+import { fitTool } from '../../app/library/edit/tools';
+import { fittedTool, twinToolIssue } from '../../app/robots/tools/fitted';
 import type { Store } from '../../app/state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../../app/state/types';
 import { armFit } from '../../cad/assembly/mjcf/mounts';
@@ -60,7 +61,6 @@ function twinTool(twin: TwinRef, kind: EffectorKind, pick: (kind: EffectorKind) 
 export function mountBuilder(el: HTMLElement, store: Store<StudioState>, commit: (raw: Raw) => void): void {
   const body = h('div');
   el.append(body);
-  bindToolLink(store);
   let open = 0;
   const render = (s: StudioState) => {
     if (!s.draft) {
