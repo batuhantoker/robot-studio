@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../math/linear/vec';
 import { into, out, turned } from '../../frames';
 import type { Pose, Spot } from '../../types';
 import { PERSON } from '../person';
-import { bodyMeets, loadMeets } from '../walk/meets';
+import { bodyMeets, loadMeets } from '../walk/others/meets';
 import { type Deed, type Walker, clean, does, roundTo, spotOf, toward } from '../walk/walker';
 import { type Block, blocksIn, clearOver, isFree, notBehind, roomAhead, roomOver, topUnder } from './ahead';
 import { CLOSEST, NEAR, OPEN, READY, behind, deepOf, gripOf, wideOf } from './load';

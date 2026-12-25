@@ -2,7 +2,7 @@
 import { flat, out, upon } from '../frames';
 import type { Kind, Made } from '../kind';
 import type { Spot } from '../types';
-import { type Side, sidesOf } from './sides';
+import { type Side, sidesOf } from './parts/sides';
 
 export interface RailSet extends Record<string, string> {
   rails: string;

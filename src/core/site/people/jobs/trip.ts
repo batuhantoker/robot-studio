@@ -1,17 +1,17 @@
 /** A trip: to something to take it, or with it to where it belongs. */
-import type { Good } from '../../goods';
 import { into } from '../../frames';
+import type { Good } from '../../goods';
 import type { Say } from '../../run/behaviour';
 import type { Pose, Spot } from '../../types';
 import { begins, facing, giveUp, isThere } from '../hands/deed';
 import { flows } from '../hands/rides';
 import { getsNowhere } from '../hands/vain';
-import { withoutRobots } from '../walk/crowd';
 import { go } from '../walk/go';
+import { withoutRobots } from '../walk/others/crowd';
 import { type Deed, type Goal, type Walker, does, halt, spotOf } from '../walk/walker';
-import { say } from './words';
 import { type Aim, getsHold, isBusy, isInReach, toPut, toTake } from './aims';
 import { GETS, isFar, isTaken } from './stands';
+import { say } from './words';
 
 /** `none`: there is nothing to take, or no room to set it down; `lost`: no way there; `far`: out of reach from where one stands; `robot`: one is in the way there; `tight`: too little room to stand or turn at it. */
 export type Trip = 'busy' | 'waits' | 'none' | 'lost' | 'far' | 'robot' | 'tight';

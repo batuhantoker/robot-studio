@@ -1,6 +1,6 @@
 /** What is read while it changes: a sentence has to hold for a moment before it shows, and a number doesn't follow every wobble. */
-import type { Tally } from '../../../core/site/run/tally';
-import type { Verdict } from '../../../core/site/run/verdict';
+import type { Tally } from '../../../core/site/run/counts/tally';
+import type { Verdict } from '../../../core/site/run/counts/verdict';
 
 /** So many times in a row, at four looks a second. */
 const LOOKS = 4;

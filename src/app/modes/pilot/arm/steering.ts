@@ -7,7 +7,7 @@ import { contactText } from '../../../../core/collision/hull';
 import type { Mat3 } from '../../../../core/math/linear/mat3';
 import { type Vec3, norm, sub } from '../../../../core/math/linear/vec';
 import { servo } from '../../../../core/solvers/ik/servo';
-import { ToolHandle } from '../../../../scene/overlays/tool-handle';
+import { ToolHandle } from '../../../../scene/overlays/handles/tool-handle';
 import { bodyFor } from '../../../robots/body';
 import { raised } from '../../../robots/home/start';
 import type { RobotSession } from '../../../robots/session';

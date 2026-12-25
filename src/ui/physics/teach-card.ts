@@ -2,7 +2,7 @@
 import type { ControlLab } from '../../app/modes/physics/learn/lab';
 import type { Method } from '../../app/modes/physics/learn/run';
 import { GAIN_KEYS } from '../../core/control/gains';
-import { runColor } from '../../scene/overlays/runs';
+import { runColor } from '../../scene/overlays/paths/runs';
 import { h } from '../dom/h';
 import { LineChart } from '../widgets/chart/line-chart';
 import { segmented } from '../widgets/segmented';

@@ -1,5 +1,5 @@
 /** Why a kind can't be added to a stage as it is. */
-import { fullNote } from '../../../core/site/edit/land';
+import { fullNote } from '../../../core/site/edit/landing/where';
 import { FULL } from '../../../core/site/edit/place';
 import type { Kind } from '../../../core/site/kind';
 import type { Site } from '../../../core/site/types';

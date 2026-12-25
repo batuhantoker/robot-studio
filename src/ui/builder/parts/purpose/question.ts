@@ -7,7 +7,7 @@ import type { StudioState } from '../../../../app/state/types';
 import { recipeText } from '../../../../core/build/link';
 import { PURPOSES, PURPOSE_IDS, type PurposeId } from '../../../../core/purpose/table';
 import { h, replace } from '../../../dom/h';
-import { ICON, icon } from '../../../shell/icons';
+import { ICON, icon } from '../../../widgets/icons';
 import { ARROW } from '../icons';
 import { partsRow, purposePicture, purposeRow, robotRow } from './rows';
 

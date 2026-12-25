@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindSiteKeys } from '@/app/site/edit/keys';
-import { handsOn, px } from '../../../support/hands-on';
-import { chain, item } from '../../../support/site';
-import { thing } from '../../../support/site-desk';
+import { thing } from '../../../support/site/desk';
+import { handsOn, px } from '../../../support/site/hands-on';
+import { chain, item } from '../../../support/site/made';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());

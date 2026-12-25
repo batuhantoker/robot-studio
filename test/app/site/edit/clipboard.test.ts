@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { bindSiteClipboard, understood, written } from '@/app/site/edit/clipboard';
-import { handsOn, px } from '../../../support/hands-on';
-import { item } from '../../../support/site';
+import { handsOn, px } from '../../../support/site/hands-on';
+import { item } from '../../../support/site/made';
 
 function stage() {
   const all = handsOn([item('bench-1', 2, 0), item('bench-2', -3, 0)]), board = { text: '' };

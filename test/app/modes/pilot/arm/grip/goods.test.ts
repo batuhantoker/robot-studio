@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
 import type { Item } from '@/core/site/types';
 import { stageBuilt } from '../../../../../support/built';
-import { item, site } from '../../../../../support/site';
+import { item, site } from '../../../../../support/site/made';
 
 /** A Husky with a UR5e at the middle of a stage, in Pilot, its tool pointing down. */
 async function at(...items: Item[]) {

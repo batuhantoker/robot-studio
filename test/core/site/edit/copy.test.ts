@@ -4,9 +4,9 @@ import { FULL, type Robots } from '@/core/site/edit/place';
 import { flat, upon } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Item, Site } from '@/core/site/types';
-import { arm, click, clicks } from '../../../support/clicks';
-import { clashes, joints, loose } from '../../../support/joints';
-import { item, site } from '../../../support/site';
+import { arm, click, clicks } from '../../../support/site/clicks';
+import { clashes, joints, loose } from '../../../support/site/joints';
+import { item, site } from '../../../support/site/made';
 
 const of = (s: Site, id: string) => s.items.find((i) => i.id === id)!;
 const none: Robots = new Map();

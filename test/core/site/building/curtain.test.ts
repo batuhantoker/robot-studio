@@ -4,9 +4,9 @@ import { upon } from '@/core/site/frames';
 import { Plant } from '@/core/site/run/plant';
 import { covers, overlap } from '@/core/site/solids';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/walker')).walker] }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/site/stages/walker')).walker] }));
 
 const curtain = (set: Settings = {}, yaw = 0) => item('curtain-1', 0, 0, yaw, set);
 const says = (plant: Plant) => (plant.advance(1 / 60), plant.says('curtain-1')!);

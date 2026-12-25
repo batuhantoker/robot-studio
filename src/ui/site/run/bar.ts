@@ -1,8 +1,8 @@
 /** The dock bar of the Stage mode: pause and run, start over, how fast its time goes by, the view from above, and how much it makes. */
 import type { StudioState } from '../../../app/state/types';
 import { h } from '../../dom/h';
-import { icon } from '../../shell/icons';
 import { reveal } from '../../shell/reveal';
+import { icon } from '../../widgets/icons';
 import { segmented } from '../../widgets/segmented';
 import type { Desk } from '../desk';
 import { hide, say } from './row';

@@ -1,7 +1,7 @@
 /** The stage the user builds: what is changed on it, how it runs, and how it is drawn. */
 import { type Patch, changed, without } from '../../core/site/edit/change';
 import { type History, begin, did, redone, undone } from '../../core/site/edit/history';
-import { landed } from '../../core/site/edit/land';
+import { landed } from '../../core/site/edit/landing/where';
 import type { Robots } from '../../core/site/edit/place';
 import { kindOf } from '../../core/site/kinds';
 import { Plant } from '../../core/site/run/plant';

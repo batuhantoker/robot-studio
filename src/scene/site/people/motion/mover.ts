@@ -4,13 +4,13 @@ import type { Doing, PersonMemory } from '../../../../core/site/people/person';
 import type { Spot } from '../../../../core/site/types';
 import { ease } from '../body/follow';
 import { resting, turning, walking } from './body';
-import { type Held, putFeet, toward } from './feet';
-import { stepLength } from './gait';
+import { stepLength } from './feet/gait';
+import type { Legs } from './feet/places';
+import { type Held, putFeet, toward } from './feet/planted';
+import { type Steps, goOn, stepsOf } from './feet/steps';
 import { type Hold, reach } from './reach';
 import type { Rig } from './rig';
 import { rested, stance } from './stance';
-import type { Legs } from './places';
-import { type Steps, goOn, stepsOf } from './steps';
 
 /** Seconds in which arms go over to something or let go of it, and how fast empty hands close on it (m/s). */
 const OVER = 0.33, CLOSING = 1.4;

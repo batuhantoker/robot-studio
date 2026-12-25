@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { underPixel } from '@/app/site/edit/under';
-import { handsOn, px } from '../../../support/hands-on';
-import { item } from '../../../support/site';
+import { handsOn, px } from '../../../support/site/hands-on';
+import { item } from '../../../support/site/made';
 
 it('is the nearest of things and robots, and says how high up it was met', () => {
   const { studio, seen } = handsOn([item('bench-1', 0, 0)]), at = (robots?: boolean) => underPixel(studio, ...px(0, 0), robots);

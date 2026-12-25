@@ -6,10 +6,10 @@ import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
 import { isFolded, setFolded } from '../shell/fold/memory';
-import { ICON, icon } from '../shell/icons';
 import { isMobile } from '../shell/mobile/media';
 import { whileStaging } from '../shell/staging';
 import { LineChart } from '../widgets/chart/line-chart';
+import { ICON, icon } from '../widgets/icons';
 import { segmented } from '../widgets/segmented';
 import { METRICS, type Metric } from './metrics';
 

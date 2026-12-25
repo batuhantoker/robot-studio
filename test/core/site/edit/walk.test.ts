@@ -6,7 +6,7 @@ import { layout } from '@/core/site/layout';
 import { Plant } from '@/core/site/run/plant';
 import { readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
-import { arm, clicks } from '../../../support/clicks';
+import { arm, clicks } from '../../../support/site/clicks';
 
 const WALK = ['infeed', 'belt', 'mill', 'belt', 'outfeed', 'operator'];
 

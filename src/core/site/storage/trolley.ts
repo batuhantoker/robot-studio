@@ -4,7 +4,7 @@ import { upon } from '../frames';
 import { GOODS, type Good, type GoodId } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Pose } from '../types';
-import { rowsOn } from './rows';
+import { rowsOn } from './parts/rows';
 
 export interface TrolleySet extends Record<string, number | string> {
   trays: number;

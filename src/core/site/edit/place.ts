@@ -8,7 +8,7 @@ import type { Body } from '../run/behaviour';
 import { type Standing, overlap, topOf } from '../solids';
 import type { Path, Settings, Spot } from '../types';
 import { type Box, type Look, type Taken, around, boxOf, grown, nearestFree } from './landing/floor';
-import { waysOn } from './lines';
+import { waysOn } from './lines/joined';
 
 /** Robots as they stand, by their key. */
 export type Robots = ReadonlyMap<string, Standing>;

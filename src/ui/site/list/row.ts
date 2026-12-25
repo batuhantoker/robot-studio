@@ -1,6 +1,6 @@
 /** One thing or robot in the list: its drawing, its name, and how it is doing. */
 import { h } from '../../dom/h';
-import { MODE_ICON } from '../../shell/icons';
+import { MODE_ICON } from '../../widgets/icons';
 import { drawn, itemArt } from '../icons';
 import { type Told, dotOf } from '../says';
 

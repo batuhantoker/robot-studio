@@ -2,12 +2,12 @@ import { expect, it, vi } from 'vitest';
 import { layout } from '@/core/site/layout';
 import { groupsOf } from '@/ui/site/list/groups';
 import { flowsOf } from '@/ui/site/run/flows';
-import { chain, item, site } from '../../../support/site';
-import { at, line, meeting, milling } from '../../../support/shops';
+import { chain, item, site } from '../../../support/site/made';
+import { at, line, meeting, milling } from '../../../support/site/stages/shops';
 
-vi.mock('@/core/site/belts/all', async () => ({ BELTS: (await import('../../../support/kinds')).BELTS }));
-vi.mock('@/core/site/machines/all', async () => ({ MACHINES: (await import('../../../support/kinds')).MACHINES }));
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: (await import('../../../support/kinds')).PEOPLE }));
+vi.mock('@/core/site/belts/all', async () => ({ BELTS: (await import('../../../support/site/stages/kinds')).BELTS }));
+vi.mock('@/core/site/machines/all', async () => ({ MACHINES: (await import('../../../support/site/stages/kinds')).MACHINES }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: (await import('../../../support/site/stages/kinds')).PEOPLE }));
 
 const rows = (...items: Parameters<typeof site>) => flowsOf(layout(site(...items)));
 

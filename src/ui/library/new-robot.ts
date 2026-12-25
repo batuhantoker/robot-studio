@@ -1,7 +1,7 @@
 /** "+ New robot": found by its job, put together from parts, or drawn joint by joint. */
 import { JOB, PARTS } from '../builder/parts/icons';
 import { h } from '../dom/h';
-import { MODE_ICON, icon } from '../shell/icons';
+import { MODE_ICON, icon } from '../widgets/icons';
 
 export interface NewRobotWays {
   forJob(): void;

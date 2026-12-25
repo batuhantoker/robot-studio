@@ -1,13 +1,13 @@
 /** Draws a belt that goes round a corner between bent frames, with guide rails on both sides. */
 import * as THREE from 'three';
 import { DRIVE } from '../../../core/site/belts/belt';
-import { type CurveSet, bendOf } from '../../../core/site/belts/bend';
 import { type CurveMemory, legsOn } from '../../../core/site/belts/curve';
-import { inner, outer } from '../../../core/site/belts/rails';
+import { type CurveSet, bendOf } from '../../../core/site/belts/parts/bend';
+import { inner, outer } from '../../../core/site/belts/parts/rails';
 import type { Draw } from '../drawing';
 import { merged } from '../shapes';
 import { ROLLER, bearings, bed, drive, legs, runningOn, sides } from './belt';
-import { placed, places, rail } from './guides';
+import { placed, places, rail } from './parts/guides';
 
 export const drawCurve: Draw<CurveSet, CurveMemory> = ({ set }) => {
   const group = new THREE.Group(), way = bendOf(set), { width, height } = set, { length, turn, radius } = way, hand = Math.sign(turn), bend = [0, length] as const;

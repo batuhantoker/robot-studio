@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FenceMemory } from '@/core/site/building/fence';
-import { planFence } from '@/core/site/building/fence-plan';
+import { planFence } from '@/core/site/building/parts/fence-plan';
 import { flat, out, upon } from '@/core/site/frames';
 import type { Kind } from '@/core/site/kind';
 import { Plant } from '@/core/site/run/plant';
 import { solidsNow } from '@/core/site/run/shape';
 import { overlap } from '@/core/site/solids';
 import type { Item, Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 /** Walks straight on, so far and no further, whatever is in the way. */
 const visitor = vi.hoisted((): Kind<{ pace: number; stop: number }, { x: number }> => ({

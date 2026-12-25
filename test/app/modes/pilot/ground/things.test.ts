@@ -7,7 +7,7 @@ import { rng } from '@/core/math/random/rng';
 import type { Item } from '@/core/site/types';
 import { type Parts, stageBuilt, stageFromLibrary } from '../../../../support/built';
 import { pack } from '../../../../support/pack';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 import { FRAME } from '../../../../support/studio';
 
 const HUSKY: Parts = ['armor-husky', 'ur5e', 'parallel'], B2: Parts = ['armor-unitree-b2', 'armor-unitree-z1', 'parallel'];

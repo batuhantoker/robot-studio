@@ -2,7 +2,7 @@
 import type { PartRow } from '../../../../app/library/builder/parts';
 import type { Part } from '../../../../core/build/choices';
 import { h } from '../../../dom/h';
-import { icon } from '../../../shell/icons';
+import { icon } from '../../../widgets/icons';
 import { partArt } from '../drawings/part';
 import { CHECK } from '../icons';
 

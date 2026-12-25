@@ -1,7 +1,7 @@
 /** The closed box of an inspection station: strips hang in its mouth, and behind them what was turned down falls out of sight. */
-import { seen } from '../../belts/joint';
-import type { Ride } from '../../belts/ride';
-import { type StripMemory, brush, closed } from '../../belts/strips';
+import { seen } from '../../belts/parts/joint';
+import type { Ride } from '../../belts/parts/ride';
+import { type StripMemory, brush, closed } from '../../belts/parts/strips';
 import { into, upon } from '../../frames';
 import type { Now } from '../../run/behaviour';
 import type { Pose } from '../../types';

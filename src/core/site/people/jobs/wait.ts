@@ -3,7 +3,7 @@ import { out } from '../../frames';
 import type { Placed } from '../../layout';
 import type { Spot } from '../../types';
 import { go } from '../walk/go';
-import { others } from '../walk/crowd';
+import { others } from '../walk/others/crowd';
 import { type Goal, type Walker, does, halt } from '../walk/walker';
 import { STANDS, floorOf, roomAt } from '../ways/floor';
 import { hurry, isQuick, shifted, standsOf } from './stands';

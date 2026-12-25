@@ -1,7 +1,7 @@
 /** Keys while a stage is being built. None of them does anything in another mode, or while something is typed. */
-import { nudged } from '../../../core/site/edit/drag';
-import { joined } from '../../../core/site/edit/lines';
-import { mayTurn, turned } from '../../../core/site/edit/turn';
+import { joined } from '../../../core/site/edit/lines/joined';
+import { nudged } from '../../../core/site/edit/moves/drag';
+import { mayTurn, turned } from '../../../core/site/edit/moves/turn';
 import type { Studio } from '../../studio/studio';
 import { viewCentre } from '../place';
 import type { Editing } from './editing';

@@ -4,9 +4,9 @@ import { SHELF, type ShelfSet, boardsOf, deepOf, highOf, isOpen } from '../../..
 import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { bar, block, merged } from '../shapes';
-import { type BinRow, drawBins } from './bins';
-import { drawLanes } from './lanes';
-import { holed } from './holes';
+import { type BinRow, drawBins } from './parts/bins';
+import { holed } from './parts/holes';
+import { drawLanes } from './parts/lanes';
 
 const GREY = '#c3c8ce';
 

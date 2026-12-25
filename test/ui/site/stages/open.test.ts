@@ -4,8 +4,8 @@ import { moved } from '@/core/site/edit/change';
 import type { Site } from '@/core/site/types';
 import type { Desk } from '@/ui/site/desk';
 import { freeName, openStage, readyStages, yours } from '@/ui/site/stages/open';
-import { item, site } from '../../../support/site';
-import { deskOf } from '../../../support/site-desk';
+import { deskOf } from '../../../support/site/desk';
+import { item, site } from '../../../support/site/made';
 // After the desk, whose browser keeps nothing.
 import { memory } from '../../../support/scene-store';
 

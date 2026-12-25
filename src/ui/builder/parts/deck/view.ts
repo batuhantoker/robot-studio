@@ -3,7 +3,7 @@ import type { ArmPart, BasePart } from '../../../../core/build/parts/types';
 import { dragged, nextQuarter, onDeck, placeText } from '../../../../core/build/place';
 import type { Place } from '../../../../core/build/recipe';
 import { h, replace } from '../../../dom/h';
-import { icon } from '../../../shell/icons';
+import { icon } from '../../../widgets/icons';
 import { TURN } from '../icons';
 import { type Outline, type Plan, deckPlan, footMark } from './plan';
 

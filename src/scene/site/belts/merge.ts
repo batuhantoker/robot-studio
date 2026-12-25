@@ -1,11 +1,11 @@
 /** Draws a merge: a second line of narrow belts that ends at the edge of the main one, and an eye where goods of either wait for a gap. */
 import * as THREE from 'three';
-import { type ForkSet, joining } from '../../../core/site/belts/fork';
 import { type MergeMemory, lanesOf } from '../../../core/site/belts/merge';
-import { inner } from '../../../core/site/belts/rails';
+import { type ForkSet, joining } from '../../../core/site/belts/parts/fork';
+import { inner } from '../../../core/site/belts/parts/rails';
 import type { Draw } from '../drawing';
 import { merged } from '../shapes';
-import { drawFork, eye, mainBelt } from './fork';
+import { drawFork, eye, mainBelt } from './parts/fork';
 
 export const drawMerge: Draw<ForkSet, MergeMemory> = ({ set }) => {
   const group = new THREE.Group(), fork = joining(set), { width, length, hold, aside, ways, rail } = fork, hand = Math.sign(Math.sin(aside)), start = -length / 2, joint = start + lanesOf(fork).main.belts[1].from;

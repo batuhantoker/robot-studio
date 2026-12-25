@@ -10,7 +10,7 @@ import { fromSolid } from '@/core/site/people/ways/floor';
 import type { Plant } from '@/core/site/run/plant';
 import { overlap, topOf } from '@/core/site/solids';
 import type { Spot } from '@/core/site/types';
-import { Watch } from '../../../support/watch';
+import { Watch } from '../../../support/site/watch';
 
 /** The fastest somebody goes (m/s) and turns (rad/s). */
 const FAST = { by: 1.9, turn: 3.4 };

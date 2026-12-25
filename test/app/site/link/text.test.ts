@@ -9,10 +9,10 @@ import { readSite } from '@/core/site/saved';
 import type { Setting, Site, Spot } from '@/core/site/types';
 import { SHORT } from '@/app/site/link/short-names';
 import { packed, unpacked } from '@/app/site/link/text';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 // The walker goes round corners and names another item, and no list of short names has heard of it.
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [{ ...(await import('../../../support/walker')).walker, path: [[0, 0], [1, 0]] }] }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [{ ...(await import('../../../support/site/stages/walker')).walker, path: [[0, 0], [1, 0]] }] }));
 
 const KINDS = GROUPS.flatMap((g) => g.kinds);
 /** Who names another item, and what they can name: too rare among all the others. */

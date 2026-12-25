@@ -4,9 +4,9 @@ import { APART, COLUMN, type CurtainMemory, type CurtainSet, lightOf } from '../
 import type { Draw } from '../drawing';
 import { PAINT, once, paint } from '../paints';
 import { block, drum, merged, moving } from '../shapes';
-import { lamp } from './lamp';
-import { tube } from './post';
-import { LINES } from './wire';
+import { lamp } from './parts/lamp';
+import { tube } from './parts/post';
+import { LINES } from './parts/wire';
 
 /** How thick a beam is drawn (m). */
 const BEAM = 0.004;

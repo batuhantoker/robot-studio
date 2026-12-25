@@ -4,7 +4,7 @@ import type { Kind, Port } from '../../kind';
 import { made } from '../../kinds';
 import { type Layout, end } from '../../layout';
 import type { Pose, Settings, Spot } from '../../types';
-import { PAST, waysOn } from '../lines';
+import { PAST, waysOn } from '../lines/joined';
 import { type Robots, isClear, obstacles, onStage } from '../place';
 
 /** Where a line can go on from an item, or where something can come before it. */

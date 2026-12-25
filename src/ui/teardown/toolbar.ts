@@ -5,7 +5,7 @@ import { LOOKS, type Look } from '../../scene/look/types';
 import type { Cut } from '../../scene/teardown/materials';
 import type { SectionAxis } from '../../scene/teardown/section';
 import { h } from '../dom/h';
-import { ICON, icon } from '../shell/icons';
+import { ICON, icon } from '../widgets/icons';
 import { segmented, toggle } from '../widgets/segmented';
 
 const OVERLAYS: [keyof Overlays, string][] = [

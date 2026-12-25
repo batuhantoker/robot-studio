@@ -3,7 +3,7 @@ import { rng } from '@/core/math/random/rng';
 import { layout } from '@/core/site/layout';
 import { overlap } from '@/core/site/solids';
 import type { Item, Settings, Site } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const Q = Math.PI / 2, EMPTY = { load: 'none' };
 const blanks = [item('infeed-1', 2.6, -3.45, Q, { every: 9, what: 'blank', width: 0.4 }), item('belt-1', 2.6, -2, Q, { length: 2, width: 0.4 })];

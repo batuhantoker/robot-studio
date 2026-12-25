@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LEAST, floorOf, roomAt } from '@/core/site/people/ways/floor';
 import { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 const Q = Math.PI / 2;
 const [belt, pallet] = [item('belt-1', 0, 0, 0, { length: 4 }), item('pallet-1', 6, 5, 0)], carrier = (x: number, y: number) => item('carrier-1', x, y, 0, { from: 'belt-1', to: 'pallet-1' });

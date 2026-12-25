@@ -1,14 +1,14 @@
 /** Where goods come onto the site, and where they leave it: closed housings, with strips that hide what happens inside. */
-import { THICK } from '../building/shell';
+import { THICK } from '../building/parts/shell';
 import { into, upon } from '../frames';
 import { GOODS, type GoodId, lengthAlong, newGood } from '../goods';
 import type { Kind, Port, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import type { Settings } from '../types';
 import { FIELDS } from './belt';
-import { type Seen, beyond, nextAt, seen } from './joint';
-import { type Ride, type Way, join, keep, ride, room } from './ride';
-import { type StripMemory, brush, closed, hanging } from './strips';
+import { type Seen, beyond, nextAt, seen } from './parts/joint';
+import { type Ride, type Way, join, keep, ride, room } from './parts/ride';
+import { type StripMemory, brush, closed, hanging } from './parts/strips';
 
 /** The housing: its length, how far its mouth is from the middle of the item, how far its roof is over the belt, and its walls (m). */
 export const HOUSING = { long: 1.1, mouth: 0.45, over: 0.5, wall: 0.02 };

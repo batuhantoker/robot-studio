@@ -1,9 +1,9 @@
 /** Two lines that become one: goods take turns, one at a time in the mouth where they meet. */
 import type { Kind } from '../kind';
 import { said } from './belt';
-import { type Fork, type ForkSet, type LaneId, choices, joining, opened, sizes, solidsOf } from './fork';
-import { type Run, type Traffic, comeIn, handOn, isOn, keepOn, moveOn, roomIn, runsThrough, traffic, upTo, waitsAt } from './lanes';
-import { refused } from './rails';
+import { type Fork, type ForkSet, type LaneId, choices, joining, opened, sizes, solidsOf } from './parts/fork';
+import { type Run, type Traffic, comeIn, handOn, isOn, keepOn, moveOn, roomIn, runsThrough, traffic, upTo, waitsAt } from './parts/lanes';
+import { refused } from './parts/rails';
 
 export interface MergeMemory {
   runs: Run[];

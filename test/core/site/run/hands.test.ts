@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { away, letGo, take } from '@/core/site/run/hands';
 import { Plant } from '@/core/site/run/plant';
 import { Things } from '@/core/site/run/things';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const stage = () => new Plant(site(item('bench-1', 2), item('belt-1', 0, 0, 0, { hold: true })));
 const held = (plant: Plant) => {

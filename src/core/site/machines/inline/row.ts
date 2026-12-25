@@ -1,6 +1,6 @@
 /** Short conveyors one behind the other: each moves all it carries, or stands with the first good on it that can't go on. */
-import { lieOn } from '../../belts/rails';
-import { GAP, type Ride, type Way } from '../../belts/ride';
+import { lieOn } from '../../belts/parts/rails';
+import { GAP, type Ride, type Way } from '../../belts/parts/ride';
 import { type Good, lengthAlong } from '../../goods';
 import type { Now } from '../../run/behaviour';
 

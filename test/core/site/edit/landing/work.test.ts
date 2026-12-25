@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { flat, out } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Site } from '@/core/site/types';
-import { arm, click, clicks } from '../../../../support/clicks';
-import { item, site } from '../../../../support/site';
+import { arm, click, clicks } from '../../../../support/site/clicks';
+import { item, site } from '../../../../support/site/made';
 
 const of = (s: Site, id: string) => s.items.find((i) => i.id === id)!;
 const work = (s: Site, id: string) => { const { look: _, ...set } = of(s, id).set; return set; };

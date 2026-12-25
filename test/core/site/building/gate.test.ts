@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GateMemory } from '@/core/site/building/gate';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/walker')).walker] }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/site/stages/walker')).walker] }));
 
 const gate = (set: Settings = {}) => item('gate-1', 0, 0, 0, set);
 const up = (plant: Plant) => (plant.memory('gate-1') as GateMemory).up;

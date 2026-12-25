@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { resting } from '@/core/site/belts/incline';
+import { resting } from '@/core/site/belts/parts/incline';
 import { RAILS, clearOf, slope, wayOf } from '@/core/site/belts/slope';
 import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
 import { made } from '@/core/site/kinds';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { chain, item, portsOf, site } from '../../../support/site';
-import { Watch } from '../../../support/watch';
+import { chain, item, portsOf, site } from '../../../support/site/made';
+import { Watch } from '../../../support/site/watch';
 
 const STEEP = (18 * Math.PI) / 180, WHAT = Object.keys(GOODS) as GoodId[];
 const of = (set: Settings = {}) => made(slope, item('slope-1', 0, 0, 0, set)) as Parameters<typeof wayOf>[0];

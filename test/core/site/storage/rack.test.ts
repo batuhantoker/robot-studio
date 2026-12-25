@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import { layout } from '@/core/site/layout';
 import { Plant } from '@/core/site/run/plant';
-import { PALLET } from '@/core/site/storage/stack';
-import { RACK, type RackSet, heightOf, highOf, slotsOf } from '@/core/site/storage/loads';
+import { PALLET } from '@/core/site/storage/parts/stack';
+import { RACK, type RackSet, heightOf, highOf, slotsOf } from '@/core/site/storage/parts/loads';
 import type { Settings } from '@/core/site/types';
-import { clashes } from '../../../support/joints';
-import { item, site } from '../../../support/site';
+import { clashes } from '../../../support/site/joints';
+import { item, site } from '../../../support/site/made';
 import { down, fill, layerOf, meet, up } from './handling';
 
 const ID = 'rack-1';

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { itemNow, laidNow } from '@/app/site/standing';
 import { Plant } from '@/core/site/run/plant';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
 it('is where the site has it for all that stands', () => {
   const plant = new Plant(site(item('bench-1', 2, 1, 0.5)));

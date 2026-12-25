@@ -1,14 +1,14 @@
 /** The floor of a hall: concrete or paint, its joints, and the gleam of windows and lamps in it. */
 import * as THREE from 'three';
-import { type HallSet, THICK, framesOf } from '../../../../core/site/building/shell';
+import { type HallSet, THICK, framesOf } from '../../../../core/site/building/parts/shell';
 import { once } from '../../paints';
-import { LAYER, onFloor } from '../floor-layers';
+import { LAYER, onFloor } from '../parts/floor-layers';
 import { Faces } from './faces';
-import { concrete } from './grain';
-import { rowsOf } from './lamps';
-import { roomLight } from './light';
-import { roofLight } from './roof-light';
-import { LOWER, windowsOf } from './windows';
+import { concrete } from './made-of/grain';
+import { roomLight } from './made-of/light';
+import { roofLight } from './roof/daylight';
+import { rowsOf } from './roof/lamps';
+import { LOWER, windowsOf } from './wall/windows';
 
 /**
  * Lines of joints stay as fine as they are at any distance: what is thinner than a pixel is painted so much fainter.

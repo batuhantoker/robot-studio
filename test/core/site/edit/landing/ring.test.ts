@@ -1,14 +1,14 @@
 /** A new fence closes round what is selected, or round an arm that has none. */
 import { describe, expect, it } from 'vitest';
 import { problems } from '@/core/site/check/all';
-import { corners, isClosed } from '@/core/site/building/sides';
+import { corners, isClosed } from '@/core/site/building/parts/sides';
 import type { Robots } from '@/core/site/edit/place';
 import { flat, into } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Item, Spot } from '@/core/site/types';
 import { rng, uniform } from '@/core/math/random/rng';
-import { arm, click } from '../../../../support/clicks';
-import { item, site } from '../../../../support/site';
+import { arm, click } from '../../../../support/site/clicks';
+import { item, site } from '../../../../support/site/made';
 
 const reaching = (at: Spot, reach = 0.9): Robots => new Map([...arm(at)].map(([key, r]) => [key, { ...r, reach }]));
 

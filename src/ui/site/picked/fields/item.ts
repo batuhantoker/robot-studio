@@ -3,7 +3,7 @@ import { called } from '../../../../core/site/edit/change';
 import type { ItemField } from '../../../../core/site/kind';
 import type { Layout } from '../../../../core/site/layout';
 import { h } from '../../../dom/h';
-import { icon } from '../../../shell/icons';
+import { icon } from '../../../widgets/icons';
 import { choose } from '../choosing';
 import { AIM } from '../drawing';
 import { menu } from './menu';

@@ -4,7 +4,7 @@ import { GOODS } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Say } from '../run/behaviour';
 import type { Settings } from '../types';
-import { type Ride, type Way, join, keep, layOn, ride, room, settle, straight } from './ride';
+import { type Ride, type Way, join, keep, layOn, ride, room, settle, straight } from './parts/ride';
 
 export interface Size extends Settings {
   length: number;

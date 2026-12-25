@@ -1,13 +1,13 @@
 /** Draws a pallet rack: blue frames with slots and struts, orange beams that hook into them, yellow guards at the feet, and its pallets. */
 import * as THREE from 'three';
-import { RACK, type RackSet, bayOf, clearOf, highOf, slotsOf } from '../../../core/site/storage/loads';
+import { RACK, type RackSet, bayOf, clearOf, highOf, slotsOf } from '../../../core/site/storage/parts/loads';
 import type { Draw } from '../drawing';
 import { Pieces, inTints } from '../goods/pieces';
 import { PAINT, paint } from '../paints';
 import { block, drum, merged, profile } from '../shapes';
-import { holed } from './holes';
-import { drawLoads } from './loads';
 import { palletPieces } from './pallet';
+import { holed } from './parts/holes';
+import { drawLoads } from './parts/loads';
 
 const BLUE = '#2c64b4', ORANGE = () => paint('#f0792c', 0.48, 0.05);
 /** An upright along x, and a beam (m). */

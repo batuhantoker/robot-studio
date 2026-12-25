@@ -6,7 +6,7 @@ import type { Layout, Placed } from '../../layout';
 import { PERSON } from '../../people/person';
 import { Plant } from '../../run/plant';
 import type { Item, Settings, Spot } from '../../types';
-import { joined } from '../lines';
+import { joined } from '../lines/joined';
 import { type Robots, freeSpot, isClear, obstacles } from '../place';
 import { allFree } from './ends';
 import { bringsOf, upTo } from './machine';

@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { Store } from '@/app/state/store';
 import type { Mode } from '@/app/state/types';
-import { shortcut } from '@/ui/shell/shortcut';
 import { whileStaging } from '@/ui/shell/staging';
+import { shortcut } from '@/ui/widgets/shortcut';
 
 const watched = (mode: Mode) => {
   const store = new Store<{ mode: Mode; other: number }>({ mode, other: 0 }), said: string[] = [];

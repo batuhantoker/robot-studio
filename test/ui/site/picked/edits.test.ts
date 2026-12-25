@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { flat } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import { beforeGap, putAt } from '@/ui/site/picked/edits';
-import { chain, item, site } from '../../../support/site';
-import { thing } from '../../../support/site-desk';
+import { thing } from '../../../support/site/desk';
+import { chain, item, site } from '../../../support/site/made';
 
 describe('a spot that is typed', () => {
   const line = layout(site(...chain(flat(), ['belt-1'], ['belt-2']), item('bench-1', 0, 3)));

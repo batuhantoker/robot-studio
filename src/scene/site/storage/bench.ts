@@ -1,12 +1,12 @@
 /** Draws a workbench: a thick wooden top on a steel frame with a shelf below, and what it can have besides. */
 import * as THREE from 'three';
 import { type BenchSet, DRAWERS, LEG, SHELF, TOP } from '../../../core/site/storage/bench';
-import { tube } from '../building/post';
+import { tube } from '../building/parts/post';
 import type { Draw } from '../drawing';
 import { PAINT, paint } from '../paints';
 import { block, drum, merged } from '../shapes';
-import { drawerFront } from './fronts';
-import { drawLamp, drawPanel, drawVice } from './tools';
+import { drawerFront } from './parts/fronts';
+import { drawLamp, drawPanel, drawVice } from './parts/tools';
 
 /** Boards glued side by side, seen at the ends as lines. */
 function top(group: THREE.Group, { length, depth, height }: BenchSet): void {

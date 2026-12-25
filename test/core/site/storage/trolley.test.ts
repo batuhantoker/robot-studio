@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { down, fill, meet, up } from './handling';
 
 const ID = 'trolley-1';

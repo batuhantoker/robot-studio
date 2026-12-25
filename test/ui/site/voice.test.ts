@@ -4,7 +4,7 @@ import { flat } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { type Heard, told } from '@/ui/site/voice';
-import { chain, item, site } from '../../support/site';
+import { chain, item, site } from '../../support/site/made';
 
 const seen = (picked: string[], ...items: Item[]): Heard => ({ layout: layout(site(...items)), picked });
 const names: Record<string, string> = { 'belt-1': 'Belt', 'belt-2': 'Belt 2', 'bench-1': 'Workbench', 'mill-1': 'CNC mill', main: 'UR5e' };

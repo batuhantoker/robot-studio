@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { adjusted } from '@/ui/site/picked/edits';
 import { puller } from '@/ui/site/picked/pull';
-import { item } from '../../../support/site';
-import { deskOf, thing } from '../../../support/site-desk';
+import { deskOf, thing } from '../../../support/site/desk';
+import { item } from '../../../support/site/made';
 
 const heard = new Map<string, (e: object) => void>(), frames = new Map<number, () => void>();
 

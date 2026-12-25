@@ -2,7 +2,7 @@
 import type { Store } from '../../app/state/store';
 import type { RightTab, StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
-import { ICON, icon } from './icons';
+import { ICON, icon } from '../widgets/icons';
 import { whileStaging } from './staging';
 
 export function mountRightTabs(el: HTMLElement, store: Store<StudioState>): Record<RightTab, HTMLElement> {

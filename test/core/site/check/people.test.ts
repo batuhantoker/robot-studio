@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { idle } from '@/core/site/check/people';
 import { layout } from '@/core/site/layout';
 import type { Item, Settings } from '@/core/site/types';
-import { pressed, told } from '../../../support/checks';
-import { chain, item, site } from '../../../support/site';
+import { pressed, told } from '../../../support/site/checks';
+import { chain, item, site } from '../../../support/site/made';
 
 const says = (...items: Item[]) => { const all = layout(site(...items)); return idle(all, new Map()).map((p) => told(all, p)); };
 const mill = item('mill-1', 0, 4), feed = chain({ x: -4, y: 0, yaw: 0 }, ['infeed-1', { what: 'blank' }], ['belt-1', { hold: true }]);

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { flat } from '@/core/site/frames';
 import { actsOn } from '@/ui/site/picked/acts';
 import { FULL } from '@/ui/site/picked/edits';
-import { chain, item } from '../../../support/site';
-import { deskOf, thing } from '../../../support/site-desk';
+import { deskOf, thing } from '../../../support/site/desk';
+import { chain, item } from '../../../support/site/made';
 
 const line = () => chain(flat(), ['belt-1'], ['belt-2'], ['belt-3']);
 

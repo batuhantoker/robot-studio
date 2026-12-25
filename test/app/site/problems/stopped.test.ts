@@ -5,7 +5,7 @@ import { stopped } from '@/app/site/problems/stopped';
 import { Wrong } from '@/app/site/problems/wrong';
 import { setBase } from '@/app/stage/scene';
 import type { Studio } from '@/app/studio/studio';
-import { told } from '../../../support/checks';
+import { told } from '../../../support/site/checks';
 
 /** A flat arm that swings to a UR5e within its reach and back, on a stage that was built. */
 async function swinging() {

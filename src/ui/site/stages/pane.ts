@@ -3,7 +3,7 @@ import { addSite, freshSite, isWaiting, onSitesElsewhere } from '../../../app/si
 import type { Site } from '../../../core/site/types';
 import { CHECK, COPY, TRASH } from '../../builder/parts/icons';
 import { h, replace } from '../../dom/h';
-import { icon } from '../../shell/icons';
+import { icon } from '../../widgets/icons';
 import type { Ready } from '../add/ready';
 import type { Desk } from '../desk';
 import { group } from '../group';

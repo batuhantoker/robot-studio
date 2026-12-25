@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { out } from '@/core/site/frames';
 import { Plant } from '@/core/site/run/plant';
 import type { Path } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { PeopleWatch, memoryOf } from './watch';
 
 const SQUARE: Path = [[0, 0], [4, 0], [4, 3], [0, 3]];

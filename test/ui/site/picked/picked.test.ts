@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { nameOf, pickedOn } from '@/ui/site/picked/picked';
-import { item } from '../../../support/site';
-import { deskOf } from '../../../support/site-desk';
+import { deskOf } from '../../../support/site/desk';
+import { item } from '../../../support/site/made';
 
 it('is one thing, a robot, or several by their number', () => {
   const desk = deskOf([item('belt-1'), item('belt-2', 0, 3)], ['main', 'r2']), { site } = desk;

@@ -1,6 +1,5 @@
 /** The Stage tab, and all there is over the stage while it is built, with what does the work behind them. */
 import type { Layout } from '../../ui/shell/layout';
-import { noteLine } from '../../ui/shell/note';
 import { mountChosenBar } from '../../ui/site/chosen/bar';
 import type { Desk } from '../../ui/site/desk';
 import { mountOver } from '../../ui/site/over/over';
@@ -10,6 +9,7 @@ import { mountProblems } from '../../ui/site/problems/line';
 import { sharing } from '../../ui/site/share';
 import { mountVoice } from '../../ui/site/voice';
 import type { SceneControls } from '../../ui/stage/scene-robots/controls';
+import { noteLine } from '../../ui/widgets/note';
 import { catalog } from '../library/catalog';
 import { bindSiteClipboard } from '../site/edit/clipboard';
 import { bindSiteKeys } from '../site/edit/keys';

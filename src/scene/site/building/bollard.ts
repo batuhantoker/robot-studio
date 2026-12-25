@@ -4,7 +4,7 @@ import type { BollardSet } from '../../../core/site/building/bollard';
 import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { drum, merged } from '../shapes';
-import { plate } from './post';
+import { plate } from './parts/post';
 
 const BAND = 0.1, SIDES = 40;
 

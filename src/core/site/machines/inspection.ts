@@ -1,8 +1,8 @@
 /** An inspection station in a line: a camera looks at every part, good ones ride on, and those it turns down are pushed out. */
 import { DEEP, FIELDS, SIDE, leg } from '../belts/belt';
-import { over } from '../belts/rails';
-import { type Ride, type Way, join, keep, straight } from '../belts/ride';
-import { type StripMemory, hanging } from '../belts/strips';
+import { over } from '../belts/parts/rails';
+import { type Ride, type Way, join, keep, straight } from '../belts/parts/ride';
+import { type StripMemory, hanging } from '../belts/parts/strips';
 import { upon } from '../frames';
 import type { Good } from '../goods';
 import type { ChoiceField, Kind, Made, NumberField, Solid } from '../kind';

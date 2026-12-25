@@ -2,7 +2,7 @@
 import { called } from '../../../core/site/edit/change';
 import { LIMITS } from '../../../core/site/saved';
 import { h } from '../../dom/h';
-import { ICON, icon } from '../../shell/icons';
+import { ICON, icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { dotOf, robotSays } from '../says';
 import { itemArt, robotArt } from './drawing';

@@ -2,9 +2,9 @@
 import { GOODS, type Good, type GoodId } from '../goods';
 import type { Kind, Made } from '../kind';
 import { FIELDS, type Size, level, said } from './belt';
-import { nextAt } from './joint';
-import { join, keep, layOn, settle, straight } from './ride';
-import { type ZoneMemory, type Zones, roll, roomIn, zoned } from './zones';
+import { nextAt } from './parts/joint';
+import { join, keep, layOn, settle, straight } from './parts/ride';
+import { type ZoneMemory, type Zones, roll, roomIn, zoned } from './parts/zones';
 
 interface Set extends Size {
   speed: number;

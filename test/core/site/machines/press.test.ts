@@ -10,9 +10,9 @@ import { letGo, take } from '@/core/site/run/hands';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
 import type { Settings } from '@/core/site/types';
-import { inHands, moment, until } from '../../../support/in-line';
-import { item, site } from '../../../support/site';
-import { Watch } from '../../../support/watch';
+import { item, site } from '../../../support/site/made';
+import { inHands, moment, until } from '../../../support/site/stages/in-line';
+import { Watch } from '../../../support/site/watch';
 
 const ID = 'press-1', AT = { x: 1, y: -2, yaw: 0.7 }, FRAME = 1 / 60;
 const siteWith = (set: Settings = {}) => site(item(ID, AT.x, AT.y, AT.yaw, set)), start = (set?: Settings) => new Plant(siteWith(set));

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { PeopleWatch, memoryOf } from './watch';
 
 vi.mock('@/core/site/machines/all', async () => ({ MACHINES: [(await import('./machines')).press] }));

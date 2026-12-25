@@ -4,9 +4,9 @@ import { indoors } from '@/core/site/edit/place';
 import { boxOf } from '@/core/site/edit/landing/floor';
 import { type Layout, layout } from '@/core/site/layout';
 import type { Site } from '@/core/site/types';
-import { arm, click, clicks } from '../../../../support/clicks';
-import { clashes } from '../../../../support/joints';
-import { item, site } from '../../../../support/site';
+import { arm, click, clicks } from '../../../../support/site/clicks';
+import { clashes } from '../../../../support/site/joints';
+import { item, site } from '../../../../support/site/made';
 
 const hallOf = (s: Site) => s.items.find((i) => i.kind === 'hall')!;
 

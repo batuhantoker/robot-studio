@@ -1,7 +1,7 @@
 /** Analysis services for the panels: trajectory profiles, physics histories, workspace studies. */
 import type { Vec3 } from '../../core/math/linear/vec';
 import { isVia } from '../../core/trajectory/plan';
-import type { WorkspaceMetric } from '../../scene/overlays/workspace';
+import type { WorkspaceMetric } from '../../scene/overlays/math/workspace';
 import type { AnalysisContext } from '../../ui/analysis/context';
 import type { Method } from '../modes/physics/learn/run';
 import { type PathProfile, dragStop, planOf, profile, stopTips } from '../modes/trajectory/playback';

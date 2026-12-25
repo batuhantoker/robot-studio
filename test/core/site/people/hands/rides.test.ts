@@ -4,7 +4,7 @@ import { ridesTo } from '@/core/site/people/hands/rides';
 import type { Walker } from '@/core/site/people/walk/walker';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { chain, item, site } from '../../../../support/site';
+import { chain, item, site } from '../../../../support/site/made';
 import { PeopleWatch } from '../watch';
 
 type Link = [id: string, set?: Settings];

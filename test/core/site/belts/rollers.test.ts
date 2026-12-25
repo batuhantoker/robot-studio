@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GAP } from '@/core/site/belts/ride';
+import { GAP } from '@/core/site/belts/parts/ride';
 import { type RollersMemory, rollersOf } from '@/core/site/belts/rollers';
 import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
 import { rng } from '@/core/math/random/rng';
 import type { Settings } from '@/core/site/types';
-import { chain, item, site } from '../../../support/site';
+import { chain, item, site } from '../../../support/site/made';
 
 const ID = 'rollers-1';
 const memory = (plant: Plant) => plant.memory(ID) as RollersMemory;

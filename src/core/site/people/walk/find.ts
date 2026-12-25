@@ -4,9 +4,9 @@ import { type Disc, type Floor, type Point, STANDS, floorOf, roomAt, withMore } 
 import { evenly, lineOf } from '../ways/line';
 import { search } from '../ways/search';
 import { placeAt, trackOf } from '../ways/track';
-import { type Someone, others } from './crowd';
 import { shutLeaves } from './doors';
-import { isLow, loadMeets } from './meets';
+import { type Someone, others } from './others/crowd';
+import { isLow, loadMeets } from './others/meets';
 import { AIR, blocksOf } from './shape';
 import { type Goal, type Walk, type Walker, roundTo, spotOf } from './walker';
 

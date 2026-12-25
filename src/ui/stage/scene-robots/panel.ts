@@ -5,7 +5,7 @@
  */
 import type { Store } from '../../../app/state/store';
 import type { StudioState } from '../../../app/state/types';
-import { BaseGizmo, movedBase } from '../../../scene/overlays/base-gizmo';
+import { BaseGizmo, movedBase } from '../../../scene/overlays/handles/base-gizmo';
 import type { Stage } from '../../../scene/stage/renderer';
 import { h } from '../../dom/h';
 import { type SceneControls, activeKey } from './controls';

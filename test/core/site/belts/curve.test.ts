@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { type CurveSet, bendOf } from '@/core/site/belts/bend';
 import { type CurveMemory, curve } from '@/core/site/belts/curve';
-import { inner, outer } from '@/core/site/belts/rails';
+import { type CurveSet, bendOf } from '@/core/site/belts/parts/bend';
+import { inner, outer } from '@/core/site/belts/parts/rails';
 import { into, out, turned } from '@/core/site/frames';
 import { GOODS, type Good, type GoodId } from '@/core/site/goods';
 import type { Made, Solid } from '@/core/site/kind';
 import { kindOf, made } from '@/core/site/kinds';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { but, count, fed, lay, lostBy, shutAt } from '../../../support/junctions';
-import { chain, item, portsOf, site } from '../../../support/site';
-import { Watch } from '../../../support/watch';
+import { chain, item, portsOf, site } from '../../../support/site/made';
+import { but, count, fed, lay, lostBy, shutAt } from '../../../support/site/stages/junctions';
+import { Watch } from '../../../support/site/watch';
 
 const WHAT = Object.keys(GOODS) as GoodId[], ANGLES = ['30', '45', '60', '90', '180'], HANDS = ['left', 'right'], ID = 'curve-1';
 const SIZES = ANGLES.flatMap((angle) => HANDS.flatMap((side) => [[0.4, 0.2], [0.8, 0.6], [1.5, 1], [0.4, 1]].map(([radius, width]) => ({ angle, side, radius, width }))));

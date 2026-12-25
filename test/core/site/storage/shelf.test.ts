@@ -3,8 +3,8 @@ import { GOODS, type Good, type GoodId } from '@/core/site/goods';
 import { into } from '@/core/site/frames';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { clashes } from '../../../support/joints';
-import { item, site } from '../../../support/site';
+import { clashes } from '../../../support/site/joints';
+import { item, site } from '../../../support/site/made';
 import { down, fill, meet, offered, up } from './handling';
 
 const ID = 'shelf-1', AT = { x: 2, y: -1, yaw: 0.9 };

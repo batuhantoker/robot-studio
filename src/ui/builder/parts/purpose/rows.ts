@@ -2,7 +2,7 @@
 import type { RobotCard } from '../../../../app/library/builder/robots-for';
 import { PURPOSES, type PurposeId } from '../../../../core/purpose/table';
 import { h } from '../../../dom/h';
-import { icon } from '../../../shell/icons';
+import { icon } from '../../../widgets/icons';
 import { purposeArt } from '../drawings/purposes';
 import { robotArt } from '../drawings/robot';
 import { CHECK, PARTS } from '../icons';

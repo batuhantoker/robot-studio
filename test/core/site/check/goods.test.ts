@@ -3,8 +3,8 @@ import { goods, refused } from '@/core/site/check/goods';
 import { infeed } from '@/core/site/belts/feeds';
 import { layout } from '@/core/site/layout';
 import type { Item, Settings } from '@/core/site/types';
-import { told } from '../../../support/checks';
-import { chain, item, portsOf, site } from '../../../support/site';
+import { told } from '../../../support/site/checks';
+import { chain, item, portsOf, site } from '../../../support/site/made';
 
 const says = (...items: Item[]) => { const all = layout(site(...items)); return goods(all).map((p) => told(all, p)); };
 const mendedBy = (...items: Item[]) => goods(layout(site(...items)))[0].tries![0]().items;

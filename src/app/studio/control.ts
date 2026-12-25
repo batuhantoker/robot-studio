@@ -2,7 +2,7 @@
 import { rodrigues } from '../../core/math/linear/mat3';
 import { TOOL_MODES, isPendulum } from '../../core/robot/config/pendulum';
 import { misplacedJoint } from '../../core/robot/joints/placement';
-import { nameOf as thingName } from '../../core/site/building/who';
+import { nameOf as thingName } from '../../core/site/building/parts/who';
 import { state } from '../../physics/runtime/arrays';
 import { scrapes } from '../collision/scenery';
 import { PhysicsMode } from '../modes/physics/mode';

@@ -1,6 +1,6 @@
 /** Things that have been left outside the hall. */
 import { freed } from '../edit/copy';
-import { joined } from '../edit/lines';
+import { joined } from '../edit/lines/joined';
 import { type Robots, indoors } from '../edit/place';
 import type { Layout } from '../layout';
 import { overlap } from '../solids';

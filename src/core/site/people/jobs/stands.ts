@@ -4,7 +4,7 @@ import type { Placed } from '../../layout';
 import type { Pose, Spot } from '../../types';
 import { AHEAD, ARMS, EASY } from '../hands/reach';
 import { PERSON } from '../person';
-import { others } from '../walk/crowd';
+import { others } from '../walk/others/crowd';
 import { AIR } from '../walk/shape';
 import type { Walker } from '../walk/walker';
 import { STANDS, floorOf, roomAt } from '../ways/floor';

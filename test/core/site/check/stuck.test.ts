@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { stuck } from '@/core/site/check/stuck';
 import type { Say } from '@/core/site/run/behaviour';
 import { Plant } from '@/core/site/run/plant';
-import { told } from '../../../support/checks';
-import { chain, item, site } from '../../../support/site';
+import { told } from '../../../support/site/checks';
+import { chain, item, site } from '../../../support/site/made';
 
 const saying = (id: string, text: string, more: Partial<Say> = {}, ...others: string[]) => {
   const { layout } = new Plant(site(item(id), ...others.map((o, i) => item(o, 3 + 3 * i)))), plant = { layout, says: (of: string): Say | null => (of === id ? { state: 'blocked', text, wrong: true, ...more } : null) };

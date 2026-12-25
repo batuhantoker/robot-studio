@@ -3,9 +3,9 @@ import { flat, out } from '../frames';
 import type { Kind, Solid } from '../kind';
 import type { Pose, Spot } from '../types';
 import { DEEP, FIELDS, SIDE, leg, legsOf, opening, said } from './belt';
-import { type Bend, type CurveSet, bendOf } from './bend';
-import { fits, guide, lieOn, lying, over, refused } from './rails';
-import { type Ride, join, keep, layOn, ride, room, settle } from './ride';
+import { type Bend, type CurveSet, bendOf } from './parts/bend';
+import { fits, guide, lieOn, lying, over, refused } from './parts/rails';
+import { type Ride, join, keep, layOn, ride, room, settle } from './parts/ride';
 
 export interface CurveMemory {
   rides: Ride[];

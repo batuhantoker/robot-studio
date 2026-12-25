@@ -1,7 +1,7 @@
 /** What is said over the stage: the name of what is pointed at, and what something in hand has caught on, with its lines. */
 import type { Doing } from '../../../app/site/edit/now';
 import type { Vec3 } from '../../../core/math/linear/vec';
-import type { Hold } from '../../../core/site/edit/snap';
+import type { Hold } from '../../../core/site/edit/snap/catches';
 import { h } from '../../dom/h';
 import type { Desk } from '../desk';
 import { nameOf } from '../picked/picked';

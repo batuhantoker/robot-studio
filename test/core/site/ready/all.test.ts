@@ -7,7 +7,7 @@ import { READY, isUntouched, siteOf } from '@/core/site/ready/all';
 import { Plant } from '@/core/site/run/plant';
 import { readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
-import { told } from '../../../support/checks';
+import { told } from '../../../support/site/checks';
 
 /** The least that has gone out by then. */
 const OUT: Record<string, number> = { machining: 15, packing: 55, sorting: 150, workshop: 12, storage: 45, empty: 0 };

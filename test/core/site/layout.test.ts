@@ -4,9 +4,9 @@ import { GROUPS, kindOf, made } from '@/core/site/kinds';
 import { end, layout, runningOrder } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { covers } from '@/core/site/solids';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
-vi.mock('@/core/site/building/all', async () => { const { doorway, wall } = await import('../../support/wall'); return { BUILDING: [wall, doorway] }; });
+vi.mock('@/core/site/building/all', async () => { const { doorway, wall } = await import('../../support/site/stages/wall'); return { BUILDING: [wall, doorway] }; });
 
 describe('frames', () => {
   it('go there and back', () => {

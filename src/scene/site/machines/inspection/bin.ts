@@ -1,7 +1,7 @@
 /** The locked box beside an inspection station for what it turned down, and the plate that goods slide over into it. It stands on the floor, `high` below the belt. */
 import * as THREE from 'three';
 import { SIDE } from '../../../../core/site/belts/belt';
-import { STRIPS } from '../../../../core/site/belts/strips';
+import { STRIPS } from '../../../../core/site/belts/parts/strips';
 import { BIN, IN, OUT, edgeOf, mouthOf } from '../../../../core/site/machines/inspection/size';
 import { PAINT } from '../../paints';
 import { bar } from '../../shapes';

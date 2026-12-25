@@ -4,7 +4,7 @@ import { LEAST, type Point, floorOf, roomAt, withMore } from '@/core/site/people
 import { lineOf } from '@/core/site/people/ways/line';
 import { search } from '@/core/site/people/ways/search';
 import type { Item } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 const Q = Math.PI / 2;
 const long = (line: readonly Point[]): number => line.reduce((sum, [x, y], i) => (i ? sum + Math.hypot(x - line[i - 1][0], y - line[i - 1][1]) : 0), 0);

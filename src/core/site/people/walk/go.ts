@@ -1,14 +1,14 @@
 /** Gets somebody to where they want to be, and does what the others on the way make necessary. */
 import { type Point, floorOf } from '../ways/floor';
 import { type Track, placeAt, trackOf } from '../ways/track';
-import { letsPast, makesWay, whoBlocks } from './aside';
-import { choose } from './choose';
-import { someone } from './crowd';
 import { AVOIDS, aStep, detour, find, getsStuck, leadsPast, mayLook, stands } from './find';
 import { SHUT, doorOf, isInVain } from './held';
-import { WALL } from './meets';
 import { follow } from './move';
-import { waitsBefore } from './narrow';
+import { letsPast, makesWay, whoBlocks } from './others/aside';
+import { choose } from './others/choose';
+import { someone } from './others/crowd';
+import { WALL } from './others/meets';
+import { waitsBefore } from './others/narrow';
 import { type Goal, type Walker, does, halt, roundTo, spotOf } from './walker';
 
 /** Seconds between two looks round, and until they look for a way again where there was none. */

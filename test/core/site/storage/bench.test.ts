@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { fill, meet } from './handling';
 
 const ID = 'bench-1', ALL = { panel: true, lamp: true, vice: true };

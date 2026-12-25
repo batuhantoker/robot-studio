@@ -7,7 +7,7 @@ import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { bar, merged } from '../shapes';
 import { ROLLER, bearings, bed, drive, legs, runningOn, sides } from './belt';
-import { mirrored, oblong, swept } from './sweep';
+import { mirrored, oblong, swept } from './parts/sweep';
 
 /** A point beside the way and over it. */
 const beside = ({ x, y, z, tilt = 0 }: Pose, left: number, up: number): [number, number, number] => [x - Math.sin(tilt) * up, y + left, z + Math.cos(tilt) * up];

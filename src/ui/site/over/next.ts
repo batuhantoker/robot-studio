@@ -1,9 +1,9 @@
 /** "+" at every free end of what is picked, and what can come next there. */
+import { type Choice, followed, followers } from '../../../core/site/edit/landing/next';
 import type { Site } from '../../../core/site/types';
-import { type Choice, followed, followers } from '../../../core/site/edit/next';
 import { h, replace } from '../../dom/h';
-import { icon } from '../../shell/icons';
 import { makeRoom } from '../../shell/reveal';
+import { icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { itemArt } from '../icons';
 import { SIGN } from '../icons/signs';

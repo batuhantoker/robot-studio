@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type Grasp, type Ray, carrying, handled, onPlane } from '@/app/site/edit/grasps';
-import { handles } from '@/core/site/edit/grow';
+import { handles } from '@/core/site/edit/moves/grow';
 import { kindOf } from '@/core/site/kinds';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const down = (x: number, y: number): Ray => ({ from: [x, y, 10], dir: [0, 0, -1] }), near = { ends: 0.6, edges: 0.15 }, free = { ends: 0, edges: 0 };
 const on = (items: Item[], handle: Parameters<typeof handled>[3], taken: Ray) => { const l = layout(site(...items)); return handled(l, [items[0].id], new Map(), handle, taken)!; };

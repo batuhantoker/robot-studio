@@ -3,10 +3,10 @@ import { loadSites, saveSite } from '@/app/site/storage';
 import { Store } from '@/app/state/store';
 import type { StudioState } from '@/app/state/types';
 import type { Site } from '@/core/site/types';
-import type { Act } from '@/ui/shell/note';
 import { deleting } from '@/ui/site/stages/deleting';
+import type { Act } from '@/ui/widgets/note';
 import { memory } from '../../../support/scene-store';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const stage = (id: string): Site => ({ ...site(item('bench-1')), id, name: `Hall ${id}` });
 

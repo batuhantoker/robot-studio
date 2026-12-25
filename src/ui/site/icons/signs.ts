@@ -1,5 +1,5 @@
 /** Small signs for the tools of the Stage mode, in the shell's lines. */
-import { svg } from '../../shell/icons';
+import { svg } from '../../widgets/icons';
 
 export const SIGN = {
   undo: svg('<path d="M9 14L4.5 9.5 9 5"/><path d="M5 9.5h8.75a5.25 5.25 0 0 1 0 10.5H10"/>'),

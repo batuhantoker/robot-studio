@@ -8,7 +8,7 @@ import { spot } from '@/core/site/ready/lay';
 import { Plant } from '@/core/site/run/plant';
 import { Things } from '@/core/site/run/things';
 import type { Item } from '@/core/site/types';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 import { stick } from '../../support/stick';
 
 /** Sticks 1 m long that stand somewhere else, and lie behind the place they stand at, half a metre up. */

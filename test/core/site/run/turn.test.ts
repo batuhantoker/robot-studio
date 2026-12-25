@@ -4,9 +4,9 @@ import type { Kind } from '@/core/site/kind';
 import type { Now } from '@/core/site/run/behaviour';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/walker')).walker] }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [(await import('../../../support/site/stages/walker')).walker] }));
 vi.mock('@/core/site/storage/all', async () => {
   const { bench } = await import('@/core/site/storage/bench'), laid = (now: Now<Settings, string[]>, good: Good) => void now.m.push(good.id);
   const tray: Kind = { ...bench, id: 'tray', stock: () => [at(0), at(0, 0.4)].map((p) => ({ what: 'box', at: p })), runs: { start: () => [], step: () => {}, says: () => ({ state: 'waits', text: 'Waits' }), laid } };

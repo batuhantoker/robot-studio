@@ -5,7 +5,7 @@ import { type InspectionMemory, type InspectionSet, handOf, turnsDown } from '..
 import { stripsAt } from '../../../core/site/machines/inspection/box';
 import { ENDS, HOOD, LONG, edgeOf } from '../../../core/site/machines/inspection/size';
 import { ROLLER, bearings, bed, between, drive, legs, running, sides } from '../belts/belt';
-import { strips } from '../belts/strips';
+import { strips } from '../belts/parts/strips';
 import type { Draw } from '../drawing';
 import { fused } from './cnc/fused';
 import { post, stackLight } from './cnc/stack-light';

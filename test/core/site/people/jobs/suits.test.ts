@@ -3,7 +3,7 @@ import { GOODS, type GoodId, newGood } from '@/core/site/goods';
 import { refusal } from '@/core/site/people/jobs/suits';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 /** Why a good like that one can never be put on something, as somebody would say it. */
 function asked(id: string, what: GoodId, set: Settings = {}, done: string[] = []): string {

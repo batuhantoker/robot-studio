@@ -1,6 +1,6 @@
 /** A row for a thing, a person or a robot. It is kept while they are there, and only what has changed is touched. */
 import type { Say, State } from '../../../core/site/run/behaviour';
-import type { Lately } from '../../../core/site/run/past';
+import type { Lately } from '../../../core/site/run/counts/past';
 import { h } from '../../dom/h';
 import { dotOf } from '../says';
 

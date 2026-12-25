@@ -4,7 +4,7 @@ import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { Ghost } from '@/scene/site/marks/ghost';
 import { canvasStub } from '../../../support/canvas';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 canvasStub();
 

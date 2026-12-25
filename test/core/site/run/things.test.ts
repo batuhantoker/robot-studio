@@ -7,8 +7,8 @@ import { solidsNow } from '@/core/site/run/shape';
 import { Things } from '@/core/site/run/things';
 import { firstHit, topOf, under } from '@/core/site/solids';
 import type { Vec3 } from '@/core/math/linear/vec';
-import { anySite } from '../../../support/any-site';
-import { item, site } from '../../../support/site';
+import { anySite } from '../../../support/site/any';
+import { item, site } from '../../../support/site/made';
 
 const on = (...items: Parameters<typeof site>) => { const plant = new Plant(site(...items)); return { plant, things: new Things(plant) }; };
 

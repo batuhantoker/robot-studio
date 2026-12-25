@@ -6,8 +6,8 @@ import { PAUSE } from '@/core/site/machines/cnc/tended';
 import { boxOf } from '@/core/site/run/lay';
 import { overlap } from '@/core/site/solids';
 import type { Pose } from '@/core/site/types';
-import { FRAME, MACHINES, Tending, isDone } from '../../../../support/tended';
-import { Watch } from '../../../../support/watch';
+import { FRAME, MACHINES, Tending, isDone } from '../../../../support/site/stages/tended';
+import { Watch } from '../../../../support/site/watch';
 
 /** A part as it lies in the machine: a bar in a chuck is on its side. */
 const lying = (good: Good, at: Pose): Solid => {

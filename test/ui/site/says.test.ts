@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Say } from '@/core/site/run/behaviour';
 import { robotSays, thingSays } from '@/ui/site/says';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
 const says = (id: string, said: Say | null) => thingSays({ layout: layout(site(item(id))), says: () => said }, id);
 

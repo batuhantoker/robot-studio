@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rng } from '../../../core/math/random/rng';
 import type { PalletSet } from '../../../core/site/storage/pallet';
-import { PALLET } from '../../../core/site/storage/stack';
+import { PALLET } from '../../../core/site/storage/parts/stack';
 import type { Draw } from '../drawing';
 import { Pieces, inTints } from '../goods/pieces';
 

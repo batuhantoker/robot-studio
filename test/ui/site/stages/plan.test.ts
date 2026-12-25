@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GROUPS } from '@/core/site/kinds';
 import type { Site } from '@/core/site/types';
 import { planOf } from '@/ui/site/stages/plan';
-import { chain, item, site } from '../../../support/site';
+import { chain, item, site } from '../../../support/site/made';
 
 const paths = (s: Site, wide?: number, high?: number) => [...planOf(s, wide, high).matchAll(/<path d="([^"]*)" fill="([^"]*)"/g)].map(([, d, fill]) => ({ d, fill }));
 /** Where corners of what is drawn come to lie, without the arcs of round things. */

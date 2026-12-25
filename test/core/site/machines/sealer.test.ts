@@ -4,8 +4,8 @@ import type { SealerMemory } from '@/core/site/machines/sealer';
 import { BELTS, CUT, GATE, RAISED } from '@/core/site/machines/sealer/size';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { type InLine, count, lineOf, moment, until } from '../../../support/in-line';
-import { Watch } from '../../../support/watch';
+import { type InLine, count, lineOf, moment, until } from '../../../support/site/stages/in-line';
+import { Watch } from '../../../support/site/watch';
 
 const ID = 'sealer-1', MINUTES = 60;
 const start = (more?: InLine) => new Plant(lineOf(ID, more));

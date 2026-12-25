@@ -1,14 +1,14 @@
 /** Draws a sectional door: its leaf, the rails it runs in, springs and motor over it, and the buttons and lamp beside it. */
 import * as THREE from 'three';
 import { type GateMemory, type GateSet, LEAF, RAIL, TURN, under } from '../../../core/site/building/gate';
-import { THICK } from '../../../core/site/building/shell';
-import { gone } from '../../../core/site/building/sight';
+import { THICK } from '../../../core/site/building/parts/shell';
+import { gone } from '../../../core/site/building/parts/sight';
 import type { Draw, Drawing } from '../drawing';
 import { PAINT, once } from '../paints';
 import { bar, block, drum, merged, moving } from '../shapes';
 import { drawLeaf, railAt } from './gate/leaf';
-import { SKIN, steelSkin } from './hall/skins';
-import { footPlate } from './hall/steel';
+import { SKIN, steelSkin } from './hall/made-of/skins';
+import { footPlate } from './hall/made-of/steel';
 
 const light = (color: string): THREE.MeshStandardMaterial =>
   once(`gate lamp ${color}`, () => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6, roughness: 0.4 }));

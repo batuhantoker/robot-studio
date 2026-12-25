@@ -3,13 +3,13 @@
  * of it counts as see-through: so far away ambient occlusion only turns to noise on its edges, so it gets flat walls.
  */
 import * as THREE from 'three';
-import { type HallSet, wallsOf, waysOf } from '../../../core/site/building/shell';
-import { type Part, cutFor } from '../../../core/site/building/sight';
+import { type HallSet, wallsOf, waysOf } from '../../../core/site/building/parts/shell';
+import { type Part, cutFor } from '../../../core/site/building/parts/sight';
 import type { Draw } from '../drawing';
 import { merged } from '../shapes';
 import { drawFloor } from './hall/floor';
-import { drawRoof } from './hall/roof';
-import { drawWall } from './hall/wall';
+import { drawRoof } from './hall/roof/roof';
+import { drawWall } from './hall/wall/wall';
 
 export const drawHall: Draw<HallSet> = ({ set, gaps }) => {
   const group = new THREE.Group(), seeThrough = new THREE.Group(), foot = new THREE.Group(), parts = new Map<Part, THREE.Object3D>(), ways = waysOf(set, gaps);

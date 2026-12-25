@@ -2,7 +2,7 @@
 import { into, upon } from '../frames';
 import type { Kind, Made, Solid } from '../kind';
 import type { Setting } from '../types';
-import { BESIDE, THICK } from './shell';
+import { BESIDE, THICK } from './parts/shell';
 
 export interface GateSet extends Record<string, Setting> {
   /** Of the way through it. */

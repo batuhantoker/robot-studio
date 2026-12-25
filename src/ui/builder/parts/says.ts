@@ -1,7 +1,7 @@
 /** What is wrong with a built robot, or worth knowing: the worst in three lines, all of it on a click. */
 import type { Finding } from '../../../core/build/checks/types';
 import { h, replace } from '../../dom/h';
-import { ICON, icon } from '../../shell/icons';
+import { ICON, icon } from '../../widgets/icons';
 
 const fine = (stops: boolean) => `Nothing is too heavy, and it stays upright with the arm stretched out${stops ? ', even in a hard stop' : ''}.`;
 

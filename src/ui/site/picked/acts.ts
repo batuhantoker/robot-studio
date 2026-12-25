@@ -1,7 +1,7 @@
 /** What can be done with all that is picked: turn it, copy it, take it off the stage. */
-import { h } from '../../dom/h';
 import { COPY, TRASH, TURN } from '../../builder/parts/icons';
-import { ICON, icon } from '../../shell/icons';
+import { h } from '../../dom/h';
+import { ICON, icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { FULL, beforeGap, copied, mayTurn, turned } from './edits';
 import { keyed } from './keyed';

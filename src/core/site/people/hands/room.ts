@@ -4,9 +4,9 @@ import { out } from '../../frames';
 import type { Good } from '../../goods';
 import { topOf } from '../../solids';
 import type { Spot } from '../../types';
-import { LEAST, fromSolid, roomAt, solidsNear } from '../ways/floor';
-import { goodsNear, groundOf } from '../walk/crowd';
+import { goodsNear, groundOf } from '../walk/others/crowd';
 import { type Load, type Walker, spotOf } from '../walk/walker';
+import { LEAST, fromSolid, roomAt, solidsNear } from '../ways/floor';
 import { blocksIn, isFree } from './ahead';
 import { NEAR, deepOf, heldAs, wideOf } from './load';
 

@@ -4,8 +4,8 @@ import { OFF, POLE, type SignSet, plateOf, poleOf } from '../../../core/site/bui
 import type { Draw } from '../drawing';
 import { PAINT, once, picture } from '../paints';
 import { block, drum, merged } from '../shapes';
-import { EDGES, PICTOGRAMS } from './pictograms';
-import { plate } from './post';
+import { EDGES, PICTOGRAMS } from './parts/pictograms';
+import { plate } from './parts/post';
 
 const THICK = 0.003, PIXELS = 512;
 

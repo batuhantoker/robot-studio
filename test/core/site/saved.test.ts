@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LIMITS, readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
 
-vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [{ ...(await import('../../support/walker')).walker, path: [[0, 0], [1, 0]] }] }));
+vi.mock('@/core/site/people/all', async () => ({ PEOPLE: [{ ...(await import('../../support/site/stages/walker')).walker, path: [[0, 0], [1, 0]] }] }));
 
 const at = { x: 1, y: -2, yaw: 0.5 };
 

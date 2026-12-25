@@ -2,8 +2,8 @@
 import type { Good } from '../goods';
 import type { Kind } from '../kind';
 import type { Now } from '../run/behaviour';
-import { type Count, count, noGoods, sayCount } from './amount';
-import { type Deck, HIGH, PALLET, deckOf, isFull, isOnTop, lays, placesOn, stacked } from './stack';
+import { type Count, count, noGoods, sayCount } from './parts/amount';
+import { type Deck, HIGH, PALLET, deckOf, isFull, isOnTop, lays, placesOn, stacked } from './parts/stack';
 
 export interface PalletSet extends Record<string, number | string> {
   load: 'carton' | 'tote' | 'none';

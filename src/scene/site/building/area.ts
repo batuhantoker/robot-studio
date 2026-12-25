@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { AreaSet } from '../../../core/site/building/area';
 import { LINE } from '../../../core/site/building/lane';
 import type { Draw } from '../drawing';
-import { LAYER } from './floor-layers';
-import { type Corner, clipped, painted } from './floor-paint';
+import { LAYER } from './parts/floor-layers';
+import { type Corner, clipped, painted } from './parts/floor-paint';
 
 /** From one stripe to the next, across them (m). */
 const PITCH = 0.35;

@@ -1,5 +1,5 @@
 /** What the camera of an inspection station sees: a line of light across the lane, and the parts that pass through it. */
-import type { Ride } from '../../belts/ride';
+import type { Ride } from '../../belts/parts/ride';
 import type { Good } from '../../goods';
 import { CAMERA } from './size';
 

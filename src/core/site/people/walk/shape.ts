@@ -2,7 +2,7 @@
 import { deepOf } from '../hands/load';
 import { PERSON } from '../person';
 import type { Disc } from '../ways/floor';
-import type { Someone } from './crowd';
+import type { Someone } from './others/crowd';
 import type { Load, WalkerMemory } from './walker';
 
 /** Air they keep to others on their way (m). */

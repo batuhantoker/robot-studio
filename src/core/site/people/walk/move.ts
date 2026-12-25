@@ -1,11 +1,11 @@
 /** One step of somebody on the move: on along their line, a little to the side, and round to where they go. */
 import { into, turned } from '../../frames';
-import { SLOWS, SPEEDS_UP, type Track, fastAt, placeAt, pointAt, sidesAt, yawAt } from '../ways/track';
 import { PERSON } from '../person';
-import { sideways } from './choose';
-import { near } from './crowd';
+import { SLOWS, SPEEDS_UP, type Track, fastAt, placeAt, pointAt, sidesAt, yawAt } from '../ways/track';
 import { WAITS, untilDoor } from './doors';
-import { type Hit, OVER, RISES, WALL, bodyMeets, isLow, loadMeets } from './meets';
+import { sideways } from './others/choose';
+import { near } from './others/crowd';
+import { type Hit, OVER, RISES, WALL, bodyMeets, isLow, loadMeets } from './others/meets';
 import { discsOf, reachOf } from './shape';
 import { turnsTo } from './turn';
 import { type Walker, clean, does, roundTo, spotOf, toward } from './walker';

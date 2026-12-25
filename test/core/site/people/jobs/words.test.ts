@@ -6,7 +6,7 @@ import { aGood, nameOf, placeOf, troubles } from '@/core/site/people/jobs/words'
 import { Plant } from '@/core/site/run/plant';
 import type { Body } from '@/core/site/run/behaviour';
 import type { Site } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 const LONGEST = 48;
 

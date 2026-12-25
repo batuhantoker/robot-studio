@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { type GateSet, LEAF, TURN } from '../../../../core/site/building/gate';
 import { PAINT, glass } from '../../paints';
 import { bar, block, merged } from '../../shapes';
-import { SKIN } from '../hall/skins';
+import { SKIN } from '../hall/made-of/skins';
 
 /** The rails go straight up to here over the way, and then turn with what is left of `TURN` (m). */
 const UP = 0.04, BEND = TURN - UP;

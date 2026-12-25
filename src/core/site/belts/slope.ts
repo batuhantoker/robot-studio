@@ -1,13 +1,13 @@
 /** An inclined belt from one height to another, level at both ends, with rails that keep goods on it. */
-import { THICK } from '../building/shell';
+import { THICK } from '../building/parts/shell';
 import { endsOf, leaning, upon } from '../frames';
 import { GOODS, type Good, lengthAlong } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { type BeltMemory, DEEP, FIELDS, SIDE, type Size, leg, legsOf, opening, said } from './belt';
-import { type Incline, incline, resting } from './incline';
-import { beyond } from './joint';
-import { GAP, type Ride, join, keep, ride, room } from './ride';
+import { type Incline, incline, resting } from './parts/incline';
+import { beyond } from './parts/joint';
+import { GAP, type Ride, join, keep, ride, room } from './parts/ride';
 
 interface Set extends Size {
   rise: number;

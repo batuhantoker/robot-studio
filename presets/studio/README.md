@@ -64,7 +64,7 @@ from plate, `extrusion` for 40-series T-slot, and `screws`. Each brings its own 
 the child running through a guide on the parent; a `rail` is a bar on the parent with a carriage on the child. The guide is
 hollow and only its end walls are bored, for the bar's whole sweep, so nothing touches at any stroke. Every slide carries a
 rack along its bar, which also keys the pair against turning, driven by a motor through a worm and wheel in a pod on the guide;
-`drive: false` leaves that to the robot's own `inside` hardware. A slide opens in explode until it has left its guide. `test/cad/preset-gate.test.ts`
+`drive: false` leaves that to the robot's own `inside` hardware. A slide opens in explode until it has left its guide. `test/cad/parts/castings/preset-gate.test.ts`
 checks every slide at both ends of its travel. `virtual` gives a joint no hardware, for a base that simply drives over the floor.
 
 `npm run build` bakes every preset with design data into `dist/bake/<generator>/<spec>.bin`, by `scripts/bake/run.mjs`: the
@@ -82,7 +82,7 @@ files; link 2 is `lever_001` stretched to 300 mm. The floor stand is ours: the r
 
 In Physics it swings up and balances on the same model, through `src/core/control/pendulum/`: iLQR from hanging, seeded by pumping
 energy in; a plan may use 85% of the limit and must survive a rehearsal on models 3% wrong in mass before it runs; time-varying LQR
-tracks it and LQR holds the top. A fall brakes for up to 3 s, then plans again from wherever the rig is. `test/physics/pendulum-control.test.ts`
+tracks it and LQR holds the top. A fall brakes for up to 3 s, then plans again from wherever the rig is. `test/physics/control/pendulum.test.ts`
 runs all of it in MuJoCo.
 
 Its Motion integrates Lagrange's equations with RK4 from the pose you set, with no torque; `test/core/motion/double-pendulum.test.ts`

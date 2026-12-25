@@ -1,6 +1,6 @@
 /** Sites with little room and with a lot in them, for those who walk there. */
 import type { Item, Site } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const Q = Math.PI / 2;
 

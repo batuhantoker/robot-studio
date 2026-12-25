@@ -2,7 +2,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import { SiteView } from '@/scene/site/view';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
 beforeAll(() => {
   const noop = new Proxy({}, { get: (_, key) => () => (key === 'measureText' ? { width: 20 } : key === 'createLinearGradient' ? { addColorStop() {} } : undefined), set: () => true });

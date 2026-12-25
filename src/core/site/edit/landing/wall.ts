@@ -1,5 +1,5 @@
 /** What belongs to a wall: a gate goes into the hall's, a light curtain into a fence, and a sign on either, beside the door if there is one. */
-import { corners, winding } from '../../building/sides';
+import { corners, winding } from '../../building/parts/sides';
 import { flat, into, out } from '../../frames';
 import type { Field, Grip, Kind, Solid } from '../../kind';
 import { made } from '../../kinds';

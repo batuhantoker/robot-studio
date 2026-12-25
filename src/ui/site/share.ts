@@ -1,6 +1,6 @@
 /** Copies a link to the stage. Where the clipboard is off limits, the link shows, to be copied by hand. */
 import { h } from '../dom/h';
-import type { Say } from '../shell/note';
+import type { Say } from '../widgets/note';
 
 /** Some programs cut a longer one short (characters). */
 const LONG = 8000;

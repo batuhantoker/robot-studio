@@ -1,21 +1,21 @@
 import { expect, it, vi } from 'vitest';
 import { rng } from '@/core/math/random/rng';
-import { adjusted } from '@/core/site/edit/adjust';
-import { cornerAdded, cornerGone, cornerTo } from '@/core/site/edit/corners';
-import { dragged, nudged } from '@/core/site/edit/drag';
-import { handles, pulled } from '@/core/site/edit/grow';
-import { partner } from '@/core/site/edit/level';
-import { joined } from '@/core/site/edit/lines';
-import { mayTurn, turned } from '@/core/site/edit/turn';
+import { adjusted } from '@/core/site/edit/lines/adjust';
+import { joined } from '@/core/site/edit/lines/joined';
+import { partner } from '@/core/site/edit/lines/level';
+import { cornerAdded, cornerGone, cornerTo } from '@/core/site/edit/moves/corners';
+import { dragged, nudged } from '@/core/site/edit/moves/drag';
+import { handles, pulled } from '@/core/site/edit/moves/grow';
+import { mayTurn, turned } from '@/core/site/edit/moves/turn';
 import { out, turned as turn } from '@/core/site/frames';
 import type { Port } from '@/core/site/kind';
 import { type Layout, end, layout } from '@/core/site/layout';
 import { readSite } from '@/core/site/saved';
 import type { Setting, Site, Spot } from '@/core/site/types';
-import { type Rand, anySite, some, standing, steps } from '../../../support/any-site';
+import { type Rand, anySite, some, standing, steps } from '../../../support/site/any';
 
 vi.mock('@/core/site/belts/all', async (real) => {
-  const [{ BELTS }, { TURNS }] = await Promise.all([real<typeof import('@/core/site/belts/all')>(), import('../../../support/turns')]);
+  const [{ BELTS }, { TURNS }] = await Promise.all([real<typeof import('@/core/site/belts/all')>(), import('../../../support/site/stages/turns')]);
   return { BELTS: [...TURNS, ...BELTS] };
 });
 

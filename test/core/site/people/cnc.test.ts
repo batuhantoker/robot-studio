@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { PeopleWatch } from './watch';
 
 const Q = Math.PI / 2;

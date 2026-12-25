@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type FeedMemory, HOUSING } from '@/core/site/belts/feeds';
-import { type StripMemory, reachOf } from '@/core/site/belts/strips';
+import { type StripMemory, reachOf } from '@/core/site/belts/parts/strips';
 import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { chain, site } from '../../../support/site';
+import { chain, site } from '../../../support/site/made';
 
 const WHAT = Object.keys(GOODS) as GoodId[], { mouth: MOUTH, long: LONG } = HOUSING;
 /** Parts in with its middle at 0, one belt, and parts out. */

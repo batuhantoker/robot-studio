@@ -2,9 +2,9 @@
 import { into } from '../../frames';
 import { PERSON } from '../person';
 import { type Floor, LEAST, STANDS, floorOf, outOf, roomAt, withMore } from '../ways/floor';
-import { near } from './crowd';
-import { WALL, someoneMeets } from './meets';
 import { SHUFFLES } from './move';
+import { near } from './others/crowd';
+import { WALL, someoneMeets } from './others/meets';
 import { AIR, blocksOf } from './shape';
 import { type Walker, clean, does, halt, spotOf } from './walker';
 

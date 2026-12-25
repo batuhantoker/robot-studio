@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { turned } from '@/core/site/frames';
-import { handsOn, px } from '../../../support/hands-on';
-import { item } from '../../../support/site';
-import { thing } from '../../../support/site-desk';
+import { thing } from '../../../support/site/desk';
+import { handsOn, px } from '../../../support/site/hands-on';
+import { item } from '../../../support/site/made';
 
 const bench = () => handsOn([item('bench-1', 2, 0), item('bench-2', -3, 0)]);
 

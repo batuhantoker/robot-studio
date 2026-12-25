@@ -1,5 +1,5 @@
 /** The robots standing on the stage, a row each; the one in control also shows where it stands, in numbers. */
-import type { Base } from '../../../scene/overlays/base-gizmo';
+import type { Base } from '../../../scene/overlays/handles/base-gizmo';
 import { h } from '../../dom/h';
 import { numberInput } from '../../widgets/fields';
 import { type SceneControls, type SceneRobotView, activeKey } from './controls';

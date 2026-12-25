@@ -2,9 +2,9 @@
 import type { StudioState } from '../../app/state/types';
 import { CHECK } from '../builder/parts/icons';
 import { h, replace } from '../dom/h';
-import { icon } from '../shell/icons';
 import { drawn } from '../site/icons';
 import { planOf } from '../site/stages/plan';
+import { icon } from '../widgets/icons';
 
 const NONE = '<svg class="site-plan" viewBox="0 0 76 52" fill="none" stroke="#6b7480" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 41V22l18-9 18 9v19M16 41h44"/><path d="M38 24v11M32.5 29.5h11"/></svg>';
 

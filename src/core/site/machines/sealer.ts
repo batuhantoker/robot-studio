@@ -1,6 +1,6 @@
 /** A carton sealer in a line: it sets itself to each carton, side belts pull it through, and its heads close it above and below with tape. */
 import { DEEP, FIELDS, SIDE } from '../belts/belt';
-import { type Ride, type Way, join, keep, straight } from '../belts/ride';
+import { type Ride, type Way, join, keep, straight } from '../belts/parts/ride';
 import { turned, upon } from '../frames';
 import { GOODS, type Good } from '../goods';
 import type { Kind, Made, Solid } from '../kind';

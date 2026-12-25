@@ -1,6 +1,6 @@
 /** Building a stage by hand: what is in hand, what is pointed at, and what is asked for by a click. */
 import { type Robots, FULL } from '../../../core/site/edit/place';
-import type { Reach } from '../../../core/site/edit/snap';
+import type { Reach } from '../../../core/site/edit/snap/catches';
 import { kindOf } from '../../../core/site/kinds';
 import type { Settings, Site } from '../../../core/site/types';
 import type { Studio } from '../../studio/studio';

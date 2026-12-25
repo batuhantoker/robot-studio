@@ -12,7 +12,7 @@ import type { Studio } from '@/app/studio/studio';
 import { parseRobot } from '@/core/robot/schema/parse';
 import type { Prop } from '@/scene/stage/environment';
 
-vi.mock('@/scene/overlays/task-pads', () => ({
+vi.mock('@/scene/overlays/handles/task-pads', () => ({
   TaskPads: class {
     group = {};
     gizmo = { axis: null, dragging: false, getHelper: () => ({ visible: false }) };

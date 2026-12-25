@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { copied, freed, pasted } from '@/core/site/edit/copy';
-import { followed, followers } from '@/core/site/edit/next';
+import { followed, followers } from '@/core/site/edit/landing/next';
 import { FULL, type Robots } from '@/core/site/edit/place';
 import { rng } from '@/core/math/random/rng';
 import { flat, upon } from '@/core/site/frames';
@@ -8,9 +8,9 @@ import { GROUPS } from '@/core/site/kinds';
 import { type Layout, layout } from '@/core/site/layout';
 import { readSite } from '@/core/site/saved';
 import type { Site, Spot } from '@/core/site/types';
-import { click } from '../../../support/clicks';
-import { clashes, joints, loose } from '../../../support/joints';
-import { site } from '../../../support/site';
+import { click } from '../../../support/site/clicks';
+import { clashes, joints, loose } from '../../../support/site/joints';
+import { site } from '../../../support/site/made';
 
 const KINDS = GROUPS.flatMap((g) => g.kinds);
 

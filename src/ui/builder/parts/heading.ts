@@ -1,6 +1,6 @@
 /** The name of a built robot, to type over, with what can be done with the whole of it. */
 import { h } from '../../dom/h';
-import { icon } from '../../shell/icons';
+import { icon } from '../../widgets/icons';
 import { COPY, SHARE, TRASH } from './icons';
 
 export interface HeadingActions {

@@ -5,7 +5,7 @@ import { type Good, type GoodId, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
 import type { Pose, Site } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
-import { Tally } from './tally';
+import { Tally } from './counts/tally';
 import { Turn } from './turn';
 
 export class Plant {

@@ -4,7 +4,7 @@ import { RAIL, type RailSet, planRail, topsOf } from '../../../core/site/buildin
 import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { block, drum, merged, profile } from '../shapes';
-import { plate, tube } from './post';
+import { plate, tube } from './parts/post';
 
 const SHEET = 0.003, FOOT = 0.254, BOLT = 0.095;
 

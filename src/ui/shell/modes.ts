@@ -3,7 +3,7 @@ import { othersPlay, starts } from '../../app/stage/others/parked';
 import type { Store } from '../../app/state/store';
 import type { Mode, StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
-import { ICON, MODE_ICON, icon } from './icons';
+import { ICON, MODE_ICON, icon } from '../widgets/icons';
 
 export interface ModeInfo {
   id: Mode;

@@ -11,7 +11,7 @@ import { around, boxOf } from './landing/floor';
 import { isHall } from './landing/hall';
 import { within } from './landing/machine';
 import { atWall } from './landing/wall';
-import { joined, lines } from './lines';
+import { joined, lines } from './lines/joined';
 import { FULL, GRID, type Robots, type Thing, WAY, freeSpot, indoors, isClear, obstacles, onGrid, onStage } from './place';
 
 export interface Copies {

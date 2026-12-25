@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bindSitePointer } from '@/app/site/edit/pointer';
-import { handsOn } from '../../../support/hands-on';
-import { item } from '../../../support/site';
-import { thing } from '../../../support/site-desk';
+import { thing } from '../../../support/site/desk';
+import { handsOn } from '../../../support/site/hands-on';
+import { item } from '../../../support/site/made';
 
 function stage() {
   const all = handsOn([item('bench-1', 2, 0), item('bench-2', -3, 0)], ['main', 'r2']);

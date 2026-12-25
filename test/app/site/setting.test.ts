@@ -1,8 +1,8 @@
 /** What setting is shown on entering and leaving the builder. */
 import { describe, expect, it } from 'vitest';
 import type { EnvironmentId } from '@/scene/stage/environment';
-import { item } from '../../support/site';
-import { deskOf } from '../../support/site-desk';
+import { deskOf } from '../../support/site/desk';
+import { item } from '../../support/site/made';
 
 const from = (environment: EnvironmentId, ...items: Parameters<typeof deskOf>[0]) => {
   const { store } = deskOf(items), now = () => store.state.surroundings.environment;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 import { lane } from '../rooms';
 import { PeopleWatch, memoryOf } from '../watch';
 

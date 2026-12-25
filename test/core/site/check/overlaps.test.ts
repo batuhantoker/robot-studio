@@ -5,9 +5,9 @@ import { upon } from '@/core/site/frames';
 import type { Solid } from '@/core/site/kind';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
-import { pressed, wrongs } from '../../../support/checks';
-import { clicks } from '../../../support/clicks';
-import { chain, item, site } from '../../../support/site';
+import { pressed, wrongs } from '../../../support/site/checks';
+import { clicks } from '../../../support/site/clicks';
+import { chain, item, site } from '../../../support/site/made';
 
 const box = (x: number, y: number, yaw = 0): Solid => ({ part: 'box', shape: 'box', at: upon(0, x, y, yaw), size: [1, 1, 1] });
 const drum = (x: number, y: number): Solid => ({ part: 'drum', shape: 'drum', at: upon(0, x, y), size: [1, 1, 1] });

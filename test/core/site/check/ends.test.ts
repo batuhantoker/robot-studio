@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Item, Spot } from '@/core/site/types';
-import { pressed, wrongs } from '../../../support/checks';
-import { chain, item, joined, portsOf, site } from '../../../support/site';
+import { pressed, wrongs } from '../../../support/site/checks';
+import { chain, item, joined, portsOf, site } from '../../../support/site/made';
 
 const belt = item('belt-1', 0, 0, 0, { length: 2 }), end = portsOf(belt).find((p) => p.way === 'out')!.at;
 /** A second belt whose start is this far from the end of the first, seen the way that goes. */

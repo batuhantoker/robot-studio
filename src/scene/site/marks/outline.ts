@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { footOn } from '../../../core/site/edit/foot';
+import { footOn } from '../../../core/site/edit/snap/foot';
 import { flat, out } from '../../../core/site/frames';
 import type { Standing } from '../../../core/site/solids';
 import { PALETTE } from '../../stage/palette';

@@ -5,8 +5,8 @@ import { GOODS } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import type { Pose } from '../types';
-import { type Span, within } from './strip';
-import { nameOf } from './who';
+import { type Span, within } from './parts/strip';
+import { nameOf } from './parts/who';
 
 export interface CurtainSet extends Record<string, number | string> {
   width: number;

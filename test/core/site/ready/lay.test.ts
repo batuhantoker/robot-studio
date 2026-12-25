@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { end, layout } from '@/core/site/layout';
 import { into, line, port, spot } from '@/core/site/ready/lay';
 import type { Item } from '@/core/site/types';
-import { site } from '../../../support/site';
+import { site } from '../../../support/site/made';
 
 const next = (items: Item[]) => { const there = layout(site(...items)); return (id: string, from = 'out') => there.next.get(end(id, from))?.item; };
 const TURN = { side: 'right', radius: 0.7 };

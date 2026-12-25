@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { indoors } from '@/core/site/edit/place';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
-import { pressed, wrongs } from '../../../support/checks';
-import { clicks } from '../../../support/clicks';
-import { chain, item } from '../../../support/site';
+import { pressed, wrongs } from '../../../support/site/checks';
+import { clicks } from '../../../support/site/clicks';
+import { chain, item } from '../../../support/site/made';
 
 const { site: hall } = clicks(['hall']), { at, size } = indoors(layout(hall))!, wall = at.x + size[0] / 2, but = (...items: Item[]) => ({ ...hall, items: [...hall.items, ...items] });
 

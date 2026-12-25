@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { ghostOf } from '@/app/site/edit/pale';
 import { changed } from '@/core/site/edit/change';
 import { layout } from '@/core/site/layout';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 it('is what is new or stands elsewhere, and nothing that stays as it is', () => {
   const now = layout(site(item('bench-1'), item('bench-2', 4, 0))), ids = (s: Parameters<typeof ghostOf>[1]) => ghostOf(now, s).map((p) => p.item.id);

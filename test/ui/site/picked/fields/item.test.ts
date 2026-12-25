@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Kind } from '@/core/site/kind';
 import { choices } from '@/ui/site/picked/fields/item';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 const belts = { takes: (kind: Kind) => kind.group === 'belts' };
 

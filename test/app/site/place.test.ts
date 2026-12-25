@@ -5,7 +5,7 @@ import { Store } from '@/app/state/store';
 import { bindSiteViews, viewSite } from '@/app/site/place';
 import type { Studio } from '@/app/studio/studio';
 import { Plant } from '@/core/site/run/plant';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
 /** Two benches and a robot, seen so that a pixel is a metre of the floor; `asked` is what the camera is told to show. */
 function studio() {

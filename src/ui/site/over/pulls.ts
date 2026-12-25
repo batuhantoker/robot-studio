@@ -2,7 +2,7 @@
 import type { Handle } from '../../../app/site/edit/now';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { h } from '../../dom/h';
-import { icon } from '../../shell/icons';
+import { icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { SIGN } from '../icons/signs';
 import { type Dot, dotsOn, knobOn } from './dots';

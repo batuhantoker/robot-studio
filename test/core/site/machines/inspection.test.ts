@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { closed } from '@/core/site/belts/strips';
+import { closed } from '@/core/site/belts/parts/strips';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import type { InspectionMemory } from '@/core/site/machines/inspection';
 import { LONG, OUT } from '@/core/site/machines/inspection/size';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { type InLine, count, inHands, lineOf, moment, until } from '../../../support/in-line';
-import { Watch } from '../../../support/watch';
+import { type InLine, count, inHands, lineOf, moment, until } from '../../../support/site/stages/in-line';
+import { Watch } from '../../../support/site/watch';
 
 const ID = 'inspection-1', MINUTES = 60, WHAT = Object.keys(GOODS) as GoodId[];
 const start = (more?: InLine) => new Plant(lineOf(ID, more));

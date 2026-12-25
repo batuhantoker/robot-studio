@@ -2,7 +2,7 @@
 import { out } from '../frames';
 import type { Kind, Solid } from '../kind';
 import type { Spot } from '../types';
-import { type HallSet, LEAF, RAIL, THICK, type Wall, type Way, isEnd, postsOf, rise, slidingDoor, wallsOf, waysOf } from './shell';
+import { type HallSet, LEAF, RAIL, THICK, type Wall, type Way, isEnd, postsOf, rise, slidingDoor, wallsOf, waysOf } from './parts/shell';
 
 /** A box in the frame of a wall, from `x` to `x + deep` out from its inner face; the room is where x is below 0. */
 const onWall = ({ at }: Wall, part: string, [x, deep]: readonly [number, number], along: number, wide: number, high: number, z = 0): Solid =>

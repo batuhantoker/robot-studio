@@ -3,7 +3,7 @@ import type { Store } from '../../app/state/store';
 import type { PendulumMotors, PendulumStatus, PendulumTask, StudioState } from '../../app/state/types';
 import type { AnalysisContext } from '../analysis/context';
 import { h, replace } from '../dom/h';
-import { ICON, icon } from './icons';
+import { ICON, icon } from '../widgets/icons';
 import { reveal } from './reveal';
 
 const PHASE: Record<NonNullable<PendulumStatus['phase']>, string> = {

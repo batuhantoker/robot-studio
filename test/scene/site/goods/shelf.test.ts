@@ -5,7 +5,7 @@ import type { GoodId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
 import { SiteView } from '@/scene/site/view';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const paper = new Proxy({}, { get: (_, key) => () => (key === 'measureText' ? { width: 20 } : key === 'createLinearGradient' ? { addColorStop() {} } : undefined), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => paper }) });

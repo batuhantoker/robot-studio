@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../core/math/linear/vec';
 import { partWidths } from '../../../core/task/objects';
 import { isClip } from '../../../core/task/plan/check';
 import type { PlanProblem, TaskClip } from '../../../core/task/types';
-import type { Spot } from '../../../scene/overlays/task-pads';
+import type { Spot } from '../../../scene/overlays/handles/task-pads';
 import type { Prop } from '../../../scene/stage/environment';
 import type { RobotSession } from '../../robots/session';
 import type { Snapshot } from '../../state/live/bus';

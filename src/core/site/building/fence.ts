@@ -4,10 +4,10 @@ import { GOODS } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { overlap } from '../solids';
-import { type Door, leafOf } from './fence-door';
-import { type FencePlan, type FenceSet, planFence } from './fence-plan';
-import { corners, isClosed } from './sides';
-import { nameOf } from './who';
+import { type Door, leafOf } from './parts/fence-door';
+import { type FencePlan, type FenceSet, planFence } from './parts/fence-plan';
+import { corners, isClosed } from './parts/sides';
+import { nameOf } from './parts/who';
 
 export interface FenceMemory {
   /** How far the door is open, from 0 to 1. */

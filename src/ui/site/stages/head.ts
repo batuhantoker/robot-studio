@@ -2,7 +2,7 @@
 import { LIMITS } from '../../../core/site/saved';
 import { SHARE } from '../../builder/parts/icons';
 import { h } from '../../dom/h';
-import { ICON, icon } from '../../shell/icons';
+import { ICON, icon } from '../../widgets/icons';
 import type { Ready } from '../add/ready';
 import type { Desk } from '../desk';
 import { stagesPane } from './pane';

@@ -1,7 +1,7 @@
 /** What anyone can do to a machine in the middle of its work: every one that is loaded through its door bears it. */
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '@/core/site/types';
-import { FRAME, MACHINES, Tending, isDone } from '../../../../support/tended';
+import { FRAME, MACHINES, Tending, isDone } from '../../../../support/site/stages/tended';
 
 describe.each(MACHINES)('$id $set', (machine) => {
   const { id, mark } = machine, t = new Tending(machine);

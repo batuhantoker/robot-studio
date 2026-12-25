@@ -6,7 +6,7 @@ import type { Draw } from '../drawing';
 import { PAINT, once, picture } from '../paints';
 import { merged } from '../shapes';
 import { between, eye, legs, sides } from './belt';
-import { loop, sweep } from './sweep';
+import { loop, sweep } from './parts/sweep';
 
 /** Of a roller (m). */
 const R = 0.025;

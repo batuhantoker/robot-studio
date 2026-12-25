@@ -1,14 +1,14 @@
 /** The arithmetic behind the settings and the buttons, as `core/site/edit` has it. */
-import { carry } from '../../../core/site/edit/grid';
-import { withWalls } from '../../../core/site/edit/in-walls';
-import { carried, heldOf } from '../../../core/site/edit/together';
+import { carried, heldOf } from '../../../core/site/edit/moves/together';
+import { carry } from '../../../core/site/edit/snap/grid';
+import { withWalls } from '../../../core/site/edit/walls/held';
 import { type Layout, end } from '../../../core/site/layout';
 import type { Site, Spot } from '../../../core/site/types';
 
-export { adjusted } from '../../../core/site/edit/adjust';
+export { adjusted } from '../../../core/site/edit/lines/adjust';
 export { copied } from '../../../core/site/edit/copy';
 export { FULL } from '../../../core/site/edit/place';
-export { mayTurn, turned } from '../../../core/site/edit/turn';
+export { mayTurn, turned } from '../../../core/site/edit/moves/turn';
 
 /** A thing or a robot exactly at a spot, off its line if it was in one. What stands in its walls comes along. */
 export function putAt(layout: Layout, id: string, at: Spot): Site {

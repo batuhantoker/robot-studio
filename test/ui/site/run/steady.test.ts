@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Verdict } from '@/core/site/run/verdict';
+import type { Verdict } from '@/core/site/run/counts/verdict';
 import { rateOf, steadily } from '@/ui/site/run/steady';
 
 const pace = (s: number): Verdict => ({ words: [{ thing: 'mill-1' }, ` sets the pace: ${s} s a part.`] });

@@ -3,8 +3,8 @@ import type { SiteController } from '../../app/site/controller';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
-import { icon } from '../shell/icons';
-import { shortcut } from '../shell/shortcut';
+import { icon } from '../widgets/icons';
+import { shortcut } from '../widgets/shortcut';
 import { SIGN } from './icons/signs';
 
 export function mountUndo(tools: HTMLElement, store: Store<StudioState>, site: SiteController): void {

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { LINE, type LaneSet, round } from '../../../core/site/building/lane';
 import type { Draw } from '../drawing';
-import { LAYER } from './floor-layers';
-import { type Corner, painted } from './floor-paint';
+import { LAYER } from './parts/floor-layers';
+import { type Corner, painted } from './parts/floor-paint';
 
 /** A stripe of a crossing and the gap after it, along the way (m). */
 const STRIPE = 0.3, GAP = 0.3;

@@ -1,7 +1,7 @@
 /** What the straight conveyors and their two ends do together. */
 import { describe, expect, it } from 'vitest';
 import { rng } from '@/core/math/random/rng';
-import { THICK } from '@/core/site/building/shell';
+import { THICK } from '@/core/site/building/parts/shell';
 import { out } from '@/core/site/frames';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import type { Field, Solid } from '@/core/site/kind';
@@ -10,8 +10,8 @@ import { layout } from '@/core/site/layout';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
 import type { Item, Settings } from '@/core/site/types';
-import { chain, item, portsOf, site } from '../../../support/site';
-import { Watch } from '../../../support/watch';
+import { chain, item, portsOf, site } from '../../../support/site/made';
+import { Watch } from '../../../support/site/watch';
 
 const WHAT = Object.keys(GOODS) as GoodId[], ALL = ['belt', 'rollers', 'slope', 'infeed', 'outfeed'];
 const count = (plant: Plant, id: string) => (plant.memory(id) as { count: number }).count;

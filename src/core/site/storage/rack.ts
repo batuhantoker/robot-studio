@@ -3,9 +3,9 @@ import { endsOf, upon } from '../frames';
 import type { Good } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
-import { type Count, count, noGoods, sayCount } from './amount';
-import { LOADS, RACK, type RackSet, bayOf, heightOf, highOf, slotsOf } from './loads';
-import { type Deck, HIGH, PALLET, deckOf, isOnTop, lays, placesOn, stacked } from './stack';
+import { type Count, count, noGoods, sayCount } from './parts/amount';
+import { LOADS, RACK, type RackSet, bayOf, heightOf, highOf, slotsOf } from './parts/loads';
+import { type Deck, HIGH, PALLET, deckOf, isOnTop, lays, placesOn, stacked } from './parts/stack';
 
 /** Where someone stands, and how far back on the pallet they reach; goods stand a little to the front of it for that (m). */
 const STANDS = 0.851, BACK = -0.267, FORE = 0.035;

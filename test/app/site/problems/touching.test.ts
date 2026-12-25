@@ -5,8 +5,8 @@ import { Touching } from '@/app/site/problems/touching';
 import { Wrong } from '@/app/site/problems/wrong';
 import { moved } from '@/core/site/edit/change';
 import type { Item } from '@/core/site/types';
-import { told } from '../../../support/checks';
-import { item, site } from '../../../support/site';
+import { told } from '../../../support/site/checks';
+import { item, site } from '../../../support/site/made';
 
 /** Bent over a bench 65 cm high that stands before it, and reaching down into its top. */
 const OVER = [0, 0, 0, -1.2, 0, 1.4, 0], INTO = [0, 0.6, 0, -1.2, 0, 1.4, 0];

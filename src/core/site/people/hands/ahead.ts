@@ -2,9 +2,9 @@
 import { into } from '../../frames';
 import type { Solid } from '../../kind';
 import type { Pose, Spot } from '../../types';
-import { solidsNear } from '../ways/floor';
-import { goodsNear, groundOf } from '../walk/crowd';
+import { goodsNear, groundOf } from '../walk/others/crowd';
 import type { Walker } from '../walk/walker';
+import { solidsNear } from '../ways/floor';
 import { ridesTo } from './rides';
 
 /** From and to ahead of them, and from and to in height (m). */

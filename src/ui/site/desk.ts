@@ -5,8 +5,8 @@ import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Settings, Site, Spot } from '../../core/site/types';
-import type { Say } from '../shell/note';
 import type { SceneControls } from '../stage/scene-robots/controls';
+import type { Say } from '../widgets/note';
 
 /** A card on its way to the stage, told where the pointer is, in client pixels and also while that is over a panel. */
 export interface Carry {

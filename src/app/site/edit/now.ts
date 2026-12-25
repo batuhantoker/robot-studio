@@ -1,5 +1,5 @@
 /** What is going on while a stage is built by hand, for whoever draws it. */
-import type { Hold } from '../../../core/site/edit/snap';
+import type { Hold } from '../../../core/site/edit/snap/catches';
 import type { Kind } from '../../../core/site/kind';
 
 /** What can be pulled at what is picked: the knob that turns it, an end that is free, a corner, or the middle of a side. */

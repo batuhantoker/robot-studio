@@ -8,7 +8,7 @@ import { saveScene } from '@/app/stage/storage';
 import type { Site } from '@/core/site/types';
 import type { Desk } from '@/ui/site/desk';
 import { memory } from '../../../support/scene-store';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const at = { x: 1, y: 2, yaw: 0 }, arm = 'preset:scara', other = 'preset:puma560';
 const hall = (...entries: string[]): Site => ({ ...site(item('belt-1'), item('bench-1', 2)), id: 'theirs', name: 'Their hall', robots: entries.map((entry, i) => ({ key: i ? `r${i + 1}` : 'main', entry, at: { ...at, x: i } })) });

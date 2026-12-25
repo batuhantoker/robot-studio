@@ -1,6 +1,6 @@
 /** What somebody could take up next, or where they could set down what they hold, and where they would stand for it. */
-import type { Good } from '../../goods';
 import { into, out, turned } from '../../frames';
+import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
 import type { Pose, Spot } from '../../types';
 import { ABOVE, type Fit, OUT, type Way, fits } from '../hands/fit';
@@ -10,7 +10,7 @@ import { AHEAD, ARMS, EASY } from '../hands/reach';
 import { flows, ridesTo } from '../hands/rides';
 import { backFrom } from '../hands/room';
 import { isVain } from '../hands/vain';
-import { others } from '../walk/crowd';
+import { others } from '../walk/others/crowd';
 import { type Deed, type Walker, roundTo, spotOf } from '../walk/walker';
 import { hurry, inFront, mayReach, shifted, standsOf } from './stands';
 

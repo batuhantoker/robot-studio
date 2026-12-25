@@ -3,9 +3,9 @@ import { freed } from '@/core/site/edit/copy';
 import { flat, into } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Site, Spot } from '@/core/site/types';
-import { arm, click, clicks } from '../../../../support/clicks';
-import { clashes } from '../../../../support/joints';
-import { item, site } from '../../../../support/site';
+import { arm, click, clicks } from '../../../../support/site/clicks';
+import { clashes } from '../../../../support/site/joints';
+import { item, site } from '../../../../support/site/made';
 
 const of = (s: Site, id: string) => s.items.find((i) => i.id === id)!;
 const doorsOf = (s: Site, id = 'fence-1') => layout(s).items.get(id)!.solids.filter((p) => p.moves);

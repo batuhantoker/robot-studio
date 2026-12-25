@@ -4,7 +4,7 @@ import { type Aim, toPut, toTake } from '@/core/site/people/jobs/aims';
 import type { Walker } from '@/core/site/people/walk/walker';
 import { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 
 /** How far somebody beside a belt of 12 m would have to go for the nearest of what they aim at (m). */
 function way(x: number, more: readonly Item[], seconds: number, aims: (now: Walker) => Aim[]): number {

@@ -1,12 +1,12 @@
 /** Ends of conveyors that all but meet, and those that run against each other. */
-import { atEnds, endsOf } from '../edit/ends';
-import { reaching } from '../edit/grow';
-import { withWalls } from '../edit/in-walls';
 import { type End, allFree } from '../edit/landing/ends';
-import { joined } from '../edit/lines';
+import { joined } from '../edit/lines/joined';
+import { reaching } from '../edit/moves/grow';
+import { heldOf, joinedBy } from '../edit/moves/together';
+import { turned as turnedBy } from '../edit/moves/turn';
 import type { Robots } from '../edit/place';
-import { heldOf, joinedBy } from '../edit/together';
-import { turned as turnedBy } from '../edit/turn';
+import { atEnds, endsOf } from '../edit/snap/ends';
+import { withWalls } from '../edit/walls/held';
 import { into, turned } from '../frames';
 import { JOIN, type Layout, layout as laidOut } from '../layout';
 import type { Site } from '../types';

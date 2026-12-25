@@ -1,13 +1,13 @@
 /** Draws the housings goods come out of and go into: closed, with strips in the mouth, an arrow that says which way, and a lamp or a counter on the roof. */
 import * as THREE from 'three';
 import { COUNTER, CURTAINS, type FeedMemory, HOUSING, openOf, wideOf } from '../../../core/site/belts/feeds';
-import { STRIPS } from '../../../core/site/belts/strips';
+import { STRIPS } from '../../../core/site/belts/parts/strips';
 import type { Draw } from '../drawing';
 import { PAINT, once } from '../paints';
 import { block, drum, merged, moving } from '../shapes';
 import { ROLLER, bed, between, running, sides } from './belt';
-import { counter } from './counter';
-import { strips } from './strips';
+import { counter } from './parts/counter';
+import { strips } from './parts/strips';
 
 const { long: LONG, mouth: MOUTH, over: OVER, wall: WALL } = HOUSING;
 const PLINTH = 0.08, BAND = 0.035, ROOF = 0.05, COLLAR = 0.04;

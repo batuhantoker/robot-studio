@@ -1,5 +1,5 @@
 /** The things on a stage in the groups they are listed in: lines the way parts go, then the rest by what it is. */
-import { lines } from '../../../core/site/edit/lines';
+import { lines } from '../../../core/site/edit/lines/joined';
 import { GROUPS } from '../../../core/site/kinds';
 import type { Layout } from '../../../core/site/layout';
 

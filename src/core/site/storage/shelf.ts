@@ -6,9 +6,9 @@ import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { layFlat } from '../run/lay';
 import type { Pose } from '../types';
-import { type Count, count, noGoods, sayCount } from './amount';
-import { FLOW, filledLanes, inOne, isFirst, lanesOf, laneSolids, layIn, slide, waysIn } from './flow';
-import { rowsOn } from './rows';
+import { type Count, count, noGoods, sayCount } from './parts/amount';
+import { FLOW, filledLanes, inOne, isFirst, lanesOf, laneSolids, layIn, slide, waysIn } from './parts/flow';
+import { rowsOn } from './parts/rows';
 
 export interface ShelfSet extends Record<string, number | string> {
   type: 'boards' | 'flow';

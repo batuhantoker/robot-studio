@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 import { fill } from './handling';
 
 it('a cabinet with drawers has room for goods on top, a cupboard has none', () => {

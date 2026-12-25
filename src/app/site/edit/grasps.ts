@@ -1,15 +1,15 @@
 /** What the pointer can have in hand, and where that takes it: always worked out from how everything stood when it was taken. */
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { added } from '../../../core/site/edit/change';
-import { cornerAdded, cornerTo } from '../../../core/site/edit/corners';
-import { dragged } from '../../../core/site/edit/drag';
-import { round } from '../../../core/site/edit/foot';
-import { handles, pulled } from '../../../core/site/edit/grow';
-import { facing, landed } from '../../../core/site/edit/land';
+import { facing, landed } from '../../../core/site/edit/landing/where';
+import { cornerAdded, cornerTo } from '../../../core/site/edit/moves/corners';
+import { dragged } from '../../../core/site/edit/moves/drag';
+import { handles, pulled } from '../../../core/site/edit/moves/grow';
+import { heldOf } from '../../../core/site/edit/moves/together';
+import { turned as turnedBy } from '../../../core/site/edit/moves/turn';
 import { type Robots, onFloor } from '../../../core/site/edit/place';
-import type { Hold, Reach } from '../../../core/site/edit/snap';
-import { heldOf } from '../../../core/site/edit/together';
-import { turned as turnedBy } from '../../../core/site/edit/turn';
+import type { Hold, Reach } from '../../../core/site/edit/snap/catches';
+import { round } from '../../../core/site/edit/snap/foot';
 import { into, turned } from '../../../core/site/frames';
 import type { Kind } from '../../../core/site/kind';
 import { type Layout, layout as laidOut } from '../../../core/site/layout';

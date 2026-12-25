@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { groupsOf, shapeOf } from '@/ui/site/list/groups';
-import { chain, item, site } from '../../../support/site';
+import { chain, item, site } from '../../../support/site/made';
 
 const groups = (...items: Item[]) => Object.fromEntries(groupsOf(layout(site(...items))).map((g) => [g.title, g.ids]));
 const shape = (...items: Item[]) => shapeOf(layout(site(...items)));

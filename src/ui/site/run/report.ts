@@ -1,10 +1,10 @@
 /** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how each thing and everyone there is doing. */
 import { called } from '../../../core/site/edit/change';
 import type { Layout } from '../../../core/site/layout';
-import { clock, duration } from '../../../core/site/run/duration';
-import { isPerson } from '../../../core/site/run/leads';
-import { type Tally, isEnd } from '../../../core/site/run/tally';
-import { verdict } from '../../../core/site/run/verdict';
+import { clock, duration } from '../../../core/site/run/counts/duration';
+import { isPerson } from '../../../core/site/run/counts/leads';
+import { type Tally, isEnd } from '../../../core/site/run/counts/tally';
+import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
 import { robotSays } from '../says';

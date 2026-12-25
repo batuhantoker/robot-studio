@@ -1,11 +1,11 @@
 /** Brand and the active robot, the mode switch, the auto tour and the walkthrough. */
-import type { Mode, StudioState } from '../../app/state/types';
 import type { Store } from '../../app/state/store';
-import { h, replace } from '../dom/h';
+import type { Mode, StudioState } from '../../app/state/types';
 import markUrl from '../brand/mark.svg';
-import { ICON, icon } from './icons';
-import { modeMenu, modeSwitch } from './modes';
+import { h, replace } from '../dom/h';
+import { ICON, icon } from '../widgets/icons';
 import { AUTHOR, SOURCE } from './credit';
+import { modeMenu, modeSwitch } from './modes';
 import { reveal } from './reveal';
 
 /** `enabled` greys out modes the loaded robot cannot use (Pilot needs an arm, legs or wheels). */

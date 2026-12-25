@@ -5,10 +5,10 @@ import { nameOf, placeOf, say } from '../jobs/words';
 import { PERSON } from '../person';
 import { floorOf } from '../ways/floor';
 import { trackOf, yawAt } from '../ways/track';
-import { whoBlocks } from './aside';
-import { someone } from './crowd';
 import { doorBefore } from './doors';
-import { WALL } from './meets';
+import { whoBlocks } from './others/aside';
+import { someone } from './others/crowd';
+import { WALL } from './others/meets';
 import { type Try, type Walker, spotOf } from './walker';
 
 /** They say so once they have stood for this long (s). */

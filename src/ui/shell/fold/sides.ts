@@ -1,6 +1,6 @@
 /** Side panels fold to a thin rail of tab icons; any icon opens the panel on that tab. */
 import { h } from '../../dom/h';
-import { ICON, icon } from '../icons';
+import { ICON, icon } from '../../widgets/icons';
 import { isFolded, setFolded } from './memory';
 
 export type Side = 'left' | 'right';

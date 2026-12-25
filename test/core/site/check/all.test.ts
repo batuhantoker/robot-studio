@@ -3,15 +3,15 @@ import { rng } from '@/core/math/random/rng';
 import { mended, problems } from '@/core/site/check/all';
 import { flat, upon } from '@/core/site/frames';
 import { changed, moved } from '@/core/site/edit/change';
-import { nudged } from '@/core/site/edit/drag';
+import { nudged } from '@/core/site/edit/moves/drag';
 import type { Robots } from '@/core/site/edit/place';
 import { GROUPS } from '@/core/site/kinds';
 import { type Layout, layout } from '@/core/site/layout';
 import type { Spot } from '@/core/site/types';
-import { anySite } from '../../../support/any-site';
-import { told, wrongs } from '../../../support/checks';
-import { click, clicks } from '../../../support/clicks';
-import { item, site } from '../../../support/site';
+import { anySite } from '../../../support/site/any';
+import { told, wrongs } from '../../../support/site/checks';
+import { click, clicks } from '../../../support/site/clicks';
+import { item, site } from '../../../support/site/made';
 
 const KINDS = GROUPS.flatMap((g) => g.kinds);
 

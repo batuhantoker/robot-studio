@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
 import { dotsOn, knobOn, opensOn } from '@/ui/site/over/dots';
-import { chain, item, site } from '../../../support/site';
+import { chain, item, site } from '../../../support/site/made';
 
 const on = (...items: Item[]) => layout(site(...items)), keys = (l: ReturnType<typeof on>, ...ids: string[]) => dotsOn(l, ids).map((d) => d.key);
 

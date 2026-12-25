@@ -2,7 +2,7 @@
 import type { Store } from '../../../app/state/store';
 import type { StudioState } from '../../../app/state/types';
 import { h } from '../../dom/h';
-import { ICON, icon } from '../icons';
+import { ICON, icon } from '../../widgets/icons';
 import type { Layout } from '../layout';
 import { type PanelTab, onMakeRoom, onReveal, sideOf } from '../reveal';
 import { whileStaging } from '../staging';

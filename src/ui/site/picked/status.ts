@@ -1,5 +1,5 @@
 /** The small line under a name: the line it stands in, how it is doing, or the floor it takes. */
-import { joined, lines } from '../../../core/site/edit/lines';
+import { joined, lines } from '../../../core/site/edit/lines/joined';
 import type { Layout, Placed } from '../../../core/site/layout';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Told } from '../says';

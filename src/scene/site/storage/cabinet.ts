@@ -4,7 +4,7 @@ import { CABINET, type CabinetSet } from '../../../core/site/storage/cabinet';
 import type { Draw } from '../drawing';
 import { PAINT, paint } from '../paints';
 import { bar, block, drum, merged } from '../shapes';
-import { drawerFront } from './fronts';
+import { drawerFront } from './parts/fronts';
 
 const FRONTS = [0.05, 0.075, 0.075, 0.1, 0.1, 0.2, 0.3];
 const COLOR = { blue: () => PAINT.blue(), grey: () => paint('#9aa2aa', 0.5, 0.05) };

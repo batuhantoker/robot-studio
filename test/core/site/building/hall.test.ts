@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { along } from '@/core/site/building/gate';
-import { type HallSet, type Side, THICK, type Way, framesOf, inWall, isEnd, postsOf, rise, sideOf, wallsOf, waysOf } from '@/core/site/building/shell';
+import { type HallSet, type Side, THICK, type Way, framesOf, inWall, isEnd, postsOf, rise, sideOf, wallsOf, waysOf } from '@/core/site/building/parts/shell';
 import { into, out } from '@/core/site/frames';
 import { kindOf, made } from '@/core/site/kinds';
 import { layout } from '@/core/site/layout';
 import type { Solid } from '@/core/site/kind';
 import { covers, overlap } from '@/core/site/solids';
 import type { Item, Settings, Spot } from '@/core/site/types';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const hall = (set: Settings = {}, at: Spot = { x: 0, y: 0, yaw: 0 }): Item => item('hall-1', at.x, at.y, at.yaw, set);
 const setOf = (set: Settings = {}) => made(kindOf('hall')!, { set }).set as HallSet;

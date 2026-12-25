@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type HallSet, rise, wallsOf } from '@/core/site/building/shell';
-import { type Part, cutFor } from '@/core/site/building/sight';
+import { type HallSet, rise, wallsOf } from '@/core/site/building/parts/shell';
+import { type Part, cutFor } from '@/core/site/building/parts/sight';
 import { into } from '@/core/site/frames';
 import { kindOf, made } from '@/core/site/kinds';
 import { layout } from '@/core/site/layout';
 import type { Settings } from '@/core/site/types';
 import { DRAWS } from '@/scene/site/draws';
 import type { Drawing } from '@/scene/site/drawing';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const pen = new Proxy({}, { get: (_t, key) => () => (key === 'measureText' ? { width: 10 } : key === 'createLinearGradient' ? { addColorStop() {} } : undefined), set: () => true });
 beforeAll(() => vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }) }));

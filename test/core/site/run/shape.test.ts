@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { Plant } from '@/core/site/run/plant';
 import { itemOn, solidsNow } from '@/core/site/run/shape';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 const at = (x: number, y = 0) => ({ x, y, yaw: 0 });
 

@@ -2,11 +2,11 @@
 import { GOODS, type Good } from '../goods';
 import type { ChoiceField, Kind } from '../kind';
 import { MOST } from '../run/behaviour';
-import { type Fork, type ForkSet, type LaneId, choices, opened, parting, sizes, solidsOf } from './fork';
-import { type Exits, endOf, leavesWay, lookOut, noneFull } from './exits';
-import { type Run, type Traffic, comeIn, goodOf, halfOf, handOn, isOn, keepOn, moveOn, roomIn, runsThrough, traffic, upTo, waitsAt } from './lanes';
-import { lieOn, nextIn, refused } from './rails';
-import { type Field, fieldOf, hasLeft, isSet, rowAt, turnFor } from './wheels';
+import { type Exits, endOf, leavesWay, lookOut, noneFull } from './parts/exits';
+import { type Fork, type ForkSet, type LaneId, choices, opened, parting, sizes, solidsOf } from './parts/fork';
+import { type Run, type Traffic, comeIn, goodOf, halfOf, handOn, isOn, keepOn, moveOn, roomIn, runsThrough, traffic, upTo, waitsAt } from './parts/lanes';
+import { lieOn, nextIn, refused } from './parts/rails';
+import { type Field, fieldOf, hasLeft, isSet, rowAt, turnFor } from './parts/wheels';
 
 export interface SplitSet extends ForkSet {
   sends: string;

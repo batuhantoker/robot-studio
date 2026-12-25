@@ -1,6 +1,6 @@
 /** What the scene offers the panel: its robots, what each is doing, and what can be done with them. */
-import type { Base } from '../../../scene/overlays/base-gizmo';
 import type * as THREE from 'three';
+import type { Base } from '../../../scene/overlays/handles/base-gizmo';
 
 export interface SceneRobotView {
   key: string;

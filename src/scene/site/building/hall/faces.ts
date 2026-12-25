@@ -1,7 +1,7 @@
 /** The large faces of a hall: flat pieces round holes, with a picture in metres, that know how far it is to the next corner of the room. */
 import * as THREE from 'three';
 import type { Vec3 } from '../../../../core/math/linear/vec';
-import type { HallSet } from '../../../../core/site/building/shell';
+import type { HallSet } from '../../../../core/site/building/parts/shell';
 
 /** Along a face, and up it. */
 export interface Hole {

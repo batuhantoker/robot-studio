@@ -2,7 +2,7 @@
 import type { Store } from '../../app/state/store';
 import type { Mode, StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
-import { MODE_ICON, icon } from './icons';
+import { MODE_ICON, icon } from '../widgets/icons';
 import { enterMode, modeInfo } from './modes';
 
 export interface Tool {

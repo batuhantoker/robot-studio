@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
-import { item, site } from '../../../../support/site';
+import { item, site } from '../../../../support/site/made';
 import { PeopleWatch } from '../watch';
 
 const hall = item('hall-1', 0, 0, 0, { length: 10, width: 8, height: 5 }), out = item('passer-1', 2, 2, 0, {}, [[0, 0], [6, 0]]);

@@ -1,9 +1,9 @@
 /** Taking something from an item, and setting something down on one, from the first reach until the hands are free again. */
 import type { Vec3 } from '../../../math/linear/vec';
-import type { Good } from '../../goods';
 import { into, out, turned } from '../../frames';
+import type { Good } from '../../goods';
 import type { Pose } from '../../types';
-import { someone } from '../walk/crowd';
+import { someone } from '../walk/others/crowd';
 import { type Deed, type Walker, halt } from '../walk/walker';
 import { STANDS, floorOf, roomAt } from '../ways/floor';
 import { blocksIn, isFree } from './ahead';

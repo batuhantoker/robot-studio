@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { type MergeMemory, merge } from '@/core/site/belts/merge';
-import { GAP } from '@/core/site/belts/ride';
+import { GAP } from '@/core/site/belts/parts/ride';
 import type { GoodId } from '@/core/site/goods';
 import { boxOf } from '@/core/site/run/lay';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
 import type { Settings } from '@/core/site/types';
-import { but, count, fed, lostBy } from '../../../support/junctions';
-import { Watch } from '../../../support/watch';
+import { but, count, fed, lostBy } from '../../../support/site/stages/junctions';
+import { Watch } from '../../../support/site/watch';
 
 const ID = 'merge-1', FORMS = ['30', '45'].flatMap((angle) => ['left', 'right'].map((side) => ({ angle, side })));
 const memory = (plant: Plant) => plant.memory(ID) as MergeMemory, said = (plant: Plant) => plant.says(ID)?.text;

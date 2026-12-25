@@ -1,5 +1,5 @@
 /** The drawings this part of the panel shows. */
-import { MODE_ICON } from '../../shell/icons';
+import { MODE_ICON } from '../../widgets/icons';
 import { drawn } from '../icons';
 import { SIGN } from '../icons/signs';
 

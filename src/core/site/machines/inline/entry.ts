@@ -1,6 +1,6 @@
 /** What comes to the way in of a machine in a line: whether it can go in as it lies, and how far. */
-import { lying, nextIn } from '../../belts/rails';
-import { type Ride, type Way, room } from '../../belts/ride';
+import { lying, nextIn } from '../../belts/parts/rails';
+import { type Ride, type Way, room } from '../../belts/parts/ride';
 import { GOODS, type Good } from '../../goods';
 import type { Now } from '../../run/behaviour';
 

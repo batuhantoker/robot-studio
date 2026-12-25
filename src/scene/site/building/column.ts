@@ -4,7 +4,7 @@ import { COLUMN, type ColumnSet } from '../../../core/site/building/column';
 import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { block, merged } from '../shapes';
-import { footPlate, girder } from './hall/steel';
+import { footPlate, girder } from './hall/made-of/steel';
 
 /** A square ring with round corners. */
 function ring(parent: THREE.Object3D, m: THREE.Material, wide: number, hole: number, high: number, z: number): void {

@@ -6,7 +6,7 @@ import type { Pose } from '../../../core/site/types';
 import type { Draw, Drawing } from '../drawing';
 import { PAINT, picture } from '../paints';
 import { bar, block, drum, merged, moving } from '../shapes';
-import { type Point, loop, mirrored, oblong, sweep, swept } from './sweep';
+import { type Point, loop, mirrored, oblong, sweep, swept } from './parts/sweep';
 
 /** Of the drums a belt turns round at its ends (m). */
 export const ROLLER = 0.045;

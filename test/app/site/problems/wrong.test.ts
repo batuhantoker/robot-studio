@@ -1,10 +1,10 @@
-import { deskOf, thing } from '../../../support/site-desk';
+import { deskOf, thing } from '../../../support/site/desk';
 import { describe, expect, it } from 'vitest';
 import { Wrong } from '@/app/site/problems/wrong';
 import type { Problem } from '@/core/site/check/problem';
 import { moved } from '@/core/site/edit/change';
-import { told } from '../../../support/checks';
-import { chain, item } from '../../../support/site';
+import { told } from '../../../support/site/checks';
+import { chain, item } from '../../../support/site/made';
 
 const apart = () => [item('bench-1', 0, 5), item('bench-2', 4, 5)], into = { 'bench-2': { x: 0.5, y: 5, yaw: 0 } };
 

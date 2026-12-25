@@ -6,7 +6,7 @@ import { made } from '../../kinds';
 import { type Layout, type Placed, end } from '../../layout';
 import type { Settings, Site, Spot } from '../../types';
 import { called, changed } from '../change';
-import { PAST } from '../lines';
+import { PAST } from '../lines/joined';
 import { type Robots, indoors, isClear, obstacles, onStage } from '../place';
 import { type End, type Fit, standAt } from './ends';
 import { boxOf } from './floor';

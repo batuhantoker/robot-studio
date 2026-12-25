@@ -1,7 +1,7 @@
 /** Turning on the spot or on the way, with nothing or with a load that swings round. */
 import { turned } from '../../frames';
+import { loadMeets } from './others/meets';
 import { type Walker, type WalkerMemory, clean, roundTo, spotOf, toward } from './walker';
-import { loadMeets } from './meets';
 
 /** How fast people turn (rad/s), and get into it (rad/s²). */
 const SPIN = 2.8, SPINS_UP = 14;

@@ -1,15 +1,15 @@
 /** Draws a safety fence: yellow posts bolted to the floor, framed wire panels between them, and its door. */
 import * as THREE from 'three';
 import { type FenceMemory, planOf } from '../../../core/site/building/fence';
-import { POST } from '../../../core/site/building/fence-door';
-import { AIR, type FenceSet } from '../../../core/site/building/fence-plan';
+import { POST } from '../../../core/site/building/parts/fence-door';
+import { AIR, type FenceSet } from '../../../core/site/building/parts/fence-plan';
 import type { Spot } from '../../../core/site/types';
 import type { Draw } from '../drawing';
 import { PAINT } from '../paints';
 import { block, merged } from '../shapes';
-import { slidingDoor } from './fence-door';
-import { framed } from './panel';
-import { plate, tube } from './post';
+import { slidingDoor } from './parts/fence-door';
+import { framed } from './parts/panel';
+import { plate, tube } from './parts/post';
 
 const there = (parent: THREE.Object3D, { x, y, yaw }: Spot): THREE.Group => {
   const g = new THREE.Group();

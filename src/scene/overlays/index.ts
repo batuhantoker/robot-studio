@@ -9,16 +9,16 @@ import type { ChainFrames } from '../../core/chain/model/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import { PALETTE } from '../stage/palette';
 import type { Stage } from '../stage/renderer';
-import { AxesOverlay } from './axes';
-import { ComOverlay } from './com';
-import { EffectorsOverlay } from './effectors';
-import { EllipsoidOverlay } from './ellipsoid';
-import { FanOverlay } from './fan';
-import { RunsOverlay } from './runs';
-import { StopsOverlay } from './stops';
-import { TargetOverlay } from './target';
-import { TrailOverlay } from './trail';
-import { WorkspaceOverlay } from './workspace';
+import { EffectorsOverlay } from './handles/effectors';
+import { TargetOverlay } from './handles/target';
+import { AxesOverlay } from './math/axes';
+import { ComOverlay } from './math/com';
+import { EllipsoidOverlay } from './math/ellipsoid';
+import { WorkspaceOverlay } from './math/workspace';
+import { FanOverlay } from './paths/fan';
+import { RunsOverlay } from './paths/runs';
+import { StopsOverlay } from './paths/stops';
+import { TrailOverlay } from './paths/trail';
 
 const TOUCH = 1.7;
 

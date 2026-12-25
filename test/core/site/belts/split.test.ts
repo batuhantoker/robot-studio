@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parting } from '@/core/site/belts/fork';
+import { parting } from '@/core/site/belts/parts/fork';
+import { fieldOf, hasLeft, rowAt } from '@/core/site/belts/parts/wheels';
 import { type SplitMemory, type SplitSet, split } from '@/core/site/belts/split';
-import { fieldOf, hasLeft, rowAt } from '@/core/site/belts/wheels';
 import type { GoodId } from '@/core/site/goods';
 import type { Made } from '@/core/site/kind';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { but, count, fed, lostBy } from '../../../support/junctions';
-import { chain, joined, portsOf, site } from '../../../support/site';
-import { Watch } from '../../../support/watch';
+import { chain, joined, portsOf, site } from '../../../support/site/made';
+import { but, count, fed, lostBy } from '../../../support/site/stages/junctions';
+import { Watch } from '../../../support/site/watch';
 
 const ID = 'split-1', FORMS = ['30', '45'].flatMap((angle) => ['left', 'right'].map((side) => ({ angle, side })));
 const memory = (plant: Plant) => plant.memory(ID) as SplitMemory, said = (plant: Plant) => plant.says(ID)?.text;

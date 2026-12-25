@@ -1,7 +1,7 @@
 /** On phones, what is picked takes the place of the mode's bar: its name, what can be done with it, and the way to its settings. */
 import { h } from '../../dom/h';
-import { icon } from '../../shell/icons';
 import { reveal } from '../../shell/reveal';
+import { icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { SIGN } from '../icons/signs';
 import { actsOn } from '../picked/acts';

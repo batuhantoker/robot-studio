@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SURROUNDINGS } from '@/scene/stage/surroundings';
 import { toldOf } from '@/ui/stage/own-stage';
-import { item, site } from '../../support/site';
+import { item, site } from '../../support/site/made';
 
 const told = (environment: 'built' | 'lab', ...items: Parameters<typeof site>) => toldOf({ site: { ...site(...items), name: 'Machining line' }, surroundings: { ...DEFAULT_SURROUNDINGS, environment } });
 

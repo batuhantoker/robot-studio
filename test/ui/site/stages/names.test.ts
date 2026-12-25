@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentOf, goneText, nextName } from '@/ui/site/stages/names';
-import { item, site } from '../../../support/site';
+import { item, site } from '../../../support/site/made';
 
 describe('the name of another stage', () => {
   it('counts on from its own number to the first that is free', () => {

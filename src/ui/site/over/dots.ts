@@ -1,12 +1,12 @@
 /** Where on the stage something can be pulled or added at what is picked. */
 import type { Handle } from '../../../app/site/edit/now';
 import type { Vec3 } from '../../../core/math/linear/vec';
-import { round } from '../../../core/site/edit/foot';
-import { handles } from '../../../core/site/edit/grow';
 import { type End, freeEnds } from '../../../core/site/edit/landing/ends';
+import { handles } from '../../../core/site/edit/moves/grow';
+import { heldOf } from '../../../core/site/edit/moves/together';
+import { mayTurn } from '../../../core/site/edit/moves/turn';
 import type { Robots } from '../../../core/site/edit/place';
-import { heldOf } from '../../../core/site/edit/together';
-import { mayTurn } from '../../../core/site/edit/turn';
+import { round } from '../../../core/site/edit/snap/foot';
 import { flat, out } from '../../../core/site/frames';
 import type { Layout } from '../../../core/site/layout';
 import type { Pose, Spot } from '../../../core/site/types';

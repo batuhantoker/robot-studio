@@ -8,7 +8,7 @@ import type { PendulumMotors, PendulumTask } from '../../app/state/types';
 import type { RunStats } from '../../core/control/score';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { IkResult } from '../../core/solvers/ik/types';
-import type { WorkspaceMetric } from '../../scene/overlays/workspace';
+import type { WorkspaceMetric } from '../../scene/overlays/math/workspace';
 
 export interface AnalysisContext {
   ik(): IkResult | null;

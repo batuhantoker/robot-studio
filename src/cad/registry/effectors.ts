@@ -1,19 +1,19 @@
 /** Effector kind → CAD builder. Register a builder here to add a new kind of tool. */
 import type { EffectorKind } from '../../core/robot/schema/types';
-import { cartonClamp } from '../parts/effectors/carton-clamp';
-import { magneticGripper } from '../parts/effectors/magnet';
-import { parallelGripper } from '../parts/effectors/parallel';
-import { sprayGun } from '../parts/effectors/spray-gun';
-import { suctionCup } from '../parts/effectors/suction';
-import { threeFingerGripper } from '../parts/effectors/three-finger';
-import { glueDispenser } from '../parts/effectors/dispenser';
 import { toolFlange } from '../parts/effectors/flange';
-import { orbitalSander } from '../parts/effectors/sander';
-import { screwdriver } from '../parts/effectors/screwdriver';
-import { softGripper } from '../parts/effectors/soft-gripper';
-import { millingSpindle } from '../parts/effectors/spindle';
-import { weldingTorch } from '../parts/effectors/torch';
-import { vacuumPad } from '../parts/effectors/vacuum-pad';
+import { cartonClamp } from '../parts/effectors/grippers/carton-clamp';
+import { magneticGripper } from '../parts/effectors/grippers/magnet';
+import { parallelGripper } from '../parts/effectors/grippers/parallel';
+import { softGripper } from '../parts/effectors/grippers/soft-gripper';
+import { suctionCup } from '../parts/effectors/grippers/suction';
+import { threeFingerGripper } from '../parts/effectors/grippers/three-finger';
+import { vacuumPad } from '../parts/effectors/grippers/vacuum-pad';
+import { glueDispenser } from '../parts/effectors/process/dispenser';
+import { orbitalSander } from '../parts/effectors/process/sander';
+import { screwdriver } from '../parts/effectors/process/screwdriver';
+import { millingSpindle } from '../parts/effectors/process/spindle';
+import { sprayGun } from '../parts/effectors/process/spray-gun';
+import { weldingTorch } from '../parts/effectors/process/torch';
 import type { EffectorBuilder } from '../parts/effectors/types';
 
 export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {

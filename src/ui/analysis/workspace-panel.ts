@@ -2,7 +2,7 @@
 import type { WorkspaceStudy } from '../../app/modes/workspace';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
-import type { WorkspaceMetric } from '../../scene/overlays/workspace';
+import type { WorkspaceMetric } from '../../scene/overlays/math/workspace';
 import { mm, num } from '../dom/format';
 import { h, replace } from '../dom/h';
 import { segmented } from '../widgets/segmented';

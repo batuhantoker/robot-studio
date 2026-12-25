@@ -4,7 +4,7 @@ import { compose } from '../../../core/math/linear/transform';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { type ReachCell, nearestReachable } from '../../../core/task/reach';
 import type { PlanProblem, TaskClip, TaskObject } from '../../../core/task/types';
-import { type Spot, TaskPads } from '../../../scene/overlays/task-pads';
+import { type Spot, TaskPads } from '../../../scene/overlays/handles/task-pads';
 import type { Prop } from '../../../scene/stage/environment';
 import { TaskProp } from '../../../scene/task/prop';
 import { TaskStands } from '../../../scene/task/stands';

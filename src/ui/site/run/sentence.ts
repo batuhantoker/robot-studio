@@ -1,5 +1,5 @@
 /** The sentence on what to do or what holds things up. A click on a name in it picks the thing. */
-import type { Verdict, Word } from '../../../core/site/run/verdict';
+import type { Verdict, Word } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import { hide, say } from './row';
 

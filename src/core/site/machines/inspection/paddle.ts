@@ -1,6 +1,6 @@
 /** The paddle of an inspection station: it pushes what is turned down off the belt, out by the side or into the box, and goes back. */
-import { beyond } from '../../belts/joint';
-import type { Ride } from '../../belts/ride';
+import { beyond } from '../../belts/parts/joint';
+import type { Ride } from '../../belts/parts/ride';
 import type { Good } from '../../goods';
 import type { Now } from '../../run/behaviour';
 import { smooth } from '../cnc/program';
