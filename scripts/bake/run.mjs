@@ -3,38 +3,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
-import { createServer } from 'vite';
+import { bakeAll } from './all.mjs';
 import { castingsVersion } from './version.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const version = castingsVersion();
-const out = path.join(ROOT, 'dist', 'bake', version);
-const start = Date.now();
-
-async function bake() {
-  const server = await createServer({ root: ROOT, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-  try {
-    const { bakePresets } = await server.ssrLoadModule('/src/app/library/presets/bake.ts');
-    const files = bakePresets((id, ms) => console.log(`bake: ${id} ${(ms / 1000).toFixed(1)} s`));
-    fs.mkdirSync(out, { recursive: true });
-    let bytes = 0;
-    for (const { key, data } of files) {
-      // Level and header fixed, so the same mesh is the same bytes on any machine.
-      const packed = gzipSync(data, { level: 9 });
-      fs.writeFileSync(path.join(out, `${key}.bin`), packed);
-      bytes += packed.length;
-    }
-    console.log(`bake: ${files.length} presets, ${(bytes / 1e6).toFixed(1)} MB, ${((Date.now() - start) / 1000).toFixed(0)} s, in dist/bake/${version}`);
-  } finally {
-    await server.close();
-  }
-}
+const DIST = fileURLToPath(new URL('../../dist', import.meta.url)), version = castingsVersion(), start = Date.now();
 
 try {
-  await bake();
+  const files = await bakeAll(path.join(DIST, 'bake', version), ({ id, ms }) => console.log(`bake: ${id} ${(ms / 1000).toFixed(1)} s`));
+  const bytes = files.reduce((n, f) => n + f.bytes, 0);
+  console.log(`bake: ${files.length} presets, ${(bytes / 1e6).toFixed(1)} MB, ${((Date.now() - start) / 1000).toFixed(0)} s, in dist/bake/${version}`);
 } catch (e) {
-  fs.rmSync(path.join(ROOT, 'dist', 'bake'), { recursive: true, force: true });
+  fs.rmSync(path.join(DIST, 'bake'), { recursive: true, force: true });
   console.warn(`bake: FAILED, shipping without baked meshes; robots will mesh live. ${e?.stack ?? e}`);
 }
 process.exit(0);
