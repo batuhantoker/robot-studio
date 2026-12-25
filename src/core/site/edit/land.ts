@@ -9,6 +9,7 @@ import { cutIn } from './cut';
 import { type End, type Fit, freeEnds, sided } from './landing/ends';
 import { isHall, roundAll } from './landing/hall';
 import { besideLine, supplied } from './landing/machine';
+import { ringRound } from './landing/ring';
 import { atWall } from './landing/wall';
 import { employed } from './landing/work';
 import { FULL, type Robots, type Thing, freeSpot, roundOf, wayOn } from './place';
@@ -85,6 +86,8 @@ export function landed(layout: Layout, kind: Kind, asked: Asked, set: Settings =
     if (joins) return joins;
   }
   if (isHall(kind)) return put(roundAll(layout, robots, kind, view, set));
+  const ring = kind.wall && kind.path ? ringRound(layout, robots, kind, view, picked, set) : null;
+  if (ring) return ring;
   const wall = atWall(layout, robots, kind, view, set);
   if (wall) return put(wall);
   const work = kind.group === 'people' ? employed(layout, robots, kind, view, picked) : null;

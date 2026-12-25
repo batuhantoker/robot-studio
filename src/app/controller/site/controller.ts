@@ -97,7 +97,7 @@ export class SiteController {
     const item = itemNow(this.plant, id);
     if (item) return item;
     const at = this.store.state.site.robots?.find((r) => r.key === id)?.at, foot = at && this.robots.footOf(id, at);
-    return at ? { at, solids: foot ? [foot] : [] } : null;
+    return at ? { at, solids: foot ? [foot] : [], reach: this.robots.reach?.(id) } : null;
   }
 
   /** Items by their id and robots by their key; nothing lets go of what is. */

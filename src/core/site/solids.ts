@@ -8,6 +8,8 @@ import type { Spot } from './types';
 export interface Standing {
   at: Spot;
   solids: readonly Solid[];
+  /** How far a robot that stays in its place reaches from there (m). */
+  reach?: number;
 }
 
 /** Whether a point on the floor is under or over a solid, grown by `more`. */

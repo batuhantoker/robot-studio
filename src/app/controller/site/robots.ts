@@ -4,6 +4,7 @@ import type { Solid } from '../../../core/site/kind';
 import type { Body } from '../../../core/site/run/behaviour';
 import type { Placement, Spot } from '../../../core/site/types';
 import { footOf } from '../../../scene/site/marks/foot';
+import { armReach } from '../../robots/arm-reach';
 import { ORIGIN } from '../../scene/frame';
 import type { LibraryEntry, SceneRobot, StudioState } from '../../state/types';
 import { MAX_ROBOTS } from '../stage/loader';
@@ -17,6 +18,8 @@ export interface Drawn {
   settle(): void;
   /** The floor it takes up when it stands at `at`; null while it isn't there. */
   footOf(key: string, at: Spot): Solid | null;
+  /** How far one that stays in its place reaches (m). */
+  reach?(key: string): number | undefined;
   /** Everyone who is there, where they are at this moment. */
   bodies(): Body[];
 }
@@ -24,14 +27,20 @@ export interface Drawn {
 /** Kept free round a robot's base (m). */
 const ROOM = 0.5;
 
+const loaded = ({ viewport, crew, session }: Studio, key: string) => (key === viewport.activeKey ? session : crew.session(key));
+
 export const drawnRobots = (studio: Studio): Drawn => ({
   preview: (key, at) => studio.previewBase(key, at),
   settle: () => studio.viewport.setAnchor(studio.viewport.placement),
   footOf(key, at) {
-    const { viewport, crew, session } = studio, robot = key === viewport.activeKey ? session : crew.session(key), drawn = viewport.placeOf(key);
+    const { viewport } = studio, robot = loaded(studio, key), drawn = viewport.placeOf(key);
     if (!robot || !drawn) return null;
     const { R, p: [x, y] } = drawn, foot = footOf(robot.assembly.root, viewport.site.group, { x, y, yaw: Math.atan2(R[3], R[0]) });
     return { ...foot, at: out(at, foot.at) };
+  },
+  reach(key) {
+    const robot = loaded(studio, key);
+    return robot ? armReach(robot) : undefined;
   },
   bodies: () => studio.store.state.scene.flatMap(({ key }) => {
     const p = studio.viewport.placeOf(key)?.p;
