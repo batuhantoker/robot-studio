@@ -56,6 +56,15 @@ describe('the robots in the panel', () => {
     const moving = stage({ mode: 'motion', motion: { preset: 'eight', speed: 1, size: 1 } }, { motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: {} } });
     expect(moving.controls.doing('r2')).toEqual({ label: 'Figure 8', plays: true });
   });
+
+  it('says of it what it goes on with while the stage is built', () => {
+    const { store, controls } = stage({ mode: 'stage', doing: null, waypoints: [[0], [1]] });
+    expect(controls.doing('r2')).toEqual({ label: 'Stage', plays: false });
+    store.set({ doing: 'trajectory' });
+    expect(controls.doing('r2')).toEqual({ label: 'Trajectory', plays: true });
+    const moving = stage({ mode: 'stage', doing: 'motion', motion: { preset: 'eight', speed: 1, size: 1 } }, { motion: { presets: [{ id: 'eight', label: 'Figure 8' }], clip: {} } });
+    expect(moving.controls.doing('r2')).toEqual({ label: 'Figure 8', plays: true });
+  });
 });
 
 describe('a robot under the pointer', () => {

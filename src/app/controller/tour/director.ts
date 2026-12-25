@@ -4,7 +4,7 @@ import type { SectionAxis } from '../../../scene/teardown/section';
 import type { StudioState } from '../../state/types';
 import { BEATS } from './script';
 
-type Saved = Pick<StudioState, 'mode' | 'playing' | 'time' | 'cut' | 'explode' | 'isolate' | 'section' | 'overlays'>;
+type Saved = Pick<StudioState, 'mode' | 'doing' | 'playing' | 'time' | 'cut' | 'explode' | 'isolate' | 'section' | 'overlays'>;
 
 export class TourDirector {
   private beat = -1;
@@ -48,8 +48,8 @@ export class TourDirector {
   }
 
   private start(): void {
-    const { mode, playing, time, cut, explode, isolate, section, overlays } = this.store.state;
-    this.saved = { mode, playing, time, cut, explode, isolate, section, overlays };
+    const { mode, doing, playing, time, cut, explode, isolate, section, overlays } = this.store.state;
+    this.saved = { mode, doing, playing, time, cut, explode, isolate, section, overlays };
     this.putStageBack = this.keepStage();
     this.go(0);
   }

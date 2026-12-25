@@ -2,6 +2,7 @@
 import { modeInfo } from '../../../ui/shell/modes';
 import type { Doing, SceneControls } from '../../../ui/stage/scene-robots/controls';
 import { stageNames, stopText } from '../../scene/names';
+import { acting } from '../../scene/parked';
 import { MAX_ROBOTS } from './loader';
 import { removeFromScene, setBase } from './scene';
 import type { Studio } from '../studio/studio';
@@ -9,7 +10,7 @@ import type { Studio } from '../studio/studio';
 export function sceneControls(studio: Studio): SceneControls {
   const { store, viewport, crew, task } = studio;
   const inControl = (): Doing => {
-    const { mode, motion, waypoints } = store.state;
+    const { motion, waypoints } = store.state, mode = acting(store.state);
     const preset = mode === 'motion' ? studio.motion.presets.find((p) => p.id === motion.preset) : undefined;
     const plays = mode === 'trajectory' ? waypoints.length > 1
       : mode === 'motion' ? !!studio.motion.clip
@@ -53,7 +54,7 @@ export function sceneControls(studio: Studio): SceneControls {
     onStatus: (fn) => {
       crew.onChange(fn);
       task.onChange(fn);
-      store.on(['mode', 'motion', 'waypoints', 'sessionVersion', 'playing', 'stopped', 'touching', 'unchecked'], fn);
+      store.on(['mode', 'doing', 'motion', 'waypoints', 'sessionVersion', 'playing', 'stopped', 'touching', 'unchecked'], fn);
     },
   };
 }

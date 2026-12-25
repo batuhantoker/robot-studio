@@ -7,10 +7,12 @@ import type { LiveBus } from '../../live/bus';
 import { bodyFor } from '../../robots/body';
 import { focusLimb, jointLimits } from '../../robots/focus';
 import { type RobotSession, attainable, mujocoBias, pose } from '../../robots/session';
+import { acting, byHand, goesOn } from '../../scene/parked';
 import type { Store } from '../../state/store';
 import type { Mode, StudioState } from '../../state/types';
 import { stageGuard } from '../../collision/playback';
 import type { StageCheck } from '../../collision/stage';
+import { MAX_STEP, ahead, halted, paced, runs } from '../site/pace';
 import type { Crew } from '../stage/crew';
 import { updateIndicators } from './indicators';
 import type { Transform } from '../../../core/math/linear/transform';
@@ -28,6 +30,8 @@ export interface LoopDeps {
   physics: () => PhysicsMode | null;
   ik: IkMode;
   motion: () => MotionClip | null;
+  /** Whether that clip handles an object, which is there only in Motion. */
+  prop?: () => boolean;
   /** Hold the robot's frame on the stage for a clip that carries the body; null lets it settle again. */
   body: (pose: Transform | null) => void;
   task: () => TaskClip | null;
@@ -40,9 +44,7 @@ export interface LoopDeps {
   name: (key: string) => string;
 }
 
-/** Seconds one frame may move a robot by: a tab left in the background goes on from where it was. */
-const MAX_STEP = 0.25;
-/** The same for the first frame after a robot was loaded or switched, so nobody leaps by the time that took. */
+/** Seconds the first frame after a robot was loaded or switched may count for, so nobody leaps by the time that took. */
 const FIRST_STEP = 1 / 60;
 
 interface Lead {
@@ -50,6 +52,8 @@ interface Lead {
   at(u: number): { q: number[]; time: number };
   /** Its pose is MuJoCo's own state, shown as is; every other source is held to what the robot can take. */
   simulating: boolean;
+  /** It is on its way through a path or a motion; else it holds a pose. */
+  goes: boolean;
 }
 
 /** `step` is how much time this frame covers, `dt` how much of it plays: 0 while paused. */
@@ -60,28 +64,30 @@ function leadOf(d: LoopDeps, s: RobotSession, st: StudioState, step: number, dt:
       return { q: attainable(s, q(time)), time };
     },
     simulating: false,
+    goes: true,
   });
-  const holds = (q: number[]): Lead => ({ at: () => ({ q: attainable(s, q), time: st.time }), simulating: false });
-  if (st.mode === 'trajectory' && st.waypoints[0]?.length === s.joints.length) {
+  const holds = (q: number[]): Lead => ({ at: () => ({ q: attainable(s, q), time: st.time }), simulating: false, goes: false });
+  const mode = acting(st);
+  if (mode === 'trajectory' && st.waypoints[0]?.length === s.joints.length) {
     const play = player(jointLimits(s), planOf(st)), end = st.duration;
     // A path made shorter than the time shown leaves the robot at its end.
     return plays((t) => play(t).q, 1, (t) => (st.rendering || !dt ? Math.min(t, end) : lap(t, end)));
   }
-  if (st.mode === 'motion') {
+  if (mode === 'motion') {
     const clip = d.motion();
-    if (clip) return plays((t) => clip.at(t), st.motion.speed, (t) => t);
-  } else if (st.mode === 'task') {
+    if (clip && !(st.mode === 'stage' && d.prop?.())) return plays((t) => clip.at(t), st.motion.speed, (t) => t);
+  } else if (mode === 'task') {
     const clip = d.task();
     if (clip) return plays((t) => clip.at(t).q, st.motion.speed, (t) => (dt ? t % clip.period : t));
-  } else if (st.mode === 'pilot') {
+  } else if (mode === 'pilot') {
     return holds(d.pilot(s, step) ?? st.q);
-  } else if (st.mode === 'physics') {
+  } else if (mode === 'physics') {
     const physics = d.physics(), sim = physics?.sim;
     if (sim) {
       const q = st.playing ? physics.advance(step, planOf(st)) ?? st.q : sim.q(), time = sim.time % st.duration;
-      return { at: () => ({ q, time }), simulating: true };
+      return { at: () => ({ q, time }), simulating: true, goes: true };
     }
-  } else if (st.mode === 'ik') {
+  } else if (mode === 'ik') {
     const replay = d.ik.next(s);
     if (replay?.done) d.store.set({ q: replay.q, contact: d.ik.blocked });
     if (replay) return holds(replay.q);
@@ -89,36 +95,62 @@ function leadOf(d: LoopDeps, s: RobotSession, st: StudioState, step: number, dt:
   return holds(st.q);
 }
 
-export function frameLoop(d: LoopDeps): (wall: number) => void {
+/** Entering the stage builder, a robot goes on with its path or its motion until its joints are set by hand; any other holds the pose it has. */
+function carryOn(d: LoopDeps): void {
+  const { store } = d;
+  let before = store.state.mode;
+  store.on(['mode'], (st) => {
+    const from = before, s = d.session(), drawn = d.bus.latest;
+    before = st.mode;
+    if (st.mode !== 'stage') return store.set({ doing: undefined });
+    // The tour and the guide say it along with the mode they put back.
+    if (st.doing !== undefined) return;
+    const doing = goesOn({ q: st.q, mode: from });
+    if (doing && (!s || leadOf(d, s, { ...st, doing }, 0, 0).goes)) return store.set({ doing });
+    // Pilot has said by now where it leaves a robot; one that the simulation has moved goes back to its place, posed as before.
+    const stays = s && drawn?.session === s && from !== byHand(from) && from !== 'pilot' && !d.physics()?.body;
+    store.set({ doing: null, ...(stays ? { q: attainable(s, drawn.q) } : {}) });
+  });
+  store.on(['q'], (st, changed) => {
+    if (st.mode === 'stage' && st.doing && !changed.has('activeKey') && !changed.has('sessionVersion')) store.set({ doing: null });
+  });
+}
+
+/** Each frame returns how many seconds of their clock the robots made. */
+export function frameLoop(d: LoopDeps): (wall: number) => number {
   const { store, crew } = d;
   const guard = stageGuard(d.check, d.name);
+  carryOn(d);
   let carrying = false;
   /** The robot in control and its time as the last frame left them. */
   let was: { session: RobotSession; mode: Mode; time: number; clock: number } | null = null;
   return (wall) => {
     const s = d.session();
-    if (!s || store.state.q.length !== s.joints.length) return;
+    // Everyone waits for a robot that loads; before the first one there is nobody to wait.
+    if (!s || store.state.q.length !== s.joints.length) return was ? 0 : paced(store.state, Math.min(wall, MAX_STEP));
     // The others follow the scrubber, so a stop on the path shows where they are by then.
-    const { mode, playing, time: shown } = store.state;
+    const { mode, time: shown } = store.state, playing = runs(store.state);
     if (!playing && mode === 'trajectory' && was?.session === s && was.mode === mode && was.clock === crew.clock) crew.clock += shown - was.time;
-    const step = Math.min(wall, was?.session === s ? MAX_STEP : FIRST_STEP), dt = playing ? step : 0;
+    const step = Math.min(wall, was?.session === s ? MAX_STEP : FIRST_STEP), dt = paced(store.state, step);
     const lead = leadOf(d, s, store.state, step, dt), { simulating } = lead;
-    const st = store.state;
-    const clip = st.mode === 'motion' ? d.motion() : null;
-    const running = st.mode === 'trajectory' || st.mode === 'motion' || st.mode === 'task';
+    const st = store.state, does = acting(st), building = st.mode === 'stage';
+    const clip = does === 'motion' && lead.goes ? d.motion() : null;
+    const running = does === 'trajectory' || does === 'motion' || does === 'task';
     const stage = (u: number) => {
       const { q, time } = lead.at(u);
       return d.check.placed([{ key: st.activeKey, session: s, q, body: simulating ? d.physics()!.body : clip?.body?.(time) ?? null, running, simulated: simulating }, ...crew.poses(crew.clock + u * dt)]);
     };
-    const halt = guard(stage, dt, playing ? `${st.sessionVersion}|${st.mode}|${crew.version}` : null);
-    const { q, time } = lead.at(halt.u);
-    crew.clock += halt.u * dt;
+    const far = building ? ahead(d.check, stage, dt) : 1;
+    const halt = guard((u) => stage(u * far), dt * far, playing ? `${st.sessionVersion}|${does}|${crew.version}` : null);
+    const part = halt.u * far, { q, time } = lead.at(part);
+    crew.clock += part * dt;
     crew.draw();
     store.set({
       touching: halt.touching,
       stopped: playing || !halt.still ? halt.stop : st.stopped,
       ...(simulating ? {} : { time }),
-      ...(halt.stop ? { playing: false } : {}),
+      ...(building ? { playing, doing: lead.goes ? st.doing : null } : {}),
+      ...(halt.stop ? halted(st) : {}),
     });
     was = { session: s, mode: st.mode, time: simulating ? st.time : time, clock: crew.clock };
     d.overlays.fan.show(clip?.fan ?? null, time);
@@ -150,5 +182,6 @@ export function frameLoop(d: LoopDeps): (wall: number) => void {
     if (st.mode === 'physics' && st.playing) d.overlays.trail.push(posed.frames.tip.p);
     updateIndicators(s.assembly.indicators, snap.torque, s.torqueLimits);
     d.bus.publish(snap);
+    return part * dt;
   };
 }

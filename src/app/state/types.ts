@@ -94,6 +94,8 @@ export interface StudioState {
   reach: Kept | null;
   q: number[];
   mode: Mode;
+  /** What the robot in control goes on with while the stage is built: null when it holds its pose, undefined in every other mode. */
+  doing?: 'trajectory' | 'motion' | null;
   tab: RightTab;
   cut: Cut;
   look: Look;
@@ -111,6 +113,7 @@ export interface StudioState {
   stopOpts: StopOpts[];
   pace: Pace;
   duration: number;
+  /** Whether the robots play. While the stage is built it follows `surroundings.motion`, by which everything there runs. */
   playing: boolean;
   motion: MotionState;
   /** Physics on a double pendulum; null on anything else. */
@@ -124,7 +127,7 @@ export interface StudioState {
   site: Site;
   /** What is picked on it: items by their id, robots by their key. */
   picked: readonly string[];
-  /** How many seconds of its time go by in one. */
+  /** How many seconds of its time, and the robots', go by in one while it is built; in every other mode it runs in real time. */
   sitePace: number;
   touring: boolean;
   /** What the last slider or IK move ran into ("elbow ↔ floor"); null when nothing stopped it. */

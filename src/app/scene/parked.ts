@@ -6,8 +6,12 @@ const FIELDS: Record<keyof Parked, true> = {
   mode: true, q: true, focus: true, waypoints: true, stopOpts: true, pace: true, duration: true, targets: true, task: true, motion: true, selectedStop: true,
 };
 
-/** Whether a robot left like this goes on with the stage clock. One left before it had loaded has no pose, and nothing to go on with. */
-const goesOn = (p: Parked | null): boolean => !!p?.q.length && (p.mode === 'trajectory' || p.mode === 'motion');
+/** What a robot left like this goes on with on the stage clock; null when it holds its pose. One left before it had loaded has none, and nothing to go on with. */
+export const goesOn = (p: Pick<Parked, 'mode' | 'q'> | null): 'trajectory' | 'motion' | null =>
+  (p?.q.length && (p.mode === 'trajectory' || p.mode === 'motion') ? p.mode : null);
+
+/** What the robot in control does: its mode, or what it goes on with while the stage is built. */
+export const acting = (s: Pick<StudioState, 'mode' | 'doing'>): Mode => (s.mode === 'stage' && s.doing ? s.doing : s.mode);
 
 /** Modes with something to watch, which starts when they are entered. */
 export const starts = (mode: Mode): boolean => mode === 'trajectory' || mode === 'motion' || mode === 'task' || mode === 'physics';
@@ -27,14 +31,14 @@ export const freshRobot = (): Parked => ({
 
 /** The fields of the robot in control, which stays in the pose `q`. One picked and yet to load has none of its own. */
 export const park = (s: StudioState, q = s.q): Parked =>
-  s.fieldsOf === s.activeId ? { ...(Object.fromEntries((Object.keys(FIELDS) as (keyof Parked)[]).map((k) => [k, s[k]])) as Parked), q } : freshRobot();
+  s.fieldsOf === s.activeId ? { ...(Object.fromEntries((Object.keys(FIELDS) as (keyof Parked)[]).map((k) => [k, s[k]])) as Parked), mode: acting(s), q } : freshRobot();
 
 /** A robot's fields as it takes control, with `tool` the mode in use so far: one that runs goes on, any other holds its pose. */
-export function resumed(parked: Parked | null, tool: Mode): Parked {
-  const p = parked ?? freshRobot();
-  const mode = tool === 'stage' ? tool : goesOn(parked) ? p.mode : parked && starts(tool) ? 'pose' : tool;
+export function resumed(parked: Parked | null, tool: Mode): Parked & Pick<StudioState, 'doing'> {
+  const p = parked ?? freshRobot(), on = goesOn(parked), building = tool === 'stage';
+  const mode = building ? tool : on ?? (parked && starts(tool) ? 'pose' : tool);
   // A selected stop, or the pins of an earlier IK visit, would pull the robot back to them.
-  return { ...p, mode, selectedStop: null, targets: mode === 'ik' ? p.targets : [] };
+  return { ...p, mode, doing: building ? on : undefined, selectedStop: null, targets: mode === 'ik' ? p.targets : [] };
 }
 
 export const isParked = (p: unknown): p is Parked =>

@@ -88,6 +88,7 @@ export class Studio {
     const tick = frameLoop({
       store, bus: this.bus, overlays: this.overlays, ik: this.ik,
       session: () => this.session, physics: () => this.physics, motion: () => this.motion.clip, task: () => this.task.clip,
+      prop: () => !!this.motion.presets.find((p) => p.id === store.state.motion.preset)?.prop,
       body: (pose) => this.viewport.setBodyPose(pose),
       pilot: (s, dt) => this.pilot.step(s, dt),
       focusJoint: () => this.analysis.focusJoint(),
@@ -95,10 +96,10 @@ export class Studio {
     });
     const hud = wireTeardownHud(this, host);
     this.viewport.onFrame((dt) => {
-      tick(dt);
+      const made = tick(dt);
       hud(dt);
       this.physics?.tick(dt);
-      this.site.tick(dt);
+      this.site.tick(dt, made);
     });
     wireStore(this);
     watchReach(store, () => this.session);

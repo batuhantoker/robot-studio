@@ -8,7 +8,7 @@ import { jointLimits } from '../../robots/focus';
 import { type RobotSession, type Touch, pose } from '../../robots/session';
 import { ORIGIN, stageBase } from '../../scene/frame';
 import { nameOf } from '../../scene/names';
-import { byHand } from '../../scene/parked';
+import { acting, byHand } from '../../scene/parked';
 import type { LibraryEntry, RobotBase } from '../../state/types';
 import { pinLimbs } from '../input/targets';
 import { PhysicsMode } from '../modes/physics/mode';
@@ -121,7 +121,7 @@ export class Control {
       section: refit || switched ? { axis: viewport.sectionAxis(), offset: 0 } : store.state.section,
     });
     analysis.refreshProfile();
-    if (store.state.mode === 'motion') studio.motion.ensure(session, motion.preset, motion.size, q);
+    if (acting(store.state) === 'motion') studio.motion.ensure(session, motion.preset, motion.size, q);
     pose(session, q, store.state.explode, focus);
     this.bystanders.arrived(key);
     if (frame) viewport.fit();

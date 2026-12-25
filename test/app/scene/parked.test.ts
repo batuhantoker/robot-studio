@@ -1,6 +1,7 @@
 /** What a robot takes up again when it comes back into control. */
 import { describe, expect, it } from 'vitest';
-import { byHand, freshRobot, resumed } from '@/app/scene/parked';
+import { acting, byHand, freshRobot, park, resumed } from '@/app/scene/parked';
+import type { StudioState } from '@/app/state/types';
 
 describe('scene state', () => {
   it('drops the pins of an earlier IK visit, unless IK is still the tool in use', () => {
@@ -22,5 +23,19 @@ describe('scene state', () => {
     expect(resumed({ ...freshRobot(), q: [1], mode: 'motion' }, 'stage').mode).toBe('stage');
     expect(resumed({ ...freshRobot(), q: [1], mode: 'stage' }, 'pose').mode).toBe('pose');
     expect([byHand('stage'), byHand('workspace'), byHand('trajectory')]).toEqual(['stage', 'workspace', 'pose']);
+  });
+
+  it('goes on in the stage builder with a path or a motion, in control or not', () => {
+    for (const mode of ['trajectory', 'motion'] as const) {
+      const taken = resumed({ ...freshRobot(), q: [1], mode }, 'stage'), s = { ...taken, activeId: 'a', fieldsOf: 'a' } as StudioState;
+      expect([taken.mode, taken.doing, acting(s), park(s).mode]).toEqual(['stage', mode, mode, mode]);
+      expect(resumed(park(s), 'pose')).toMatchObject({ mode, doing: undefined });
+    }
+    for (const left of [null, freshRobot(), { ...freshRobot(), mode: 'motion' as const }, { ...freshRobot(), q: [1], mode: 'physics' as const }]) {
+      const taken = resumed(left, 'stage');
+      expect([taken.doing, acting(taken as StudioState)]).toEqual([null, 'stage']);
+    }
+    // What was said for the stage builder means nothing in another mode.
+    expect(acting({ mode: 'pose', doing: 'motion' })).toBe('pose');
   });
 });

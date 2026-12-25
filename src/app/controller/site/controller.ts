@@ -11,11 +11,9 @@ import type { SiteView } from '../../../scene/site/view';
 import { saveSite } from '../../site/storage';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
+import { stageTime } from './pace';
 import { type Drawn, alike, gathered, lacking, standAs } from './robots';
 import { itemNow } from './standing';
-
-/** A tab left in the background goes on from where it was. */
-const MAX_STEP = 0.25;
 
 export class SiteController {
   readonly plant: Plant;
@@ -45,12 +43,11 @@ export class SiteController {
     store.on(['mode'], (s) => s.mode === 'stage' ? this.enter(s) : s.picked.length && this.pick());
   }
 
-  /** With every frame, `dt` seconds after the last. */
-  tick(dt: number): void {
+  /** With every frame, `dt` seconds after the last, in which the robots made `made` seconds of theirs. */
+  tick(dt: number, made: number): void {
     if (!this.view.visible) return;
-    const { surroundings, sitePace } = this.store.state;
     this.plant.robots = this.robots.bodies();
-    if (surroundings.motion) this.plant.advance(Math.min(dt, MAX_STEP) * sitePace);
+    this.plant.advance(stageTime(this.store.state, dt, made));
     this.view.pose(this.plant);
     // Whoever is picked may be walking.
     if (this.store.state.picked.some((id) => this.plant.layout.items.get(id)?.kind.group === 'people')) this.mark();

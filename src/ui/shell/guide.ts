@@ -81,7 +81,7 @@ export function mountGuide(store: Store<StudioState>, hint: () => HTMLElement | 
 
   let at = -1;
   let raf = 0;
-  let saved: Pick<StudioState, 'mode' | 'playing' | 'motion'> | null = null;
+  let saved: Pick<StudioState, 'mode' | 'doing' | 'playing' | 'motion'> | null = null;
 
   const targetsOf = (step: Step) => find(isMobile() && step.phone ? step.phone : step.target);
   const place = () => {
@@ -131,7 +131,7 @@ export function mountGuide(store: Store<StudioState>, hint: () => HTMLElement | 
   const open = () => {
     if (!el.hidden) return;
     if (store.state.touring) store.set({ touring: false });
-    saved = { mode: store.state.mode, playing: store.state.playing, motion: store.state.motion };
+    saved = { mode: store.state.mode, doing: store.state.doing, playing: store.state.playing, motion: store.state.motion };
     el.hidden = false;
     document.documentElement.classList.add('modal-open');
     hint()?.classList.remove('new');

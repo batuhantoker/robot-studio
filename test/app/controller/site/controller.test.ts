@@ -62,4 +62,26 @@ describe('the stage builder', () => {
     play(64);
     expect(site.plant.time).toBeCloseTo(5, 9);
   });
+
+  it('makes the same seconds as the robots while it is built, and real time in every other mode', async () => {
+    const { studio: { site, crew }, studio, store, play, hold } = await openStudio('planar_3r', 'stanford_arm');
+    Object.assign(site, { view: { visible: true, show() {}, pose() {}, pick() {} } });
+    store.set({ sitePace: 10, mode: 'trajectory', playing: false, surroundings: { ...store.state.surroundings, environment: 'built' } });
+    play(32);
+    expect([site.plant.time, crew.clock]).toEqual([0.5, 0]);
+    store.set({ mode: 'stage' });
+    const again = () => (site.plant.restart(), studio.restartStage());
+    again();
+    play(16);
+    expect([site.plant.time, crew.clock, store.state.time]).toEqual([2.5, 2.5, 2.5]);
+    const late = hold('cylindrical_robot');
+    studio.addRobot('preset:cylindrical_robot');
+    play(8);
+    await late.arrive();
+    play(8);
+    expect([site.plant.time, crew.clock]).toEqual([3.75, 3.75]);
+    store.set({ surroundings: { ...store.state.surroundings, motion: false } });
+    play(8);
+    expect([site.plant.time, crew.clock]).toEqual([3.75, 3.75]);
+  });
 });

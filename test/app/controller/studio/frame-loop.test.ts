@@ -16,6 +16,7 @@ import type { RobotBase, StudioState } from '@/app/state/types';
 import { rodrigues } from '@/core/math/linear/mat3';
 import { type Transform, translation } from '@/core/math/linear/transform';
 import { parseRobot } from '@/core/robot/schema/parse';
+import { DEFAULT_SURROUNDINGS } from '@/scene/stage/surroundings';
 
 const spec = parseRobot(JSON.parse(readFileSync(resolve('presets/studio/ur5e.json'), 'utf8')));
 const FRAME = 1 / 60;
@@ -152,5 +153,40 @@ describe('two arms on one stage', () => {
     store.set({ playing: true });
     frame();
     expect(store.state.playing).toBe(true);
+  });
+});
+
+describe('two arms while the stage is built', () => {
+  const building = (pace: number, second: RobotBase, swing = 0) => {
+    const at = stage(second, swing);
+    at.store.set({ mode: 'stage', sitePace: pace, surroundings: { ...DEFAULT_SURROUNDINGS } });
+    expect(at.store.state.doing).toBe('trajectory');
+    return at;
+  };
+
+  it.each([[2, 1 / 60], [5, 1 / 60], [10, 1 / 120], [10, 1 / 60], [10, 1 / 25], [10, 0.7]])('stop the whole stage before a forced crossing at %d×, at %f s a frame', (pace, dt) => {
+    const { store, crew, frame, untilStopped } = building(pace, FACING, 1.2);
+    untilStopped(dt);
+    const { clock } = crew, stopped = { stopped: { robots: ['a', 'b'] }, playing: false, touching: null, doing: 'trajectory', surroundings: { motion: false } };
+    expect(store.state).toMatchObject(stopped);
+    // Run, once more: the stop is where it was.
+    store.set({ surroundings: { ...store.state.surroundings, motion: true } });
+    expect([frame(dt), frame(dt)]).toEqual([[], []]);
+    expect(store.state).toMatchObject(stopped);
+    expect(crew.clock - clock).toBeLessThan(0.01);
+  });
+
+  it('are in step at 10×, and a tab that was in the background goes on from where it was', () => {
+    // On a busy computer a frame plays only as much as there was time to look at.
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    const { store, crew, shown, frame } = building(10, { x: 0, y: 1.2, yaw: 0 });
+    for (let i = 1; i <= 90; i++) {
+      expect(frame()).toEqual([]);
+      shown.a.forEach((v, k) => expect(shown.b[k]).toBeCloseTo(v, 6));
+      expect(crew.clock).toBeCloseTo(i / 6, 6);
+    }
+    frame(60);
+    expect(crew.clock).toBeCloseTo(17.5, 6);
+    expect(store.state).toMatchObject({ playing: true, stopped: null });
   });
 });
