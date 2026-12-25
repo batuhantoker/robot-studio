@@ -4,8 +4,8 @@ import type { Solid } from '../kind';
 import { covers, overlap, topOf } from '../solids';
 import type { Pose } from '../types';
 
-/** How far from where it is let go a good may come to lie (m, rad): any further, it would be seen to jump. */
-export const SLIP = { by: 0.03, turn: 0.3 };
+/** How far from where it is let go a good may come to lie (m, rad): any further, it would be seen to jump. It falls a little more, for fingers round its foot get no lower over a vice. */
+export const SLIP = { by: 0.03, drop: 0.045, turn: 0.3 };
 /** Room left between goods that are set down (m). */
 const APART = 0.01;
 /** Closer than this is touching (m). */

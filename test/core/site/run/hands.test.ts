@@ -45,6 +45,15 @@ describe('a robot’s hand', () => {
     expect(new Things(plant).near([5, 1, 0.03], 0.01)).toBe(g);
   });
 
+  it.each(['small', 'large'])('lets a block fall into the vice of a %s mill from over its jaws, but not from higher or beside it', (size) => {
+    const plant = new Plant(site(item('mill-1', 0, 0, 0, { size }))), g = plant.make('blank', 'mill-1', { x: 0, y: 0, z: 0, yaw: 0 });
+    expect(take(plant, g, 'robot')).toBe(true);
+    const [rest] = plant.places(g, 'mill-1');
+    for (const off of [{ z: rest.z + 0.06 }, { z: rest.z + 0.035, y: rest.y + 0.05 }]) expect(letGo(plant, g, { ...rest, ...off })).toBe(false);
+    expect(letGo(plant, g, { ...rest, z: rest.z + 0.035 })).toBe(true);
+    expect([g.on, plant.poseOf(g).z]).toEqual(['mill-1', expect.closeTo(rest.z, 9)]);
+  });
+
   it('gives a good to a belt, which carries it on from there', () => {
     const plant = stage(), g = held(plant);
     expect(letGo(plant, g, { x: -0.5, y: 0.05, z: 0.87, yaw: 0 })).toBe(true);
