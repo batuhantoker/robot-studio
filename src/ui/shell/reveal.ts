@@ -1,12 +1,17 @@
 /** Open a panel tab from anywhere: a side panel on desktop, a bottom sheet on phones. */
 export type PanelTab = 'robots' | 'build' | 'stage' | 'live' | 'math' | 'analysis';
+/** `settings`, of what is picked on the stage, are the foot of the Stage tab; on phones they get the sheet to themselves. */
+export type Shown = PanelTab | 'settings';
 
 const EVENT = 'studio:reveal';
 
-export const reveal = (tab: PanelTab): void => void dispatchEvent(new CustomEvent<PanelTab>(EVENT, { detail: tab }));
+export const reveal = (what: Shown): void => void dispatchEvent(new CustomEvent<Shown>(EVENT, { detail: what }));
 
-export function onReveal(fn: (tab: PanelTab) => void): void {
-  addEventListener(EVENT, (e) => fn((e as CustomEvent<PanelTab>).detail));
+export function onReveal(fn: (tab: PanelTab, settings: boolean) => void): void {
+  addEventListener(EVENT, (e) => {
+    const what = (e as CustomEvent<Shown>).detail;
+    fn(what === 'settings' ? 'stage' : what, what === 'settings');
+  });
 }
 
 export const sideOf = (tab: PanelTab): 'left' | 'right' => (tab === 'robots' || tab === 'build' || tab === 'stage' ? 'left' : 'right');

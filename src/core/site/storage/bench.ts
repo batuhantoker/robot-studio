@@ -14,7 +14,7 @@ export const bench: Kind<Set, undefined> = {
   id: 'bench',
   group: 'storage',
   label: 'Workbench',
-  hint: 'A flat top to work on and set goods down',
+  hint: 'A flat top to work on and set parts down',
   fields: {
     length: { type: 'number', label: 'Length', min: 0.6, max: 3, step: 0.1, start: 1.5, unit: 'm' },
     depth: { type: 'number', label: 'Depth', min: 0.4, max: 1.2, step: 0.05, start: 0.75, unit: 'm' },

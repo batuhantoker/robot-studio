@@ -35,7 +35,9 @@ export function bindMobileStage(studio: Studio): void {
   onMobileChange(apply);
   landscape.addEventListener('change', apply);
   new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (hud) new ResizeObserver(apply).observe(hud);
+  const resized = new ResizeObserver(apply);
+  // A sheet with the settings of something on the stage is as high as they are.
+  for (const el of [hud, document.querySelector('.side.left')]) if (el) resized.observe(el);
   studio.store.on(['rendering'], apply);
   apply();
 }

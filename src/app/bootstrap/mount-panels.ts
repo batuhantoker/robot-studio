@@ -41,16 +41,19 @@ import { catalog } from '../robots/catalog';
 import { exportTrajectory } from '../controller/render/export';
 import { canRenderVideo } from '../controller/render/recorder';
 import { mountRenderOverlay } from '../../ui/render/overlay';
+import { mountChosenBar } from '../../ui/site/chosen/bar';
 import type { Desk } from '../../ui/site/desk';
 import { mountSitePanel } from '../../ui/site/panel';
 import { mountSiteBar } from '../../ui/site/run/bar';
 import { siteReport } from '../../ui/site/run/report';
+import { mountUndo } from '../../ui/site/undo';
 import { sharing } from '../../ui/site/share';
 import { mountStageSettings } from '../../ui/stage/settings';
 import { mountSceneRobots } from '../../ui/stage/scene-robots/panel';
 import { saveSurroundings } from '../../scene/stage/surroundings';
 import { shownSurroundings } from '../scene/setting';
 import { bindMobileStage } from '../controller/input/mobile-stage';
+import { carryIn } from '../controller/site/carry';
 import { viewCentre, viewThings } from '../controller/site/place';
 import { sceneControls } from '../controller/stage/scene-controls';
 import type { Studio } from '../controller/studio/studio';
@@ -65,8 +68,8 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   const { store } = studio;
   const active = () => store.state.library.find((e) => e.id === store.state.activeId);
   const guide = mountGuide(store, () => document.querySelector('.top-right .help'));
-  mountTopbar(layout.topbar, store, () => [active()?.title ?? '', about(active())], focusPicker(store, studio.bus), (m) => (m === 'pilot' ? studio.pilot.available() : !TOOL_MODES.includes(m) || !isPendulum(studio.session?.spec)), guide.open, mountGraphs(layout.graphs, studio.bus, () => !!studio.physics?.lab?.running));
-  const left = mountLeftTabs(layout.left);
+  mountTopbar(layout.topbar, store, () => [active()?.title ?? '', about(active())], focusPicker(store, studio.bus), (m) => (m === 'pilot' ? studio.pilot.available() : !TOOL_MODES.includes(m) || !isPendulum(studio.session?.spec)), guide.open, mountGraphs(layout.graphs, studio.bus, store, () => !!studio.physics?.lab?.running));
+  const left = mountLeftTabs(layout.left, store);
   // The Build tab of a built robot has no place for what went wrong in the library.
   const base = libraryActions(store, (m) => (active()?.build ? layout.setLoading(m, true) : store.set({ draftError: m })), () => studio.session);
   const remove = () => deleted(removeRobot(store, (id) => studio.addRobot(id)));
@@ -127,16 +130,19 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   mountStageSettings(layout.tools, store);
   const robots = sceneControls(studio);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
+  mountUndo(layout.tools, store, studio.site);
   const note = noteLine(layout.hudBottom, 'deleted stage-note'), desk: Desk = {
     store, site: studio.site, robots, note,
     add: (kind, set) => {
       const more = studio.site.add(kind, viewCentre(studio), set);
       if (more) note(more);
     },
+    carry: (kind) => carryIn(studio, kind),
     show: (...ids) => viewThings(studio, ids),
     share: sharing(note, () => (store.state.site.items.length ? linkTo(store.state.site, store.state.library, catalog()) : null)),
   };
   mountSitePanel(left.stage, desk);
+  mountChosenBar(stack, desk);
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));

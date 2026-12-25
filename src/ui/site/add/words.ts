@@ -1,0 +1,20 @@
+/** Finds what can be added by its name, its group, and other words people may use for it. */
+import type { Kind } from '../../../core/site/kind';
+
+const ALSO: Record<string, string> = {
+  belt: 'conveyor', rollers: 'conveyor', curve: 'bend corner conveyor', slope: 'ramp incline conveyor', merge: 'junction conveyor', split: 'sort divert conveyor',
+  infeed: 'start source goods', outfeed: 'end exit goods',
+  mill: 'machine milling', lathe: 'machine turning cnc', press: 'machine punch', sealer: 'tape packing machine', inspection: 'camera check quality',
+  operator: 'worker person', carrier: 'worker person porter', passer: 'person visitor',
+  bench: 'table desk', rack: 'warehouse storage', shelf: 'bins storage shelves', pallet: 'stack skid', trolley: 'cart', cabinet: 'cupboard tools',
+  hall: 'hangar building wall room', gate: 'door', column: 'pillar post', lane: 'walkway path zebra', area: 'zone floor', fence: 'cage guard', curtain: 'sensor barrier',
+  bollard: 'post', rail: 'barrier', sign: 'warning exit helmet',
+};
+
+const wordsOf = (text: string): string[] => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** Whether every word of the query begins one of the thing's own; "belts" finds a belt. */
+export function found(query: string, { id, label }: Pick<Kind, 'id' | 'label'>, group: string): boolean {
+  const own = wordsOf(`${label} ${group} ${ALSO[id] ?? ''}`);
+  return wordsOf(query).every((q) => [q, q.replace(/^(.{3,}?)e?s$/, '$1')].some((w) => own.some((o) => o.startsWith(w))));
+}

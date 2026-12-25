@@ -1,0 +1,14 @@
+/* What the Stage mode changes around the stage. */
+/* Undo and redo come first among the tools, with a thin line after them. */
+.stage-undo { display: none; position: relative; order: 0; gap: 2px; margin-right: 9px; }
+html.staging .stage-undo { display: flex; }
+.stage-undo::after { content: ''; position: absolute; top: 8px; right: -5px; width: 1px; height: 18px; background: var(--line); }
+.stage-undo .stage-gear:disabled { opacity: 0.32; background: none; cursor: default; }
+/* The tools are wider here, by the two of them. */
+html.staging .hud.top { max-width: calc(100% - 200px); }
+
+/* The bar of what is picked is for phones; elsewhere the column does all of it. */
+.site-chosen { display: none; }
+
+/* Nothing here asks for one arm or leg, the list in the tab does what the "On stage" menu does, and Analysis tells about the stage alone. */
+html.staging .top-left > .row, html.staging .stage-robots, html.staging .stage-tools > .scene-panel, html.staging .tool-index { display: none; }

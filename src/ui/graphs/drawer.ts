@@ -2,10 +2,13 @@
 import type { LiveBus, Snapshot } from '../../app/live/bus';
 import { HISTORY_HZ, LiveHistory } from '../../app/live/history';
 import { limbLabel } from '../../app/robots/body';
+import type { Store } from '../../app/state/store';
+import type { StudioState } from '../../app/state/types';
 import { h } from '../dom/h';
 import { isFolded, setFolded } from '../shell/fold/memory';
 import { ICON, icon } from '../shell/icons';
 import { isMobile } from '../shell/mobile/media';
+import { whileStaging } from '../shell/staging';
 import { LineChart } from '../widgets/chart/line-chart';
 import { segmented } from '../widgets/segmented';
 import { METRICS, type Metric } from './metrics';
@@ -22,7 +25,7 @@ function card(m: Metric) {
 
 /** Returns the button that shows and hides it. */
 /** `frozen` holds the graphs still: a lesson's replays run at several times real speed, so their speeds and torques would mislead. */
-export function mountGraphs(host: HTMLElement, bus: LiveBus, frozen: () => boolean = () => false): HTMLElement {
+export function mountGraphs(host: HTMLElement, bus: LiveBus, store: Store<StudioState>, frozen: () => boolean = () => false): HTMLElement {
   const history = new LiveHistory();
   bus.on((s) => {
     if (!frozen()) history.record(s);
@@ -84,7 +87,8 @@ export function mountGraphs(host: HTMLElement, bus: LiveBus, frozen: () => boole
   const toggle = () => {
     const opening = !!host.hidden;
     setOpen(opening);
-    setFolded('graphs', !opening);
+    // In Stage they start closed at every visit, whatever was chosen for the other modes.
+    if (store.state.mode !== 'stage') setFolded('graphs', !opening);
   };
   const button = h('button.tourchip.graphs-chip', { onclick: toggle, title: 'How the live data changes over time  ( G )' }, icon(ICON.graphs), h('span', {}, 'Graphs'));
   host.append(
@@ -96,5 +100,10 @@ export function mountGraphs(host: HTMLElement, bus: LiveBus, frozen: () => boole
     toggle();
   });
   setOpen(!isFolded('graphs', isMobile()));
+  whileStaging(store, () => {
+    const were = !host.hidden;
+    setOpen(false);
+    return () => setOpen(were);
+  });
   return button;
 }

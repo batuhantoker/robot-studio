@@ -35,7 +35,9 @@ a.brand:hover small { color: var(--ink-2); }
 .modes .mode:disabled { opacity: 0.38; cursor: default; }
 .modes .mode.group-start { margin-left: 9px; }
 .modes .mode.group-start::before { content: ''; position: absolute; left: -6px; top: 9px; bottom: 9px; width: 1px; background: #d3d6db; }
-@media (max-width: 1240px) {
+/* Nine of them, with room left for the robot's name; where that is gone only their icons. */
+@media (min-width: 1350px) and (max-width: 1560px) { .modes .mode { gap: 5px; padding: 0 8px; } }
+@media (max-width: 1349px) {
   .modes .mode:not(.on) > span { display: none; }
   .modes .mode:not(.on) { padding: 0 9px; }
 }

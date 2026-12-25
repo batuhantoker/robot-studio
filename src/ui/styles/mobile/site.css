@@ -1,0 +1,52 @@
+/* The Stage tab on phones: a lower sheet, so the stage stays in view above it. */
+@media (max-width: 760px), (max-height: 500px) {
+  html.staging .side.left { height: min(54dvh, 470px); }
+  /* The settings: as high as they need, then they scroll. */
+  html.staging .side.left.fits { height: auto; max-height: 72dvh; }
+  .site-tab { height: calc(100% - 37px); margin-bottom: -24px; padding-top: 2px; }
+  .fits .site-tab { height: auto; }
+  /* The sheet holds either the cards and the list, or with `fits` the settings alone. */
+  .side:not(.fits) .site-picked, .fits .site-tab > :not(.site-body), .fits .site-body > :not(.site-picked) { display: none; }
+  .fits .site-tab > .site-body { display: flex !important; }
+  .fits .site-picked { max-height: none; margin: 0; padding: 4px 0 18px; border: none; background: none; box-shadow: none; }
+  .site-head .icon-btn { width: 38px; height: 38px; }
+  .site-name input { height: 38px; }
+  /* The keyboard would cover what it finds. */
+  .site-tab .search { display: none; }
+  .site-scroll { padding-bottom: 28px; }
+
+  .stage-undo { flex-direction: column; margin: 0 0 9px; }
+  .stage-undo::after { top: auto; bottom: -5px; right: 8px; left: 8px; width: auto; height: 1px; }
+  html.staging .hud.top { max-width: calc(100% - 66px); }
+  /* What is picked takes the bar's place. */
+  .site-chosen:not([hidden]) { display: flex; justify-content: space-between !important; overflow: visible; }
+  .toolbar-stack:has(> .site-chosen:not([hidden])) > .site-bar { display: none !important; }
+  .site-chosen > b { flex: 1 1 0 !important; min-width: 0; padding-left: 7px; overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .site-chosen .row { flex-wrap: nowrap; gap: 2px; }
+  .site-chosen .icon-btn { width: 42px; height: 38px; }
+  .site-chosen .icon-btn .ico { width: 19px; height: 19px; }
+  .site-chosen .icon-btn:disabled { opacity: 0.32; background: none; }
+  .site-chosen .tb { margin-left: 2px; }
+
+  /* What the notes say has to be read while cards are tapped. */
+  html.staging.sheet-open .hud.bottom { display: flex; bottom: calc(min(54dvh, 470px) + 8px); }
+  html.staging.sheet-open:has(.side.fits) .hud.bottom { bottom: calc(72dvh + 8px); }
+  html.staging.sheet-open .hud.bottom > :not(.stage-note) { display: none; }
+
+  /* The ninth mode stands alone in its row; beside a taller card, name and hint stay together. */
+  .mode-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .mode-card { align-content: center; }
+}
+
+/* Phones on their side: the sheet covers the stage and scrolls as a whole, as it does for Build. */
+@media (max-height: 500px) {
+  html.staging .side.left { height: calc(100dvh - var(--dock-h) - 40px); }
+  html.staging .side.left.fits { max-height: calc(100dvh - var(--dock-h) - 40px); }
+  .site-tab { height: auto; margin-bottom: 0; }
+  .site-scroll { overflow: visible; }
+  .site-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .site-ready { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.staging.sheet-open .hud.bottom, html.staging.sheet-open:has(.side.fits) .hud.bottom { bottom: 8px; z-index: 21; }
+  /* It gets out of the way of a card in hand, which holds on to the finger as long as it isn't gone. */
+  .carrying .side.left.sheet { transform: translateY(100%); pointer-events: none; }
+}

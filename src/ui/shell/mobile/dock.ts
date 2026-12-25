@@ -5,6 +5,7 @@ import { h } from '../../dom/h';
 import { ICON, icon } from '../icons';
 import type { Layout } from '../layout';
 import { type PanelTab, onReveal, sideOf } from '../reveal';
+import { whileStaging } from '../staging';
 import { isMobile, onMobileChange } from './media';
 
 type Side = 'left' | 'right';
@@ -25,19 +26,22 @@ export function mountMobileDock(layout: Layout, store: Store<StudioState>): void
     buttons.forEach((b) => b.classList.toggle('on', !!open && b.dataset.tab === tab));
     for (const [side, title] of titles) title.textContent = TARGETS.find(([t]) => t === activeTab(asides[side]))?.[1] ?? '';
   };
-  const set = (side: Side | null) => {
+  /** `fits`: only the settings of what is picked on the stage, in a sheet that is as high as they are. */
+  const set = (side: Side | null, fits = false) => {
     open = side;
     for (const [s, el] of Object.entries(asides)) el.classList.toggle('sheet', s === side);
+    asides.left.classList.toggle('fits', fits);
     document.documentElement.classList.toggle('sheet-open', !!side);
     sync();
   };
-  const show = (tab: PanelTab) => {
+  const show = (tab: PanelTab, settings = false) => {
     const side = sideOf(tab);
     asides[side].querySelector<HTMLElement>(`nav.tabs button[data-tab="${tab}"]`)?.click();
-    set(side);
+    set(side, settings);
     asides[side].scrollTop = 0;
   };
-  const toggle = (tab: PanelTab) => (open === sideOf(tab) && activeTab(asides[open]) === tab ? set(null) : show(tab));
+  const fits = () => asides.left.classList.contains('fits');
+  const toggle = (tab: PanelTab) => (open === sideOf(tab) && activeTab(asides[open]) === tab && !fits() ? set(null) : show(tab));
 
   for (const [side, aside] of Object.entries(asides) as [Side, HTMLElement][]) {
     const title = h('b');
@@ -49,8 +53,14 @@ export function mountMobileDock(layout: Layout, store: Store<StudioState>): void
     const nav = aside.querySelector('nav.tabs');
     if (nav) new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
   }
-  onReveal((tab) => isMobile() && show(tab));
+  onReveal((tab, settings) => isMobile() && show(tab, settings));
   // Picking a robot from the sheet shows it.
   store.on(['activeId'], () => isMobile() && open === 'left' && activeTab(asides.left) === 'robots' && set(null));
+  store.on(['picked'], (s) => !s.picked.length && fits() && set(null));
+  // Entering Stage changes both columns, so no sheet stays open. An empty stage shows what can be put on it.
+  whileStaging(store, ({ site }) => {
+    if (isMobile()) set(site.items.length ? null : 'left');
+    return () => set(null);
+  });
   onMobileChange((mobile) => !mobile && set(null));
 }

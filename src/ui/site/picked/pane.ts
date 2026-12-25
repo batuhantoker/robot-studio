@@ -1,27 +1,54 @@
-/** The settings of the one thing that is picked. */
-import { called } from '../../../core/site/edit/change';
-import type { Field } from '../../../core/site/kind';
-import type { Setting } from '../../../core/site/types';
-import { h, replace } from '../../dom/h';
+/** The settings of what is picked: what it is and how it is doing, what can be set, where it stands, and what can be done with it. */
+import { h } from '../../dom/h';
 import type { Desk } from '../desk';
+import { actRow } from './acts';
+import type { Pointing } from './choosing';
+import { fieldRows } from './fields/rows';
+import { heading } from './heading';
+import { type Part, pickedOn } from './picked';
+import { puller } from './pull';
+import { spotRow } from './spot';
 
-function fieldRow(f: Field, v: Setting, set: (v: Setting) => void): HTMLElement {
-  if (f.type === 'number') return h('div.field', {}, h('label', {}, f.label), h('input.num', { type: 'number', min: f.min, max: f.max, step: f.step, value: String(v), onchange: (e: Event) => set(Number((e.target as HTMLInputElement).value)) }));
-  if (f.type === 'switch') return h('div.field', {}, h('label', {}, f.label), h('input', { type: 'checkbox', checked: v, onchange: (e: Event) => set((e.target as HTMLInputElement).checked) }));
-  const options = f.type === 'choice' ? f.options : [];
-  return h('div.field', {}, h('label', {}, f.label), h('select', { onchange: (e: Event) => set((e.target as HTMLSelectElement).value) }, ...options.map(([id, label]) => h('option', { value: id, selected: id === v }, label))));
-}
-
-export function pickedPane({ store, site }: Desk): HTMLElement {
-  const el = h('div.site-picked');
-  const render = () => {
-    const [id, ...more] = store.state.picked, thing = id && !more.length ? site.plant.layout.items.get(id) : undefined;
-    replace(el, ...(thing ? [
-      h('div.cap.mu', {}, called(thing.item)),
-      ...Object.entries(thing.kind.fields as Record<string, Field>).filter(([, { when }]) => !when || thing.it.set[when[0]] === when[1]).map(([k, f]) => fieldRow(f, thing.it.set[k], (v) => site.edit(id, { set: { [k]: v } }))),
-      h('button.tb', { onclick: () => site.remove(id) }, 'Delete'),
-    ] : []));
+export function pickedPane(desk: Desk & Pointing): HTMLElement {
+  const { store, site, robots } = desk;
+  const el = h('section.site-picked', { hidden: true });
+  const fill = () => {
+    const now = pickedOn(desk);
+    el.hidden = !now.ids.length;
+    if (el.hidden) return;
+    el.setAttribute('aria-label', `Settings of ${now.name}`);
+    for (const p of parts) p.update(now);
   };
-  store.on(['site', 'picked'], render);
+  const pull = puller(desk, fill), head = heading(desk);
+  const parts: Part[] = [head, fieldRows(desk, pull), spotRow(desk, pull), actRow(desk)];
+  el.append(...parts.map((p) => p.el));
+
+  // Whatever is still being typed or stepped belongs to what was picked before.
+  const leave = () => {
+    pull.keep();
+    const { activeElement: at } = document;
+    if (at instanceof HTMLInputElement && el.contains(at)) at.blur();
+  };
+  store.on(['picked'], () => {
+    leave();
+    fill();
+    el.scrollTop = 0;
+  });
+  store.on(['site'], fill);
+  robots.onChange(fill);
+  site.watch(head.tick);
+  fill();
+
+  el.addEventListener('click', (e) => e.detail && e.target instanceof HTMLInputElement && e.target.type === 'range' && e.target.blur());
+  el.addEventListener('keydown', (e) => {
+    // Sliders and menus take no text, so these keys still mean the stage.
+    if (e.defaultPrevented || !(e.target as Element).matches('select, input[type="range"]')) return;
+    const key = e.key.toLowerCase(), command = e.metaKey || e.ctrlKey;
+    if (command && (key === 'z' || (key === 'y' && e.ctrlKey))) key === 'y' || e.shiftKey ? site.redo() : site.undo();
+    else if (key === 'escape') site.pick();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
   return el;
 }
