@@ -20,9 +20,9 @@ describe('a line of conveyors', () => {
     const plant = new Plant(line());
     run(plant, 59);
     // One every 3 s, and 5.3 m to go at 0.3 m/s: 17.7 s.
-    expect(plant.says('infeed-1')?.text).toMatch(/^20 in/);
-    expect(plant.says('outfeed-1')?.text).toBe('14 out');
-    expect(plant.goods.size).toBe(6);
+    const count = (id: string) => (plant.memory(id) as { count: number }).count;
+    expect([count('infeed-1'), count('outfeed-1'), plant.goods.size]).toEqual([20, 14, 6]);
+    expect(plant.says('infeed-1')?.text).toBe('Next one in 1 s');
   });
 
   it('moves every good smoothly past the joints, whichever way the line lies', () => {
@@ -51,7 +51,7 @@ describe('a line of conveyors', () => {
   it('waits behind a good held at the end, without goods meeting, and goes on once it is taken', () => {
     const plant = new Plant(line(0, { hold: true }));
     run(plant, 40);
-    expect(plant.says('belt-1')).toEqual({ state: 'blocked', text: 'Goods wait at the end' });
+    expect(plant.says('belt-1')).toEqual({ state: 'blocked', text: 'Parts wait at the end' });
     const goods = [...plant.goods.values()], xs = along(plant);
     expect(Math.max(...xs)).toBeCloseTo(1 - 0.25, 6);
     const sorted = [...xs].sort((a, b) => a - b);

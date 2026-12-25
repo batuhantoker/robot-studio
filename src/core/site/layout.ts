@@ -45,6 +45,18 @@ function placed(item: Item, kind: Kind, gaps?: readonly Solid[]): Placed {
   return { item, kind, it, ports: (kind.ports?.(it) ?? []).map((p) => ({ ...p, at: out(item.at, p.at) })), solids: solidsOn({ item, kind, it }) };
 }
 
+/** More than a wall is thick (m). */
+const PAST = 0.25;
+
+/** What an item opens in walls, on the stage. It goes on past an end that is joined: a wall can stand right at a joint, and neither of the two goes through it alone. */
+function openedBy({ item, kind, it, ports }: Placed, { next, from }: Pick<Layout, 'next' | 'from'>): Solid[] {
+  const ends = ports.filter((p) => (p.way === 'out' ? next : from).has(end(item.id, p.id)));
+  return (kind.opens?.(it) ?? []).map((s) => ends.reduce<Solid>((gap, p) => {
+    const [l, w, h] = gap.size, { x, y } = into(gap.at, p.at);
+    return Math.abs(Math.abs(x) - l / 2) > 0.01 || Math.abs(y) > w / 2 ? gap : { ...gap, at: { ...out(gap.at, { x: (Math.sign(x) * PAST) / 2, y: 0, yaw: 0 }), z: gap.at.z }, size: [l + PAST, w, h] };
+  }, { ...s, at: out(item.at, s.at) }));
+}
+
 /** An item of a kind that isn't known here is left out. They are kept by id, so that the order a site has them in makes no difference. */
 export function layout(site: Site): Layout {
   const items = new Map<string, Placed>();
@@ -52,12 +64,12 @@ export function layout(site: Site): Layout {
     const kind = kindOf(item.kind);
     if (kind) items.set(item.id, placed(item, kind));
   }
-  const opened = [...items.values()].flatMap(({ item, kind, it }) => (kind.opens?.(it) ?? []).map((s) => ({ ...s, at: out(item.at, s.at) })));
+  const joined = joints(items), opened = [...items.values()].flatMap((p) => openedBy(p, joined));
   for (const [id, { item, kind, solids }] of items) {
     const gaps = kind.wall ? opened.filter((gap) => solids.some((s) => overlap(s, gap) > 0)) : [];
     if (gaps.length) items.set(id, placed(item, kind, gaps.map((s) => ({ ...s, at: into(item.at, s.at) }))));
   }
-  return { site, items, ...joints(items) };
+  return { site, items, ...joined };
 }
 
 /** Of several ends that could join, the two nearest to each other do. */

@@ -104,10 +104,18 @@ function through({ at, length }: Wall, { at: box, size: [l, w] }: Solid): [numbe
 /** The ways through its walls: a hangar's own, whether its door is open or shut, and what others open in them, as boxes in the hall's frame. */
 export function waysOf(set: HallSet, gaps: readonly Solid[]): Way[] {
   const { width, height } = slidingDoor(set), own: Way[] = set.type === 'hangar' ? [{ side: 'back', along: 0, width, low: 0, high: height }] : [];
-  return own.concat(wallsOf(set).flatMap((wall) => gaps.flatMap((gap): Way[] => {
+  return wallsOf(set).flatMap((wall) => gaps.flatMap((gap): Way[] => {
     const at = through(wall, gap);
     return at ? [{ side: wall.side, along: (at[0] + at[1]) / 2, width: at[1] - at[0], low: gap.at.z, high: gap.at.z + gap.size[2] }] : [];
-  })));
+  })).reduce(withWay, own);
+}
+
+/** Another way through a wall; it is one with those that lie in the same place for the most part, as with what stands on a housing, or with the next conveyor. */
+function withWay(ways: Way[], way: Way): Way[] {
+  const shared = (o: Way) => Math.min(o.along + o.width / 2, way.along + way.width / 2) - Math.max(o.along - o.width / 2, way.along - way.width / 2);
+  const same = ways.filter((o) => o.side === way.side && shared(o) > Math.min(o.width, way.width) / 2), all = [way, ...same];
+  const [a, b] = [Math.min(...all.map((o) => o.along - o.width / 2)), Math.max(...all.map((o) => o.along + o.width / 2))];
+  return [...ways.filter((o) => !same.includes(o)), { side: way.side, along: (a + b) / 2, width: b - a, low: Math.min(...all.map((o) => o.low)), high: Math.max(...all.map((o) => o.high)) }];
 }
 
 /** The door across the back of a hangar: half of its leaves for each side, each on a rail of its own, so that they slide behind each other. */

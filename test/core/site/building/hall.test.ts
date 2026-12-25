@@ -73,6 +73,12 @@ describe('what stands in a wall', () => {
     expect(at(item('belt-1', 3, -7.3, Math.PI / 2, { length: 0.5 }))).toEqual(['wall']);
   });
 
+  it('is two conveyors that are joined in it, as high as the higher one, and not one that only ends there', () => {
+    const at = (z: number, ...items: Item[]) => stands([hall({ length: 24, width: 14 }), ...items], 3, -7.1, z);
+    const belt = item('belt-1', 3, -6.1, -Math.PI / 2), housing = item('outfeed-1', 3, -7.55, -Math.PI / 2);
+    expect([at(0.5, belt, housing), at(1.38, belt, housing), at(0.5, belt)]).toEqual([[], [], ['wall']]);
+  });
+
   it('leaves the wall over it, and under it where it begins over the floor', () => {
     const set = setOf({ length: 24, width: 14 }), gap: Solid = { part: 'gap', shape: 'box', at: { x: 0, y: 7.1, z: 1, yaw: 0 }, size: [2, 1, 0.5] };
     expect(waysOf(set, [gap])).toEqual([{ side: 'left', along: expect.closeTo(0, 9), width: expect.closeTo(2, 9), low: 1, high: 1.5 }]);
