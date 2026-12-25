@@ -12,6 +12,19 @@ export interface Loadout {
   load: number;
   /** What the user calls them, for the sentences: "Husky", "UR5e". */
   names: { base: string; arm: string };
+  work?: Work;
+}
+
+/** What it is for, as far as that asks for something of its parts. */
+export interface Work {
+  /** "sanding" */
+  doing: string;
+  /** The least and the most it presses with (kg); null when it lifts its load. */
+  push: [least: number, most: number] | null;
+  /** The tool this takes and what is there instead: "an orbital sander", "no tool". Null when the tool will do. */
+  tool: { takes: string; has: string } | null;
+  /** It goes down to the floor; all other work is on a table. */
+  low: boolean;
 }
 
 export interface Finding {

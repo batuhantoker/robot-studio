@@ -31,7 +31,7 @@
 .built-one, .choosing .built-head, .choosing .built-whole { display: none; }
 .choosing .built-asks { display: flex; }
 .choosing .built-one { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.built.choosing { display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - 58px); margin-bottom: -40px; }
+.built.choosing { display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - 58px - var(--for-h, 0px)); margin-bottom: -40px; }
 .built.choosing[hidden] { display: none; }
 .choosing > * { flex: none; }
 .choosing .built-notes { margin-top: 8px; }

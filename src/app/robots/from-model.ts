@@ -147,7 +147,7 @@ export function sessionFromModel(handle: ModelHandle, members: Member[], who: Id
   });
   rigs.forEach((r, i) => r?.grip && members[chains[i].member].plan?.own && freeJaws(collision, r.grip, models[i], home));
   return {
-    ...who, source: 'cad', spec: null, joints, limbs, defaultFocus: focus, handle, assembly, qposAdr,
+    ...who, mecanum: robot.tags?.includes('mecanum'), source: 'cad', spec: null, joints, limbs, defaultFocus: focus, handle, assembly, qposAdr,
     dofAdr: keys.map((j) => m.jnt_dofadr[j]),
     torqueLimits: jointTorqueLimits(handle, keys),
     home, rest, followers, collision, prosthesis, rigs, listed: chains.map((c) => c.limb),

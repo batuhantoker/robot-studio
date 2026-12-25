@@ -47,9 +47,9 @@ export class Builds {
     if (!now) return;
     const was = now.build, build = changed(was, patch), same = recipeText(build) === recipeText(was);
     // The same part again is another try, after one that failed.
-    if (same && !this.store.state.draftError) return;
-    // What it is meant to lift changes nothing on the robot itself. A new entry would load it again.
-    if (!same && recipeText({ ...build, load: was.load }) === recipeText(was)) {
+    if (same && build.purpose === was.purpose && !this.store.state.draftError) return;
+    // What it is for and meant to lift changes nothing on the robot itself. A new entry would load it again.
+    if ((!same || build.purpose !== was.purpose) && recipeText({ ...build, load: was.load }) === recipeText(was)) {
       now.build = build;
       this.keep([...this.store.state.library]);
       return;

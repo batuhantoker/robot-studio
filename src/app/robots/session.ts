@@ -28,6 +28,8 @@ export interface RobotSession {
   recipe?: RobotBuild;
   /** Floating and mobile bases settle on the ground; fixed bases are bolted down. */
   base: 'fixed' | 'floating' | 'mobile';
+  /** Rolls on mecanum wheels, whose rollers let it drive sideways too. */
+  mecanum?: boolean;
   spec: RobotSpec | null;
   /** The whole-robot joint vector every limb indexes into. */
   joints: RobotJoint[];

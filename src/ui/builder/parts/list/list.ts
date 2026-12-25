@@ -11,8 +11,8 @@ const FIGURES: Record<Part, string> = { base: 'Carries, deck size', arm: 'Lifts,
 
 export interface PartList {
   el: HTMLElement;
-  /** Fills the list for a part anew: the picked one, those that work, then the rest. */
-  open(part: Part, rows: PartRow[], picked: string): void;
+  /** Fills the list for a part anew: the picked one, those that work, then the rest. `doing` is what the robot is for. */
+  open(part: Part, rows: PartRow[], picked: string, doing: string | null): void;
   /** The same rows after a change, each where it is: what is under the pointer must not move. */
   update(rows: PartRow[], picked: string): void;
   /** Moves on in the list by keyboard; from the search to its first row. */
@@ -20,8 +20,9 @@ export interface PartList {
 }
 
 export function partList(pick: (row: PartRow) => void): PartList {
-  let part: Part = 'base', all: PartRow[] = [], picked = '', order = new Map<string, number>(), rows = new Map<string, Row>(), onlyFits = false;
+  let part: Part = 'base', all: PartRow[] = [], picked = '', order = new Map<string, number>(), lots = new Map<string, boolean | null>(), rows = new Map<string, Row>(), onlyFits = false;
   const search = h('input.text.search', { type: 'search', spellcheck: false, autocomplete: 'off' });
+  const heads = [h('p.built-group', {}, 'Others'), h('p.built-group')];
   const which = h('div.built-which'), figures = h('p.built-figures'), list = h('div.built-choices', { role: 'group' });
 
   const shown = (): PartRow[] => searched(all, search.value).filter((r) => !onlyFits || !r.why || r.id === picked);
@@ -41,11 +42,20 @@ export function partList(pick: (row: PartRow) => void): PartList {
     const [why, out] = unfit > 1 ? [`The ${unfit} that match don’t fit. `, 'Show them'] : unfit ? ['The one that matches doesn’t fit. ', 'Show it'] : [`None of the ${MANY[part]} match. `, 'Clear the search'];
     return h('p.note', {}, why, h('button.built-clear', { onclick: () => clear(!!unfit) }, out));
   };
+  /** The rows with a heading where those for the work of this robot begin and end. The one on top has none. */
+  const grouped = (now: PartRow[]): HTMLElement[] => {
+    let last: boolean | null = null;
+    return now.flatMap((r) => {
+      const { el } = rows.get(r.id)!, lot = lots.get(r.id) ?? null, starts = lot !== null && lot !== last && order.get(r.id) !== 0;
+      if (starts) last = lot;
+      return starts ? [heads[Number(lot)], el] : [el];
+    });
+  };
   const render = () => {
     const now = shown();
     for (const r of all) rows.get(r.id)!.update(r, r.id === picked);
     count();
-    const els = now.map((r) => rows.get(r.id)!.el);
+    const els = grouped(now);
     // Left alone when nothing comes or goes, so the row in focus keeps it.
     if (els.length !== list.children.length || els.some((el, i) => list.children[i] !== el)) replace(list, ...els);
     if (!now.length) replace(list, nothing());
@@ -67,10 +77,12 @@ export function partList(pick: (row: PartRow) => void): PartList {
 
   return {
     el: h('div.built-list', {}, search, which, figures, list),
-    open(next, fresh, id) {
+    open(next, fresh, id, doing) {
+      heads[1].textContent = `For ${doing}`;
       [part, picked] = [next, id];
       all = [...fresh.filter((r) => r.id === id), ...fresh.filter((r) => r.id !== id)];
       order = new Map(all.map((r, i) => [r.id, i]));
+      lots = new Map(all.map((r) => [r.id, r.suits]));
       rows = new Map(all.map((r) => [r.id, partRow(part, r, pick)]));
       search.value = '';
       search.placeholder = `Search ${MANY[part]}`;

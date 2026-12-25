@@ -81,6 +81,11 @@ export class PilotController {
     return arm.active ? arm.steering.speed : Math.hypot(ground.cmd.forward, ground.cmd.lateral);
   }
 
+  /** Whether Q and E take it sideways. */
+  sideways(): boolean {
+    return this.pilots.ground.sideways;
+  }
+
   /** The drives on offer; more than one only for legs that end in wheels. */
   drives(): Drive[] {
     return this.pilots.ground.drives();

@@ -9,8 +9,8 @@ import { deckOf, overrides } from './measure';
 const ROBOTS = (process.env.ROBOTS ?? 'public/robots').replace(/\/*$/, '/');
 const OUT = 'src/core/build/parts/decks.json';
 const BASES = [
-  'armor-husky', 'armor-irobot-create3', 'armor-kobuki', 'armor-turtlebot3-burger', 'armor-axioma-robot', 'armor-yuhesen-fr-mini',
-  'armor-tadeo-ecar', 'armor-bb25', 'google_barkour_vb', 'armor-anymal', 'armor-spot', 'armor-unitree-a1', 'armor-unitree-aliengo',
+  'armor-husky', 'armor-rb-robout', 'armor-ridgeback', 'armor-husky-a300', 'armor-mir250', 'armor-irobot-create3', 'armor-kobuki', 'armor-turtlebot3-burger', 'armor-axioma-robot',
+  'armor-yuhesen-fr-mini', 'armor-tadeo-ecar', 'armor-bb25', 'google_barkour_vb', 'armor-anymal', 'armor-spot', 'armor-unitree-a1', 'armor-unitree-aliengo',
   'armor-unitree-b1', 'armor-unitree-b2', 'armor-unitree-go1', 'armor-unitree-go2', 'armor-unitree-go2w', 'armor-deeprobotics-lite3',
   'armor-deeprobotics-m20', 'armor-deeprobotics-s10', 'armor-deeprobotics-x30',
 ];

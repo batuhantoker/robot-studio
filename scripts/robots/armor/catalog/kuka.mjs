@@ -25,4 +25,16 @@ export default [
     repo: 'ros-industrial/kuka_experimental', xacro: 'kuka_kr6_support/urdf/kr6r900sixx.xacro',
     dirs: ['kuka_kr6_support/meshes/kr6_agilus/collision', 'kuka_kr6_support/meshes/kr6_agilus/visual', 'kuka_kr6_support/meshes/kr6r900sixx/collision', 'kuka_kr6_support/meshes/kr6r900sixx/visual', 'kuka_kr6_support/urdf', 'kuka_resources/urdf'],
   },
+  {
+    slug: 'kuka-kr8-arc', title: 'KUKA KR 8 R1440-2 arc HW', vendor: 'KUKA', category: 'arm', gallery: false, base: 'fixed',
+    tags: ['industrial', '6-axis', 'welding', 'hollow-wrist'],
+    description: 'Six-axis KUKA arm for arc welding with an 8 kg payload and 1.4 m reach. The torch cable runs through its hollow wrist.',
+    home: { joint_2: -Math.PI / 2, joint_3: Math.PI / 2, joint_5: Math.PI / 2 },
+    // The hull fills the fork the hollow wrist turns in; the meshes stay 14 mm apart.
+    exclude: [['link_4', 'link_6']],
+    // A dealer's copy of KUKA's data sheet 0000-355-820.
+    mass: { kg: 167, source: 'https://k2tool.ru/downloads/713-broshjura-promyshlennogo-robota-kuka-kr-cybertech-nano-kr-8-r1440-2-arc-hw' },
+    repo: 'kroshu/kuka_robot_descriptions', xacro: 'kuka_cybertech_support/urdf/kr8_r1440_2_arc_hw.urdf.xacro',
+    dirs: ['kuka_cybertech_support/meshes/kr8_r1440_2_arc_hw/collision', 'kuka_cybertech_support/meshes/kr8_r1440_2_arc_hw/visual', 'kuka_cybertech_support/urdf'],
+  },
 ];

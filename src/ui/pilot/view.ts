@@ -2,6 +2,8 @@
 export interface PilotView {
   available(): boolean;
   kind(): 'legs' | 'wheels' | 'arm' | 'flight' | null;
+  /** Whether Q and E take it sideways. */
+  sideways?(): boolean;
   /** Legs that end in wheels can do either. */
   drives?(): ('legs' | 'wheels')[];
   setDrive?(drive: 'legs' | 'wheels'): void;

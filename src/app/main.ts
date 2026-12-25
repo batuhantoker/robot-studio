@@ -9,6 +9,7 @@ import '@/ui/styles/controls.css';
 import '@/ui/styles/library.css';
 import '@/ui/styles/built.css';
 import '@/ui/styles/built-parts.css';
+import '@/ui/styles/built-purpose.css';
 import '@/ui/styles/stage.css';
 import '@/ui/styles/site/panel.css';
 import '@/ui/styles/site/frame.css';

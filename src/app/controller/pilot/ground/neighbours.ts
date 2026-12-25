@@ -95,7 +95,7 @@ export class Neighbours {
 export function meets(look: Look, s: RobotSession, rig: PilotRig, { q, pose }: Standing, to: Standing): Touched | null {
   const { drive } = rig, base = to.pose, n = q.length;
   // A wheel is as round however far it has rolled.
-  const rolls = new Set(drive.kind === 'wheels' ? drive.wheels.map((w) => w.spin) : []);
+  const rolls = new Set(drive.kind === 'wheels' ? [...drive.wheels, ...drive.casters].map((w) => w.spin) : []);
   const steps = [...s.joints.map((j, i) => (rolls.has(i) ? Infinity : j.type === 'hinge' ? TURN : TRAVEL)), TRAVEL, TRAVEL, TURN];
   const from = [...q, pose.x, pose.y, pose.yaw], goal = [...to.q, base.x, base.y, base.yaw];
   const looks = Math.ceil(Math.max(...goal.map((v, i) => Math.abs(v - from[i]) / steps[i])));

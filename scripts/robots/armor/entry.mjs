@@ -59,7 +59,7 @@ export function armorEntry(robot, prep) {
     size_mb: +(bytes / 1e6).toFixed(2),
     tags: robot.tags,
     upstream,
-    gallery_url: `${GALLERY}/${robot.slug}/`,
+    ...(robot.gallery === false ? {} : { gallery_url: `${GALLERY}/${robot.slug}/` }),
     visual_geoms: facts.visual_geoms,
     collision_geoms: facts.collision_geoms,
     mimic_joints: facts.neq,

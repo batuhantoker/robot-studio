@@ -44,10 +44,11 @@ it('writes the mount of every bare arm', async () => {
     return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.json') ? 'application/json' : 'application/octet-stream' } });
   }) as typeof fetch;
   const catalog = await loadCatalog();
-  const overrides = read('overrides.json'), homes = read('homes.json');
+  const overrides = read('overrides.json'), homes = read('homes.json'), only = process.env.ONLY?.split(',');
   const arms = catalog!.robots.filter((r) => !r.prosthesis && ((r.category ?? 'arm') === 'arm' || overrides[r.id]?.wrist) && !ownTool(r.id) && !fixedTool(r.id));
-  const table: Record<string, unknown> = {};
+  const table: Record<string, unknown> = only ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
   for (const r of arms) {
+    if (only && !only.includes(r.id)) continue;
     const s = await sessionFromCatalog(r, undefined, null);
     const h = s.handle, m = arrays(h.model), d = state(h.data), xmat = (h.data as unknown as { xmat: Float64Array }).xmat;
     const body = bodyFor(s), bodies = readBodies(h), geoms = readGeoms(h);
@@ -104,5 +105,5 @@ it('writes the mount of every bare arm', async () => {
     table[r.id] = { size: round(size), mounts, ...(homes[r.id] ? { home: homes[r.id] } : {}), ...(ov.hide ? { hide: ov.hide } : {}) };
     s.dispose();
   }
-  fs.writeFileSync(OUT, `{\n${Object.entries(table).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
+  fs.writeFileSync(OUT, `{\n${arms.filter(({ id }) => table[id]).map(({ id }) => `  ${JSON.stringify(id)}: ${JSON.stringify(table[id])}`).join(',\n')}\n}\n`);
 });

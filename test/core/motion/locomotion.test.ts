@@ -85,4 +85,17 @@ describe('wheels', () => {
     expect(s.rate[0]).toBeCloseTo(-2, 9);
     expect(s.rate[1]).toBeCloseTo(2, 9);
   });
+
+  it('lets a mecanum wheel slip along its rollers and nowhere else', () => {
+    const wheels = car().map((w) => ({ ...w, steer: null, slant: Math.sign(w.at[0] * w.at[1]) }));
+    for (const [v, side, turn] of [[0.6, 0, 0], [0, 0.4, 0], [0, 0, 0.8], [0.3, -0.4, 0.5]]) {
+      const { rate } = wheelState(wheels, [1, 0, 0], v, 0, turn, side);
+      wheels.forEach(({ at: [x, y], radius, slant }, i) => {
+        // How the floor sees the tread move under the wheel.
+        const slip = [v - turn * y - rate[i] * radius, side + turn * x];
+        // The roller on the floor runs forward and in at the left front, forward and out behind it.
+        expect((slip[0] - slant * slip[1]) / Math.SQRT2).toBeCloseTo(0, 9);
+      });
+    }
+  });
 });

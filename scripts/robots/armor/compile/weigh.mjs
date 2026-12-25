@@ -54,6 +54,14 @@ function centre(bodies, shapes) {
   }
 }
 
+// Where its maker says the whole robot balances, from its first link: the heaviest link's own centre makes up the
+// difference to `now`, where it balances so far. Both links stand the same way round.
+export function balance(root, at, now) {
+  const bodies = bodiesIn(firstChild(root, 'worldbody')), heaviest = bodies.reduce((a, b) => (massOf(b) > massOf(a) ? b : a));
+  const { attrs } = firstChild(heaviest, 'inertial'), k = total(bodies) / massOf(heaviest);
+  attrs.pos = list(attrs.pos.trim().split(/\s+/).map((v, i) => Number(v) + k * (at[i] - now[i])));
+}
+
 // `kg` is the whole robot, `links` what single links weigh where that is known, `byVolume` for a model whose own
 // masses are no good, `centresByVolume` for one whose masses are right but sit in the wrong place; `measure` compiles
 // a model and returns its bodies' masses by name (measure.mjs).

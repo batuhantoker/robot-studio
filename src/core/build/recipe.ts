@@ -1,4 +1,5 @@
 /** A robot built from two of the library: an arm standing on a base, with a tool at its end. */
+import { type PurposeId, isPurpose } from '../purpose/table';
 import { isEffectorKind } from '../robot/effectors/kinds';
 import type { EffectorKind } from '../robot/schema/types';
 
@@ -16,8 +17,10 @@ export interface RobotBuild {
   /** Null for a bare flange. An arm that comes with a gripper keeps its own. */
   tool: EffectorKind | null;
   at: Place;
-  /** What it is meant to lift (kg). */
+  /** What it is meant to lift, or to press with (kg). */
   load: number;
+  /** What it is for, if anybody said. Like the load it changes nothing on the robot. */
+  purpose?: PurposeId;
 }
 
 /** More than any arm lifts (kg), and further than any deck reaches (m). */
@@ -37,5 +40,6 @@ export function parseBuild(raw: unknown): RobotBuild | null {
     tool: isEffectorKind(r.tool) && r.tool !== 'flange' ? r.tool : null,
     at: { x: num(at.x, 0, FAR), y: num(at.y, 0, FAR), yaw: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)) },
     load: Math.max(0, num(r.load, 1, HEAVY)),
+    ...(isPurpose(r.purpose) && { purpose: r.purpose }),
   };
 }

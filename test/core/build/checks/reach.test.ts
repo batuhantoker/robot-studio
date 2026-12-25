@@ -106,6 +106,24 @@ describe('what the tool reaches', () => {
   });
 });
 
+describe('the reach of a robot that is for something', () => {
+  const work = { doing: 'sanding', push: null, tool: null, low: false }, far = { base: base({ span: [0.6, 0.6, 0.3, 0.3] }) };
+
+  it('is looked at on a table, and on the floor only for work down there', () => {
+    expect(text(far)).toMatch(/the floor/);
+    expect(text({ ...far, work: { ...work, low: true } })).toBe(text(far));
+    expect(text({ ...far, work })).toBeUndefined();
+  });
+
+  it('is said in the same words', () => {
+    expect(reaching(loadout({ base: base({ span: [0.9, 0.9, 0.3, 0.3] }), work })).finding).toEqual({
+      level: 'care', part: 'arm', short: 'Table out of reach', text: 'The Arm reaches a table beside the Cart, but not in front of it.',
+    });
+    expect(text({ arm: arm({ down: [] }), work })).toBe("The Arm can't reach a table from above anywhere around the Cart.");
+    expect(text({ base: base({ height: 0.2, span: [0.6, 0.6, 0.6, 0.6] }), arm: arm({ down: [[-0.3, 0.7], [0.1, 0.7]] }), work })).toMatch(/^The Arm can't reach a table from above/);
+  });
+});
+
 describe('what a search on the robot itself found', () => {
   const free = { ahead: 0.1, behind: 0.2, left: 0.3, right: 0.3 };
   const found = (gone: Side[], blocked: Side[] = gone, l = loadout()) => {

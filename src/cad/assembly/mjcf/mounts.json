@@ -17,9 +17,12 @@
   "armor-epson-gx8-c452s": {"size":0.024705,"mounts":[{"limb":0,"body":"j4_link","pos":[0,0,-0.000366],"quat":[0,1,0,0]}]},
   "armor-epson-rs4-c351s": {"size":0.022172,"mounts":[{"limb":0,"body":"j4_link","pos":[0,0,-0.000006],"quat":[0,1,0,0]}]},
   "armor-fanuc-crx10ia": {"size":0.0417,"mounts":[{"limb":0,"body":"J6_link","pos":[0.16,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
+  "armor-fanuc-crx20ia-l": {"size":0.0468,"mounts":[{"limb":0,"body":"J6_link","pos":[0.16,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
+  "armor-fanuc-crx30ia": {"size":0.06195,"mounts":[{"limb":0,"body":"J6_link","pos":[0.18,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-fanuc-lrmate-200ib": {"size":0.03718,"mounts":[{"limb":0,"body":"link_6","pos":[0,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-fanuc-lrmate-200id": {"size":0.026154,"mounts":[{"limb":0,"body":"J6_link","pos":[0.08,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-fanuc-m20id-12": {"size":0.07635,"mounts":[{"limb":0,"body":"J6_link","pos":[0.075,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
+  "armor-fanuc-p350ia": {"size":0.0882,"mounts":[{"limb":0,"body":"J6_link","pos":[0.175,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-fanuc-r2000ic-165f": {"size":0.102564,"mounts":[{"limb":0,"body":"J6_link","pos":[0.215,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-fourier-gr1": {"size":0.038,"mounts":[{"limb":1,"body":"left_hand_pitch_link","pos":[-0.000125,0.012518,-0.030314],"quat":[-0.194558,0.980889,0.000371,-0.001872]},{"limb":2,"body":"right_hand_pitch_link","pos":[0.000032,-0.012684,-0.030264],"quat":[0.197143,0.980375,0.000095,0.000474]}]},
   "armor-icub": {"size":0.03,"mounts":[{"limb":1,"body":"r_hand","pos":[-0.018587,0.001346,0.007259],"quat":[0.597002,-0.41825,-0.378931,0.570147]},{"limb":2,"body":"l_hand","pos":[0.01825,0.001153,0.008099],"quat":[0.581435,0.368219,0.402409,0.603668]}],"home":{"r_elbow":1.2,"l_elbow":1.2},"hide":"^(r|l)_hand$"},
@@ -42,6 +45,7 @@
   "armor-kuka-kr16": {"size":0.055031,"mounts":[{"limb":0,"body":"link_6","pos":[0.158,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-kuka-kr3": {"size":0.028575,"mounts":[{"limb":0,"body":"link_6","pos":[0,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-kuka-kr6": {"size":0.03045,"mounts":[{"limb":0,"body":"link_6","pos":[0,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
+  "armor-kuka-kr8-arc": {"size":0.051756,"mounts":[{"limb":0,"body":"link_6","pos":[0,0,-0.0135],"quat":[0,1,0,0]}]},
   "armor-mitsubishi-rh6crh6020": {"size":0.024359,"mounts":[{"limb":0,"body":"rh6crh6020_shaft","pos":[0,0,0],"quat":[0,1,0,0]}],"home":{"rh6crh6020_joint_3":0.149}},
   "armor-mitsubishi-rh6frh5520": {"size":0.02049,"mounts":[{"limb":0,"body":"rh6frh5520_shaft","pos":[0,0,0],"quat":[0,1,0,0]}]},
   "armor-mitsubishi-rv13frl": {"size":0.056562,"mounts":[{"limb":0,"body":"rv13frl_hand_flange","pos":[0,0,0],"quat":[1,0,0,0]}]},
@@ -62,5 +66,7 @@
   "armor-unitree-h2": {"size":0.04,"mounts":[{"limb":1,"body":"left_wrist_yaw_link","pos":[0.059733,-0.005022,0.003666],"quat":[0.030537,0.684584,-0.028727,0.727727]},{"limb":2,"body":"right_wrist_yaw_link","pos":[0.056493,0.004775,0.00347],"quat":[-0.030701,0.684557,0.028879,0.72774]}],"hide":"^(left|right)_hand_link$"},
   "armor-unitree-z1": {"size":0.034368,"mounts":[{"limb":0,"body":"link06","pos":[0.051,0,0],"quat":[0.5,0.5,0.5,0.5]}]},
   "armor-ur-series": {"size":0.054479,"mounts":[{"limb":0,"body":"wrist_3_link","pos":[0,0,0],"quat":[1,0,0,0]}]},
+  "armor-ur10e": {"size":0.043398,"mounts":[{"limb":0,"body":"wrist_3_link","pos":[0,0,0],"quat":[1,0,0,0]}]},
+  "armor-ur16e": {"size":0.040639,"mounts":[{"limb":0,"body":"wrist_3_link","pos":[0,0,0],"quat":[1,0,0,0]}]},
   "armor-ur5e": {"size":0.040648,"mounts":[{"limb":0,"body":"wrist_3_link","pos":[0,0,0],"quat":[1,0,0,0]}]}
 }

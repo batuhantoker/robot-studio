@@ -31,7 +31,7 @@ describe.skipIf(!pack)('catalog arms and their tools', () => {
     expect(arms.filter((r) => !armFit(r.id) && !ownTool(r.id) && !fixedTool(r.id)).map((r) => r.id)).toEqual([]);
   });
 
-  it.each(['ur5e', 'armor-abb-irb6640', 'armor-fanuc-crx10ia', 'armor-kuka-kr16', 'armor-mitsubishi-rh6frh5520', 'armor-dobot-cr5'])('%s: the tool runs along the last joint, on its axis, leaving the wrist', async (id) => {
+  it.each(['ur5e', 'armor-abb-irb6640', 'armor-fanuc-crx10ia', 'armor-fanuc-p350ia', 'armor-kuka-kr16', 'armor-kuka-kr8-arc', 'armor-mitsubishi-rh6frh5520', 'armor-dobot-cr5'])('%s: the tool runs along the last joint, on its axis, leaving the wrist', async (id) => {
     const s = await open(id, 'spindle');
     const { limb } = armFit(id)!.mounts[0];
     const l = s.limbs[limb], f = chainFrames(l.chain, limbQ(l, s.home));

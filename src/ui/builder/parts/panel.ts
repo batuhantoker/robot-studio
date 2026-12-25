@@ -8,8 +8,10 @@ import type { Store } from '../../../app/state/store';
 import type { LibraryEntry, StudioState } from '../../../app/state/types';
 import { type Part, loadoutOf } from '../../../core/build/choices';
 import { checkBuild } from '../../../core/build/checks/check';
+import { onTable } from '../../../core/build/checks/reach';
 import { measuredOn } from '../../../core/build/checks/measured';
 import type { RobotBuild } from '../../../core/build/recipe';
+import { PURPOSES } from '../../../core/purpose/table';
 import { h } from '../../dom/h';
 import { deckView } from './deck/view';
 import { outlineOf } from './drawings/part';
@@ -49,7 +51,7 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
     const l = loadoutOf(build, partsInfo(catalog())), found = l && checkBuild(l, measuredOn(build, store.state.reach));
     judged = build;
     strip.update(found?.findings ?? [NO_LONGER], !!found && found.figures.tip.jolted !== null);
-    if (found) figures.update(found.figures, l.arm.foot.reach);
+    if (found) figures.update(found.figures, l.arm.foot.reach, onTable(l));
     return l;
   };
 
@@ -93,7 +95,7 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
     // Opened from a link, it may never have come to the stage.
     problem.textContent = trouble || (!s.sessionVersion && failed) || (mineSaved() ? '' : 'This browser has no room left to save robots, so this one is gone when you close the page.');
 
-    const cards = partCards(build, catalog()), kept = !!keptTool(build.arm);
+    const cards = partCards(build, catalog()), kept = !!keptTool(build.arm), work = build.purpose && PURPOSES[build.purpose];
     if (open === 'tool' && kept) open = null;
     root.classList.toggle('choosing', !!open);
     head.update(e.title);
@@ -105,9 +107,9 @@ export function mountPartsPanel(host: HTMLElement, store: Store<StudioState>, bu
       asks.textContent = `Choose ${ONE[open]}`;
       note.update([cards[open]]);
       if (listed === open) list.update(rows, picked);
-      else list.open(open, rows, picked);
+      else list.open(open, rows, picked, work?.doing ?? null);
     } else {
-      load.update(build.load);
+      load.update(build.load, !!work?.pushes);
       notes.update([cards.base, cards.arm]);
       if (l) deck.update(l.base, l.arm, outlineOf(cards.base), build.at);
     }

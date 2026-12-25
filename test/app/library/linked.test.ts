@@ -44,6 +44,15 @@ describe('a link to a built robot', () => {
     expect(linkParams({ ...library[1], build: library[1].build! }, catalog)).toEqual([['build', 'cart.arm']]);
   });
 
+  it('tells the robot the user has what the link is for, and forgets nothing for a link that doesn’t say', () => {
+    const told = open('build=cart.arm&for=sand&name=Porter', library)!;
+    expect(told.id).toBe('mine:1');
+    expect(told.library.map((e) => e.build?.purpose)).toEqual(['sand', undefined, undefined, undefined]);
+    expect(open('build=cart.arm&name=Porter', told.library)!.library[0].build!.purpose).toBe('sand');
+    expect(open('build=cart.arm.suction&for=pick', library)!.library[0].build!.purpose).toBe('pick');
+    expect(open('build=cart.arm.suction&for=juggling', library)!.library[0].build).not.toHaveProperty('purpose');
+  });
+
   it('brings an arm that hangs in the air back onto the deck', () => {
     expect(open('build=cart.arm..1900.-1900', library)!.library[0].build!.at).toEqual({ x: 0.2, y: -0.1, yaw: 0 });
   });

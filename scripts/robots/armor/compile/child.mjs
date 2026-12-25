@@ -13,10 +13,10 @@ import { pickChains, placeTips } from '../chains/pick.mjs';
 import { writeXml } from '../prepare/xml-write.mjs';
 import { bodyMasses, contactPairs, freeRootPairs, lowestPoint } from './measure.mjs';
 import { excludeContacts, liftRoots, meshFiles, rotateRoots, setGeomDefaults } from './mjcf-post.mjs';
-import { weigh } from './weigh.mjs';
+import { balance, weigh } from './weigh.mjs';
 
 const [rel, category, rootQuat, options] = process.argv.slice(2);
-const { home, maxChains, extraGeoms, dropGeoms, polycoef, exclude = [], base, mass, tips } = JSON.parse(options ?? '{}');
+const { home, maxChains, extraGeoms, dropGeoms, polycoef, exclude = [], base, mass, tips, stand } = JSON.parse(options ?? '{}');
 const loader = await createLoader();
 const { mj } = loader;
 const abs = (p) => path.join(ROBOTS_DIR, ...p.split('/'));
@@ -64,6 +64,7 @@ function main() {
   urdf.done();
   setGeomDefaults(root);
   if (rootQuat) rotateRoots(root, rootQuat.split(',').map(Number));
+  if (stand) liftRoots(root, -stand);
 
   const save = (tree = root) => fs.writeFileSync(abs(`${rel}/robot.xml`), writeXml(tree));
   const listed = () => [`${rel}/robot.xml`, ...meshFiles(root).map((f) => `${rel}/meshes/${f}`)];
@@ -94,16 +95,29 @@ function main() {
   // Not before the contacts are read: flush hulls touch by nanometres, and a rounded inertial parts them.
   if (mass) weigh(root, mass, measure);
   save();
+  if (mass?.centre) {
+    const trial = compileFiles(listed(), `${rel}/robot.xml`);
+    balance(root, mass.centre, withData(trial.model, (d) => [3, 4, 5].map((i) => d.subtree_com[i] - d.xpos[i])));
+    trial.model.delete();
+    trial.done();
+    save();
+  }
   let finished = withHome(fs.readFileSync(abs(`${rel}/robot.xml`), 'utf8'), home, rel);
-  if (dropGeoms) finished = finished.replace(new RegExp(`\\s*<geom\\b[^>]*${dropGeoms}[^>]*/>`, 'g'), '');
-  if (extraGeoms) finished = finished.replace(/<worldbody>\s*<body\b[^>]*>/, `$&${extraGeoms}`);
+  if (dropGeoms) {
+    const rest = finished.replace(new RegExp(`\\s*<geom\\b[^>]*${dropGeoms}[^>]*/>`, 'g'), '');
+    // A mesh that nothing shows any more is nothing to download.
+    finished = rest.replace(/\s*<mesh name="([^"]+)"[^>]*\/>/g, (asset, name) => (rest.includes(` mesh="${name}"`) ? asset : ''));
+  }
+  // On the base, or by the name of the body they go with.
+  if (typeof extraGeoms === 'string') finished = finished.replace(/<worldbody>\s*<body\b[^>]*>/, `$&${extraGeoms}`);
+  else for (const [body, geoms] of Object.entries(extraGeoms ?? {})) finished = finished.replace(new RegExp(`<body name="${body}"[^>]*>`), `$&${geoms}`);
   if (polycoef) finished = withPolycoef(finished, polycoef);
   fs.writeFileSync(abs(`${rel}/robot.xml`), finished);
 
   for (const f of meshNames()) {
-    if (!meshFiles(root).includes(f)) fs.rmSync(abs(`${rel}/meshes/${f}`));
+    if (!finished.includes(` file="${f}"`)) fs.rmSync(abs(`${rel}/meshes/${f}`));
   }
-  const files = listed();
+  const files = listed().filter((f) => fs.existsSync(abs(f)));
   const final = compileFiles(files, `${rel}/robot.xml`);
   const m = final.model;
   try {

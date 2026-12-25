@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 afterAll(() => vi.unstubAllGlobals());
 
-type Kind = 'legs' | 'skid' | 'steered';
+type Kind = 'legs' | 'skid' | 'steered' | 'mecanum';
 const at = (p: Vec3) => ({ ...identityTransform(), p });
 
 /** Four legs of hip roll, hip pitch and knee, its knees bent forward, or four wheels, under a body 0.6 m long that is all points. */
@@ -61,7 +61,7 @@ interface Setup {
 export const FOOT = { a: 'foot', b: 'UR5e · wrist_2', robot: 'r2' };
 
 export function pilot(kind: Kind, other: Other | null, { start = { x: 0, y: 0, yaw: 0 }, height = () => 0.33 }: Setup = {}) {
-  const s = robot(kind), on = new Map<string, (st: unknown) => void>();
+  const s = Object.assign(robot(kind), { mecanum: kind === 'mecanum' }), on = new Map<string, (st: unknown) => void>();
   let drawn = height(s.home), looks = 0;
   /** Its feet or wheels, its knees, and the edge of its body, on the stage. */
   const touches = (q: number[], base: RobotBase, z = drawn) => {

@@ -23,6 +23,62 @@ export const FIELD: Record<string, PaintScheme> = {
     body: { color: '#fec010', finish: 'paint' },
     parts: [{ name: /wheel/, coat: TYRE }, { name: /^(top_plate_link|user_rail_link|(front|rear)_bumper_link)$/, coat: BLACK }],
   },
+  // Photos on robotnik.eu/products/mobile-robots/rb-robout, scanners included.
+  'armor-rb-robout': {
+    body: { color: '#33383e', finish: 'paint' },
+    parts: [
+      { name: /wheel/, coat: TYRE },
+      { name: /laser/, coat: { color: '#fed100', finish: 'plastic' } },
+      { name: /laser/, within: { box: [[-0.07, -0.07, 0.04], [0.07, 0.07, 0.2]] }, coat: { color: '#26282b', finish: 'plastic' } },
+      { name: /^light_/, coat: { color: '#ffffff', finish: 'plastic' } },
+      { name: /^stop_/, coat: { color: '#e5383b', finish: 'plastic' } },
+      { name: /^(drawer|window)_/, coat: ALLOY },
+    ],
+  },
+  // RAL 7011 in its maker's data sheet, the rest from photos on mobile-industrial-robots.com/products/robots/mir250.
+  'armor-mir250': {
+    body: { color: '#52595d', finish: 'plastic' },
+    parts: [
+      { name: /^hub|^caster_wheel_base$/, coat: { color: '#2b2d30', finish: 'plastic' } },
+      { name: /caster_wheel_link$/, coat: { color: '#8a8c8e', finish: 'rubber' } },
+      { name: /^(left|right)_wheel_link$/, coat: { color: '#3d3f8c', finish: 'rubber' } },
+      { name: /^scanner/, coat: { color: '#17181a', finish: 'plastic' } },
+      { name: /^headlight/, coat: { color: '#ffffff', finish: 'plastic' } },
+      { name: /^taillight/, coat: { color: '#e5383b', finish: 'plastic' } },
+      // The bumpers round the corners of its top, the plates over its sockets, and the windows of its two cameras.
+      { name: /^mir_250_base$/, within: { surfaces: [[-0.41, -0.3, 0.272], [-0.22, 0.3, 0.299]] }, coat: { color: '#1f2123', finish: 'rubber' } },
+      { name: /^mir_250_base$/, within: { surfaces: [[0.21, -0.3, 0.272], [0.4, 0.3, 0.299]] }, coat: { color: '#1f2123', finish: 'rubber' } },
+      { name: /^mir_250_base$/, within: { surfaces: [[0.08, -0.18, 0.2965], [0.22, 0.18, 0.305]] }, coat: { color: '#1f2123', finish: 'plastic' } },
+      { name: /^mir_250_base$/, within: { surfaces: [[0.335, 0.04, 0.075], [0.37, 0.09, 0.16]] }, coat: { color: '#17181a', finish: 'plastic' } },
+      { name: /^mir_250_base$/, within: { surfaces: [[0.335, -0.09, 0.075], [0.37, -0.04, 0.16]] }, coat: { color: '#17181a', finish: 'plastic' } },
+    ],
+  },
+  // Photos on clearpathrobotics.com/husky-a300-unmanned-ground-vehicle-robot.
+  'armor-husky-a300': {
+    body: { color: '#3b3d40', finish: 'plastic' },
+    parts: [
+      { name: /wheel/, coat: TYRE },
+      { name: /^livery$/, coat: { color: '#ffd21c', finish: 'paint' } },
+      { name: /^status_lights$/, coat: { color: '#ffffff', finish: 'plastic' } },
+      // The stop button at either end: a red head on a yellow ring.
+      { name: /^chassis$/, within: { box: [[0.4315, 0.11, 0.108], [0.448, 0.146, 0.143]] }, coat: { color: '#e5383b', finish: 'plastic' } },
+      { name: /^chassis$/, within: { box: [[-0.448, 0.116, 0.084], [-0.4315, 0.152, 0.119]] }, coat: { color: '#e5383b', finish: 'plastic' } },
+      { name: /^chassis$/, within: { box: [[0.4255, 0.11, 0.108], [0.4318, 0.146, 0.143]] }, coat: { color: '#ffd21c', finish: 'plastic' } },
+      { name: /^chassis$/, within: { box: [[-0.4318, 0.116, 0.084], [-0.4255, 0.152, 0.119]] }, coat: { color: '#ffd21c', finish: 'plastic' } },
+    ],
+  },
+  // Photos on docs.clearpathrobotics.com, in the manual of the Ridgeback.
+  'armor-ridgeback': {
+    body: { color: '#3b3d40', finish: 'plastic' },
+    parts: [
+      { name: /_side_cover_link$/, coat: { color: '#ffd21c', finish: 'paint' } },
+      { name: /^(front_lights_link|button_)/, coat: { color: '#ffffff', finish: 'plastic' } },
+      { name: /^(rear_lights_link|stop_)/, coat: { color: '#e5383b', finish: 'plastic' } },
+      { name: /^roller_/, coat: TYRE },
+      { name: /^hub_/, coat: ALLOY },
+      { name: /^(scanner|hole|collar)_/, coat: { color: '#17181a', finish: 'plastic' } },
+    ],
+  },
   google_robot: { body: WHITE, parts: [{ name: /finger/, coat: { color: '#d9c8a8', finish: 'plastic' } }] },
   'armor-hello-robot-stretch-3': {
     body: { color: '#868686', finish: 'paint' },

@@ -128,8 +128,10 @@ export function presetsFor(robot: MotionRobot, q0: number[], category: string, w
   const aircraft = category === 'aerial' ? aircraftPresets(robot, q0, body.forward) : [];
   if (aircraft.length) out.push(...aircraft);
   else if (category === 'mobile' || category === 'aerial') {
+    const rolling = wheelsOf(robot, q0, body);
+    for (const w of rolling) if (w.free !== null) wheels.delete(w.free);
     out.push({ id: 'drive', label: category === 'aerial' ? 'Spin' : 'Drive', hint: 'Continuous joints turn', build: (r, q, s) => drive(r, q, wheels, s) });
-    if (wheelsOf(robot, q0, body).some((w) => w.steer !== null)) {
+    if (rolling.some((w) => w.steer !== null)) {
       out.push({ id: 'slalom', label: 'Slalom', hint: 'Wheels roll, steering sweeps', build: (r, q, s) => slalom(r, q, wheelsOf(r, q, bodyOf(r, q, category)), s) });
     }
   } else if (legs >= 4) {

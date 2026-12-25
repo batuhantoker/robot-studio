@@ -54,8 +54,15 @@ describe('a built robot in an address', () => {
     expect(read('build=constructor.__proto__')!.build).toMatchObject({ base: 'constructor', arm: '__proto__' });
   });
 
+  it('carries what it is for, which makes it no other robot', () => {
+    const sands: RobotBuild = { ...plain, purpose: 'sand' };
+    expect(buildQuery(sands, null)).toEqual({ build: recipeText(plain), for: 'sand', name: null });
+    expect(read('build=armor-husky.ur5e&for=sand')!.build).toEqual(sands);
+    for (const odd of ['', 'knitting', 'constructor']) expect(read(`build=armor-husky.ur5e&for=${odd}`)!.build, odd).toEqual(plain);
+  });
+
   it('carries a name, tidied', () => {
-    expect(buildQuery(plain, 'Porter')).toEqual({ build: 'armor-husky.ur5e', name: 'Porter' });
+    expect(buildQuery(plain, 'Porter')).toEqual({ build: 'armor-husky.ur5e', for: null, name: 'Porter' });
     expect(read(String(new URLSearchParams({ build: recipeText(plain), name: 'Karl & Söhne #1 / "Ü"' })))!.name).toBe('Karl & Söhne #1 / "Ü"');
     expect(read('build=a.b&name=%20%20')!.name).toBeNull();
     expect(read('build=a.b')!.name).toBeNull();

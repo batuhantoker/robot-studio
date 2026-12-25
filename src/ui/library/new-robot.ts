@@ -1,10 +1,10 @@
-/** "+ New robot": put together from parts, or drawn joint by joint. */
+/** "+ New robot": found by its job, put together from parts, or drawn joint by joint. */
+import { JOB, PARTS } from '../builder/parts/icons';
 import { h } from '../dom/h';
 import { MODE_ICON, icon } from '../shell/icons';
 
-const PARTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h13v3.5H4z"/><circle cx="7.5" cy="18.5" r="1.8"/><circle cx="13.5" cy="18.5" r="1.8"/><path d="M8 14v-3l3-5 6 1.5"/><circle cx="18" cy="8" r="1.3"/></svg>';
-
 export interface NewRobotWays {
+  forJob(): void;
   fromParts(): void;
   jointByJoint(): void;
 }
@@ -13,6 +13,7 @@ export function newRobotButton(ways: NewRobotWays): HTMLElement {
   const way = (pic: HTMLElement, name: string, what: string, go: () => void) =>
     h('button', { role: 'menuitem', onclick: () => (show(false), go()) }, pic, h('span', {}, h('b', {}, name), h('small', {}, what)));
   const menu = h('div.new-robot-ways', { role: 'menu', hidden: true },
+    way(icon(JOB), 'For a job', 'Sanding, picking, welding and more', ways.forJob),
     way(icon(PARTS), 'From parts', 'A base, an arm and a tool from the library', ways.fromParts),
     way(icon(MODE_ICON.pose), 'Joint by joint', 'Draw your own arm from single links', ways.jointByJoint));
   const button = h('button.tb.primary', { 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => show(!!menu.hidden) }, '+ New robot');

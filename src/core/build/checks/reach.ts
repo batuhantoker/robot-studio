@@ -65,20 +65,24 @@ function where(sides: Side[]): string {
   return list([ahead ? 'in front of' : '', across, behind ? 'behind' : ''].filter(Boolean));
 }
 
-function findingOf(l: Loadout, floor: Around, blocked: Side[]): Finding | null {
-  if (floor.ahead !== null) return null;
-  const { arm, base } = l.names, say = (text: string) => care('arm', 'Floor out of reach', text);
+/** A robot with a purpose needs the floor only where that is where it works. */
+export const onTable = ({ work }: Loadout): boolean => !!work && !work.low;
+
+function findingOf(l: Loadout, there: Around, blocked: Side[]): Finding | null {
+  if (there.ahead !== null) return null;
+  const [height, place] = onTable(l) ? [TABLE, 'a table'] : [0, 'the floor'];
+  const { arm, base } = l.names, say = (text: string) => care('arm', `${onTable(l) ? 'Table' : 'Floor'} out of reach`, text);
   const reason = (sides: Side[]) => (blocked.some((s) => sides.includes(s)) ? `: the ${base} itself is in the way` : '');
-  const within = SIDES.filter((s) => floor[s] !== null);
-  if (within.length) return say(`The ${arm} reaches the floor ${where(within)} the ${base}, but not in front of it${reason(['ahead'])}.`);
-  const edges = edgesOf(l), short = (s: Side) => (lowestAt(l.arm.foot.down, (edges[s] + CLEAR) / shareTo(s, l)) ?? Infinity) - flangeAt(l, 0);
+  const within = SIDES.filter((s) => there[s] !== null);
+  if (within.length) return say(`The ${arm} reaches ${place} ${where(within)} the ${base}, but not in front of it${reason(['ahead'])}.`);
+  const edges = edgesOf(l), short = (s: Side) => (lowestAt(l.arm.foot.down, (edges[s] + CLEAR) / shareTo(s, l)) ?? Infinity) - flangeAt(l, height);
   const least = Math.min(...SIDES.map(short));
-  if (least <= 0 || least === Infinity) return say(`The ${arm} can't reach the floor from above anywhere around the ${base}${reason(SIDES)}.`);
+  if (least <= 0 || least === Infinity) return say(`The ${arm} can't reach ${place} from above anywhere around the ${base}${reason(SIDES)}.`);
   const nearest = SIDES.filter((s) => short(s) < least + 0.01);
-  return say(`The ${arm} can't reach the floor from above: ${where(nearest)} the ${base} it stops ${cm(least)} short.`);
+  return say(`The ${arm} can't reach ${place} from above: ${where(nearest)} the ${base} it stops ${cm(least)} short.`);
 }
 
 export function reaching(l: Loadout, measured: Measured | null = null): Checked<Pick<Figures, 'floor' | 'table' | 'top'>> {
   const { floor, table, blocked } = measured ?? { floor: past(l, 0), table: past(l, TABLE), blocked: [] }, { base: { deck }, arm: { foot }, tool } = l;
-  return { figure: { floor, table, top: deck.height + foot.top + (foot.hangs ? -tool.length : tool.length) }, finding: findingOf(l, floor, blocked) };
+  return { figure: { floor, table, top: deck.height + foot.top + (foot.hangs ? -tool.length : tool.length) }, finding: onTable(l) ? findingOf(l, table, []) : findingOf(l, floor, blocked) };
 }

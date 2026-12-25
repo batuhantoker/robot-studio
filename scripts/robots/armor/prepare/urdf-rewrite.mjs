@@ -54,6 +54,8 @@ function stripTextures(material) {
 }
 
 function fixJoint(joint, notes) {
+  // MuJoCo rejects a joint that names its child twice.
+  joint.children = joint.children.filter((c, i, all) => all.findIndex((d) => d.name === c.name) === i);
   const type = joint.attrs.type;
   if (!type || type === 'floating' || type === 'planar') {
     notes.push(`${type ?? 'untyped'} joint ${joint.attrs.name} made fixed`);
@@ -82,6 +84,13 @@ export function setLimits(model, limits = {}) {
   for (const joint of model.robot.children.filter((c) => c.name === 'joint' && limits[c.attrs.name])) {
     const limit = firstChild(joint, 'limit');
     [limit.attrs.lower, limit.attrs.upper] = limits[joint.attrs.name].map(String);
+  }
+}
+
+// Mirrors the drawn meshes of these links, across a plane through their z axis: one file for a left and a right part.
+export function mirrorMeshes(model, links = []) {
+  for (const { link, mesh, hull } of model.meshRefs) {
+    if (!hull && links.includes(link.attrs.name)) mesh.attrs.scale = (mesh.attrs.scale ?? '1 1 1').trim().replace(/^\S+/, (x) => String(-x));
   }
 }
 

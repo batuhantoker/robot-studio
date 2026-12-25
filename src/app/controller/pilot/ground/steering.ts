@@ -34,18 +34,22 @@ export class Steering {
     const also = (plus: string, minus: string) => (this.arrows ? this.input.axis(plus, minus) : 0);
     const turnIn = within(this.input.axis('KeyA', 'KeyD') + also('ArrowLeft', 'ArrowRight') + this.pending / 0.25);
     const ahead = within(this.input.axis('KeyW', 'KeyS') + also('ArrowUp', 'ArrowDown'));
-    const accel = (rig.topSpeed / 0.6) * dt;
-    const forward = approach(cmd.forward, ahead * rig.topSpeed * pace, accel);
+    const accel = (rig.topSpeed / 0.6) * dt, side = this.input.axis('KeyQ', 'KeyE');
     if (rig.drive.kind === 'legs') {
-      const lateral = approach(cmd.lateral, this.input.axis('KeyQ', 'KeyE') * 0.5 * rig.topSpeed * pace, accel);
+      const forward = approach(cmd.forward, ahead * rig.topSpeed * pace, accel);
+      const lateral = approach(cmd.lateral, side * 0.5 * rig.topSpeed * pace, accel);
       const turn = approach(cmd.turn, turnIn * rig.topTurn * pace, (rig.topTurn / 0.4) * dt);
       this.curvature = 0;
       return this.clearance.clear(s, rig, fitCommand(rig.drive.gait, { forward, lateral, turn }));
     }
     this.steerIn = approach(this.steerIn, turnIn, 2.5 * dt);
     this.curvature = this.steerIn * rig.drive.curvature;
-    const free = this.clearance.clear(s, rig, { forward, lateral: 0, turn: 0 }).forward;
-    return { forward: free, lateral: 0, turn: rig.drive.curvature > 0 ? free * this.curvature : this.steerIn * rig.topTurn };
+    const across = rig.drive.sideways ? side : 0;
+    // A mecanum wheel turns for both ways at once.
+    const most = (rig.topSpeed * pace) / Math.max(1, Math.abs(ahead) + Math.abs(across));
+    const wanted = { forward: approach(cmd.forward, ahead * most, accel), lateral: approach(cmd.lateral, across * most, accel), turn: 0 };
+    const free = this.clearance.clear(s, rig, wanted);
+    return { ...free, turn: rig.drive.curvature > 0 ? free.forward * this.curvature : this.steerIn * rig.topTurn };
   }
 
   /** Count the turn it made, moving by `cmd` where `asked` was wanted, off what the mouse still asks for. */

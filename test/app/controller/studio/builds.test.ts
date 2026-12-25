@@ -60,6 +60,18 @@ describe('building a robot from parts', () => {
     expect(now().build!.load).toBe(4);
   });
 
+  it('keeps what it is for without compiling anything, also across a new part', () => {
+    builds.add(build);
+    builds.change({ purpose: 'pick' });
+    vi.runAllTimers();
+    expect(rebuild).not.toHaveBeenCalled();
+    expect(JSON.parse(saved.get('robot-studio.mine.v1')!)[0].build.purpose).toBe('pick');
+    builds.change({ arm: 'panda' });
+    expect(now().build).toMatchObject({ arm: 'panda', purpose: 'pick' });
+    builds.change({ purpose: undefined });
+    expect(JSON.parse(saved.get('robot-studio.mine.v1')!)[0].build).not.toHaveProperty('purpose');
+  });
+
   it('names it after its parts until it is given a name', () => {
     builds.add(build);
     builds.change({ arm: 'panda' });
