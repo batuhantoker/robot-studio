@@ -14,12 +14,12 @@ export interface Prop {
 export interface PropShelf {
   /** Loose objects still in the setting (not held). */
   all(): Prop[];
-  /** The one nearest a world point, within `reach` of its surface. */
-  near(p: THREE.Vector3, reach: number): Prop | null;
+  /** The one nearest a world point, within `reach` of its surface; `only` those. */
+  near(p: THREE.Vector3, reach: number, only?: (prop: Prop) => boolean): Prop | null;
   /** Give it to `holder`, which it then rides with; it keeps its place in the world. */
   take(prop: Prop, holder: THREE.Object3D): void;
-  /** Back into the setting, upright on whatever stands below it. */
-  put(prop: Prop): void;
+  /** Back into the setting, upright on whatever stands below it. False when there is no room for it, and it is kept; `anyway`, it is let go of all the same. */
+  put(prop: Prop, anyway?: boolean): boolean;
   /** Make every part between these widths (m) across its narrower side, where it stands; null for as they come. */
   suit(widths: [number, number] | null): void;
 }
@@ -53,9 +53,9 @@ export function createShelf(group: THREE.Group, below: (x: number, y: number, z:
 
   const shelf: Shelf = {
     all: () => loose.filter((p) => inSetting(p.object)),
-    near(p, reach) {
+    near(p, reach, only = () => true) {
       let best: Prop | null = null, d = reach;
-      for (const q of shelf.all()) {
+      for (const q of shelf.all().filter(only)) {
         const gap = box.setFromObject(q.object).distanceToPoint(p);
         if (gap <= d) [best, d] = [q, gap];
       }
@@ -69,7 +69,7 @@ export function createShelf(group: THREE.Group, below: (x: number, y: number, z:
       if (!loose.includes(prop)) {
         prop.object.removeFromParent();
         dispose(prop.object);
-        return;
+        return true;
       }
       group.updateMatrixWorld(true);
       group.attach(prop.object);
@@ -81,6 +81,7 @@ export function createShelf(group: THREE.Group, below: (x: number, y: number, z:
       const floor = below(spot.x, spot.y, box.min.z);
       group.add(o);
       o.position.z += (floor - box.min.z) / Math.max(group.getWorldScale(spot).z, 1e-9);
+      return true;
     },
     suit(next) {
       widths = next;
@@ -100,3 +101,14 @@ export function createShelf(group: THREE.Group, below: (x: number, y: number, z:
   };
   return shelf;
 }
+
+/** The parts of a setting, or the goods of the built stage while that is shown. What was taken goes back to where it came from. */
+export const eitherShelf = (built: PropShelf & { has(prop: Prop): boolean }, setting: PropShelf, onStage: () => boolean): PropShelf => {
+  const now = () => (onStage() ? built : setting);
+  return {
+    all: () => now().all(), near: (p, reach, only) => now().near(p, reach, only), take: (prop, holder) => now().take(prop, holder),
+    put: (prop, anyway) => (built.has(prop) ? built : setting).put(prop, anyway),
+    // Kept for when it is stocked again.
+    suit: (widths) => setting.suit(widths),
+  };
+};

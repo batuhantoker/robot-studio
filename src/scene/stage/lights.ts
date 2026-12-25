@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { SiteView } from '../site/view';
 import { createBackdrop, setGradient } from './backdrop';
-import { type PropShelf, createEnvironment } from './environment';
+import { createEnvironment } from './environment';
 import type { Stance } from './scenery/setting';
 import { createFloor } from './floor';
 import { createGround } from './ground/ground';
+import { type PropShelf, eitherShelf } from './props';
 import { Sun } from './shadows/sun';
 import { BACKDROPS, DEFAULT_SURROUNDINGS, type Surroundings } from './surroundings';
 
@@ -64,6 +65,7 @@ export function createStudio(): Studio {
     fitted = { radius, floorZ, stance };
     environment.fit(radius, floorZ, stance);
     site.group.position.z = site.seeThrough.position.z = ground.group.position.z = floorZ;
+    site.shelf.size = radius;
     // A desk lifts the robot: the floor, and what lights it, sit lower by the desk's height.
     const bottom = floorZ - environment.drop;
     const r = Math.max(radius, 0.05) * 2.4, wide = environment.extent;
@@ -144,8 +146,8 @@ export function createStudio(): Studio {
       world.updateMatrixWorld(true);
       floor.shift(x, y, yaw);
     },
-    supportBelow: (x, y, z) => environment.supportBelow(x, y, z),
-    sceneryHit: (ray) => environment.hit(ray),
-    props: environment.props,
+    supportBelow: (x, y, z) => (site.visible ? site : environment).supportBelow(x, y, z),
+    sceneryHit: (ray) => (site.visible ? site : environment).hit(ray),
+    props: eitherShelf(site.shelf, environment.props, () => site.visible),
   };
 }

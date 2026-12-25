@@ -16,6 +16,8 @@ export class Plant {
   robots: readonly Body[] = [];
   readonly goods = new Map<string, Good>();
   chance: () => number;
+  /** Goes up with every good that changes hands. */
+  moves = 0;
   private readonly turns = new Map<string, Turn>();
   private readonly carried = new Map<string, Good[]>();
   private order: string[] = [];
@@ -133,6 +135,7 @@ export class Plant {
 
   /** Every change of hands goes through here; the good itself stays where it is on the stage. */
   move(good: Good, on: string | null, by: string | null = null): void {
+    this.moves++;
     const at = this.poseOf(good), to = on ? this.layout.items.get(on) : null;
     if (good.on) this.carried.set(good.on, this.on(good.on).filter((g) => g !== good));
     if (on) this.carried.set(on, [...this.on(on), good]);
@@ -149,6 +152,7 @@ export class Plant {
     [this.time, this.made] = [0, 0];
     this.chance = rng(this.seed);
     for (const kept of [this.goods, this.carried, this.turns]) kept.clear();
+    this.moves++;
   }
 
   private begin(id: string): void {

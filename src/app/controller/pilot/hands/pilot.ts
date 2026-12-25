@@ -16,6 +16,8 @@ export interface HandState extends RunState {
   closed: boolean;
   fingers: boolean;
   holding: string | null;
+  /** What keeps it from taking a part, or from laying it down. */
+  why?: string | null;
   /** Off the swing of the walk. */
   moved: boolean;
 }
@@ -50,7 +52,7 @@ export class HandPilot {
   exit(): void {
     this.tools.exit();
     for (const side of [0, 1] as Side[]) {
-      this.props.letGo(side);
+      this.props.letGo(side, true);
       const h = this.handCtl, grip = h?.grip(side);
       if (!h || !grip) continue;
       h.closed[side] = false;
@@ -79,7 +81,7 @@ export class HandPilot {
   state(): HandState | null {
     const h = this.handCtl;
     return h && {
-      side: h.side, closed: h.closed[h.side], fingers: !!h.grip(h.side), holding: this.props.held[h.side]?.label ?? null,
+      side: h.side, closed: h.closed[h.side], fingers: !!h.grip(h.side), holding: this.props.held[h.side]?.label ?? null, why: this.props.why[h.side],
       moved: !!(h.targets[0] || h.targets[1]),
       ...this.tools.state(h.side),
     };
@@ -102,9 +104,9 @@ export class HandPilot {
     if (!h) return;
     if (this.tools.toggle(h.side)) return this.changed();
     const side = h.side, grip = h.grip(side);
+    if (h.closed[side] && !this.props.letGo(side)) return this.changed();
     h.closed[side] = !h.closed[side];
     const width = h.closed[side] ? this.props.grab(s, h, q, side) : null;
-    if (!h.closed[side]) this.props.letGo(side);
     if (grip) h.goals[side] = h.closed[side] ? width ?? grip.min : grip.max;
     this.changed();
   }
@@ -126,6 +128,7 @@ export class HandPilot {
     const ctl = this.handCtl, nudge = this.input.hand();
     if (ctl && (nudge[0] || nudge[1] || nudge[2])) {
       ctl.move(q, nudge, dt, this.input.fast ? 0.45 : 0.22);
+      if (this.props.held[ctl.side]) this.props.why[ctl.side] = null;
       // Taking a hand over ends a canned move.
       if (act && act.t > 0.2) this.act = null;
     }

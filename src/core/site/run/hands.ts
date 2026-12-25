@@ -13,16 +13,6 @@ export function away({ size: [l, w, h] }: Good, at: Pose, [x, y, z]: Vec3): numb
   return Math.hypot(out(c * dx + s * dy, l / 2), out(Math.cos(r) * v + Math.sin(r) * up, w / 2), out(Math.cos(r) * up - Math.sin(r) * v - h / 2, h / 2));
 }
 
-/** The nearest good within `reach` of a point on the stage that can be taken. */
-export function goodNear(plant: Plant, p: Vec3, reach: number): Good | null {
-  let best: Good | null = null, least = reach;
-  for (const g of plant.goods.values()) {
-    const d = away(g, plant.poseOf(g), p);
-    if (d <= least && plant.free(g)) [best, least] = [g, d];
-  }
-  return best;
-}
-
 export const take = (plant: Plant, good: Good, robot: string): boolean => plant.take(good, null, robot);
 
 /** Let go of a good at `at` on the stage, one of the `places` on an item or right above the floor. False where it can't lie there: it stays in hand. */

@@ -20,10 +20,14 @@ export interface ArmState extends RunState {
   loose: boolean;
   /** Takes nothing but steel. */
   steel?: boolean;
-  /** What kept it from taking the part it closed on. */
+  /** What kept it from taking the part it closed on, or from laying it down. */
   why?: string | null;
+  /** It is on the stage the user built, where what is loose comes and goes. */
+  built?: boolean;
   /** Holds the tool's orientation, so it can be pointed. */
   holds: boolean;
+  /** Points straight down as it is. */
+  down: boolean;
   /** Arms to switch between. */
   arms: number;
   stop: string | null;

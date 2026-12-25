@@ -17,6 +17,10 @@ import type { ArmTool } from './tool';
 const SURFACE = 0.003;
 /** Seconds the jaws take from fully open to shut. */
 const JAWS = 0.6;
+/** A part this near the tool, as a share of the arm's length, is the one it is turned for. */
+const OVER = 0.3;
+/** This far from where there was no room there may be some (m). */
+const ELSEWHERE = 0.03;
 
 export class Gripper {
   closed = false;
@@ -26,8 +30,10 @@ export class Gripper {
   private fit: Fit | null = null;
   /** How far each gripper it has steered is open: the robot's other arms have theirs. */
   private readonly gaps = new Map<GripControl, number>();
-  /** What kept it from taking the part it closed on. */
+  /** What kept it from taking the part it closed on, or from laying it down. */
   private why: string | null = null;
+  /** Where on the stage there was no room for what it holds. */
+  private full = new THREE.Vector3();
   private readonly grasp = new THREE.Group();
 
   constructor(private readonly viewport: Viewport, private readonly tool: ArmTool) {}
@@ -41,9 +47,9 @@ export class Gripper {
     return grip ? this.gaps.get(grip) ?? grip.rest : 0;
   }
 
-  state(): Pick<ArmState, 'grips' | 'closed' | 'holding' | 'loose' | 'steel' | 'why'> {
+  state(): Pick<ArmState, 'grips' | 'closed' | 'holding' | 'loose' | 'steel' | 'why' | 'built'> {
     const { grip, closed, part, why, tool } = this, parts = holdable(this.viewport.props().all(), tool);
-    return { grips: !!grip, closed, holding: part?.label ?? null, loose: parts.length > 0, steel: onlySteel(tool), why };
+    return { grips: !!grip, closed, holding: part?.label ?? null, loose: parts.length > 0, steel: onlySteel(tool), why, built: this.viewport.site.visible };
   }
 
   enter(): void {
@@ -59,20 +65,23 @@ export class Gripper {
   }
 
   exit(): void {
-    this.letGo();
+    this.letGo(true);
     this.closed = false;
     for (const g of this.gaps.keys()) g.set(g.rest);
     this.gaps.clear();
     this.grasp.removeFromParent();
   }
 
-  /** Close on the loose part between the jaws, or let go; false where there is nothing to grip with. */
+  /** Close on the loose part between the jaws, or let go where there is room for it; false where there is nothing to grip with. */
   toggle(q: number[]): boolean {
     const { grip, tool: { s, limb } } = this;
     if (!grip) return false;
-    this.closed = !this.closed;
-    if (!this.closed) this.letGo();
-    else {
+    if (this.closed) {
+      this.closed = !this.letGo();
+      this.why = this.closed ? 'No room for it here' : null;
+      this.full = this.onStage();
+    } else {
+      this.closed = true;
       this.follow(q);
       const shelf = this.viewport.props(), at = this.tool.toWorld(this.tool.at(q).p), over = this.over(at, at);
       const part = grip.takes === 'top' ? touched(shelf.all(), this.tool, q)
@@ -85,6 +94,15 @@ export class Gripper {
     return true;
   }
 
+  /** Which way the tool's side is to point for the part it is over: jaws close on its narrow sides, cups lie along it. Null where that is all the same. */
+  square(q: number[]): Vec3 | null {
+    const { grip, tool } = this, part = grip?.takes && !this.part ? this.viewport.props().near(tool.toWorld(tool.at(q).p), OVER * tool.length) : null;
+    if (!part || Math.abs(part.size[0] - part.size[1]) < 0.02 * part.size[0]) return null;
+    const x = new THREE.Vector3(), y = new THREE.Vector3(), longest = part.size[0] > part.size[1] ? x : y, narrow = longest === x ? y : x;
+    part.object.matrixWorld.extractBasis(x, y, new THREE.Vector3());
+    return tool.dirLocal((grip!.takes === 'top' ? longest : narrow).normalize());
+  }
+
   /** The loose part under jaws that push a part to fit; null for other tools. */
   private over(to: THREE.Vector3, from: THREE.Vector3): Straddle | null {
     const { grip, gap, grasp: frame } = this;
@@ -92,11 +110,15 @@ export class Gripper {
     return straddle(this.viewport.props(), { grip, gap, frame, tool: this.tool.rig!.tool }, to, from);
   }
 
-  letGo(): void {
-    const part = this.part;
-    if (!part) return;
+  /** False where there is no room for what it holds, which it keeps unless it has to go `anyway`. */
+  letGo(anyway = false): boolean {
+    if (this.part && !this.viewport.props().put(this.part, anyway)) return false;
     this.part = null;
-    this.viewport.props().put(part);
+    return true;
+  }
+
+  private onStage(): THREE.Vector3 {
+    return this.viewport.site.group.worldToLocal(this.grasp.getWorldPosition(new THREE.Vector3()));
   }
 
   /** Keep what it carries on the tool. */
@@ -105,6 +127,9 @@ export class Gripper {
     g.matrix.set(R[0], R[1], R[2], T.p[0], R[3], R[4], R[5], T.p[1], R[6], R[7], R[8], T.p[2], 0, 0, 0, 1);
     g.matrix.decompose(g.position, g.quaternion, g.scale);
     g.updateMatrixWorld(true);
+    // The stage it came from may have started over, or be another one.
+    if (this.part && this.part.object.parent !== g) this.part = this.fit = this.why = null;
+    if (this.part && this.why && this.onStage().distanceTo(this.full) > ELSEWHERE) this.why = null;
   }
 
   /** A tool stops at the top of what stands under it, a part it carries by that part's underside; open jaws go down round a loose part. `low` is how far down it may be there. */

@@ -7,6 +7,7 @@ export interface GripRange {
   max: number;
   rest: number;
   takes?: string;
+  cups?: [number, number, number][];
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
@@ -48,8 +49,8 @@ export function taskObject(kind: EffectorKind, s: number, grip: GripRange): Task
   return null;
 }
 
-/** How wide (m) parts lying about may be, across their narrower side, for a gripper to take them: between its jaws, or all under its cup. */
-export function partWidths({ size }: TaskObject, { min, max, takes }: GripRange): [number, number] {
+/** How wide (m) parts lying about may be, across their narrower side, for a gripper to take them: between its jaws, or all under one of its cups. */
+export function partWidths({ size }: TaskObject, { min, max, takes, cups }: GripRange): [number, number] {
   const made = Math.min(size[0], size[1]);
-  return takes === 'top' ? [made, Infinity] : [Math.min(made, 2 * min), Math.max(made, 0.6 * max)];
+  return takes === 'top' ? [Math.min(made, ...(cups ?? []).map((c) => 2.2 * c[2])), Infinity] : [Math.min(made, 2 * min), Math.max(made, 0.6 * max)];
 }

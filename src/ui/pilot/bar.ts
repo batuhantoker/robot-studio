@@ -57,7 +57,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     const kind = view.kind(), arm = view.armState?.() ?? null, rides = !!arm && kind !== 'arm';
     bar.classList.toggle('rides', rides);
     // Made anew between press and release, a button would miss its click.
-    const what = arm && rides ? [arm.grips, arm.closed, arm.runs, arm.running, arm.holds, arm.arms].join() : '';
+    const what = arm && rides ? [arm.grips, arm.closed, arm.runs, arm.running, arm.holds, arm.down, arm.arms].join() : '';
     if (what !== armShown) replace(arms, ...(arm && rides ? armRow(arm, view) : []));
     armShown = what;
     if (!view.available() || !kind) {
@@ -157,7 +157,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     const deg = ((((view.pose.yaw * 180) / Math.PI) % 360) + 360) % 360;
     const arm = view.armState?.() ?? null, drives = view.kind() !== 'arm';
     readout.textContent = drives ? `${view.speed().toFixed(2)} m/s · ${deg.toFixed(0).padStart(3, ' ')}°` : `${view.speed().toFixed(2)} m/s`;
-    const stop = arm?.stop ?? (drives && view.blocked ? `${view.blockedBy ?? 'Something is in the way'} · back off or turn` : null);
+    const stop = (arm?.holding && arm.why) || (arm?.stop ?? (drives && view.blocked ? `${view.blockedBy ?? 'Something is in the way'} · back off or turn` : null));
     note.textContent = stop ?? (arm ? armNote(arm, hint, drives) : hint);
     note.classList.toggle('accent', !!stop);
   };

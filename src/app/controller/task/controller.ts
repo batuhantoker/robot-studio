@@ -4,6 +4,7 @@ import { partWidths } from '../../../core/task/objects';
 import { isClip } from '../../../core/task/plan/check';
 import type { PlanProblem, TaskClip } from '../../../core/task/types';
 import type { Spot } from '../../../scene/overlays/task-pads';
+import type { Prop } from '../../../scene/stage/environment';
 import type { Snapshot } from '../../live/bus';
 import type { RobotSession } from '../../robots/session';
 import type { Studio } from '../studio/studio';
@@ -43,6 +44,8 @@ export class TaskController {
     store.on(['focus'], () => this.setup?.limb !== undefined && studio.session && toolLimb(studio.session, store.state.focus) !== this.setup.limb && this.load());
     store.on(['task'], () => (this.refresh(), this.schedule()));
     store.on(['mode', 'playing'], () => (this.layOut(), this.refresh()));
+    // What was built since the last visit may stand on a spot.
+    store.on(['mode'], (s) => s.mode === 'task' && this.laidOut && viewport.site.visible && this.reseat());
     // The viewport rebuilds the setting in its own listener; measure what stands under the spots after it.
     store.on(['surroundings'], () => setTimeout(() => (this.reseat(), this.refresh()), 0));
     studio.bus.on((snap) => this.sync(snap), 1000);
@@ -94,7 +97,7 @@ export class TaskController {
     let reset = this.fresh;
     this.fresh = false;
     // Start from a real part on the bench when one is in reach.
-    const parts = this.studio.viewport.props().all();
+    const parts = this.parts();
     const real = arranged.spots && parts.length ? partPick(t, arranged.spots, parts.map(baseOf)) : null;
     if (real && arranged.spots) {
       arranged.spots[0] = real.pick;
@@ -123,6 +126,11 @@ export class TaskController {
     setTimeout(() => this.refresh(), 0);
   }
 
+  /** The setting's loose parts. Goods on the stage the user built go their own way, so there it brings a part of its own. */
+  private parts(): Prop[] {
+    return this.studio.viewport.site.visible ? [] : this.studio.viewport.props().all();
+  }
+
   /** Nothing of the setting (a tote, an instrument, a blank) stands where the object would. */
   private clear(p: Vec3, t: TaskSetup): boolean {
     const r = 0.6 * Math.hypot(t.object.size[0], t.object.size[1]), top = p[2] + t.object.size[2];
@@ -134,7 +142,7 @@ export class TaskController {
   private reseat(): void {
     const t = this.setup, { pick, place } = this.studio.store.state.task;
     // A new setting with loose parts starts from one of them; otherwise only buried spots move.
-    if (t && (this.studio.viewport.props().all().length || (pick && place && !(this.clear(pick, t) && this.clear(place, t))))) this.load(true);
+    if (t && (this.parts().length || (pick && place && !(this.clear(pick, t) && this.clear(place, t))))) this.load(true);
   }
 
   private schedule(): void {

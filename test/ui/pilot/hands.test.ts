@@ -11,6 +11,11 @@ describe('what is said of a hand', () => {
     expect(handWords(hand({ closed: true, holding: 'Tin' }))).toMatchObject({ label: 'Release', on: true, note: 'Holding the tin' });
   });
 
+  it('says what keeps it from taking a part, or from laying one down', () => {
+    expect(handWords(hand({ closed: true, why: 'That part is too large for one hand' })).note).toBe('That part is too large for one hand');
+    expect(handWords(hand({ closed: true, holding: 'Tin', why: 'No room for it here' }))).toMatchObject({ label: 'Release', note: 'No room for it here' });
+  });
+
   it('holds what it is pressed to without fingers', () => {
     expect(handWords(hand({ fingers: false }))).toMatchObject({ label: 'Hold', does: 'hold' });
   });

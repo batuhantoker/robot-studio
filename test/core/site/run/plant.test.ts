@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lengthAlong } from '@/core/site/goods';
-import { goodNear, take } from '@/core/site/run/hands';
+import { take } from '@/core/site/run/hands';
+import { Things } from '@/core/site/run/things';
 import { Plant } from '@/core/site/run/plant';
 import { item, site } from '../../../support/site';
 
@@ -56,7 +57,7 @@ describe('a line of conveyors', () => {
     expect(Math.max(...xs)).toBeCloseTo(1 - 0.25, 6);
     const sorted = [...xs].sort((a, b) => a - b);
     sorted.slice(1).forEach((x, i) => expect(x - sorted[i]).toBeGreaterThan(lengthAlong(goods[0], 0)));
-    const first = goodNear(plant, [0.75, 0, 1], 0.05)!;
+    const first = new Things(plant).near([0.75, 0, 1], 0.05)!;
     expect(take(plant, first, 'robot')).toBe(true);
     expect(first).toMatchObject({ on: null, by: 'robot' });
     run(plant, 1);

@@ -7,10 +7,14 @@ import type { Standing } from '../../core/site/solids';
 import type { Drawing } from './drawing';
 import { DRAWS } from './draws';
 import { extent } from './extent';
+import { GoodsShelf } from './goods/shelf';
 import { GoodsView } from './goods/view';
 import { Ghost } from './marks/ghost';
 import { Outline } from './marks/outline';
 import { release } from './shapes';
+
+/** A top this little above a point is still under it (m). */
+const TINY = 0.001;
 
 interface Shown {
   /** Its kind and settings: as long as they stay the same, so does the drawing. */
@@ -37,6 +41,8 @@ export class SiteView {
   readonly shading = new THREE.Box3();
   private readonly items = new Map<string, Shown>();
   private readonly goods = new GoodsView();
+  /** Its goods, for robots to take. */
+  readonly shelf = new GoodsShelf(this.group, this.goods);
   private readonly outlines = { picked: [] as Outline[], blamed: [] as Outline[], pointed: [] as Outline[] };
   private readonly ghost = new Ghost();
   private readonly eye = new THREE.Vector3();
@@ -100,10 +106,25 @@ export class SiteView {
     this.ghost.show(things);
   }
 
-  /** Stand everything as it is at this moment. */
-  pose(plant: Plant): void {
+  /** Stand everything as it is at this moment; `robot` is the one in control. */
+  pose(plant: Plant, robot = 'main'): void {
+    this.shelf.of(plant);
+    this.shelf.robot = robot;
     for (const [id, { drawing }] of this.items) drawing.pose?.(plant.memory(id), plant.time);
     this.goods.pose(plant);
+  }
+
+  /** The highest top at or below `z` under a point of the scene, goods and people included, else the floor. */
+  supportBelow(x: number, y: number, z: number): number {
+    const p = this.group.worldToLocal(new THREE.Vector3(x, y, z)), top = this.shelf.things?.below(p.x, p.y, p.z + TINY) ?? 0;
+    return this.group.localToWorld(p.setZ(top)).z;
+  }
+
+  /** What a ray of the scene meets first, and whether that is a top. */
+  hit({ origin, direction }: THREE.Ray): { point: THREE.Vector3; top: boolean } | null {
+    const from = this.group.worldToLocal(origin.clone()), to = this.group.worldToLocal(origin.clone().add(direction)).sub(from);
+    const hit = this.shelf.things?.hit(from.toArray(), to.toArray());
+    return hit ? { point: origin.clone().addScaledVector(direction, hit.t), top: hit.top } : null;
   }
 
   /** The place is looked at from here, in the scene's own frame. */

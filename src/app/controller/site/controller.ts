@@ -48,7 +48,7 @@ export class SiteController {
     if (!this.view.visible) return;
     this.plant.robots = this.robots.bodies();
     this.plant.advance(stageTime(this.store.state, dt, made));
-    this.view.pose(this.plant);
+    this.view.pose(this.plant, this.store.state.activeKey);
     // Whoever is picked may be walking.
     if (this.store.state.picked.some((id) => this.plant.layout.items.get(id)?.kind.group === 'people')) this.mark();
     for (const w of this.watching) {

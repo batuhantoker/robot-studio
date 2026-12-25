@@ -78,7 +78,7 @@ export class ArmSteering {
   }
 
   private seat(s: RobotSession): void {
-    this.gripper.letGo();
+    this.gripper.letGo(true);
     this.process.stop();
     this.tool.seat(s, armLimb(s, this.studio.store.state.focus), this.q, this.base);
     this.gripper.seat();
@@ -102,7 +102,7 @@ export class ArmSteering {
   state(): ArmState {
     const { s, hold } = this.tool;
     return {
-      ...this.gripper.state(), ...this.process.state(), holds: !!hold,
+      ...this.gripper.state(), ...this.process.state(), holds: !!hold, down: this.tool.down,
       arms: s ? bodyFor(s).parts.filter((p) => p.kind === 'arm').length : 0, stop: this.note.text, dragging: !!this.drag.goal, base: !!this.base,
     };
   }
@@ -124,10 +124,10 @@ export class ArmSteering {
     if (this.tool.s) home.start();
   }
 
-  /** Turn the tool to point straight down, where it holds an orientation. */
+  /** Turn the tool to point straight down, square to a part it is over; once it does, a quarter round. */
   pointDown(): void {
     this.left = null;
-    this.tool.pointDown(this.q);
+    this.tool.pointDown(this.q, this.gripper.square(this.q));
   }
 
   /** On to the next arm. */
@@ -183,6 +183,7 @@ export class ArmSteering {
     this.speed += (norm(sub(tool.at(this.q).p, from)) / Math.max(dt, 1e-3) - this.speed) * Math.min(1, 10 * dt);
     this.gripper.follow(this.q);
     this.process.work(this.q, dt);
+    if (tool.look(this.q)) this.changed();
   }
 
   /** Mark the tool, and where it is dragged to. */

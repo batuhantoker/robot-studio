@@ -17,6 +17,13 @@ const DOWN: Vec3 = [0, 0, -1];
 const LEAD = 2;
 const TURN_DAMP = 0.04;
 
+/** Cosine of how far off plumb a tool still points down, and how far off square (rad) jaws are square to a part. */
+const PLUMB = Math.cos(0.02);
+const SQUARE = 0.03;
+
+/** An angle as one between a quarter turn back and one on, for what looks the same after half a turn. */
+const halfTurn = (a: number): number => a - Math.PI * Math.round(a / Math.PI);
+
 /** The rotation that takes the tool's approach axis straight down, the shortest way round. */
 function pointedDown(R: Mat3, approach: Vec3): Mat3 {
   const d = normalize(matVec(R, approach)), axis = cross(d, DOWN), s = norm(axis);
@@ -40,6 +47,8 @@ export class ArmTool {
   /** The one it had before that turn, and whether it goes back to it for now, to make room for a move. */
   private was: Mat3 | null = null;
   gives = false;
+  /** Whether it points straight down. */
+  down = false;
 
   constructor(private readonly overlay: THREE.Object3D) {}
 
@@ -80,11 +89,32 @@ export class ArmTool {
     return this.toLocal(d.clone().add(this.toWorld([0, 0, 0])));
   }
 
-  /** Turn the tool to point straight down, where it holds an orientation. */
-  pointDown(q: number[]): void {
+  /** Take note of whether it is `down` now; true when that has changed. */
+  look(q: number[]): boolean {
+    const was = this.down;
+    this.down = this.isDown(q);
+    return was !== this.down;
+  }
+
+  private isDown(q: number[]): boolean {
+    return dot(normalize(matVec(this.at(q).R, this.rig?.tool.approach ?? this.flangeAxis(q))), DOWN) > PLUMB;
+  }
+
+  /** Turn the tool to point straight down, its jaws to close along `along`, a level way in the robot's frame; one that has all that already, a quarter turn on. */
+  pointDown(q: number[], along: Vec3 | null = null): void {
     if (!this.hold) return;
     if (!this.aim) this.was = this.hold;
-    this.aim = pointedDown(this.at(q).R, this.rig?.tool.approach ?? this.flangeAxis(q));
+    const down = this.isDown(q), to = down && this.aim ? this.aim : pointedDown(this.at(q).R, this.rig?.tool.approach ?? this.flangeAxis(q));
+    const side = matVec(to, this.rig?.tool.side ?? [1, 0, 0]), off = along ? halfTurn(Math.atan2(along[1], along[0]) - Math.atan2(side[1], side[0])) : 0;
+    const by = Math.abs(off) > SQUARE ? off : down ? Math.PI / 2 : 0;
+    this.aim = by ? matMul(rodrigues([0, 0, 1], this.wayRound(q, by)), to) : to;
+  }
+
+  /** `by`, or half a turn less where the last joint has no room for that: jaws are the same both ways round. */
+  private wayRound(q: number[], by: number): number {
+    const { limbs, joints } = this.s!, l = limbs[this.limb], last = l.index.at(-1)!, up = chainFrames(l.chain, limbQ(l, q)).axes.at(-1)![2], [lo, hi] = joints[last].limits;
+    const fits = (turn: number) => q[last] + turn * Math.sign(up) > lo && q[last] + turn * Math.sign(up) < hi, other = by - Math.sign(by) * Math.PI;
+    return fits(by) || !fits(other) ? by : other;
   }
 
   /** The servo's damping; undefined leaves it to that. */

@@ -1,5 +1,6 @@
 /** Loading a robot must not search for spots: that can take seconds, and it waits for Pick & place, in slices. Spots moved by hand stay. */
 import fs from 'node:fs';
+import { BoxGeometry, Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskController } from '@/app/controller/task/controller';
 import { arrange, arrangeSteps, taskSetup } from '@/app/controller/task/setup';
@@ -9,6 +10,7 @@ import type { RobotSession } from '@/app/robots/session';
 import { Store } from '@/app/state/store';
 import type { StudioState, TaskState } from '@/app/state/types';
 import { parseRobot } from '@/core/robot/schema/parse';
+import type { Prop } from '@/scene/stage/environment';
 
 vi.mock('@/scene/overlays/task-pads', () => ({
   TaskPads: class {
@@ -32,14 +34,15 @@ vi.stubGlobal('window', globalThis);
 
 const preset = (path: string) => JSON.parse(fs.readFileSync(new URL(`../../../../presets/${path}.json`, import.meta.url), 'utf8'));
 
-function bench(session: RobotSession) {
+/** `loose` parts lie about, of the setting or, once it is `built`, of the stage the user made. */
+function bench(session: RobotSession, loose: Prop[] = [], built = false) {
   const store = new Store({ mode: 'pose', playing: false, focus: 0, sessionVersion: 0, task: { pick: null, place: null, moving: 'pick' } } as unknown as StudioState);
   const studio = {
     store,
     session,
     bus: { on: () => {} },
     overlays: { effectors: { group: { children: [] } } },
-    viewport: { overlay: { add: () => {} }, stage: { root: { add: () => {} } }, props: () => ({ all: () => [], suit: () => {} }), supportBelow: () => -Infinity },
+    viewport: { overlay: { add: () => {} }, stage: { root: { add: () => {} } }, props: () => ({ all: () => loose, suit: () => {} }), supportBelow: () => -Infinity, site: { visible: built } },
   } as unknown as Studio;
   const task = new TaskController(studio);
   return { store, studio, task, load: async () => { store.set({ sessionVersion: store.state.sessionVersion + 1 }); await new Promise((r) => setTimeout(r, 5)); } };
@@ -124,6 +127,21 @@ it('lets go of its cycle the moment another robot is there, before a frame plays
   expect(task.status().busy).toBe(true);
   await loaded;
   s.dispose();
+}, 60_000);
+
+it('starts from a loose part of the setting, but leaves the goods of a stage that was built where they are', async () => {
+  const pick = async (built: boolean) => {
+    const s = await sessionFromSpec('panda', 'panda', parseRobot(preset('studio/panda'))), object = new Mesh(new BoxGeometry(0.05, 0.05, 0.05));
+    object.position.set(0.45, 0.2, 0.025);
+    const { store, task, load } = bench(s, [{ object, label: 'Block', size: [0.05, 0.05, 0.05] }], built);
+    await load();
+    store.set({ mode: 'task' });
+    await vi.waitFor(() => expect(task.clip).not.toBeNull(), { timeout: 20_000, interval: 20 });
+    s.dispose();
+    const [x, y] = store.state.task.pick!;
+    return Math.hypot(x - 0.45, y - 0.2) < 1e-6;
+  };
+  expect([await pick(false), await pick(true)]).toEqual([true, false]);
 }, 60_000);
 
 describe('spots moved by hand', () => {

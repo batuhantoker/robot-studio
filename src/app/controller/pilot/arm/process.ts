@@ -117,11 +117,12 @@ export class Process {
   }
 }
 
-/** What was laid goes with the bench or table it lies on: `wipe` it once another setting is chosen. */
+/** What was laid goes with the bench or table it lies on: `wipe` it once another setting is chosen, or something on the built stage is changed. */
 export function wipeWithSetting(store: Studio['store'], wipe: () => void): void {
-  let was = store.state.surroundings.environment;
-  store.on(['surroundings'], ({ surroundings: { environment } }) => {
-    if (environment !== was) wipe();
-    was = environment;
+  const placeOf = ({ surroundings: { environment }, site }: Studio['store']['state']) => (environment === 'built' ? site.items : environment);
+  let was = placeOf(store.state);
+  store.on(['surroundings', 'site'], (s) => {
+    if (placeOf(s) !== was) wipe();
+    was = placeOf(s);
   });
 }

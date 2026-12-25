@@ -13,25 +13,34 @@ import { humanoid } from '../../../../support/humanoid';
 
 const FRAME = 1 / 60;
 
+interface Around {
+  /** On the stage the user built. */
+  built?: boolean;
+  wide?: number;
+  /** What the hand is. */
+  kind?: string;
+  steel?: boolean;
+}
+
 /** In Pilot, with jaws from 0 to 60 mm on its right hand, 20 mm open at rest, and a block 30 mm wide lying askew beside it. */
-function gripping() {
+function gripping({ built = false, wide = 0.03, kind = 'parallel', steel }: Around = {}) {
   let gap = 0.02;
   const { robot, q0 } = humanoid(), limb = robot.limbs.findIndex((l) => l.name === 'right_hand'), l = robot.limbs[limb];
-  const rig = { tool: { approach: [0, 0, -1], side: [0, 1, 0], beyond: 0 }, grip: { min: 0, max: 0.06, rest: 0.02, takes: 'sides', deep: 0.04, set: (g: number) => void (gap = g) } };
+  const rig = { kind, tool: { approach: [0, 0, -1], side: [0, 1, 0], beyond: 0 }, grip: { min: 0, max: 0.06, rest: 0.02, takes: 'sides', deep: 0.04, set: (g: number) => void (gap = g) } };
   const session = { ...robot, home: q0, category: 'humanoid', rigs: robot.limbs.map((_, i) => (i === limb ? rig : null)) } as unknown as RobotSession;
   const stage = new THREE.Group(), setting = new THREE.Group(), overlay = new THREE.Group(), shelf = createShelf(setting, () => 0);
-  const block = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.05)), hand = new THREE.Vector3(...chainFrames(l.chain, limbQ(l, q0)).tip.p);
-  block.userData.prop = { label: 'Block', size: [0.04, 0.03, 0.05] };
+  const block = new THREE.Mesh(new THREE.BoxGeometry(wide + 0.01, wide, wide + 0.02)), hand = new THREE.Vector3(...chainFrames(l.chain, limbQ(l, q0)).tip.p);
+  block.userData.prop = { label: 'Block', size: [wide + 0.01, wide, wide + 0.02], steel };
   block.position.copy(hand).add(new THREE.Vector3(0.02, 0.01, -0.03));
   block.rotation.z = 0.2;
   stage.add(setting.add(block), overlay);
   stage.updateMatrixWorld(true);
   shelf.stock(setting);
-  const hands = new HandPilot({ overlay, props: () => shelf } as unknown as Viewport, {} as PilotInput, () => {});
+  const hands = new HandPilot({ overlay, props: () => shelf, site: { visible: built } } as unknown as Viewport, {} as PilotInput, () => {});
   hands.enter(session, { drive: { kind: 'legs' }, ready: q0 } as unknown as PilotRig);
   const run = (seconds = 0.5) => { for (let t = 0; t < seconds; t += FRAME) hands.fingers(FRAME); };
   const box = () => (stage.updateMatrixWorld(true), new THREE.Box3().setFromObject(block, true));
-  return { hands, run, space: () => (hands.toggleGrip(session, q0), run()), gap: () => gap, hand, box };
+  return { hands, run, shelf, space: () => (hands.toggleGrip(session, q0), run()), gap: () => gap, hand, box };
 }
 
 describe('hands in Pilot', () => {
@@ -69,5 +78,32 @@ describe('hands in Pilot', () => {
     expect([hands.state()!.holding, gap()]).toEqual([null, 0]);
     hands.exit();
     expect(gap()).toBe(0.02);
+  });
+
+  it('leave what is too large for one of them on a stage that was built, and say so', () => {
+    const { hands, space } = gripping({ built: true, wide: 0.07 });
+    space();
+    expect(hands.state()).toMatchObject({ closed: true, holding: null, why: 'That part is too large for one hand' });
+    space();
+    expect(hands.state()).toMatchObject({ closed: false, why: null });
+    const setting = gripping({ wide: 0.07 });
+    setting.space();
+    expect(setting.hands.state()!.holding).toBe('Block');
+  });
+
+  it('take nothing but steel with a magnet', () => {
+    const held = [false, true].map((steel) => { const { hands, space } = gripping({ kind: 'magnet', steel }); space(); return hands.state()!.holding; });
+    expect(held).toEqual([null, 'Block']);
+  });
+
+  it('keep what there is no room for', () => {
+    const { hands, space, shelf } = gripping({ built: true }), put = shelf.put;
+    space();
+    shelf.put = () => false;
+    space();
+    expect(hands.state()).toMatchObject({ closed: true, holding: 'Block', why: 'No room for it here' });
+    shelf.put = put;
+    space();
+    expect(hands.state()).toMatchObject({ closed: false, holding: null, why: null });
   });
 });

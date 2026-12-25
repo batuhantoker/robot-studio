@@ -9,7 +9,8 @@ import { finished, stock } from '@/scene/site/machines/mill/stock';
 
 const program = programOf(made(mill, { set: {} }) as Made<MillSet>), { lines } = program, [L, W, H] = GOODS.blank.size;
 /** Points of the block, 2 mm apart. */
-const points = Array.from({ length: 39 }, (_, i) => Array.from({ length: 59 }, (_, j) => [(i - 19) * 0.002, (j - 29) * 0.002] as const)).flat();
+const steps = (size: number) => Array.from({ length: Math.round(size / 0.002) - 1 }, (_, i) => (i + 1) * 0.002 - size / 2);
+const points = steps(W).flatMap((x) => steps(L).map((y) => [x, y] as const));
 /** Near a wall the skin hides inside it. */
 const nearWall = (x: number, y: number) => [[0.0025, 0], [-0.0025, 0], [0, 0.0025], [0, -0.0025], [0.0018, 0.0018], [-0.0018, 0.0018], [0.0018, -0.0018], [-0.0018, -0.0018]].some(([a, b]) => finished(x + a, y + b) !== finished(x, y));
 
@@ -37,12 +38,12 @@ describe('what is left of a block', () => {
   });
 
   it('is the same at a moment, however it was come to', () => {
-    const [steps, once] = [stock(program), stock(program)];
-    for (let line = 0; line < 100.3; line += 0.23) steps.cut(line);
-    steps.cut(100.3);
+    const [often, once] = [stock(program), stock(program)];
+    for (let line = 0; line < 100.3; line += 0.23) often.cut(line);
+    often.cut(100.3);
     once.cut(150);
     once.cut(100.3);
-    for (const [x, y] of points) expect(Math.abs(steps.height(x, y) - once.height(x, y))).toBeLessThan(0.0012);
+    for (const [x, y] of points) expect(Math.abs(often.height(x, y) - once.height(x, y))).toBeLessThan(0.0012);
   });
 
   it('is as large as the block', () => {

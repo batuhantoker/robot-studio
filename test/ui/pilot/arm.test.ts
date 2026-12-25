@@ -17,6 +17,14 @@ describe('what is said of an arm', () => {
     expect(armNote(arm({ closed: true, why: 'That part is too wide for it' }), '', false)).toBe('That part is too wide for it');
   });
 
+  it('keeps what there is no room for, and says so', () => {
+    expect(armNote(arm({ closed: true, holding: 'Blue tote', why: 'No room for it here' }), '', false)).toBe('No room for it here');
+  });
+
+  it('knows that what is loose on a stage that was built comes and goes', () => {
+    expect([armNote(arm({ loose: false, built: true }), '', false), armNote(arm({ loose: false, built: true, steel: true }), '', false)]).toEqual(['No parts in reach', 'No steel parts in reach']);
+  });
+
   it('says that a magnet wants steel, and where there is some', () => {
     expect(armNote(arm({ closed: true, steel: true }), '', false)).toMatch(/only holds steel/);
     expect(armNote(arm({ steel: true, loose: false }), '', false)).toMatch(/No steel parts here/);

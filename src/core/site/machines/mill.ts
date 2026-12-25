@@ -1,5 +1,6 @@
 /** A small vertical machining centre: someone lays a metal block in its vice, it shuts its door and mills it. */
 import { upon } from '../frames';
+import { GOODS } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import { DOOR, PANEL, WALL, cutOf, doorsOf } from './cnc/front';
 import { type Program, during, reached, timed } from './cnc/program';
@@ -63,6 +64,9 @@ export function axesOf(it: Made<MillSet>, m: Tended): Axes {
   };
 }
 
+/** From the middle of the vice to its jaws, a hair off the part (m). */
+const HALF = GOODS.blank.size[1] / 2 + 0.0005;
+
 /** How far the jaw on the door's side is from the part. */
 export const jawOf = (m: Tended): number => (1 - m.grip) * VICE.play;
 
@@ -84,7 +88,7 @@ function solids(it: Made<MillSet>, m: Tended = IDLE): Solid[] {
     box('side', [back, front - WALL], [w - WALL, w], wall),
     ...doorsOf(s, m.door).map((along) => box('door', [inner, inner + DOOR.thick], along, [sill, lintel], true)),
     box('table', about(x, table.w), about(y, table.l), [sill, bed], true),
-    ...[-1, 1].map((i) => box('vice', about(x + i * (0.0405 + VICE.jaw / 2) + (i > 0 ? jawOf(m) : 0), VICE.jaw), about(y, VICE.wide), [bed, bed + VICE.top], true)),
+    ...[-1, 1].map((i) => box('vice', about(x + i * (HALF + VICE.jaw / 2) + (i > 0 ? jawOf(m) : 0), VICE.jaw), about(y, VICE.wide), [bed, bed + VICE.top], true)),
     box('head', [spindle - HEAD.back, spindle + HEAD.front], about(axis, HEAD.wide), [nose, nose + s.cover], true),
     // It only leaves its place behind the shut door.
     { part: 'wheel', shape: 'drum', at: upon(s.nose - LIFT - 0.14, spindle, axis - WHEEL.r - WHEEL.slides), size: [disc, disc, 0.39] },

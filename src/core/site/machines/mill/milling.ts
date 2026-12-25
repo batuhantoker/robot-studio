@@ -6,14 +6,14 @@ import { type Line, during } from '../cnc/program';
 export const PART = {
   ledge: 0.03,
   top: 0.058,
-  outline: { l: 0.057, w: 0.037, r: 0.01 },
-  pocket: { l: 0.033, w: 0.019, r: 0.009, floor: 0.04 },
-  bore: 0.012,
-  hole: { l: 0.046, w: 0.027, r: 0.004 },
+  outline: { l: 0.057, w: 0.0225, r: 0.01 },
+  pocket: { l: 0.033, w: 0.0145, r: 0.007, floor: 0.04 },
+  bore: 0.01,
+  hole: { l: 0.046, w: 0.0135, r: 0.004 },
 } as const;
 
 /** Face mill, end mill and drill: radius, and how far the tip is below the spindle's nose (m). */
-export const TOOLS = [{ r: 0.025, long: 0.1 }, { r: 0.008, long: 0.12 }, { r: 0.004, long: 0.135 }] as const;
+export const TOOLS = [{ r: 0.025, long: 0.1 }, { r: 0.006, long: 0.12 }, { r: 0.004, long: 0.135 }] as const;
 
 /** How far the head lifts off a tool that it leaves in the wheel (m). */
 export const LIFT = 0.11;
@@ -60,7 +60,7 @@ export function milling({ load, home }: Room): Line[] {
     go('change', [x, y, home - LIFT]);
   };
 
-  const side = 0.018, beside = ROUGH + mill.r + 0.006;
+  const side = 0.01, beside = ROUGH + mill.r + 0.006;
   go('over', [-side, -beside, home]);
   raise(nose(top));
   cut(-side, beside, top, 1.6);

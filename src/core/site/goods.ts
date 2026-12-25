@@ -8,14 +8,16 @@ export interface GoodKind {
   size: Vec3;
   /** kg. */
   mass: number;
+  /** So that a magnet holds it. */
+  steel?: boolean;
 }
 
 export const GOODS = {
   carton: { label: 'Carton', size: [0.5, 0.4, 0.3], mass: 6 },
   box: { label: 'Small box', size: [0.3, 0.2, 0.15], mass: 2 },
   tote: { label: 'Tote', size: [0.6, 0.4, 0.22], mass: 6 },
-  blank: { label: 'Metal block', size: [0.12, 0.08, 0.06], mass: 1.6 },
-  bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 0.6 },
+  blank: { label: 'Metal block', size: [0.12, 0.05, 0.06], mass: 1 },
+  bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 1.8, steel: true },
 } satisfies Record<string, GoodKind>;
 
 export type GoodId = keyof typeof GOODS;

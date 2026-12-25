@@ -39,6 +39,7 @@ export interface HandReadout {
   closed: boolean;
   fingers: boolean;
   holding: string | null;
+  why?: string | null;
   moved: boolean;
   runs?: string;
   running?: boolean;
@@ -52,7 +53,9 @@ export interface ArmReadout {
   loose: boolean;
   steel?: boolean;
   why?: string | null;
+  built?: boolean;
   holds: boolean;
+  down?: boolean;
   arms: number;
   runs?: string;
   running?: boolean;
