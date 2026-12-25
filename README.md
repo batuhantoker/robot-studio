@@ -31,8 +31,8 @@
 
 You put a robot together from a base, an arm and a tool, compose an arm joint by joint,
 or open one of 173 robots: arms, humanoids, legged and wheeled machines, many from real
-CAD. You build the place it works in, with conveyors, machines, storage and people, and
-watch it run. The studio poses robots, explains their kinematics with live numbers,
+CAD. You build the place it works in, with conveyors, machines, storage and people, give
+it a job there, and watch it work. The studio poses robots, explains their kinematics with live numbers,
 simulates them in MuJoCo, drives them around, and takes them apart teardown-style. MuJoCo
 is the official WebAssembly build (`@mujoco/mujoco`), so everything runs client-side, on
 a desktop or a phone.
@@ -58,16 +58,16 @@ account, and runs in any modern browser with WebGL.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/media/builder-stage.jpg" alt="The Stage mode with a machining line in a hall: belts, a CNC mill, a lathe, an inspection, people at work, and a mobile robot in its marked place">
+      <img src="docs/media/builder-stage.jpg" alt="The Stage mode with a machining line in a hall: a UR10e reaches into a CNC mill between two belts, with its job in the panel at the left and the parts an hour at the right">
       <b>Build the place it works in.</b> Stage is a mode of its own: put down a hall, belts,
       machines, racks and people, or open a ready-made line and change it. Pieces join where
       they meet, and what can't work says so, with a button that puts it right.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/media/line.gif" alt="A workshop: one person runs a lathe, another a press, and a mobile robot moves a block on a workbench">
-      <b>Watch it run.</b> Belts carry parts, people load machines and bring goods, robots
-      share the floor with them. The Analysis tab counts the parts an hour and names what
-      sets the pace. Run it at up to ten times the speed.
+      <img src="docs/media/line.gif" alt="A KUKA KR 16 behind a fence takes cartons from the end of a belt and stacks them on a pallet, while people pack the next ones">
+      <b>Watch it work.</b> Robots load machines and stack pallets, belts carry parts, people
+      do what is left. Say where a robot takes things and where it puts them, and it finds
+      its own way. The Analysis tab counts the parts an hour and names what sets the pace.
     </td>
   </tr>
   <tr>
@@ -158,14 +158,15 @@ Nine modes along the top, each with its controls under the robot:
 | **Trajectory** | Quintic paths through your stops, with joint, speed and torque profiles. Export CSV or JSON, or render a 16:9 MP4 up to 4K. |
 | **Physics** | MuJoCo under torque control on every robot. Tune the gains by hand, or let policy gradient or cross-entropy learn them from the score. The Double Pendulum swings up and balances on both motors, the shoulder alone or the elbow alone. |
 | **Workspace** | Sample the reachable shell, coloured by dexterity, torque, limit margin or reach. |
-| **Stage** | Build the place the robots work in, from 32 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, shelves, racks and pallets, halls, gates, fences and light curtains, and people who load machines and carry parts. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made. |
+| **Stage** | Build the place the robots work in, from 32 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, shelves, racks and pallets, halls, gates, fences and light curtains, and people who load machines and carry parts. Give a robot its job there: what it takes from where, the machine it loads, where it puts things. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made, with a robot at work. |
 
 And around them:
 
 - **Build.** Say what the robot is for (sand, pick, palletize, load a machine, weld, paint, glue, drive screws, deburr, check, carry) and choose from robots that can do it. Or put one together from 22 bases, 66 arms and the studio's tools, with a warning where they don't fit. Or compose an arm from six joint kinds, or press **Make editable** on a CAD robot and change it with its real meshes. Export as Python JSON, studio JSON or MJCF.
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
-- **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
+- **Robots at work.** Any arm with a tool that holds things can have a job on your stage: from belt to pallet, from a pallet to a belt, in and out of a machine. It plans its ways round everything that stands there, picks a grip that fits, waits for people and for its turn, and says so when something is out of reach or in the way. Two can share a belt or a pallet where there is room for both.
+- **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
 - **Several robots.** Up to four at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
@@ -432,7 +433,7 @@ src/core/      math with no DOM: math/, robot/ (schema, joint kinds), chain/, dh
                solvers/, analysis/, trajectory/, motion/, mjcf/, legacy/, build/ (bases,
                arms and tools, and what they can carry), purpose/ (jobs, and the robots
                that suit them) and site/ (the stage: its things, how they join, run,
-               are counted and checked)
+               are counted and checked, and robots/, those that work on it)
 src/physics/   MuJoCo WASM runtime, model extraction, tracking control
 src/cad/       materials, parts (actuators per joint kind, links, effectors, base),
                registry, assemblies (procedural, imported, hybrid twin)
@@ -463,8 +464,9 @@ To add a new kind of joint hardware, write a `JointModuleBuilder` in
 ## Deploying
 
 `npm run build` produces a static site. It needs no special headers, because it uses
-the single-threaded WASM build. `vercel.json` sets up the build, so importing the repo
-into Vercel needs no other settings. The live site,
+the single-threaded WASM build. `vercel.json` sets up the build and lets browsers keep
+every file with a hash in its name, so importing the repo into Vercel needs no other
+settings. The live site,
 [robotics-studio-one.vercel.app](https://robotics-studio-one.vercel.app), redeploys from `main` on every push. The site is static, with no functions, so the
 free Hobby plan covers it.
 
