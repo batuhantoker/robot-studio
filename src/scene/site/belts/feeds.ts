@@ -70,8 +70,8 @@ function door(group: THREE.Group, side: number, wide: number, mouth: 1 | -1, hei
 }
 
 const lamp = (on: string, off: string) => ({
-  on: () => once(`lamp ${on}`, () => new THREE.MeshStandardMaterial({ color: on, emissive: on, emissiveIntensity: 1.3, roughness: 0.35 })),
-  off: () => once(`lamp ${off}`, () => new THREE.MeshStandardMaterial({ color: off, roughness: 0.35 })),
+  on: () => once(`feed lamp ${on}`, () => new THREE.MeshStandardMaterial({ color: on, emissive: on, emissiveIntensity: 1.3, roughness: 0.35 })),
+  off: () => once(`feed lamp ${off}`, () => new THREE.MeshStandardMaterial({ color: off, roughness: 0.35 })),
 });
 const GREEN = lamp('#35c072', '#1f6b43'), AMBER = lamp('#ffab2e', '#7d5a22');
 

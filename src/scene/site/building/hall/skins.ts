@@ -83,5 +83,5 @@ export const SKIN = {
   /** Daylight behind panes: brighter than anything it falls on, and bluer the higher one looks. */
   sky: () => once('sky', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.35, 1.35), map: repeated(sky(), 1, 1 / 10) })),
   daylight: () => once('daylight', () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#e9f2fa').multiplyScalar(1.5) })),
-  lamp: () => once('lamp', () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#fffdf6').multiplyScalar(3) })),
+  lamp: () => once('hall lamp', () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#fffdf6').multiplyScalar(3) })),
 } as const;

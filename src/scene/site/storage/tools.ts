@@ -53,7 +53,7 @@ export function drawPanel(group: THREE.Group, set: BenchSet): void {
 }
 
 /** What shines: it is seen as lit, and lights nothing. */
-const glow = () => once('lamp', () => new THREE.MeshStandardMaterial({ color: '#fff6e2', emissive: '#ffe9bf', emissiveIntensity: 1.1, roughness: 0.6 }));
+const glow = () => once('bench lamp', () => new THREE.MeshStandardMaterial({ color: '#fff6e2', emissive: '#ffe9bf', emissiveIntensity: 1.1, roughness: 0.6 }));
 
 export function drawLamp(group: THREE.Group, set: BenchSet): void {
   const [x, y, z] = placeOf(set, 'lamp'), [hx, hy, hz] = placeOf(set, 'lamp', 1), elbow: Vec3 = [x - 0.01, y, z + LAMP.high - 0.02], arm = PAINT.trim();

@@ -32,7 +32,7 @@ export const lit = (m: THREE.MeshStandardMaterial, glow = 0.2): THREE.MeshStanda
 export const CAST = (): THREE.MeshStandardMaterial => lit(paint('#6d7781', 0.5, 0.2), 0.2);
 
 /** The lamps in there. */
-export const LAMP = (): THREE.MeshStandardMaterial => once('lamp', () => new THREE.MeshStandardMaterial({ color: '#f4f8ff', emissive: '#f4f8ff', emissiveIntensity: 1.6 }));
+export const LAMP = (): THREE.MeshStandardMaterial => once('machine lamp', () => new THREE.MeshStandardMaterial({ color: '#f4f8ff', emissive: '#f4f8ff', emissiveIntensity: 1.6 }));
 
 /** What a corner keeps of a paint: its colour, and how rough, metallic and bright it is. */
 function kept({ color: c, roughness, metalness, emissive, emissiveIntensity }: THREE.MeshStandardMaterial): { color: number[]; finish: number[] } {
