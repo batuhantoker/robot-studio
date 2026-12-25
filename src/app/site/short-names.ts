@@ -5,6 +5,7 @@ export const SHORT: readonly string[] = [
   'hall gate column lane area fence curtain bollard rail sign',
   'depth hold what every angle side radius rise sends cycle auto size from at to pace walks stops',
   'bays levels layers filled stocked type opens open stands walls floor door style color rails on wide low hatched guard',
+  'gap load boxes cartons totes trays panel lamp vice',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

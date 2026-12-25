@@ -87,9 +87,10 @@ export function release(root: THREE.Object3D): void {
   root.removeFromParent();
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
+    // Where its copies stand is its own, also when their shape is shared.
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
     if (!mesh.geometry || o.userData.shared) return;
     mesh.geometry.dispose();
     for (const m of [mesh.material].flat()) if (m && !isShared(m)) m.dispose();
-    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
   });
 }

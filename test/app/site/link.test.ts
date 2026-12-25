@@ -47,7 +47,7 @@ function anySite(seed: number): Site {
 describe('a stage as a text', () => {
   it('comes back as it went in, whatever stands on it', async () => {
     let paths = 0, names = 0, goes = 0, unexact = 0;
-    for (let seed = 1; seed <= 500; seed++) {
+    for (let seed = 1; seed <= 800; seed++) {
       const s = anySite(seed), t = await packed(s);
       expect(t).toMatch(/^1[\w-]*[a-z\d]$/i);
       expect(await unpacked(t), `site ${seed}`).toEqual(s);

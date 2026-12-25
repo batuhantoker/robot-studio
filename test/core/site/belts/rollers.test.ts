@@ -110,7 +110,7 @@ describe('rollers', () => {
       const plant = new Plant(site(...chain({ x: -5, y: 0, yaw: 0 }, ['infeed-1', { every: 2, what }], ['belt-1'], [ID])));
       plant.advance(30);
       expect(plant.on(ID)).toEqual([]);
-      expect(plant.says(ID)).toEqual({ state: 'blocked', text });
+      expect(plant.says(ID)).toEqual({ state: 'blocked', text, wrong: true });
       expect(lay(plant, what, ID, 0)).toBeNull();
       // Once cartons come, it goes on.
       for (const g of plant.on('belt-1')) plant.drop(g);

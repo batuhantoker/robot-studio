@@ -120,7 +120,7 @@ describe('parts out', () => {
     for (const [what, width, y, yaw, text] of [['tote', 0.4, 0, Math.PI / 2, 'Too narrow for a tote'], ['carton', 0.6, 0.25, 0, 'A carton hangs too far over the edge']] as const) {
       const { plant, good } = laid(what, width, y, yaw);
       plant.advance(20);
-      expect(plant.says(OUT)).toEqual({ state: 'blocked', text });
+      expect(plant.says(OUT)).toEqual({ state: 'blocked', text, wrong: true });
       expect(plant.poseOf(good).x + lengthAlong(good, yaw) / 2).toBeCloseTo(2, 6);
       plant.drop(good);
       plant.advance(0.1);

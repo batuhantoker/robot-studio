@@ -138,7 +138,7 @@ describe('a merge of any size', () => {
     plant.refit(but(plant, 'infeed-1', { width: 0.6 }));
     const watch = new Watch(plant).run(40);
     expect([...watch.wrong]).toEqual([]);
-    expect(plant.says(ID)).toEqual({ state: 'blocked', text: 'Too narrow for a tote' });
+    expect(plant.says(ID)).toEqual({ state: 'blocked', text: 'Too narrow for a tote', wrong: true });
     expect(count(plant, 'outfeed-3')).toBeGreaterThan(5);
   });
 });

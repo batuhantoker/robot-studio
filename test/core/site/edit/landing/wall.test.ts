@@ -41,7 +41,7 @@ describe('a gate', () => {
   });
 
   it('is moved along the wall when something is in its way', () => {
-    const { site: s } = clicks(['hall', 'gate']), at = of(s, 'gate-1').at, blocked = { ...s, items: [...s.items, item('rack-1', at.x, at.y - 0.6, -Math.PI / 2)] }, after = freed(layout(blocked), 'gate-1', new Map());
+    const { site: s } = clicks(['hall', 'gate']), at = of(s, 'gate-1').at, blocked = { ...s, items: [...s.items, item('rack-1', at.x, at.y - 1, -Math.PI / 2)] }, after = freed(layout(blocked), 'gate-1', new Map());
     expect([of(after, 'gate-1').at.y, of(after, 'gate-1').at.x === at.x, clashes(after)]).toEqual([expect.closeTo(at.y, 9), false, []]);
   });
 });

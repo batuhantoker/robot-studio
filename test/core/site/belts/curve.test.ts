@@ -90,7 +90,7 @@ describe('at the rails of a curve', () => {
     const items = chain({ x: 0, y: 0, yaw: 0 }, ['infeed-1', { what: 'tote' }], ['belt-1'], [ID, { width: 0.3 }], ['belt-2']), plant = new Plant(site(...items)), watch = new Watch(plant).run(40);
     expect([...watch.wrong]).toEqual([]);
     expect(memory(plant).rides).toEqual([]);
-    expect(plant.says(ID)).toEqual({ state: 'blocked', text: 'Too narrow for a tote' });
+    expect(plant.says(ID)).toEqual({ state: 'blocked', text: 'Too narrow for a tote', wrong: true });
     plant.drop(plant.on('belt-1').sort((a, b) => b.at.x - a.at.x)[0]);
     plant.advance(1 / 30);
     expect(plant.says(ID)?.text).toBe('Empty');

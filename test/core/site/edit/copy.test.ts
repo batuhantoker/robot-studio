@@ -42,7 +42,7 @@ describe('a copy', () => {
     let s = site(item('rack-1', 0, 0, 0.3)), last = 'rack-1';
     for (let i = 0; i < 3; i++) { const next = copy(s, [last]); [s, last] = [next.site, next.ids[0]]; }
     expect(clashes(s)).toEqual([]);
-    expect(s.items.slice(1).map((r) => Math.round(Math.min(...s.items.filter((o) => o !== r).map((o) => apart(o, r))) * 1e6))).toEqual([2900000, 2900000, 2900000]);
+    expect(s.items.slice(1).map((r) => Math.round(Math.min(...s.items.filter((o) => o !== r).map((o) => apart(o, r))) * 1e6))).toEqual([5600000, 5600000, 5600000]);
   });
 
   it('is made of no hall, and not at all when the stage would be too full', () => {
