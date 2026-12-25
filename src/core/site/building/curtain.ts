@@ -28,8 +28,9 @@ export interface CurtainMemory {
 export const COLUMN = { deep: 0.081, wide: 0.1016, lamp: 0.07, foot: 0.0975 };
 /** What a fence leaves open: air round it, and a way for people unless its light starts so high that a belt is under it (m). */
 const AIR = 0.03, WAY = 2.3, BELT = 0.5;
-/** From one beam to the next (m). */
+/** From one beam to the next, and from the middle of one to its edge (m). */
 export const APART = 0.05;
+const EDGE = 0.005;
 
 /** Between which heights there is light. */
 export function lightOf({ height, low }: CurtainSet): [low: number, high: number] {
@@ -45,6 +46,7 @@ function beamsOf(set: CurtainSet): number[] {
 /** Look what is in the light, and how far each beam gets. What someone in it carries counts with them. */
 function look({ id, m, it: { set }, at, around }: Now<CurtainSet, CurtainMemory>): void {
   const { width } = set, beams = beamsOf(set), line = out(at, flat(0, -width / 2, Math.PI / 2)), met = new Map<string, string>(), reach = beams.map(() => width);
+  const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw);
   const cut = (key: string, name: string, span: Span | null, low: number, high: number) => {
     if (!span || span[1] <= 0 || span[0] >= width) return;
     beams.forEach((z, i) => {
@@ -54,7 +56,8 @@ function look({ id, m, it: { set }, at, around }: Now<CurtainSet, CurtainMemory>
     });
   };
   const box = (key: string, name: string, { x, y, z, yaw }: Pose, [long, wide, tall]: Vec3) => {
-    if (Math.hypot(x - at.x, y - at.y) < (width + long + wide) / 2) cut(key, name, within(line, 0.005, { x, y, yaw }, long, wide), z, z + tall);
+    const dx = x - at.x, dy = y - at.y, r = (long + wide) / 2;
+    if (Math.abs(cos * dx + sin * dy) < r + EDGE && Math.abs(cos * dy - sin * dx) < r + width / 2) cut(key, name, within(line, EDGE, { x, y, yaw }, long, wide), z, z + tall);
   };
   for (const { id: who, x, y, r } of around.bodies()) {
     const p = into(line, flat(x, y)), half = Math.sqrt(Math.max(0, r * r - p.y * p.y)), tall = around.layout.items.get(who)?.solids.find((s) => s.moves)?.size[2];

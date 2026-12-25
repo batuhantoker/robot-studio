@@ -8,6 +8,8 @@ import { KEPT, type Lately, MARK, Past } from './past';
 
 /** How long a good takes is the mean of so many, the last that went out. */
 const LATEST = 10;
+/** The time between fewer parts says little yet. */
+export const FEW = 3;
 /** The next one is overdue after so many times the usual wait. */
 const OVERDUE = 1.5;
 
@@ -59,8 +61,7 @@ export class Tally {
   /** Parts an hour, over all the places where they go out; those that were turned down don't count. */
   get rate(): number {
     const ends = [...this.plant.layout.items].filter(([, p]) => isEnd(p)).map(([id]) => ({ id, parts: this.of(id).parts }));
-    // The time between so few says little yet.
-    return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < 3 ? parts && parts / this.time : this.flow(id)), 0);
+    return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
   }
 
   hasRobot(id: string): boolean {

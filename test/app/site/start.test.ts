@@ -1,6 +1,6 @@
 /** A ready-made stage as it opens: where its robots stand, and how far its work has got. */
 import { moved, openStudio } from '../../support/studio';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
 import { settleTool } from '@/app/library/edit/tools';
 import { buildEntries } from '@/app/library/entries';
@@ -68,6 +68,20 @@ it('opens a while into its work, with all robots at places of their own where th
   expect(new Touching(studio).problems()).toEqual([]);
   expect(desk.plant.time).toBeCloseTo(180, 6);
   expect(desk.plant.tally.went).toBeGreaterThan(3);
+});
+
+it('gets as far as it can in a moment, and in a longer one until enough has gone out to count by', async () => {
+  const { studio } = await building('planar_3r'), { site: { plant } } = studio;
+  /** How far it gets where a second of its work takes so long (ms), and how many have gone out. */
+  const opens = (ms: number) => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += ms));
+    startSite(studio, siteOf(ready('storage'), `after-${ms}`));
+    clock.mockRestore();
+    return [Math.round(plant.time), plant.tally.went];
+  };
+  // The third one goes out after 44 s.
+  expect([5, 12, 30].map(opens)).toEqual([[59, 4], [44, 3], [33, 2]]);
 });
 
 it.skipIf(!pack)('opens with the robot that works there, which gets to work by itself', async () => {

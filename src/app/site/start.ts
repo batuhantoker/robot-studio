@@ -2,6 +2,7 @@
 import { matMul, matVec, rodrigues } from '../../core/math/linear/mat3';
 import { sub } from '../../core/math/linear/vec';
 import { turned } from '../../core/site/frames';
+import { FEW } from '../../core/site/run/counts/tally';
 import { type Thing, Things } from '../../core/site/run/things';
 import type { Placement, Site, Spot } from '../../core/site/types';
 import { scrapes } from '../collision/scenery';
@@ -12,8 +13,8 @@ import type { Studio } from '../studio/studio';
 import { received } from './link/sharing';
 import { drawn } from './problems/touching';
 
-/** So much of its work is behind it (s), or as much as can be done in a moment (ms). */
-const BEHIND = 180, MOMENT = 300;
+/** So much of its work is behind it (s), or as much as can be done in a moment, which is longer while too few have gone out to count by (ms). */
+const BEHIND = 180, MOMENT = 300, LONGER = 1000;
 /** Ways to stand at a place, the first where nothing is in the way (rad). */
 const TURNS = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
 
@@ -53,8 +54,8 @@ export function startSite(studio: Studio, site: Site): void {
   if (!surroundings.motion) store.set({ surroundings: { ...surroundings, motion: true } });
   // People walk round the robots where they stand now.
   desk.goesOn(0, 0);
-  const { plant } = desk, until = performance.now() + MOMENT;
-  plant.team.standsIn(() => { for (let t = 0; t < BEHIND && performance.now() < until; t++) plant.advance(1); });
+  const { plant } = desk, began = performance.now(), hasTime = () => performance.now() - began < (plant.tally.went < FEW ? LONGER : MOMENT);
+  plant.team.standsIn(() => { for (let t = 0; t < BEHIND && hasTime(); t++) plant.advance(1); });
   plant.team.findsWork();
 }
 
