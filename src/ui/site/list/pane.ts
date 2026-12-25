@@ -3,13 +3,13 @@ import { called } from '../../../core/site/edit/change';
 import { h } from '../../dom/h';
 import type { Desk } from '../desk';
 import { group } from '../group';
+import { robotSays, thingSays } from '../says';
 import { type Group, groupsOf, shapeOf } from './groups';
 import { bindHands } from './hands';
 import { bindKeys } from './keys';
 import { arrange } from './order';
 import { moreRobots } from './robots';
 import { type Row, rowOf } from './row';
-import { robotSays, thingSays } from './says';
 
 interface Listed {
   el: HTMLElement;
@@ -58,7 +58,7 @@ export function listPane(desk: Desk): HTMLElement {
   };
   const tell = () => {
     if (!el.offsetParent) return;
-    for (const [id, row] of rows) row.tell(plant.layout.items.has(id) ? thingSays(plant, id) : robotSays(robots, id));
+    for (const [id, row] of rows) row.tell(plant.layout.items.has(id) ? thingSays(plant, id) : robotSays(robots.doing(id)));
   };
   const mark = () => {
     const { picked } = store.state, on = new Set(picked);

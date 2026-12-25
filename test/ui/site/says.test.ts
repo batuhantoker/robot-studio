@@ -1,10 +1,9 @@
-import '../../../support/stand-ins/fill';
+import '../../support/stand-ins/fill';
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Say } from '@/core/site/run/behaviour';
-import { robotSays, thingSays } from '@/ui/site/list/says';
-import type { Doing } from '@/ui/stage/scene-robots/controls';
-import { item, site } from '../../../support/site';
+import { robotSays, thingSays } from '@/ui/site/says';
+import { item, site } from '../../support/site';
 
 const says = (id: string, said: Say | null) => thingSays({ layout: layout(site(item(id))), says: () => said }, id);
 
@@ -24,10 +23,9 @@ describe('what a row tells', () => {
   });
 
   it('is what a robot does, that it holds still, or that it isn’t there yet', () => {
-    const robot = (now: Doing | null) => robotSays({ doing: () => now }, 'main');
-    expect(robot({ label: 'Wave', plays: true })).toEqual({ text: 'Wave', state: 'works' });
-    expect(robot(null)).toEqual({ text: 'Holds its pose' });
-    expect(robot({ label: 'Stage', plays: false })).toEqual({ text: 'Holds its pose' });
-    expect(robot({ label: 'Loading…', plays: false })).toEqual({ text: 'Loading…' });
+    expect(robotSays({ label: 'Wave', plays: true })).toEqual({ text: 'Wave', state: 'works' });
+    // In control it goes by the mode it is in.
+    for (const still of [null, { label: 'Stage', plays: false }]) expect(robotSays(still)).toEqual({ text: 'Holds its pose' });
+    expect(robotSays({ label: 'Loading…', plays: false })).toEqual({ text: 'Loading…' });
   });
 });

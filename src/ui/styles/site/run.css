@@ -1,5 +1,4 @@
 /* The Stage mode's dock bar, and how the stage runs in the Analysis tab. */
-.site-report, .site-bar { --waits: #a7afb9; --held: #dd6f1a; }
 /* Small grey text on tinted ground wants to be darker than elsewhere. */
 .site-report { --mute: #69707a; }
 .site-report [hidden], .site-bar [hidden] { display: none !important; }
@@ -29,20 +28,16 @@
 .site-flow .site-state span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-flow.who { display: grid; grid-template-columns: minmax(60px, auto) auto; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; }
 .site-flow.who .site-state { margin: 0; }
-.site-flow .site-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--waits); }
-.site-flow .site-dot.go { background: var(--green); }
-.site-flow .site-dot.wait { background: var(--held); }
-.site-flow .site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--waits); }
 
 .site-share { display: flex; gap: 2px; height: 6px; margin-top: 7px; contain: strict; }
 .site-share i { flex: 0 1 0; border-radius: 2px; background: var(--ink); transition: flex-grow 0.25s linear; }
 .site-share .wait { background: var(--waits); }
-.site-share .room { background: var(--held); }
+.site-share .room { background: var(--care); }
 .site-share .off { background: none; box-shadow: inset 0 0 0 1px var(--waits); }
 .site-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line-2); color: var(--mute); font-size: 11px; }
 .site-key span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--ink); }
 .site-key .wait::before { background: var(--waits); }
-.site-key .room::before { background: var(--held); }
+.site-key .room::before { background: var(--care); }
 .site-key .off::before { background: none; box-shadow: inset 0 0 0 1px var(--waits); }
 .site-key:not(.all) .off { display: none; }
 

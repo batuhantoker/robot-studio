@@ -3,7 +3,7 @@
 .site-problem[hidden], .site-problem [hidden] { display: none; }
 .site-problem[data-level='care'] { background: #fff4ea; color: #7a3a10; }
 .site-problem > i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.site-problem[data-level='care'] > i { background: #ef8a3c; }
+.site-problem[data-level='care'] > i { background: var(--care); }
 .site-problem p { margin: 0; padding: 4px 5px 4px 0; }
 .site-problem p button { padding: 0; border: none; background: none; color: inherit; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
 .site-problem p button:hover { text-decoration: underline; text-underline-offset: 2px; }

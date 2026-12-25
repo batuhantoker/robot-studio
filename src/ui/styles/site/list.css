@@ -9,10 +9,10 @@
 .site-item b[hidden] { display: none; }
 .site-item small { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--mute); font-size: 11px; }
 .site-item small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.site-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.site-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--waits); }
 .site-dot.go { background: var(--green); }
-.site-dot.wait { background: #ef8a3c; }
-.site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.site-dot.wait { background: var(--care); }
+.site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--waits); }
 /* While its name is typed over there is nothing else to read. */
 .site-item input { grid-column: 2 / -1; height: 27px; margin: 0 -4px 0 -8px; padding: 0 7px; font: 550 12px var(--sans); }
 .site-item input + small { display: none; }

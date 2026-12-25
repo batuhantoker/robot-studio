@@ -21,10 +21,6 @@
 .site-now.can { min-height: 27px; }
 .site-now.can small { margin: 0; padding: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; }
 .site-now .tb { flex: none; height: 24px; padding: 0 9px; }
-.site-picked .site-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
-.site-picked .site-dot.go { background: var(--green); }
-.site-picked .site-dot.wait { background: #ef8a3c; }
-.site-picked .site-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--faint); }
 .site-link { margin-left: 3px; padding: 0; border: none; border-radius: 3px; background: none; color: var(--ink); font: 600 11px var(--sans); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 2px; cursor: pointer; }
 .site-link:hover { text-decoration-color: currentColor; }
 .site-picked > header > .icon-btn { width: 28px; height: 28px; margin-right: -6px; align-self: flex-start; color: var(--mute); }

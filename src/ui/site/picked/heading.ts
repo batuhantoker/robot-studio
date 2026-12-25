@@ -1,16 +1,14 @@
 /** The head of the settings: a drawing, the name to type over, and in small how it is doing and what it can be told now. */
 import { called } from '../../../core/site/edit/change';
 import { LIMITS } from '../../../core/site/saved';
-import type { State } from '../../../core/site/run/behaviour';
 import { h } from '../../dom/h';
 import { ICON, icon } from '../../shell/icons';
 import type { Desk } from '../desk';
+import { dotOf, robotSays } from '../says';
 import { itemArt, robotArt } from './drawing';
 import { keyed } from './keyed';
 import { type Part, type Picked, nameOf } from './picked';
-import { type Status, doingOf, statusOf } from './status';
-
-const DOT: Record<State, string> = { works: 'go', waits: '', blocked: 'wait', off: 'off' };
+import { type Status, statusOf } from './status';
 
 /** Changed only when it differs, so that a hand on a button or a mark in a text isn't lost. */
 const say = (el: HTMLElement, text: string) => el.textContent !== text && (el.textContent = text);
@@ -59,11 +57,11 @@ export function heading(desk: Desk): Part & { tick(): void } {
   const tick = () => {
     if (!now?.ids.length) return;
     const { ids, thing, robot } = now;
-    status = thing ? statusOf(site.plant, ids[0]) : robot ? doingOf(robots.doing(robot.key), robot.active) : { text: ids.map((id) => nameOf(desk, id)).join(', ') };
+    status = thing ? statusOf(site.plant, ids[0]) : robot ? robotSays(robots.doing(robot.key)) : { text: ids.map((id) => nameOf(desk, id)).join(', ') };
     say(text, status.text);
     small.title = status.text;
     dot.hidden = !status.state;
-    dot.className = `site-dot ${status.state ? DOT[status.state] : ''}`;
+    dot.className = dotOf(status.state);
     all.hidden = !status.line;
     const can = thing ? site.plant.orders(ids[0]) : [];
     while (orders.length < can.length) doing.append((orders[orders.length] = order()));

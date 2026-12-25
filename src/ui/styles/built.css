@@ -60,7 +60,7 @@
 .built-says-lines { display: flex; flex-direction: column; gap: 6px; min-width: 0; align-self: center; }
 .built-says-line { display: grid; grid-template-columns: 7px minmax(0, 1fr); gap: 8px; }
 .built-says-line > i { width: 7px; height: 7px; margin-top: 4.5px; border-radius: 50%; background: var(--green); }
-.built-says-line[data-level='care'] > i { background: #ef8a3c; }
+.built-says-line[data-level='care'] > i { background: var(--care); }
 .built-says-line[data-level='stop'] > i { background: var(--accent); }
 .built-says:not(.open) .built-says-line > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .built-says-more { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; width: 18px; }
@@ -91,7 +91,7 @@
 .built-row > b[data-level='care'] { color: #a04a12; }
 .built-row .bar { grid-column: auto; }
 .built-row .bar > i { left: 0; border-radius: 2px; transition: width 0.18s; }
-.built-row .bar[data-level='care'] > i { background: #ef8a3c; }
+.built-row .bar[data-level='care'] > i { background: var(--care); }
 .built-row .bar[data-level='stop'] > i { background: var(--accent); }
 .built-row .bar[data-level='plain'] > i { background: #8d97a3; }
 /* Three lines, whatever it has to say, so the plan below holds still. */

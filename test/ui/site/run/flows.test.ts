@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { layout } from '@/core/site/layout';
 import { groupsOf } from '@/ui/site/list/groups';
-import { flowsOf, robotSays } from '@/ui/site/run/flows';
+import { flowsOf } from '@/ui/site/run/flows';
 import { chain, item, site } from '../../../support/site';
 import { at, line, meeting, milling } from '../../../support/shops';
 
@@ -33,11 +33,4 @@ it('gives a line the number it has in the list of what is on the stage', () => {
     const there = layout(site(...items)), listed = new Map(groupsOf(there).map(({ title, ids }) => [title, ids]));
     for (const { title, ids } of flowsOf(there)) for (const id of ids) expect([title, listed.get(title)!.includes(id)]).toEqual([title, true]);
   }
-});
-
-it('tells what a robot does: its motion, or that it holds still', () => {
-  expect(robotSays({ label: 'Pick and place', plays: true })).toEqual({ state: 'works', text: 'Pick and place' });
-  // In control it goes by the mode it is in.
-  for (const doing of [null, { label: 'Stage', plays: false }]) expect(robotSays(doing)).toEqual({ state: 'waits', text: 'Holds its pose' });
-  expect(robotSays({ label: 'Not loaded', plays: false }).text).toBe('Not loaded');
 });

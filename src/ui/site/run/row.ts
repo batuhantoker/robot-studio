@@ -2,8 +2,8 @@
 import type { Say, State } from '../../../core/site/run/behaviour';
 import type { Lately } from '../../../core/site/run/past';
 import { h } from '../../dom/h';
+import { dotOf } from '../says';
 
-const DOT: Readonly<Record<State, string>> = { works: 'go', waits: '', blocked: 'wait', off: 'off' };
 /** How the last ten minutes went, from left to right. */
 export const SHARES: readonly { state: State; look: string; label: string }[] = [
   { state: 'works', look: '', label: 'Working' }, { state: 'waits', look: 'wait', label: 'Waiting' }, { state: 'blocked', look: 'room', label: 'Held up' }, { state: 'off', look: 'off', label: 'Off' },
@@ -56,7 +56,7 @@ export function row(shape: 'flow' | 'end' | 'who', pick: () => void): Row {
   return {
     el,
     show(called, said, of) {
-      const look = `site-dot ${DOT[said.state]}`;
+      const look = dotOf(said.state);
       say(name, called);
       say(text, said.text);
       if (dot.className !== look) dot.className = look;

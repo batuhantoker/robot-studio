@@ -7,7 +7,8 @@ import { type Tally, isEnd } from '../../../core/site/run/tally';
 import { verdict } from '../../../core/site/run/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
-import { flowsOf, robotSays } from './flows';
+import { robotSays } from '../says';
+import { flowsOf } from './flows';
 import { type Row, SHARES, SHOWN, hide, row, say } from './row';
 import { sentence } from './sentence';
 import { rateOf, steadily } from './steady';
@@ -82,7 +83,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     hide(who.el, !tally.runs && !plays);
     say(since, tally.runs ? `${store.state.surroundings.motion ? 'Running' : 'Paused at'} ${clock(tally.time)}` : '');
     say(hint, plays ? HINT : `Nothing runs yet. ${HINT}`);
-    for (const r of crew) rows.get(r.key)!.show(r.name, robotSays(robots.doing(r.key)));
+    for (const r of crew) rows.get(r.key)!.show(r.name, { state: 'waits', ...robotSays(robots.doing(r.key)) });
     if (!tally.runs) return;
     say(rate, String(rateOf(tally)));
     count.show(tally);
