@@ -26,6 +26,8 @@ export function flatWall(set: HallSet, wall: Wall, at: At, [lower, top]: readonl
     ends.push(faces.count);
   }
   const mesh = faces.mesh(unseen());
+  // After the wall itself: the same plane, but for rounding, would hide it in patches.
+  mesh.renderOrder = 1;
   return {
     mesh,
     from({ x, y, z }) {

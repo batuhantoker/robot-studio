@@ -80,6 +80,13 @@ it('is a flat wall to ambient occlusion, open where a gate is, and nothing where
   expect([meets(middle, 0), meets(middle, 20), meets(middle, 6), meets(near, 0.5), meets(near, 20)]).toEqual([true, true, false, true, false]);
 });
 
+it('draws the flat walls after those that are seen, which lie in the same plane', () => {
+  for (const type of ['workshop', 'warehouse', 'hangar']) {
+    const { group, seeThrough } = drawn('hall', { type }).drawing, orders = (o: THREE.Group) => shown({ group: o }).map((m) => m.renderOrder);
+    expect([type, Math.min(...orders(group)) > Math.max(...orders(seeThrough as THREE.Group))]).toEqual([type, true]);
+  }
+});
+
 it('takes a gate away together with the wall it stands in', () => {
   const { drawing, set } = drawn('hall', {}), gates = wallsOf(set).map((wall) => ({ wall, gate: drawn('gate', { stands: 'wall' }).drawing }));
   let cut: ReadonlySet<Part> = new Set();
