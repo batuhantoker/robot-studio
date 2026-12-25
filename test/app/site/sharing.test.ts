@@ -49,6 +49,14 @@ describe('a stage that is sent', () => {
     expect([porter, plain, heavy].map((e) => [e.title, e.group, e.build?.load])).toEqual([['Porter', 'mine', 1], ['Cart + Arm', 'mine', 5], [LONG_NAME, 'mine', 2]]);
   });
 
+  it('brings what a robot is for, whether it has a name of its own or not', async () => {
+    mine = mine.map((e) => (e.build ? { ...e, build: { ...e.build, purpose: 'sand' } } : e));
+    const got = await sent(stage('mine:1', 'mine:2'), theirs);
+    expect(got.missing).toBe(0);
+    expect(got.library.slice(0, 2).map((e) => [e.title, e.build?.purpose])).toEqual([['Cart + Arm', 'sand'], ['Porter', 'sand']]);
+    expect((await sent(stage('mine:1', 'mine:2'), mine)).library).toBe(mine);
+  });
+
   it('takes the robot the user has already, also when it stands there twice', async () => {
     const back = await sent(stage('mine:1', 'mine:1', 'mine:3'), mine);
     expect(back.library).toBe(mine);

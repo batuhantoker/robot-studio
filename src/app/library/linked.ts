@@ -48,7 +48,10 @@ export function openLinked(library: LibraryEntry[], q: URLSearchParams, catalog:
   const build = changed(asked.build, {}), text = recipeText(build);
   const same = library.filter((e) => e.build && recipeText(e.build) === text);
   const own = same.find((e) => e.id === last) ?? same.find((e) => givenName(e.title, e.build!, catalog) === asked.name) ?? same[0];
-  if (own) return { library: library.map((e) => (e === own ? takenUp(own, build.purpose) : e)), id: own.id };
+  if (own) {
+    const now = takenUp(own, build.purpose);
+    return { library: now === own ? library : library.map((e) => (e === own ? now : e)), id: own.id };
+  }
   const entry = partsEntry({ id: newRobotId(), title: asked.name ?? partsName(build, catalog, namesBeside(library, null)), build }, catalog);
   return { library: [entry, ...library], id: entry.id };
 }

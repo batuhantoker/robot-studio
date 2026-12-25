@@ -8,7 +8,8 @@ import { fittedTool } from '../robots/fitted';
 import type { LibraryEntry } from '../state/types';
 import { MARK, packed } from './link';
 
-const BUILT = /^build=([\w.-]+)(?:&name=(.+))?$/s;
+/** The name comes last, as it may have anything in it. */
+const BUILT = /^build=([\w.-]+)(?:&for=(\w+))?(?:&name=(.+))?$/s;
 /** Between a robot and the tool it wears, which a stage itself doesn't know. */
 const TOOL = '&tool=';
 
@@ -48,7 +49,7 @@ export function received(site: Site, library: LibraryEntry[], catalog: Catalog |
   let missing = 0;
   const robots = site.robots?.map((r) => {
     if (!r.entry) return r;
-    const [, build, name = ''] = BUILT.exec(r.entry) ?? [], linked = build ? openLinked(library, new URLSearchParams({ build, name }), catalog) : null;
+    const [, build, purpose = '', name = ''] = BUILT.exec(r.entry) ?? [], linked = build ? openLinked(library, new URLSearchParams({ build, for: purpose, name }), catalog) : null;
     library = linked?.library ?? library;
     const [id, tool] = linked ? [linked.id] : r.entry.split(TOOL), there = library.find((e) => e.id === id);
     if (!there) missing++;
