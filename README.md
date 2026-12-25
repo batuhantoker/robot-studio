@@ -29,12 +29,13 @@
   <br><sub>All of it runs in your browser: a humanoid marching with its balance solved, a real gripper in Pick &amp; place, a PUMA 560 taken apart, and a double pendulum swinging up on one motor in MuJoCo. <a href="https://robotics-studio-one.vercel.app/?robot=preset:double_pendulum">Try the pendulum</a>.</sub>
 </p>
 
-You build an arm from a catalogue of joints, or open one of 163 robots: arms,
-humanoids, legged and wheeled machines, many from real CAD. The studio poses them,
-explains their kinematics with live numbers, simulates them in MuJoCo, drives them
-around a workshop, and takes them apart teardown-style. MuJoCo is the official
-WebAssembly build (`@mujoco/mujoco`), so everything runs client-side, on a desktop or
-a phone.
+You put a robot together from a base, an arm and a tool, compose an arm joint by joint,
+or open one of 173 robots: arms, humanoids, legged and wheeled machines, many from real
+CAD. You build the place it works in, with conveyors, machines, storage and people, and
+watch it run. The studio poses robots, explains their kinematics with live numbers,
+simulates them in MuJoCo, drives them around, and takes them apart teardown-style. MuJoCo
+is the official WebAssembly build (`@mujoco/mujoco`), so everything runs client-side, on
+a desktop or a phone.
 
 **Try it now at [robotics-studio-one.vercel.app](https://robotics-studio-one.vercel.app).** It needs no install and no
 account, and runs in any modern browser with WebGL.
@@ -42,6 +43,33 @@ account, and runs in any modern browser with WebGL.
 ## A look inside
 
 <table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/media/builder.jpg" alt="The Build tab with Sand and polish picked: a Ridgeback, a UR10e and an orbital sander, what they weigh and carry, and the robot they make">
+      <b>Build a robot for a job.</b> Say what it is for, from sanding to loading a machine,
+      or pick a base, an arm and a tool yourself. The Build tab says what is too heavy, what
+      would tip over and how far the arm reaches. Share it by link.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/media/built.jpg" alt="A Husky with a UR5e on top setting a block down beside itself in Pick and place">
+      <b>Put it to work.</b> Drive the base and move the arm at the same time, or let it pick
+      and place from where it stands. Every mode works on it as on any other robot.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/media/builder-stage.jpg" alt="The Stage mode with a machining line in a hall: belts, a CNC mill, a lathe, an inspection, people at work, and a mobile robot in its marked place">
+      <b>Build the place it works in.</b> Stage is a mode of its own: put down a hall, belts,
+      machines, racks and people, or open a ready-made line and change it. Pieces join where
+      they meet, and what can't work says so, with a button that puts it right.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/media/line.gif" alt="A workshop: one person runs a lathe, another a press, and a mobile robot moves a block on a workbench">
+      <b>Watch it run.</b> Belts carry parts, people load machines and bring goods, robots
+      share the floor with them. The Analysis tab counts the parts an hour and names what
+      sets the pace. Run it at up to ten times the speed.
+    </td>
+  </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/media/hero.jpg" alt="A PUMA 560 posed in the studio with live joint torques and dexterity">
@@ -118,25 +146,27 @@ npm run robots:fetch     # optional: real robot CAD, kept on this machine (see R
 
 ## What it does
 
-Eight modes along the top, each with its controls under the robot:
+Nine modes along the top, each with its controls under the robot:
 
 | Mode | What you do there |
 |---|---|
 | **Pose** | Move any joint and read its torque, the tool pose and dexterity live. |
 | **Motion** | One click, matched to the robot: circle and figure 8 for arms, trot, walk or tripod on legs, march, squat, wave and bow for humanoids, with the feet planted and the balance solved. |
-| **Pilot** | Take control. Drive legged and wheeled robots with `W A S D` or an on-screen stick. On an arm, drag the tool with the mouse or jog it with the same keys, `Space` to grip. On a humanoid, steer each hand to a part and carry it off. |
+| **Pilot** | Take control. Drive legged and wheeled robots with `W A S D` or an on-screen stick. Legs and mecanum wheels also go sideways, with `Q` and `E`. On an arm, drag the tool with the mouse or jog it with the same keys, `Space` to grip, `T` to point it down and turn it. With an arm on a base you do both at once: `I J K L` and `U O` move the tool. On a humanoid, steer each hand to a part and carry it off. |
 | **Pick & place** | Fit a gripper, drag the pick and place spots, and it plans the cycle or says what blocks it. |
 | **IK** | Drag a target and every joint follows, with the solver's iterations replayed. |
 | **Trajectory** | Quintic paths through your stops, with joint, speed and torque profiles. Export CSV or JSON, or render a 16:9 MP4 up to 4K. |
 | **Physics** | MuJoCo under torque control on every robot. Tune the gains by hand, or let policy gradient or cross-entropy learn them from the score. The Double Pendulum swings up and balances on both motors, the shoulder alone or the elbow alone. |
 | **Workspace** | Sample the reachable shell, coloured by dexterity, torque, limit margin or reach. |
+| **Stage** | Build the place the robots work in, from 32 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, shelves, racks and pallets, halls, gates, fences and light curtains, and people who load machines and carry parts. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made. |
 
 And around them:
 
-- **Build.** Compose a robot from six joint kinds, or press **Make editable** on a CAD robot and change it with its real meshes. Export as Python JSON, studio JSON or MJCF.
+- **Build.** Say what the robot is for (sand, pick, palletize, load a machine, weld, paint, glue, drive screws, deburr, check, carry) and choose from robots that can do it. Or put one together from 22 bases, 66 arms and the studio's tools, with a warning where they don't fit. Or compose an arm from six joint kinds, or press **Make editable** on a CAD robot and change it with its real meshes. Export as Python JSON, studio JSON or MJCF.
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
-- **Stage.** Up to four robots running at once, on a desk, a lab bench, a work cell, a machine shop or in a warehouse. They share one clock and stop before touching each other.
+- **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
+- **Several robots.** Up to four at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
 
@@ -147,7 +177,7 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 </p>
 
 <!-- robot-library:start -->
-**163 robots** from 71 makers. Click a name to open that robot in the live studio. 17 models whose upstream states no license are not published: `npm run robots:fetch` builds them on your own machine.
+**173 robots** from 73 makers. Click a name to open that robot in the live studio. 19 models whose upstream states no license that allows it are not published: `npm run robots:fetch` builds them on your own machine.
 
 <details>
 <summary><b>Studio presets</b> (16)</summary>
@@ -174,7 +204,7 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 </details>
 
 <details>
-<summary><b>Arms</b> (67)</summary>
+<summary><b>Arms</b> (73)</summary>
 
 | Robot | Maker | Joints | License |
 |---|---|--:|---|
@@ -193,9 +223,12 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 | [Epson GX8-C452S](https://robotics-studio-one.vercel.app/?robot=cad:armor-epson-gx8-c452s) | Epson Robots | 4 | [Apache-2.0](https://github.com/Epson-Robots/epson-robot-ros2/tree/7ead19a7189e052ab7fb49fdc6922f484f893cdd/epson_robot_description/models/GX8-C452S/urdf) |
 | [Epson RS4-C351S](https://robotics-studio-one.vercel.app/?robot=cad:armor-epson-rs4-c351s) | Epson Robots | 4 | [Apache-2.0](https://github.com/Epson-Robots/epson-robot-ros2/tree/7ead19a7189e052ab7fb49fdc6922f484f893cdd/epson_robot_description/models/RS4-C351S/urdf) |
 | [FANUC CRX-10iA](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-crx10ia) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_crx_description/robot) |
+| [FANUC CRX-20iA/L](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-crx20ia-l) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_crx_description/robot) |
+| [FANUC CRX-30iA](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-crx30ia) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_crx_description/robot) |
 | [FANUC LR Mate 200iB](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-lrmate-200ib) | FANUC | 6 | [BSD-3-Clause](https://github.com/ros-industrial/fanuc/tree/d8f42bd73584b255df87098395512538882caea1/fanuc_lrmate200ib_support/urdf) |
 | [FANUC LR Mate 200iD](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-lrmate-200id) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_lrmate_description/robot) |
 | [FANUC M-20iD/12L](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-m20id-12) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_m20_description/robot) |
+| [FANUC P-350iA/45](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-p350ia) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_paint_description/robot) |
 | [FANUC R-2000iC/165F](https://robotics-studio-one.vercel.app/?robot=cad:armor-fanuc-r2000ic-165f) | FANUC | 6 | [Apache-2.0](https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2/fanuc_r2000_description/robot) |
 | [Franka Emika Panda](https://robotics-studio-one.vercel.app/?robot=cad:franka_panda) | Franka Robotics | 7 | [Apache-2.0](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/franka_emika_panda) |
 | [Franka Research 3](https://robotics-studio-one.vercel.app/?robot=cad:armor-franka) | Franka Robotics | 9 | [Apache-2.0](https://github.com/frankarobotics/franka_ros/tree/ddd2fffd9de44b02ad15b4bbb2bfa2cec4d60d98/franka_description/robots/fr3) |
@@ -219,6 +252,7 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 | [Kinova Gen3](https://robotics-studio-one.vercel.app/?robot=cad:armor-kinova-gen3) | Kinova Robotics | 7 | [BSD-3-Clause](https://github.com/Kinovarobotics/ros2_kortex/tree/b2aa46b29ae8fadd5b293c57e3500925c61eb8e8/kortex_description/robots) |
 | [KUKA KR 3 R540](https://robotics-studio-one.vercel.app/?robot=cad:armor-kuka-kr3) | KUKA | 6 | [Apache-2.0](https://github.com/ros-industrial/kuka_experimental/tree/8d9292b04a22628b1b78d989e2ddd3abb913bf92/kuka_kr3_support/urdf) |
 | [KUKA KR 6 R900 sixx](https://robotics-studio-one.vercel.app/?robot=cad:armor-kuka-kr6) | KUKA | 6 | [Apache-2.0](https://github.com/ros-industrial/kuka_experimental/tree/8d9292b04a22628b1b78d989e2ddd3abb913bf92/kuka_kr6_support/urdf) |
+| [KUKA KR 8 R1440-2 arc HW](https://robotics-studio-one.vercel.app/?robot=cad:armor-kuka-kr8-arc) | KUKA | 6 | [Apache-2.0](https://github.com/kroshu/kuka_robot_descriptions/tree/d2fa4377b77b7370cdcf6e52b430fc514a0eef19/kuka_cybertech_support/urdf) |
 | [KUKA KR 16-2](https://robotics-studio-one.vercel.app/?robot=cad:armor-kuka-kr16) | KUKA | 6 | [Apache-2.0](https://github.com/ros-industrial/kuka_experimental/tree/8d9292b04a22628b1b78d989e2ddd3abb913bf92/kuka_kr16_support/urdf) |
 | [KUKA LBR iiwa 14](https://robotics-studio-one.vercel.app/?robot=cad:kuka_iiwa14) | KUKA | 7 | [BSD-3-Clause](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/kuka_iiwa_14) |
 | [TATTOTRONIX](https://robotics-studio-one.vercel.app/?robot=cad:armor-tattotronix) | Mario David Alvarez Vallejo | 5 | [Apache-2.0](https://github.com/MrDavidAlv/TATTOTRONIX/tree/40f266c484ee3fafce8f30772cbc9c9fe3c6b8df/src/tattotronix_description/urdf) |
@@ -236,14 +270,16 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 | [Source Robotics PAR6](https://robotics-studio-one.vercel.app/?robot=cad:armor-par6) | Source Robotics | 6 | [CC-BY-4.0](https://github.com/Source-Robotics/robot_descriptions/tree/e799acb74dc7d7f798f5981beac16ab03d59f6e3/urdf/par6_description) |
 | [Source Robotics PAROL6](https://robotics-studio-one.vercel.app/?robot=cad:armor-parol6) | Source Robotics | 6 | [CC-BY-4.0](https://github.com/Source-Robotics/robot_descriptions/tree/e799acb74dc7d7f798f5981beac16ab03d59f6e3/urdf/parol6_description) |
 | [Staubli RX160](https://robotics-studio-one.vercel.app/?robot=cad:armor-staubli-rx160) | Stäubli | 6 | [Apache-2.0](https://github.com/ros-industrial/staubli/tree/367d92ec7432867d9ba87c3399d49a940c4afc67/staubli_rx160_support/urdf) |
-| [Techman TM5-900](https://robotics-studio-one.vercel.app/?robot=cad:armor-techman-tm5-900) | Techman Robot | 6 | [Apache-2.0](https://github.com/TechmanRobotInc/tmr_ros2/tree/c40bfc0d296337311f311c837861fd6318b00407/tm_description/urdf) |
+| [Techman TM5-900](https://robotics-studio-one.vercel.app/?robot=cad:armor-techman-tm5-900) | Techman Robot | 6 | [BSD-3-Clause](https://github.com/TechmanRobotInc/tmr_ros2/tree/c40bfc0d296337311f311c837861fd6318b00407/tm_description/urdf) |
 | [SO-101](https://robotics-studio-one.vercel.app/?robot=cad:so101) | TheRobotStudio | 5 | [Apache-2.0](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/robotstudio_so101) |
 | [Trossen ViperX 300 6DOF](https://robotics-studio-one.vercel.app/?robot=cad:trossen_vx300s) | Trossen Robotics | 6 | [BSD-3-Clause](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/trossen_vx300s) |
 | [Unitree Z1](https://robotics-studio-one.vercel.app/?robot=cad:unitree_z1) | Unitree Robotics | 6 | [BSD-3-Clause](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/unitree_z1) |
 | [Unitree Z1 (ROS description)](https://robotics-studio-one.vercel.app/?robot=cad:armor-unitree-z1) | Unitree Robotics | 6 | [BSD-3-Clause](https://github.com/unitreerobotics/unitree_ros/tree/25746e8c73f097c3b32bed7b6c16d4e195dfacd8/robots/z1_description/xacro) |
 | [Universal Robots UR5e](https://robotics-studio-one.vercel.app/?robot=cad:ur5e) | Universal Robots | 6 | [BSD-3-Clause](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/universal_robots_ur5e) |
 | [Universal Robots UR5e (ROS 2 description)](https://robotics-studio-one.vercel.app/?robot=cad:armor-ur5e) | Universal Robots | 6 | [BSD-3-Clause](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/0eb1a861f7772fceb38510d90fa2f98ec668070c/urdf) |
-| [Universal Robots UR15](https://robotics-studio-one.vercel.app/?robot=cad:armor-ur-series) | Universal Robots | 6 | [BSD-3-Clause](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/0eb1a861f7772fceb38510d90fa2f98ec668070c/urdf) |
+| [Universal Robots UR10e](https://robotics-studio-one.vercel.app/?robot=cad:armor-ur10e) | Universal Robots | 6 | [BSD-3-Clause](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/0eb1a861f7772fceb38510d90fa2f98ec668070c/urdf) |
+| Universal Robots UR15 | Universal Robots | 6 | [own terms](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/0eb1a861f7772fceb38510d90fa2f98ec668070c/urdf), local only |
+| [Universal Robots UR16e](https://robotics-studio-one.vercel.app/?robot=cad:armor-ur16e) | Universal Robots | 6 | [BSD-3-Clause](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/0eb1a861f7772fceb38510d90fa2f98ec668070c/urdf) |
 | [Yaskawa Motoman MH5](https://robotics-studio-one.vercel.app/?robot=cad:armor-motoman-mh5) | Yaskawa Motoman | 6 | [BSD-3-Clause](https://github.com/yaskawa-global/motoman_ros2_support_packages/tree/a77f186048bd3c35fc3bb5142f9d9270dbebe69f/motoman_mh5_support/urdf) |
 
 </details>
@@ -288,7 +324,7 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 |---|---|--:|---|
 | Agility Robotics Cassie | Agility Robotics | 14 | [none stated](https://github.com/UMich-BipedLab/cassie_description/tree/96323f3d0cc2cb7101cb92d7fcf4650abdcb2e81/urdf), local only |
 | [ANYbotics ANYmal D](https://robotics-studio-one.vercel.app/?robot=cad:armor-anymal) | ANYbotics | 14 | [BSD-3-Clause](https://github.com/ANYbotics/anymal_d_simple_description/tree/d5bf4dc3a81af81a16b9598fc15c98e339f45a33/urdf) |
-| Boston Dynamics Spot | Boston Dynamics | 12 | [none stated](https://github.com/boston-dynamics/spot-sdk/tree/04537ddafe0641d1751af3eb9e76cb785fc18594/files), local only |
+| Boston Dynamics Spot | Boston Dynamics | 12 | [own terms](https://github.com/boston-dynamics/spot-sdk/tree/04537ddafe0641d1751af3eb9e76cb785fc18594/files), local only |
 | [Deep Robotics Lite3](https://robotics-studio-one.vercel.app/?robot=cad:armor-deeprobotics-lite3) | Deep Robotics | 12 | [BSD-3-Clause](https://github.com/DeepRoboticsLab/deep_robotics_model/tree/52352f5bbf2a30b5d02ece91900415188e7abc74/Lite3/urdf) |
 | [Deep Robotics Lynx M20](https://robotics-studio-one.vercel.app/?robot=cad:armor-deeprobotics-m20) | Deep Robotics | 16 | [BSD-3-Clause](https://github.com/DeepRoboticsLab/deep_robotics_model/tree/52352f5bbf2a30b5d02ece91900415188e7abc74/M20/urdf) |
 | [Deep Robotics Lynx S10](https://robotics-studio-one.vercel.app/?robot=cad:armor-deeprobotics-s10) | Deep Robotics | 16 | [BSD-3-Clause](https://github.com/DeepRoboticsLab/deep_robotics_model/tree/52352f5bbf2a30b5d02ece91900415188e7abc74/S10/urdf) |
@@ -296,7 +332,7 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 | [ggldnl Hexapod](https://robotics-studio-one.vercel.app/?robot=cad:armor-ggldnl-hexapod) | ggldnl | 18 | [CERN-OHL-W-2.0](https://github.com/ggldnl/Hexapod-Hardware/tree/f8ee8084d48470283d5ca23394d5a4b9590ad9e8) |
 | [Google Barkour vB](https://robotics-studio-one.vercel.app/?robot=cad:google_barkour_vb) | Google DeepMind | 12 | [Apache-2.0](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/google_barkour_vb) |
 | HighTorque Mini Pi | HighTorque Robotics | 12 | [none stated](https://github.com/HighTorque-Robotics/ht_robot_urdf/tree/5675b9aa238d5c0431bd376f9fc708308c617d7b/pi_12dof/urdf), local only |
-| [Indystrycc SPDR Bot](https://robotics-studio-one.vercel.app/?robot=cad:armor-indystrycc-spdrbot) | Indystrycc | 12 | [MIT](https://github.com/Indystrycc/SpdrBot/tree/70084cd435e9871b3db69280cce49a4fb2246664/spyderbot_minimal URDF/SpdrBot_description/urdf) |
+| Indystrycc SPDR Bot | Indystrycc | 12 | [none stated](https://github.com/Indystrycc/SpdrBot/tree/70084cd435e9871b3db69280cce49a4fb2246664/spyderbot_minimal URDF/SpdrBot_description/urdf), local only |
 | [KingKong Jumper](https://robotics-studio-one.vercel.app/?robot=cad:armor-jumper) | KingKong Robotics | 22 | [Apache-2.0](https://github.com/KingKongRobotics/jumper/tree/198686eac0d188815d0943e9fee50de415edc80a/assets/jumper/urdf/jumper/urdf) |
 | [Luwu XGO Lite3](https://robotics-studio-one.vercel.app/?robot=cad:armor-xgo-lite3) | Luwu Dynamics | 14 | [Apache-2.0](https://github.com/LuwuDynamics/luwu_mjlab/tree/447945fd40fb5585271dce4ea8cc82567916032a/src/assets/robots/lite3/xmls) |
 | [Luwu XGO Mini2](https://robotics-studio-one.vercel.app/?robot=cad:armor-xgo-mini2) | Luwu Dynamics | 17 | [Apache-2.0](https://github.com/LuwuDynamics/luwu_mjlab/tree/447945fd40fb5585271dce4ea8cc82567916032a/src/assets/robots/mini2s/xmls) |
@@ -316,20 +352,24 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 </details>
 
 <details>
-<summary><b>Mobile</b> (12)</summary>
+<summary><b>Mobile</b> (16)</summary>
 
 | Robot | Maker | Joints | License |
 |---|---|--:|---|
 | [Clearpath Husky](https://robotics-studio-one.vercel.app/?robot=cad:armor-husky) | Clearpath Robotics | 4 | [BSD-3-Clause](https://github.com/husky/husky/tree/41e15d283a8d955938204e79554a875264417bb9/husky_description/urdf) |
+| [Clearpath Husky A300](https://robotics-studio-one.vercel.app/?robot=cad:armor-husky-a300) | Clearpath Robotics | 4 | [BSD-3-Clause](https://github.com/clearpathrobotics/clearpath_common/tree/3ef850050f5b55a4b6672e94fee2fa372be74405/clearpath_platform_description/urdf/a300) |
+| [Clearpath Ridgeback](https://robotics-studio-one.vercel.app/?robot=cad:armor-ridgeback) | Clearpath Robotics | 4 | [BSD-3-Clause](https://github.com/clearpathrobotics/clearpath_common/tree/3ef850050f5b55a4b6672e94fee2fa372be74405/clearpath_platform_description/urdf/r100) |
 | [BB25](https://robotics-studio-one.vercel.app/?robot=cad:armor-bb25) | Eliott Radcliffe (DC-Engineer) | 3 | [MIT](https://github.com/radcli14/BB25/tree/80593d246adfe518f624836aac3a99f275abf8f2/BB25/URDF) |
 | [Hello Robot Stretch 3](https://robotics-studio-one.vercel.app/?robot=cad:armor-hello-robot-stretch-3) | Hello Robot | 14 | [BSD-3-Clause-Clear](https://github.com/hello-robot/stretch_urdf/tree/c8c6e27e1f87db126118049f22611399253cbe2b/stretch_urdf/SE3) |
 | [iRobot Create 3](https://robotics-studio-one.vercel.app/?robot=cad:armor-irobot-create3) | iRobot | 4 | [BSD-3-Clause](https://github.com/iRobotEducation/create3_sim/tree/816bea09b4dcd60fd20ca872d15cf0c59610b76d/irobot_create_common/irobot_create_description/urdf) |
 | [JAKA Lumi](https://robotics-studio-one.vercel.app/?robot=cad:armor-jaka-lumi) | JAKA Robotics | 12 | [Apache-2.0](https://github.com/JAKARobotics/JAKA_Lumi/tree/2b3f730315e1160e8a9cae6dded05aa761e548fa/jaka_lumi_ros/src/jaka_lumi_description/urdf) |
 | [Axioma](https://robotics-studio-one.vercel.app/?robot=cad:armor-axioma-robot) | Mario David Alvarez Vallejo | 4 | [Apache-2.0](https://github.com/MrDavidAlv/Axioma_robot/tree/0ad368ded4707cc29f9454a860ac3dd4f2387f20/src/axioma_description/urdf) |
 | [Tadeo eCar](https://robotics-studio-one.vercel.app/?robot=cad:armor-tadeo-ecar) | Mario David Alvarez Vallejo | 8 | [Apache-2.0](https://github.com/MrDavidAlv/tadeo-eCar-ws/tree/b5d55c74f56e684751d6d97b192250353351d964/src/tadeocar_description/urdf) |
+| [MiR250](https://robotics-studio-one.vercel.app/?robot=cad:armor-mir250) | Mobile Industrial Robots | 10 | [BSD-3-Clause](https://github.com/DFKI-NI/mir_robot/tree/0f32785392019e19dc8919e573f63ab3c85b5c0c/mir_description/urdf) |
 | NASA Perseverance | NASA/JPL-Caltech | 29 | [none stated](https://github.com/nasa-jpl/m2020-urdf-models/tree/c422fc6d96f2684521fb64049448d611e670f140/rover), local only |
 | [Nori Robotics A3](https://robotics-studio-one.vercel.app/?robot=cad:armor-nori-a3) | Nori Robotics | 22 | [CC-BY-NC-SA-4.0](https://github.com/Nori-Robotics/nori_description/tree/1c384121e51998d714ddc39185e491648fec9367/urdf) |
 | [ROBOTIS TurtleBot3 Burger](https://robotics-studio-one.vercel.app/?robot=cad:armor-turtlebot3-burger) | ROBOTIS | 2 | [Apache-2.0](https://github.com/ROBOTIS-GIT/turtlebot3/tree/fc817ce3073af1d6032397c64504134882af5e9a/turtlebot3_description/urdf) |
+| [Robotnik RB-ROBOUT](https://robotics-studio-one.vercel.app/?robot=cad:armor-rb-robout) | Robotnik | 4 | [BSD-3-Clause](https://github.com/RobotnikAutomation/robotnik_description/tree/48b4d3cbe9c9db56cca7b6b1976890547c431d95/robots/rbrobout) |
 | YUHESEN FR-mini | YUHESEN | 6 | [none stated](https://github.com/YUHESEN-Robot/YHS-ROBOT-Description/tree/c2d6caf23f5a4c7374db6f54e1f3691a5d49940f/FR-Robot/FR-mini-gazebo-ros1/fr-mini/urdf), local only |
 | Yujin Kobuki | Yujin Robot | 2 | [none stated](https://github.com/yujinrobot/kobuki/tree/4f7f1beea87a970519f8d842be0eb40f0d5cde68/kobuki_description/urdf), local only |
 
@@ -380,29 +420,42 @@ Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold t
 **Where the robots come from.** `npm run robots:fetch` downloads them into `public/robots/` from
 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) and the ARMOR gallery's upstream repositories, at pinned
 commits. `npm run robots:verify` compiles each one and `npm run robots:list` rewrites this list. Fetched files are gitignored, so
-nothing third-party is committed, and every robot keeps its upstream LICENSE. The live site loads its 130 CAD robots from a gzipped
+nothing third-party is committed, and every robot keeps its upstream LICENSE. The live site loads its 138 CAD robots from a gzipped
 pack on GitHub Pages, built by [`robots-pages.yml`](.github/workflows/robots-pages.yml), and its
 [attribution page](https://batuhantoker.github.io/robot-studio/) lists each one with its license and source.
-The 17 robots whose upstream states no license stay local-only. Preset sources are in [`presets/studio`](presets/studio/README.md).
+The 19 robots whose upstream states no license that allows it stay local-only. Preset sources are in [`presets/studio`](presets/studio/README.md).
 
 ## Layout
 
 ```
 src/core/      math with no DOM: math/, robot/ (schema, joint kinds), chain/, dh/,
-               solvers/, analysis/, trajectory/, motion/, mjcf/, legacy/
+               solvers/, analysis/, trajectory/, motion/, mjcf/, legacy/, build/ (bases,
+               arms and tools, and what they can carry), purpose/ (jobs, and the robots
+               that suit them) and site/ (the stage: its things, how they join, run,
+               are counted and checked)
 src/physics/   MuJoCo WASM runtime, model extraction, tracking control
 src/cad/       materials, parts (actuators per joint kind, links, effectors, base),
                registry, assemblies (procedural, imported, hybrid twin)
-src/scene/     stage, overlays (axes, CoM, ellipsoid, trail, workspace, IK target),
-               teardown (cutaway, explode, ink)
+src/scene/     stage, site/ (its things, goods and people, drawn), overlays (axes, CoM,
+               ellipsoid, trail, workspace, IK target), teardown (cutaway, explode, ink)
 src/ui/        shell (top bar, modes, side panels, phone sheets, walkthrough), styles,
                stage menus (view, surroundings, on stage), panels: library, builder,
-               live, math, analysis, and the mode bars: motion, pilot, task, trajectory
-src/app/       state, controllers (modes, tour), robot sessions, bootstrap
+               live, math, analysis, the mode bars: motion, pilot, task, trajectory,
+               and site/ (the stage builder)
+src/app/       library/ (the robots to choose from: catalogue, presets, filters, what the
+               builder offers, links), robots/ (a robot that is loaded: how it loads,
+               where it starts, what it carries, how far it reaches), stage/ (the robots
+               that stand together), site/ (the stage builder), collision/, modes/ (a
+               folder for each mode), studio/ (what holds it all together, with input,
+               video and the tour), state/ and bootstrap/
 presets/       example serial-arm specs, vendored from the 4-DOF study
-scripts/       fixture generation and robot fetch/verify
+scripts/       fixture generation, robot fetch/verify, the measuring of every base and
+               arm the builder offers, and the search for robots that suit a job
 docs/media/    README screenshots and clips
 ```
+
+Every layer is split by topic and every topic by part, and the tests sit in the same
+folders under `test/`. The house rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 To add a new kind of joint hardware, write a `JointModuleBuilder` in
 `src/cad/parts/actuators/` and register it in `src/cad/registry/joint-modules.ts`.
