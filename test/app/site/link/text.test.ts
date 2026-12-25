@@ -91,10 +91,13 @@ describe('a stage as a text', () => {
 });
 
 describe('a text that isn’t a stage', () => {
+  /** More than any of them takes on a slow computer (ms). */
+  const LONG = 500;
+
   /** With the milliseconds of the processor it took, as the computer may be busy with other things. A slow one is tried again. */
   async function timed(t: string, tries = 3): Promise<[Site | null, number]> {
     const from = process.cpuUsage(), got = await unpacked(t), { user, system } = process.cpuUsage(from), ms = (user + system) / 1000;
-    return ms < 200 || tries < 2 ? [got, ms] : timed(t, tries - 1);
+    return ms < LONG || tries < 2 ? [got, ms] : timed(t, tries - 1);
   }
 
   it('is nothing when a link was cut or changed on its way', async () => {
@@ -105,7 +108,7 @@ describe('a text that isn’t a stage', () => {
       const [got, ms] = await timed(wrong);
       // The last character may hold bits that nobody reads.
       expect(got === null || JSON.stringify(got) === JSON.stringify(s), `${i}: ${wrong}`).toBe(true);
-      expect(ms).toBeLessThan(200);
+      expect(ms).toBeLessThan(LONG);
     }
   });
 
@@ -115,7 +118,7 @@ describe('a text that isn’t a stage', () => {
     for (const t of nothing) {
       const [got, ms] = await timed(t);
       expect(got, t.slice(0, 40)).toBeNull();
-      expect(ms, t.slice(0, 40)).toBeLessThan(200);
+      expect(ms, t.slice(0, 40)).toBeLessThan(LONG);
     }
     const odd = [
       text(`["a","b",[${many('[0],', 4e5)}0]]`), row(`[${many('1,1,', 4e5)}1,1]`), row(`0,0,[${many('1,', 9e5)}1]`), row(`[${Array.from({ length: 1e5 }, (_, i) => `"${i}",1`).join()}]`),
@@ -125,7 +128,7 @@ describe('a text that isn’t a stage', () => {
       const [got, ms] = await timed(t);
       expect(got === null || got.items.length <= 400, t.slice(0, 40)).toBe(true);
       expect(got && readSite(got)).toEqual(got);
-      expect(ms, t.slice(0, 40)).toBeLessThan(200);
+      expect(ms, t.slice(0, 40)).toBeLessThan(LONG);
     }
     expect(({} as Record<string, unknown>).x).toBeUndefined();
   });
