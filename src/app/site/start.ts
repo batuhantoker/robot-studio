@@ -13,8 +13,10 @@ import type { Studio } from '../studio/studio';
 import { received } from './link/sharing';
 import { drawn } from './problems/touching';
 
-/** So much of its work is behind it (s), or as much as can be done in a moment, which is longer while too few have gone out to count by (ms). */
-const BEHIND = 180, MOMENT = 300, LONGER = 1000;
+/** So much of its work is behind a stage that opens (s). */
+export const BEHIND = 180;
+/** Here it is as much as can be done in a moment, which is longer while too few have gone out to count by (ms). */
+const MOMENT = 300, LONGER = 1000;
 /** Ways to stand at a place, the first where nothing is in the way (rad). */
 const TURNS = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
 

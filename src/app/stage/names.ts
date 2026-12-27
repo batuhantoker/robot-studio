@@ -2,7 +2,7 @@
 import { contactText } from '../../core/collision/hull';
 import type { LibraryEntry, SceneRobot, Stop, StudioState } from '../state/types';
 
-export function stageNames(scene: SceneRobot[], library: LibraryEntry[]): Map<string, string> {
+export function stageNames(scene: readonly Pick<SceneRobot, 'key' | 'entryId'>[], library: readonly LibraryEntry[]): Map<string, string> {
   const seen = new Map<string, number>();
   return new Map(scene.map((r) => {
     const title = library.find((e) => e.id === r.entryId)?.title ?? r.entryId;

@@ -1,11 +1,13 @@
 /** The ready-made stages with the robots of the library that work on them: every one of them does its job, and runs into nothing. */
 import { describe, expect, it } from 'vitest';
 import { scrapes } from '@/app/collision/scenery';
+import type { Catalog } from '@/app/library/catalog';
+import { opened } from '@/app/site/trial/open';
 import { stuck } from '@/core/site/check/stuck';
 import { problems } from '@/core/site/check/all';
+import { READY, siteOf } from '@/core/site/ready/all';
 import { Things } from '@/core/site/run/things';
-import { pack } from '../../../support/pack';
-import { crewed, opened } from '../../../support/site/crew';
+import { fetchFromPack, pack, robots } from '../../../support/pack';
 
 /** Laid in this many seconds at the least; a machine that takes its time is what keeps a robot waiting. */
 const SECONDS = 180;
@@ -13,7 +15,8 @@ const LEAST: Readonly<Record<string, number>> = { machining: 9, packing: 18, sor
 
 describe.skipIf(!pack)('the robot of a ready-made stage', () => {
   it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('does its job in %s, as the %s choice', async (id, choice) => {
-    const { plant, crew: [{ key, session, worker, hand: { arm, whole } }] } = await crewed(opened(id, choice === 'first'), 180);
+    fetchFromPack();
+    const { plant, crew: [{ key, session, hand }] } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog), { arm, whole } = hand!, worker = plant.team.worker(key)!;
     const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>(), was = plant.tally.of(key).parts;
     let begins = 0;
     for (let i = 0; i < 60 * SECONDS; i++) {

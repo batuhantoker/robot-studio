@@ -36,6 +36,8 @@ const loaded = ({ viewport, crew, session }: Studio, key: string) => (key === vi
 /** The stand under a robot at `at`, if it has one. */
 const standAt = (robot: RobotSession | null | undefined, at: Spot): Solid[] =>
   (robot?.assembly.stand ? standSolids(boltedAt(robot.assembly), robot.assembly.stand).map((s) => ({ ...s, at: { ...out(at, s.at), z: s.at.z } })) : []);
+/** Who walks about there goes round it. */
+export const bodyOf = (key: string, robot: RobotSession | null | undefined, at: Spot): Body => ({ id: key, x: at.x, y: at.y, r: ROOM, solids: standAt(robot, at) });
 const spotOf = ({ R, p: [x, y] }: Transform): Spot => ({ x, y, yaw: Math.atan2(R[3], R[0]) });
 
 export const drawnRobots = (studio: Studio): Drawn => ({
@@ -53,7 +55,7 @@ export const drawnRobots = (studio: Studio): Drawn => ({
   },
   bodies: () => studio.store.state.scene.flatMap(({ key }) => {
     const drawn = studio.viewport.placeOf(key), at = drawn && spotOf(drawn);
-    return at ? [{ id: key, x: at.x, y: at.y, r: ROOM, solids: standAt(loaded(studio, key), at) }] : [];
+    return at ? [bodyOf(key, loaded(studio, key), at)] : [];
   }),
 });
 

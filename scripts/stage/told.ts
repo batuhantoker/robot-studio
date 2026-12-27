@@ -1,0 +1,50 @@
+/** What was counted, for reading in a terminal. */
+import type { Did } from '@/app/site/trial/counts';
+import type { Result } from '@/app/site/trial/run';
+import { clock, duration } from '@/core/site/run/counts/duration';
+
+/** Columns as wide as their widest cell. `sides` has a letter for each: `l` where its text begins at the left, `r` for numbers. */
+export function table(rows: readonly (readonly string[])[], sides: string): string {
+  const wide = [...sides].map((_, i) => Math.max(...rows.map((row) => row[i].length)));
+  return rows.map((row) => row.map((cell, i) => (sides[i] === 'l' ? cell.padEnd(wide[i]) : cell.padStart(wide[i]))).join('  ').trimEnd()).join('\n');
+}
+
+const percent = (share: number): string => `${Math.round(100 * share)}%`;
+
+/** What went wrong while it ran, each in a line, besides what the verdict says already. */
+export const troubles = ({ touches, problems, verdict }: Result): string[] => [
+  ...touches.map((t) => `${t.robot} touches ${t.touches} with its ${t.part}, ${t.at < 1 ? 'from the start' : `first after ${clock(t.at)}`}.`),
+  ...problems.map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).filter((p) => p !== verdict),
+];
+
+/** Each with the shares of its time. */
+function shares(all: readonly Did[]): string {
+  const off = all.some((d) => d.off > 0.005), row = (d: Did) => [d.name, String(d.parts), percent(d.works), percent(d.waits), percent(d.blocked), ...(off ? [percent(d.off)] : [])];
+  return table([['', 'parts', 'working', 'waiting', 'held up', ...(off ? ['off'] : [])], ...all.map(row)], off ? 'lrrrrr' : 'lrrrr');
+}
+
+/** All about one stage. */
+export function told(r: Result): string {
+  const { robots, people, things, turned } = r, all = [...robots, ...people, ...things], wrong = troubles(r);
+  const parts = [`${r.came} came in`, `${r.went} went out`, ...(turned ? [`${turned} turned down`] : []), `${r.onTheWay} on the way`].join(', ');
+  return [
+    `${r.name}, ${r.minutes} min`, '',
+    `${Math.round(r.rate)} parts an hour`,
+    `${parts}${r.takes === null ? '' : `; one takes ${duration(r.takes)}`}`,
+    r.verdict, '',
+    ...(all.length ? [shares(all), ''] : []),
+    ...(wrong.length ? wrong : robots.length && !r.problems.length ? [`${robots.length > 1 ? 'The robots touch' : 'The robot touches'} nothing.`] : []),
+  ].join('\n').trimEnd();
+}
+
+/** Several, side by side. */
+export function compared(all: readonly Result[]): string {
+  const rows = all.flatMap((r) => (r.robots.length ? r.robots : [null]).map((d, i) =>
+    [...(i ? ['', '', ''] : [r.name, String(Math.round(r.rate)), String(r.went)]), ...(d ? [d.name, String(d.parts), percent(d.works)] : ['', '', ''])]));
+  const wrong = all.flatMap((r) => troubles(r).map((t) => `${r.name}: ${t}`));
+  return [
+    `${[...new Set(all.map((r) => r.minutes))].join(', ')} min each`, '',
+    table([['', 'an hour', 'out', 'robot', 'moves', 'working'], ...rows], 'lrrlrr'), '',
+    ...all.map((r) => `${r.name}: ${r.verdict}`), ...(wrong.length ? ['', ...wrong] : []),
+  ].join('\n');
+}

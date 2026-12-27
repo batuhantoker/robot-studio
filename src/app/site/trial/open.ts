@@ -1,0 +1,49 @@
+/** A stage that isn't shown, at the moment its robots begin: in the middle of its work, as a ready-made one opens in the app. */
+import { Plant } from '../../../core/site/run/plant';
+import type { Site } from '../../../core/site/types';
+import type { Catalog } from '../../library/catalog';
+import { buildEntries } from '../../library/entries';
+import { sessionFromEntry } from '../../robots/load/from-entry';
+import type { RobotSession } from '../../robots/session';
+import { stageNames } from '../../stage/names';
+import { type Received, received } from '../link/sharing';
+import { bodyOf } from '../robots';
+import { BEHIND } from '../start';
+import { type Member, crewOn } from './crew';
+
+export interface Opened {
+  plant: Plant;
+  crew: Member[];
+  /** What the robots are called, by their places. */
+  names: ReadonlyMap<string, string>;
+  dispose(): void;
+}
+
+/** The stage as this library has its robots, without places that nobody stands at. */
+function manned(site: Site, catalog: Catalog | null): Received {
+  const came = received(site, buildEntries(catalog, []), catalog), there = new Set(came.library.map((e) => e.id));
+  return { ...came, site: { ...came.site, robots: (came.site.robots ?? []).filter(({ entry }) => entry && there.has(entry)) } };
+}
+
+/** One after the other: two robots that load at once may not fit into the memory. */
+async function loaded({ site: { robots = [] }, library, tools }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
+  const all = new Map<string, RobotSession>();
+  for (const { key, entry } of robots) {
+    const its = library.find((e) => e.id === entry)!;
+    all.set(key, await sessionFromEntry(its, catalog, undefined, tools.get(its.catalogId ?? '') ?? null));
+  }
+  return all;
+}
+
+/** Another `seed` gives the stage other luck. */
+export async function opened(sent: Site, catalog: Catalog | null, seed?: number): Promise<Opened> {
+  const came = manned(sent, catalog), { robots = [] } = came.site, plant = new Plant(came.site, seed);
+  plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
+  plant.team.standsIn(() => { for (let t = 0; t < BEHIND; t++) plant.advance(1); });
+  plant.team.findsWork();
+  const sessions = await loaded(came, catalog);
+  return {
+    plant, crew: crewOn(plant, sessions), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
+    dispose: () => sessions.forEach((s) => s.dispose()),
+  };
+}

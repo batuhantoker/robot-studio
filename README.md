@@ -171,6 +171,51 @@ And around them:
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
 
+## Run stages from the command line
+
+`npm run stage` runs stages without a browser and counts what gets done. It is the
+studio's own code, so it counts the same.
+
+```bash
+npm run stage -- machining          # ten minutes of a ready-made stage
+npm run stage -- machining faster-lathe.json kawasaki.json --minutes 60
+```
+
+The second one asks what a faster lathe brings, and what another robot does. A file only
+says what is different:
+
+```json
+{ "stage": "machining", "things": { "lathe-1": { "cycle": 30 } } }
+```
+
+```json
+{ "stage": "machining", "robots": { "main": { "robot": "RS013N" } } }
+```
+
+All three run side by side, in about half a minute on a recent laptop:
+
+```
+60 min each
+
+                an hour  out  robot                   moves  working
+Machining line      146  146  Universal Robots UR10e    208      42%
+faster-lathe        159  159  Universal Robots UR10e    208      42%
+kawasaki            156  155  Kawasaki RS013N           232      36%
+
+Machining line: CNC mill and Lathe set the pace: 23 s a part.
+faster-lathe: CNC mill and Lathe set the pace: 21 s a part.
+kawasaki: CNC mill and Lathe set the pace: 21 s a part.
+```
+
+- **From the studio and back.** Paste a link from **Share** in quotes to run that stage, or add `--save my.json` to write it down as a file you can change. `--link` gives the address that opens a file in your local studio.
+- **What a file can say.** `--kinds` lists the things a stage can have, `--kinds lathe` the settings of one, and `--robots` the arms. A robot goes by its name, its id, or the address of one you built. `null` takes a thing away.
+- **When something is wrong.** Every mistake in a file is named. What a robot can't lift or reach, and what it runs into, stands below the numbers.
+- **How sure the numbers are.** Chance has a part in it, such as which parts the inspection turns down. Ten minutes are good to about 5%, an hour to about 2%.
+
+`--results out.json` writes down everything that was counted, and `--help` lists the rest.
+Robots come from this folder once you have fetched them, else from the
+[published pack](#robot-library).
+
 ## Robot library
 
 <p align="center">
@@ -433,7 +478,8 @@ src/core/      math with no DOM: math/, robot/ (schema, joint kinds), chain/, dh
                solvers/, analysis/, trajectory/, motion/, mjcf/, legacy/, build/ (bases,
                arms and tools, and what they can carry), purpose/ (jobs, and the robots
                that suit them) and site/ (the stage: its things, how they join, run,
-               are counted and checked, and robots/, those that work on it)
+               are counted and checked, robots/, those that work on it, and file/, a
+               stage written down)
 src/physics/   MuJoCo WASM runtime, model extraction, tracking control
 src/cad/       materials, parts (actuators per joint kind, links, effectors, base),
                registry, assemblies (procedural, imported, hybrid twin)
@@ -446,12 +492,14 @@ src/ui/        shell (top bar, modes, side panels, phone sheets, walkthrough), s
 src/app/       library/ (the robots to choose from: catalogue, presets, filters, what the
                builder offers, links), robots/ (a robot that is loaded: how it loads,
                where it starts, what it carries, how far it reaches), stage/ (the robots
-               that stand together), site/ (the stage builder), collision/, modes/ (a
-               folder for each mode), studio/ (what holds it all together, with input,
-               video and the tour), state/ and bootstrap/
+               that stand together), site/ (the stage builder, and trial/, a stage that
+               runs without being shown), collision/, modes/ (a folder for each mode),
+               studio/ (what holds it all together, with input, video and the tour),
+               state/ and bootstrap/
 presets/       example serial-arm specs, vendored from the 4-DOF study
-scripts/       fixture generation, robot fetch/verify, the measuring of every base and
-               arm the builder offers, and the search for robots that suit a job
+scripts/       stage/ (runs stages from the command line), fixture generation, robot
+               fetch/verify, the measuring of every base and arm the builder offers, and
+               the search for robots that suit a job
 docs/media/    README screenshots and clips
 ```
 

@@ -1,0 +1,68 @@
+/** The command as it is run in a terminal. */
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { unpacked } from '@/app/site/link/text';
+import type { SiteFile } from '@/core/site/file/write';
+import { pack } from '../../support/pack';
+
+const dir = mkdtempSync(path.join(tmpdir(), 'stage '));
+afterAll(() => rmSync(dir, { recursive: true }));
+
+const stage = (...args: string[]) => new Promise<{ code: number; out: string; err: string }>((done) => {
+  execFile(process.execPath, [path.resolve('scripts/stage/run.mjs'), ...args], { cwd: tmpdir(), env: { ...process.env, INIT_CWD: dir } }, (e, out, err) => done({ code: e ? Number(e.code) : 0, out, err }));
+});
+const read = (name: string) => JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+
+const line: SiteFile = { name: 'By hand', things: { 'infeed-1': { place: [-3, 0], what: 'box', every: 5 }, 'belt-1': { place: [-1.55, 0], length: 2 }, 'outfeed-1': { place: [-0.1, 0] } } };
+writeFileSync(path.join(dir, 'line.json'), JSON.stringify(line));
+writeFileSync(path.join(dir, 'slow.json'), JSON.stringify({ stage: 'line.json', things: { 'infeed-1': { every: 10 } } }));
+writeFileSync(path.join(dir, 'wrong.json'), JSON.stringify({ stage: 'line.json', things: { 'belt-1': { speed: 9 }, 'belt-2': {} } }));
+
+describe('npm run stage', () => {
+  it('runs a stage and tells how it went', async () => {
+    const { code, out, err } = await stage('line.json', '--results', 'out.json');
+    expect([code, err, out.split('\n').slice(0, 4)]).toEqual([0, '', ['By hand, 10 min', '', '720 parts an hour', '120 came in, 120 went out, 3 on the way; one takes 13 s']]);
+    expect(read('out.json')).toMatchObject([{ name: 'By hand', minutes: 10, went: 120, robots: [], touches: [] }]);
+  });
+
+  it('runs several side by side, in the order they were asked for', async () => {
+    const { code, out } = await stage('slow.json', 'line.json', '--minutes', '20');
+    expect([code, out.split('\n').slice(0, 5)]).toEqual([0, ['20 min each', '', '         an hour  out  robot  moves  working', 'slow         360  120', 'By hand      720  240']]);
+  });
+
+  it('runs nothing while something is wrong, and says all that is', async () => {
+    const { code, out, err } = await stage('wrong.json', 'line.json', 'lin.json');
+    expect([code, out, err.trim().split('\n')]).toEqual([1, '', [
+      'wrong.json: belt-1: speed goes from 0.05 to 1 m/s, not 9.', 'wrong.json: belt-2 needs a place, as in "place": [x, y] or [x, y, turn], in metres and degrees.', expect.stringMatching(/^lin\.json: There is no stage or file called “lin\.json”/),
+    ]]);
+  });
+
+  it('writes a stage down, and tells the address that opens it', async () => {
+    const [saved, linked] = await Promise.all([stage('slow.json', '--save', 'all.json'), stage('slow.json', '--link')]);
+    expect([saved.code, saved.out]).toEqual([0, 'slow is in all.json now. Run it with: npm run stage -- all.json\n']);
+    // A belt is 2 m long unless it is told otherwise.
+    expect(read('all.json')).toEqual({ name: 'slow', things: { ...line.things, 'infeed-1': { ...line.things!['infeed-1'], every: 10 }, 'belt-1': { place: [-1.55, 0] } } });
+    // What somebody has written is theirs.
+    const again = await stage('line.json', '--save', 'all.json');
+    expect([again.code, again.err, read('all.json').name]).toEqual([1, 'all.json is there already. Take another name, or delete it first.\n', 'slow']);
+    const [, text] = linked.out.trim().split('http://localhost:5173/#stage=');
+    expect((await unpacked(text))!.items.map((i) => [i.id, i.set.every])).toEqual([['infeed-1', 10], ['belt-1', undefined], ['outfeed-1', undefined]]);
+  });
+
+  it('explains itself', async () => {
+    const [help, none, kinds, unknown] = await Promise.all([stage('--help'), stage(), stage('--kinds', 'belt', 'mill'), stage('--kinds', 'belts')]);
+    expect([help.code, none.code, kinds.code, unknown.code]).toEqual([0, 1, 0, 1]);
+    expect(help.out).toMatch(/^Runs stages without a browser/);
+    expect(none.err).toBe(help.out);
+    expect(kinds.out).toMatch(/^belt: Belt\.[^]+\n\nmill: CNC mill\./);
+    expect(unknown.err).toBe('There is no kind of thing called “belts”.\n');
+  });
+
+  it.skipIf(!pack)('runs one with a robot of the library', async () => {
+    const { code, out } = await stage('packing');
+    expect([code, out]).toEqual([0, expect.stringMatching(/^Packing line, 10 min\n\n3\d\d parts an hour\n[^]+\nKUKA KR 16-2 +5\d +3\d%[^]+\nThe robot touches nothing\.\n$/)]);
+  });
+});

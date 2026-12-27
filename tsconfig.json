@@ -17,5 +17,5 @@
     "noEmit": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "test", "vite.config.ts", "server"]
+  "include": ["src", "test", "scripts", "vite.config.ts", "server"]
 }

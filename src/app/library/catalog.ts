@@ -50,6 +50,13 @@ export interface Catalog {
 // Production builds read the robot pack from GitHub Pages (.env.production); dev reads public/robots/.
 const BASE: string = import.meta.env.VITE_ROBOTS_BASE || `${import.meta.env.BASE_URL}robots/`;
 
+let ask = (path: string, init?: RequestInit): Promise<Response> => fetch(BASE + path, init);
+
+/** For a program without a page, which knows for itself where the list and the files are. */
+export const asksWith = (its: typeof ask): void => {
+  ask = its;
+};
+
 let current: Catalog | null = null;
 
 export const catalog = (): Catalog | null => current;
@@ -57,7 +64,7 @@ export const catalog = (): Catalog | null => current;
 /** The catalog as it is now, or as last known when it can't be read. */
 export async function loadCatalog(): Promise<Catalog | null> {
   try {
-    const res = await fetch(`${BASE}index.json`, { cache: 'no-store' });
+    const res = await ask('index.json', { cache: 'no-store' });
     const read: Catalog | null = res.ok && (res.headers.get('content-type') ?? '').includes('json') ? await res.json() : null;
     if (Array.isArray(read?.robots)) current = read;
   } catch {
@@ -76,7 +83,7 @@ export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: n
   let done = 0;
   const suffix = current?.encoding === 'gzip' ? '.gz' : '';
   await Promise.all(robot.files.map(async (path) => {
-    files.set(path, await read(BASE + path + suffix).catch(() => {
+    files.set(path, await read(path + suffix).catch(() => {
       throw new Error('one of its files didn’t arrive. Check your connection and try again.');
     }));
     onProgress?.(++done, robot.files.length);
@@ -84,9 +91,9 @@ export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: n
   return keep(robot.id, files);
 }
 
-async function read(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
+async function read(path: string): Promise<Uint8Array> {
+  const res = await ask(path);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
   return inflate(new Uint8Array(await res.arrayBuffer()));
 }
 

@@ -1,0 +1,66 @@
+/** What the command prints: numbers under each other, the cause first, and nothing twice. */
+import { describe, expect, it } from 'vitest';
+import type { Did } from '@/app/site/trial/counts';
+import type { Result } from '@/app/site/trial/run';
+import { USAGE, readArgs } from '../../../scripts/stage/args';
+import { armsTold, kindsTold } from '../../../scripts/stage/lists';
+import { compared, table, told } from '../../../scripts/stage/told';
+
+const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });
+const result = (more: Partial<Result> = {}): Result => ({
+  name: 'Line', minutes: 10, rate: 119.6, came: 21, went: 20, turned: 0, onTheWay: 3, takes: 75, verdict: 'Mill sets the pace: 30 s a part.',
+  robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], ...more,
+});
+
+describe('one stage', () => {
+  it('is told from the pace down to every thing', () => {
+    expect(told(result()).split('\n')).toEqual([
+      'Line, 10 min', '', '120 parts an hour', '21 came in, 20 went out, 3 on the way; one takes 75 s', 'Mill sets the pace: 30 s a part.', '',
+      '          parts  working  waiting  held up',
+      'UR10e        40      42%      58%       0%',
+      'Operator      7      50%      50%       0%',
+      'Mill         20     100%       0%       0%', '',
+      'The robot touches nothing.',
+    ]);
+  });
+
+  it('says what went wrong, but not what the verdict has said', () => {
+    const verdict = 'UR10e can’t reach Mill.', text = told(result({ verdict, turned: 2, takes: null, touches: [{ robot: 'UR10e', part: 'forearm', touches: 'Fence', at: 75 }, { robot: 'UR10e', part: 'base', touches: 'Rack', at: 1 / 64 }], problems: [verdict, 'Operator waits'], things: [did('Press', 0, 0, { off: 1, waits: 0 })] }));
+    expect(text).toContain('21 came in, 20 went out, 2 turned down, 3 on the way\n');
+    expect(text).toMatch(/held up +off\n/);
+    expect(text.split('\n').slice(-3)).toEqual(['UR10e touches Fence with its forearm, first after 1:15 min.', 'UR10e touches Rack with its base, from the start.', 'Operator waits.']);
+    expect(told(result({ verdict, problems: [verdict] })).endsWith('0%')).toBe(true);
+    expect(told(result({ robots: [], people: [], things: [] })).endsWith('a part.')).toBe(true);
+  });
+});
+
+it('several stages stand side by side, each robot in a line', () => {
+  expect(compared([result(), result({ name: 'Two arms', robots: [did('UR10e', 9, 0.1), did('KR 16', 11, 0.2)], problems: ['KR 16 waits'] }), result({ name: 'By hand', robots: [] })]).split('\n')).toEqual([
+    '10 min each', '',
+    '          an hour  out  robot  moves  working',
+    'Line          120   20  UR10e     40      42%',
+    'Two arms      120   20  UR10e      9      10%',
+    '                        KR 16     11      20%',
+    'By hand       120   20', '',
+    'Line: Mill sets the pace: 30 s a part.', 'Two arms: Mill sets the pace: 30 s a part.', 'By hand: Mill sets the pace: 30 s a part.', '', 'Two arms: KR 16 waits.',
+  ]);
+});
+
+it('columns are as wide as their widest cell', () => {
+  expect(table([['a', '1'], ['long', '100']], 'lr')).toBe('a       1\nlong  100');
+});
+
+it('lists what a stage can be written with', () => {
+  expect(kindsTold([])).toMatch(/Conveyors\n  belt +Belt +length width height speed hold\n/);
+  expect(kindsTold(['belt']).split('\n').slice(0, 2)).toEqual(['belt: Belt. Carries parts straight on.', expect.stringMatching(/^ {2}length +goes from 0\.5 to 12 m +\(2\) +Length$/)]);
+  expect(armsTold([{ id: 'ur5e', title: 'UR5e', payload: 5, reach: 0.974 }, { id: 'x', title: 'X', payload: null, reach: 1 }])).toBe('robot        lifts  reaches\nur5e   UR5e   5 kg   0.97 m\nx      X             1.00 m');
+});
+
+it('takes stages and options in any order, and says which it doesn’t know', () => {
+  expect(readArgs(['--minutes', '60', 'packing', '--results', 'out.json', 'my.json'])).toMatchObject({ words: ['packing', 'my.json'], minutes: 60, results: 'out.json', link: false, help: false });
+  expect(readArgs(['-h'])).toMatchObject({ words: [], minutes: undefined, help: true });
+  const why = (...args: string[]) => { try { return readArgs(args); } catch (e) { return (e as Error).message; } };
+  expect(why('packing', '--minuts', '5')).toBe(`Unknown option '--minuts'.\n\n${USAGE}`);
+  expect(why('packing', '--minutes', 'ten')).toBe(`--minutes takes a number, not “ten”.\n\n${USAGE}`);
+  expect([why('a', 'b', '--save', 'c.json'), why('--link')]).toEqual([`--save takes one stage.\n\n${USAGE}`, `--link takes one stage.\n\n${USAGE}`]);
+});

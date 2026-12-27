@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "stage": "node scripts/stage/run.mjs",
     "fixtures": "node scripts/fixtures/run.mjs",
     "robots:fetch": "node scripts/robots/fetch.mjs",
     "robots:verify": "node scripts/robots/verify.mjs",
