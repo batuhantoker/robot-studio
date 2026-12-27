@@ -1,10 +1,13 @@
-/** A tool weighs in the lists what it weighs in the model. */
+/** A tool weighs in the lists what it weighs in the model, and suits the arm that wears it. */
 import { expect, it } from 'vitest';
 import { takesTool, toolWeight } from '@/app/library/builder/tool-weight';
 import { armFit } from '@/cad/assembly/mjcf/mounts';
+import arms from '@/cad/assembly/mjcf/mounts.json';
 import { buildRig, toolBody } from '@/cad/assembly/mjcf/tool';
 import { MaterialSet } from '@/cad/materials/library';
+import { armPart } from '@/core/build/parts/table';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
+import { toolProduct } from '@/core/robot/effectors/products';
 
 it('scales one tool of each kind to the weight and length it is compiled with', () => {
   for (const arm of ['ur5e', 'armor-kawasaki-bxp210l']) {
@@ -17,6 +20,12 @@ it('scales one tool of each kind to the weight and length it is compiled with', 
       expect(listed.length).toBeCloseTo(rig.reach, 6);
     }
   }
+});
+
+it('leaves an arm most of what it lifts, as far as the real tool does', () => {
+  const larger = Object.keys(arms).filter((id) => armPart(id)?.rating?.payload && armFit(id)!.size > toolProduct('vacuum_pad')!.size);
+  expect(larger.length).toBeGreaterThan(20);
+  for (const id of larger) for (const { kind } of EFFECTOR_LIST) expect(toolWeight(id, kind).kg / armPart(id)!.rating!.payload!, `${kind} on ${id}`).toBeLessThan(0.401);
 });
 
 it('adds nothing for a bare flange, or on an arm with a gripper or a tool of its own', () => {

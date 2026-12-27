@@ -1,6 +1,6 @@
 /**
  * Measures where a tool bolts onto every bare catalog arm: the last joint's axis, the flange face at the end of its mesh
- * (or on the manifest's tool body), which way is out of the wrist, and a tool size from the flange and the arm's reach.
+ * (or on the manifest's tool body), which way is out of the wrist, and a tool size from the flange, the arm's reach and what it lifts.
  * overrides.json holds what had to be corrected by eye (face, push, flip, r, size, limbs, wrist, hide: a regex of bodies, geoms or meshes the tool replaces);
  * homes.json the joints a tool needs moved at home.
  */
@@ -10,10 +10,12 @@ import { loadCatalog } from '@/app/library/catalog';
 import { bodyFor } from '@/app/robots/body';
 import { sessionFromCatalog } from '@/app/robots/load/from-catalog';
 import { fixedTool, ownTool } from '@/cad/assembly/mjcf/own-tools';
+import { armPart } from '@/core/build/parts/table';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { limbQ } from '@/core/chain/limbs/types';
 import { matToQuat } from '@/core/math/linear/transform';
 import type { Mat3 } from '@/core/math/linear/mat3';
+import { toolProduct } from '@/core/robot/effectors/products';
 import { readBodies } from '@/physics/extract/bodies';
 import { type GeomInfo, readGeoms, readMesh, visibleGeom } from '@/physics/extract/geoms';
 import { OBJ, arrays, state } from '@/physics/runtime/arrays';
@@ -26,6 +28,13 @@ type V = number[];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: V, b: V) => a.map((v, i) => v - b[i]);
 const round = (v: number) => +v.toFixed(6);
+
+/** On the wide flange of a hollow wrist a tool would leave the arm little to lift: the heaviest one is no more than this share of its payload, but none is smaller than the real product. */
+const SHARE = 0.4, PAD = toolProduct('vacuum_pad')!;
+function light(size: number, id: string): number {
+  const lifts = armPart(id)?.rating?.payload;
+  return lifts ? Math.min(size, PAD.size * Math.max(1, Math.cbrt((SHARE * lifts) / PAD.mass!))) : size;
+}
 
 /** A geom's mesh vertices in the world, as the model stands. */
 function vertices(g: GeomInfo, mesh: Float32Array, xmat: ArrayLike<number>, xpos: ArrayLike<number>): V[] {
@@ -102,7 +111,7 @@ it('writes the mount of every bare arm', async () => {
       const quat = matToQuat([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]] as Mat3);
       mounts.push({ limb: li, body: bodies[last].name, pos: pos.map(round), quat: Array.from(quat).map(round) });
     }
-    table[r.id] = { size: round(size), mounts, ...(homes[r.id] ? { home: homes[r.id] } : {}), ...(ov.hide ? { hide: ov.hide } : {}) };
+    table[r.id] = { size: round(light(size, r.id)), mounts, ...(homes[r.id] ? { home: homes[r.id] } : {}), ...(ov.hide ? { hide: ov.hide } : {}) };
     s.dispose();
   }
   fs.writeFileSync(OUT, `{\n${arms.filter(({ id }) => table[id]).map(({ id }) => `  ${JSON.stringify(id)}: ${JSON.stringify(table[id])}`).join(',\n')}\n}\n`);
