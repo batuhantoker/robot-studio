@@ -15,8 +15,8 @@ export interface Fit extends Place {
   takes: number;
 }
 
-/** So many places are tried, no two of them nearer to each other than this (m). */
-const TRIES = 60, APART = 0.25;
+/** So many places are tried, none nearer than this to one that is good, or right beside one that isn't (m). */
+const TRIES = 60, APART = 0.25, BESIDE = 0.15;
 /** Of the things it brings, so many are tried at a place of each: the furthest, the most hemmed in and the nearest. */
 const SOME = 4;
 /** An answer takes the planner no more moments to think than this. */
@@ -70,14 +70,14 @@ export function tooFar(layout: Layout, needs: readonly Need[]): string {
 export function* find(plant: Plant, seeker: Seeker, needs: readonly Need[], floor: Floor, given: Place, goes: (to: Place) => void): Generator<Fit, string> {
   const { arm } = seeker, no = needs.map(({ good }) => unfit(arm, good)).find(Boolean);
   if (no) return no;
-  const { places, gets } = placesFor(seeker, needs, floor, given), tried: Place[] = [], whys = new Map<string, number>();
+  const { places, gets } = placesFor(seeker, needs, floor, given), tried: (Place & { apart: number })[] = [], whys = new Map<string, number>();
   for (const place of places) {
     const { at, stand } = place;
     if (tried.length >= TRIES) break;
-    if (tried.some((o) => Math.hypot(o.at.x - at.x, o.at.y - at.y) < APART && Math.abs(o.stand - stand) < APART)) continue;
-    tried.push({ at, stand });
+    if (tried.some((o) => Math.hypot(o.at.x - at.x, o.at.y - at.y) < o.apart && Math.abs(o.stand - stand) < o.apart)) continue;
     goes({ at, stand });
     const takes = trips(plant, arm, needs);
+    tried.push({ at, stand, apart: typeof takes === 'string' ? BESIDE : APART });
     if (typeof takes !== 'string') yield { at, stand, takes };
     // Why it can't work where it happens to stand says little.
     else if (place !== given) whys.set(takes, (whys.get(takes) ?? 0) + 1);
