@@ -1,8 +1,8 @@
 /** `--compare`: which arm does the job of a stage's robot best, and what each of them costs. */
+import { advice, best } from '@/app/site/trial/advice';
 import { type Able, type Attempt, type Tried, isAble, withArm } from '@/app/site/trial/compare';
 import { jobOn, movedTo } from '@/app/site/trial/spot';
 import { readBuildQuery } from '@/core/build/link';
-import { EVEN, cheapest, quickest } from '@/core/cost/choice';
 import { unfenced } from '@/core/cost/robot';
 import { DEFAULT_EFFECTOR, EFFECTOR_KINDS, isEffectorKind } from '@/core/robot/effectors/kinds';
 import type { EffectorKind } from '@/core/robot/schema/types';
@@ -41,8 +41,7 @@ export function attempts({ site, minutes }: Stage, arms: readonly Arm[], names: 
   return arms.filter((a) => !names.length || some.has(a)).map(({ id }) => ({ site, key: its.key, arm: id, tool, needs, minutes }));
 }
 
-/** The one to take, and the stage with it in its place. */
-export const best = (all: readonly Tried[]): Able | null => cheapest(quickest(all.filter(isAble)));
+/** The stage with an arm in the place that was found for it. */
 export const withBest = ({ site, key, tool }: Attempt, { arm, place }: Able): Site => movedTo(withArm(site, key, arm, tool), key, place);
 
 /** Where it stands, as the file of a stage has it. */
@@ -52,20 +51,6 @@ function placeOf(job: Attempt, its: Able) {
 }
 
 export const written = (job: Attempt, tried: Tried) => (isAble(tried) ? { ...tried, ...placeOf(job, tried) } : tried);
-
-function verdict(able: readonly Able[], its: Able, of: number): string[] {
-  const even = quickest(able), least = cheapest(able)!, open = even.filter((a) => a.cost.unpriced), less = Math.round(100 * (1 - least.rate / Math.max(...able.map((a) => a.rate))));
-  const names = (all: readonly Able[]) => listed(all.map((a) => a.title)), then = `With it: ${its.verdict}`;
-  if (able.length === 1) return [...(of > 1 ? [`Only the ${its.title} can do it.`] : []), then];
-  return [
-    ...(even.length === 1 ? [`Take the ${its.title}: it makes the most.`, then]
-      : its.cost.unpriced ? [`The ${names(even)} make the most. What they cost isn’t known.`]
-      : [`Take the ${its.title}: of the ${even.length} that make the most, it costs the least.`, then]),
-    ...(open.length && !its.cost.unpriced ? [`What the ${names(open)} cost${open.length > 1 ? '' : 's'} isn’t known.`] : []),
-    ...(least !== its && !least.cost.unpriced ? [`The ${least.title} costs the least of all, and makes ${less}% less than the quickest.`] : []),
-    ...(even.length > 1 ? [`What is within ${percent(EVEN)} of the most counts as the same.`] : []),
-  ];
-}
 
 /** Those that can't, by what keeps them from it: the most common reason first. */
 function whysTold(tried: readonly Tried[]): string[] {
@@ -85,7 +70,7 @@ export function compareTold(job: Attempt, tried: readonly Tried[], arms: readonl
   });
   return [
     `${site.name}: ${does}, ${minutes} min each`, '',
-    ...(its ? [table([['', 'an hour', 'working', 'lifts', 'place', 'stand', 'costs', ''], ...rows], 'lrrrlrrl'), '', ...verdict(able, its, tried.length), '', partsTold(its.parts), ...[unfenced(its.arm)].filter(Boolean)] : ['None of them can do it.']),
+    ...(its ? [table([['', 'an hour', 'working', 'lifts', 'place', 'stand', 'costs', ''], ...rows], 'lrrrlrrl'), '', ...advice(tried), '', partsTold(its.parts), ...[unfenced(its.arm)].filter(Boolean)] : advice(tried)),
     ...(without.length ? ['', `${tried.length - able.length} can’t do it:`, ...without] : []),
   ].join('\n');
 }

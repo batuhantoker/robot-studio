@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Able, Tried } from '@/app/site/trial/compare';
 import type { Price } from '@/core/cost/types';
 import type { Placement, Site } from '@/core/site/types';
-import { attempts, best, compareTold, withBest, written } from '../../../scripts/stage/compare';
+import { attempts, compareTold, withBest, written } from '../../../scripts/stage/compare';
 import { partsTold, sum } from '../../../scripts/stage/cost';
 import type { Arm } from '../../../scripts/stage/library';
 import { away, feed } from '../../support/site/arms';
@@ -50,7 +50,6 @@ const [job] = attempts(one, ARMS, []), told = (...all: Tried[]) => compareTold(j
 
 describe('what it comes down to', () => {
   it('is the one of the quickest that costs least, with its parts, and those that can’t do it', () => {
-    expect(best([KUKA, NO, SLOW, UR])).toBe(UR);
     expect(told(SLOW, NO, UR, KUKA)).toEqual([
       'Line: from Belt to Belt 2, 10 min each', '',
       '              an hour  working    lifts  place            stand              costs',
@@ -67,18 +66,10 @@ describe('what it comes down to', () => {
     ]);
   });
 
-  it('says what isn’t known', () => {
-    const [a, b] = [able('armor-ur10e', 'UR10e', 164, 0, 0, 1), able('armor-par6', 'PAR6', 165, 0, 0, 1)];
-    expect(told(a, KUKA).slice(6, 10)).toEqual(['Take the KUKA KR 16-2: of the 2 that make the most, it costs the least.', 'With it: KUKA KR 16-2 keeps up.', 'What the UR10e costs isn’t known.', 'What is within 5% of the most counts as the same.']);
-    expect(told(a, b).slice(3, 8)).toEqual([expect.stringMatching(/^PAR6 +165 +40% +\[.+ not known$/), expect.stringMatching(/^UR10e /), '', 'The PAR6 and UR10e make the most. What they cost isn’t known.', 'What is within 5% of the most counts as the same.']);
-  });
-
-  it('is clear where one does it, or none', () => {
-    expect(told(KUKA, SLOW).slice(6, 9)).toEqual(['Take the KUKA KR 16-2: it makes the most.', 'With it: KUKA KR 16-2 keeps up.', 'The KUKA KR 6 costs the least of all, and makes 29% less than the quickest.']);
-    expect(told(KUKA, NO).slice(4, 8)).toEqual(['', 'Only the KUKA KR 16-2 can do it.', 'With it: KUKA KR 16-2 keeps up.', '']);
+  it('has a line for each that does it, and only for those', () => {
+    expect(told(able('armor-par6', 'PAR6', 165, 0, 0, 1))[3]).toMatch(/^PAR6 +165 +40% +\[1\.2, -0\.5, 90\] +0\.6 m +not known$/);
     expect(told(KUKA).slice(4, 8)).toEqual(['', 'With it: KUKA KR 16-2 keeps up.', '', 'KUKA KR 16-2  $60,000 to 90,000  With its controller.']);
     expect(told(NO)).toEqual(['Line: from Belt to Belt 2, 10 min each', '', 'None of them can do it.', '', '1 can’t do it:', '  Can’t reach Belt: PAR6.']);
-    expect(best([NO])).toBeNull();
   });
 });
 
