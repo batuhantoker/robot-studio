@@ -1,7 +1,8 @@
 /** A robot at work on the stage, from good to good. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { applyTransform } from '@/core/math/linear/transform';
 import { endOf } from '@/core/site/robots/arm/upright';
+import { Planner } from '@/core/site/robots/work/planner';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item, Settings } from '@/core/site/types';
 import { type Worker, armAt, away, feed, runs, staffed } from '../../../../support/site/arms';
@@ -46,6 +47,15 @@ describe('from a belt to another', () => {
   });
 });
 
+it('it swings to what it takes, wherever its tool points, where no other way leads there', () => {
+  const { trip } = Planner.prototype, shut = vi.spyOn(Planner.prototype, 'trip').mockImplementation(function (this: Planner, from, to, load, asked) {
+    return load.held || asked?.swings ? trip.call(this, from, to, load, asked) : null;
+  });
+  const plant = runs(one([...feed(), ...away(2, 0.35, 0)], ACROSS), 30);
+  shut.mockRestore();
+  expect(plant.tally.of('main').parts).toBeGreaterThan(2);
+});
+
 it('a machine is loaded, started once the arm is out of it, and emptied before the next part goes in', () => {
   const plant = one([...feed(), ...away(2, 0.4, 0.5), item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 })], { from: 'belt-1', at: 'press-1', to: 'belt-2' }, { up: 0.4 }), all = talk(plant, 80);
   expect(all.filter((s) => s.startsWith('works')).slice(0, 4)).toEqual(['works: Loads Press', 'works: Unloads Press', 'works: Loads Press', 'works: Unloads Press']);
@@ -68,6 +78,20 @@ describe('what it can’t do it says', () => {
     expect(talk(one([...feed(), ...away(2, 1.1, 0)], ACROSS), 22).slice(-2)).toEqual(['waits: Looks for a way', 'blocked: Can’t reach Belt 2']);
     expect(talk(one([...feed(), ...away(2, 2.2, 0)], ACROSS), 1.5)).toEqual(['waits: Looks for something to do', 'blocked: Can’t reach Belt 2']);
   });
+});
+
+it('with something in its hand and no way on, it doesn’t blame another robot that isn’t there', () => {
+  const { trip } = Planner.prototype;
+  let shut = false;
+  const spy = vi.spyOn(Planner.prototype, 'trip').mockImplementation(function (this: Planner, from, to, load, asked) {
+    const leg = trip.call(this, from, to, load, asked);
+    return shut && load.held ? null : leg;
+  });
+  const plant = one([...feed(), ...away(2, 0.35, 0)], ACROSS);
+  runs(plant, 20, () => { shut ||= !!robot(plant).wants; });
+  spy.mockRestore();
+  expect(robot(plant).held?.good.what).toBe('blank');
+  expect(plant.team.says('main')).toMatchObject({ state: 'blocked', text: 'Finds no way to Belt 2' });
 });
 
 describe('two at the end of one belt', () => {

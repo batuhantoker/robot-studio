@@ -33,4 +33,15 @@ describe.skipIf(!pack)('the robot of a ready-made stage', () => {
     // It has gone to where it waits, and then right to work.
     expect(begins - (plant.time - SECONDS)).toBeLessThan(5);
   });
+
+  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('gets to work on empty belts, too, in %s, as the %s choice', async (id, choice) => {
+    fetchFromPack();
+    const { plant, dispose } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog, { behind: 0 }), said = new Set<string>();
+    for (let i = 0; i < 60 * SECONDS; i++) {
+      plant.advance(1 / 60);
+      if (i % 12 === 0) for (const { words } of stuck(plant)) said.add(words.map((w) => (typeof w === 'string' ? w : w.id)).join(''));
+    }
+    dispose();
+    expect([[...said], plant.tally.of('main').parts > LEAST[id] / 3]).toEqual([[], true]);
+  });
 });

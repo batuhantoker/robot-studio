@@ -29,7 +29,7 @@ export interface Run {
 }
 
 export async function trial(site: Site, catalog: Catalog | null, { minutes, seed }: Run): Promise<Result> {
-  const { plant, crew, names, dispose } = await opened(site, catalog, seed), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
+  const { plant, crew, names, dispose } = await opened(site, catalog, { seed }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
   for (let left = minutes; left > 0; left -= STRETCH) {
     const now = Math.min(left, STRETCH);
     for (let i = 0; i < (60 * now) / FRAME; i++) {

@@ -139,7 +139,9 @@ export function choose(now: Chooser): Errand | Say | undefined {
     }
     const far = new Map(ways.map((e) => [e, apart(e.pick, e.put) + apart(here, e.pick) / 2]));
     for (const e of ways.sort((p, q) => far.get(p)! - far.get(q)!).slice(0, WAYS)) {
-      const brings = planner.trip(e.pick, e.put, { held: e, gap: e.hold.gap }, past(e)), go = brings && planner.trip(here, e.pick, { gap: e.hold.open, at: [good, left] }, past(null));
+      const there = (swings: boolean) => planner.trip(here, e.pick, { gap: e.hold.open, at: [good, left] }, { ...past(null), swings }), brings = planner.trip(e.pick, e.put, { held: e, gap: e.hold.gap }, past(e));
+      // With nothing in its hand it doesn't matter where the tool points on the way.
+      const level = brings && there(false), go = level === null ? there(true) : level;
       if (go) return { ...e, go };
       if (brings === undefined || go === undefined) return undefined;
     }

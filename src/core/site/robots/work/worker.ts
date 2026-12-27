@@ -143,12 +143,13 @@ export class Worker extends Passer {
     const machine = layout.items.has(set.at) && !good.done.length ? set.at : '', to = e?.to ?? (machine || set.to), name = nameOf(layout, to), again = () => this.waits(0, () => this.brings(e));
     if (!layout.items.has(to)) return this.holdsOn(say('blocked', 'Has nowhere to put what it holds'));
     const planned = e && plant.places(good, to).find((p) => alike(p, e.at)), all = planned ? [planned] : spots({ plant, planner }, good, to);
-    let gets = false;
+    let gets = false, passes = true;
     for (const at of all) {
       const puts = planned ? [e!.put] : planner.stops(to, at, held!, true);
       if (!puts) return again();
+      gets ||= puts.length > 0;
       for (const put of puts) {
-        const other = (fits?: Asked['fits']) => planner.trip(here, put, { held, gap: hold.gap }, { fits, rests: this.isFed(to) }), leg = other((l) => { gets = true; return this.passes(l, held); });
+        const other = (fits?: Asked['fits']) => planner.trip(here, put, { held, gap: hold.gap }, { fits, rests: this.isFed(to) }), leg = other((l) => { const ok = this.passes(l, held); passes &&= ok; return ok; });
         if (leg === undefined) return again();
         if (!leg) continue;
         this.works(e?.text ?? `Brings it to ${name}`);
@@ -156,7 +157,7 @@ export class Worker extends Passer {
       }
     }
     if (planned) return this.brings();
-    this.holdsOn(gets ? shut('Can’t get past another robot') : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
+    this.holdsOn(gets ? shut(passes ? `Finds no way to ${name}` : 'Can’t get past another robot') : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
   }
 
   /** Whether goods come along there that it can't foresee. */

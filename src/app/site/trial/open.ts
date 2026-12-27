@@ -35,12 +35,12 @@ async function loaded({ site: { robots = [] }, library, tools }: Received, catal
   return all;
 }
 
-/** Another `seed` gives the stage other luck. */
-export async function opened(sent: Site, catalog: Catalog | null, seed?: number): Promise<Opened> {
+/** Another `seed` gives the stage other luck. So much of its work is `behind` it (s); a link begins with empty belts. */
+export async function opened(sent: Site, catalog: Catalog | null, { seed, behind = BEHIND }: { seed?: number; behind?: number } = {}): Promise<Opened> {
   const came = manned(sent, catalog), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
-  plant.team.standsIn(() => { for (let t = 0; t < BEHIND; t++) plant.advance(1); });
-  plant.team.findsWork();
+  plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
+  if (behind) plant.team.findsWork();
   const sessions = await loaded(came, catalog);
   return {
     plant, crew: crewOn(plant, sessions), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
