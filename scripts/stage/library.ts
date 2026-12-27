@@ -41,6 +41,9 @@ export function armsIn(catalog: Catalog): Arm[] {
   return all.sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/** People write KR16, KR-16 and KR 16. */
+const plain = (name: string): string => name.toLowerCase().replace(/[\s-]+/g, '');
+
 /** Those whose name or id has all of these words in it. */
 export const called = <T extends { id: string; title: string }>(all: readonly T[], words: readonly string[]): T[] =>
-  all.filter(({ id, title }) => words.every((w) => `${id} ${title}`.toLowerCase().includes(w.toLowerCase())));
+  all.filter(({ id, title }) => words.every((w) => [id, title].some((its) => plain(its).includes(plain(w)))));

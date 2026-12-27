@@ -1,9 +1,15 @@
-/** Several stages at once, each in a process of its own: what robots take of the memory is only given back with it. */
+/** Several stages or robots at once, each in a process of its own: what robots take of the memory is only given back with it. */
 import { fork } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import type { Attempt, Tried } from '@/app/site/trial/compare';
 import type { Result } from '@/app/site/trial/run';
 import type { Stage } from './source';
+
+/** What such a process works out, and what comes of it. */
+export type Job = Stage | Attempt;
+type Of<J extends Job> = J extends Attempt ? Tried : Result;
+export type Runs = (job: Job) => Promise<Result | Tried>;
 
 /** Tells the command that it is one of these. */
 export const SIDE = '--side';
@@ -12,30 +18,33 @@ export const SIDE = '--side';
 const EACH = 3e9;
 const room = (): number => Math.max(1, Math.min(Math.floor(os.availableParallelism() / 2), Math.floor(os.totalmem() / EACH)));
 
-function one(run: string, job: Stage): Promise<Result> {
+function one<J extends Job>(run: string, job: J): Promise<Of<J>> {
   return new Promise((done, fail) => {
-    const child = fork(run, [SIDE]);
-    let result: Result | null = null, why = '';
-    child.once('message', (said: { result?: Result; why?: string }) => ([result, why] = [said.result ?? null, said.why ?? '']));
+    const child = fork(run, [SIDE], { serialization: 'advanced' });
+    let result: Of<J> | null = null, why = '';
+    child.once('message', (said: { result?: Of<J>; why?: string }) => ([result, why] = [said.result ?? null, said.why ?? '']));
     child.once('error', fail);
     child.once('exit', (code) => (result ? done(result) : fail(new Error(why || `It stopped with code ${code}.`))));
     child.send(job);
   });
 }
 
-/** In the order of the jobs; an error stands for one that failed. */
-export async function sideBySide(root: string, jobs: readonly Stage[], many = room()): Promise<(Result | Error)[]> {
-  const run = path.join(root, 'scripts', 'stage', 'run.mjs'), all: (Result | Error)[] = [];
-  let next = 0;
+/** In the order of the jobs; an error stands for one that failed. `told` hears how many are done. */
+export async function sideBySide<J extends Job>(root: string, jobs: readonly J[], told?: (done: number) => void, many = room()): Promise<(Of<J> | Error)[]> {
+  const run = path.join(root, 'scripts', 'stage', 'run.mjs'), all: (Of<J> | Error)[] = [];
+  let next = 0, done = 0;
   await Promise.all(Array.from({ length: Math.min(many, jobs.length) }, async () => {
-    for (let i = next++; i < jobs.length; i = next++) all[i] = await one(run, jobs[i]).catch((e: Error) => e);
+    for (let i = next++; i < jobs.length; i = next++) {
+      all[i] = await one(run, jobs[i]).catch((e: Error) => e);
+      told?.(++done);
+    }
   }));
   return all;
 }
 
-/** In such a process: runs the stage it is sent, and says how it went. */
-export async function besides(runs: (job: Stage) => Promise<Result>): Promise<number> {
-  const job = await new Promise<Stage>((sent) => process.once('message', (m) => sent(m as Stage)));
+/** In such a process: does the job it is sent, and says how it went. */
+export async function besides(runs: Runs): Promise<number> {
+  const job = await new Promise<Job>((sent) => process.once('message', (m) => sent(m as Job)));
   const said = await runs(job).then((result) => ({ result }), (e: Error) => ({ why: e.message }));
   await new Promise((done) => process.send!(said, done));
   process.disconnect?.();

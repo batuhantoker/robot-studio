@@ -6,6 +6,7 @@ import { Wrong } from './wrong';
 export const USAGE = `Runs stages without a browser and counts what gets done.
 
   npm run stage -- <stage> [<stage> …]
+  npm run stage -- <stage> --compare [<robot> …]
 
 A stage is one of these: ${STAGES.join(', ')};
 a file, or a link from the studio in quotes. Several run side by side.
@@ -13,7 +14,12 @@ a file, or a link from the studio in quotes. Several run side by side.
   --minutes <n>    how long each one runs, 10 or more
   --results <file> also writes everything that was counted into a file
 
-  --save <file>    writes the stage down as a file that you can change, and runs nothing
+  --compare        which arm does the job of the stage’s robot best, and what each one costs:
+                   tries those that are named, or all there are, each at its best place
+  --for <robot>    whose job it is about, where several robots have one
+
+  --save <file>    writes the stage down as a file that you can change, and runs nothing;
+                   with --compare the best arm is in it
   --link           tells the address that opens the stage in your local studio, and runs nothing
 
   --kinds [kind]   what can stand on a stage, and its settings
@@ -21,11 +27,13 @@ a file, or a link from the studio in quotes. Several run side by side.
 `;
 
 export interface Asked {
-  /** Stages; with `kinds` or `robots` what to look for. */
+  /** Stages; with `compare` one of them and the robots to try, with `kinds` or `robots` what to look for. */
   words: string[];
   minutes?: number;
   results?: string;
   save?: string;
+  compare: boolean;
+  for?: string;
   link: boolean;
   kinds: boolean;
   robots: boolean;
@@ -33,7 +41,7 @@ export interface Asked {
 }
 
 const text = { type: 'string' } as const, given = { type: 'boolean', default: false } as const;
-const OPTIONS = { minutes: text, results: text, save: text, link: given, kinds: given, robots: given, help: { ...given, short: 'h' } } as const;
+const OPTIONS = { minutes: text, results: text, save: text, compare: given, for: text, link: given, kinds: given, robots: given, help: { ...given, short: 'h' } } as const;
 
 const not = (why: string) => new Wrong([why, '', USAGE]);
 
@@ -48,6 +56,8 @@ function parsed(args: string[]) {
 export function readArgs(args: string[]): Asked {
   const { values, positionals: words } = parsed(args), minutes = values.minutes === undefined ? undefined : Number(values.minutes);
   if (Number.isNaN(minutes)) throw not(`--minutes takes a number, not “${values.minutes}”.`);
-  if ((values.save || values.link) && words.length !== 1) throw not(`${values.save ? '--save' : '--link'} takes one stage.`);
+  if (values.for && !values.compare) throw not('--for goes with --compare.');
+  if (values.link && values.compare) throw not('--link and --compare don’t go together. Take --save, and then the link of that file.');
+  if ((values.save || values.link) && !values.compare && words.length !== 1) throw not(`${values.save ? '--save' : '--link'} takes one stage.`);
   return { ...values, words, minutes };
 }

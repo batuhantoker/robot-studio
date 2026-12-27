@@ -64,16 +64,19 @@ export function* find(plant: Plant, seeker: Seeker, needs: readonly Need[], floo
   const { arm } = seeker, no = needs.map(({ good }) => unfit(arm, good)).find(Boolean);
   if (no) return no;
   const { places, gets } = placesFor(seeker, needs, floor, given), tried: Place[] = [], whys = new Map<string, number>();
-  for (const { at, stand } of places) {
+  for (const place of places) {
+    const { at, stand } = place;
     if (tried.length >= TRIES) break;
     if (tried.some((o) => Math.hypot(o.at.x - at.x, o.at.y - at.y) < APART && Math.abs(o.stand - stand) < APART)) continue;
     tried.push({ at, stand });
     goes({ at, stand });
     const takes = trips(plant, arm, needs);
-    if (typeof takes === 'string') whys.set(takes, (whys.get(takes) ?? 0) + 1);
-    else yield { at, stand, takes };
+    if (typeof takes !== 'string') yield { at, stand, takes };
+    // Why it can't work where it happens to stand says little.
+    else if (place !== given) whys.set(takes, (whys.get(takes) ?? 0) + 1);
   }
-  if (tried.length > 1) return [...whys].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  const [why] = [...whys].sort((a, b) => b[1] - a[1])[0] ?? [];
+  if (why) return why.startsWith('Can’t reach') ? `${why} from where it reaches the rest` : why;
   const all = [...new Set(needs.flatMap(({ from, to }) => [from, to]))].map((id) => nameOf(plant.layout, id));
   return gets ? 'There is no room for it where it could do that' : `Can’t reach ${all.slice(0, -1).join(', ')} and ${all.at(-1)} from one place`;
 }

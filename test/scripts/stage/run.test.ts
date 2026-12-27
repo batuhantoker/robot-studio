@@ -61,6 +61,20 @@ describe('npm run stage', () => {
     expect(unknown.err).toBe('There is no kind of thing called “belts”.\n');
   });
 
+  it.skipIf(!pack)('tries other arms in the place of a robot, and writes down the stage with the best one', async () => {
+    const LOW = { width: 0.3, height: 0.65 }, things = { 'infeed-1': { place: [-2.05, 0.5], what: 'blank', every: 8, ...LOW }, 'belt-1': { place: [-1, 0.5], length: 1.2, ...LOW }, 'belt-2': { place: [1.1, 0.5], length: 1, ...LOW }, 'outfeed-1': { place: [2.05, 0.5], ...LOW } };
+    writeFileSync(path.join(dir, 'arm.json'), JSON.stringify({ name: 'By arm', things, robots: { main: { robot: 'armor-ur10e', tool: 'parallel', place: [0, -3], from: 'belt-1', to: 'belt-2' } } }));
+    const { code, out, err } = await stage('arm.json', '--compare', 'm1013', 'irb-120', '--save', 'best.json', '--results', 'arms.json');
+    expect([code, err]).toEqual([0, '']);
+    expect(out).toMatch(/^By arm: from Belt to Belt 2, 10 min each\n\n +an hour[^\n]+\nDoosan Robotics M1013 +4\d\d [^]+\nOnly the Doosan Robotics M1013 can do it\.\nWith it: Everything keeps up\.[^]+\n1 can’t do it:\n {2}[^\n]+: ABB IRB 120\.\n\nBy arm is in best\.json now\. Run it with: npm run stage -- best\.json\n$/);
+    const arms = read('arms.json'), { main } = read('best.json').robots;
+    expect(arms.map((a: { arm: string }) => a.arm)).toEqual(['armor-abb-irb120', 'armor-doosan-m1013']);
+    expect(main).toEqual({ robot: 'armor-doosan-m1013', tool: 'parallel', place: arms[1].place, from: 'belt-1', to: 'belt-2', stand: arms[1].stand });
+    // Nobody waits for something that can't be kept.
+    const again = await stage('arm.json', '--compare', '--save', 'best.json');
+    expect([again.code, again.out, again.err]).toEqual([1, '', 'best.json is there already. Take another name, or delete it first.\n']);
+  });
+
   it.skipIf(!pack)('runs one with a robot of the library', async () => {
     const { code, out } = await stage('packing');
     expect([code, out]).toEqual([0, expect.stringMatching(/^Packing line, 10 min\n\n3\d\d parts an hour\n[^]+\nKUKA KR 16-2 +5\d +3\d%[^]+\nThe robot touches nothing\.\n$/)]);

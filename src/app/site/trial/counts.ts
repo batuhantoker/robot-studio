@@ -15,6 +15,8 @@ export interface Did extends Record<State, number> {
   name: string;
   parts: number;
   says: string;
+  /** At the end it doesn't get on: something is in its way, or out of its reach. */
+  stuck?: true;
 }
 
 export interface Counted {
@@ -59,7 +61,10 @@ export class Counts {
 
   end(): Counted {
     const { plant, plant: { tally, layout: { items } }, before, rate, robots } = this;
-    const went = tally.went - before.went, all = this.all.map((did) => ({ ...did, parts: did.parts + tally.of(did.id).parts, says: plant.says(did.id)?.text ?? '' })), person = ({ id }: Did) => isPerson(items.get(id));
+    const went = tally.went - before.went, all = this.all.map((did): Did => {
+      const { state, text = '', passing } = plant.says(did.id) ?? {};
+      return { ...did, parts: did.parts + tally.of(did.id).parts, says: text, ...(state === 'blocked' && passing && { stuck: true }) };
+    }), person = ({ id }: Did) => isPerson(items.get(id));
     return {
       // The stage's own rate only fades once nothing goes out any more.
       rate: went && rate, came: tally.came - before.came, went, turned: tally.turned - before.turned, onTheWay: tally.onTheWay.length, takes: tally.takes,

@@ -1,14 +1,17 @@
 /** `npm run stage`: works stages out without a browser. */
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MARK, packed } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
+import { type Tried, tried } from '@/app/site/trial/compare';
 import { type Result, trial } from '@/app/site/trial/run';
 import { listed } from '@/core/site/file/read';
 import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
 import { type Asked, USAGE, readArgs } from './args';
-import { type Library, type Place, armsIn, called, libraryAt } from './library';
+import { attempts, best, compareTold, withBest, written } from './compare';
+import { type Arm, type Library, type Place, armsIn, called, libraryAt } from './library';
 import { armsTold, kindsTold } from './lists';
 import { SIDE, besides, sideBySide } from './side';
 import { type Stage, stageFor } from './source';
@@ -21,12 +24,27 @@ const LOCAL = 'http://localhost:5173/';
 /** npm runs it in the project's folder, wherever its user is. */
 const here = process.env.INIT_CWD ?? process.cwd();
 
+const taken = (name: string) => new Wrong([`${name} is there already. Take another name, or delete it first.`]);
+
 /** A stage that somebody has written isn't written over. */
 async function put(name: string, text: string, flag: 'w' | 'wx'): Promise<void> {
   await writeFile(path.resolve(here, name), text, { flag }).catch((e: NodeJS.ErrnoException) => {
-    if (e.code === 'EEXIST') throw new Wrong([`${name} is there already. Take another name, or delete it first.`]);
-    throw new Wrong([`${name} can’t be written: ${e.code === 'ENOENT' ? 'there is no such folder' : e.message}.`]);
+    throw e.code === 'EEXIST' ? taken(name) : new Wrong([`${name} can’t be written: ${e.code === 'ENOENT' ? 'there is no such folder' : e.message}.`]);
   });
+}
+
+/** Writes the stage down, and says how to run it. */
+async function keep(name: string, { site, minutes }: Stage): Promise<string> {
+  const { name: called, ...rest } = fileOf(site);
+  await put(name, textOf({ name: called, ...(minutes > STRETCH && { minutes }), ...rest }), 'wx');
+  return `${called} is in ${name} now. Run it with: npm run stage -- ${name}`;
+}
+
+const all = (what: unknown): string => `${JSON.stringify(what, null, 2)}\n`;
+
+/** How far it is, for somebody who watches. */
+function progress(of: number): ((done: number) => void) | undefined {
+  if (process.stderr.isTTY) return (done) => process.stderr.write(done < of ? `\r${done} of ${of} tried` : '\r\x1b[K');
 }
 
 /** All of them, or everything that is wrong with any. */
@@ -44,8 +62,19 @@ async function stagesFor(words: readonly string[], read: (word: string) => Promi
   return all;
 }
 
+/** Prints how the arms do, before anything is written that could fail. */
+async function comparison(stage: Stage, { words: [, ...names], for: key, results, save }: Asked, root: string, arms: readonly Arm[]): Promise<string> {
+  if (save && existsSync(path.resolve(here, save))) throw taken(save);
+  const jobs = attempts(stage, arms, names, key), title = (i: number) => arms.find((a) => a.id === jobs[i].arm)!.title;
+  const got = (await sideBySide(root, jobs, progress(jobs.length))).map((r, i): Tried => (r instanceof Error ? { arm: jobs[i].arm, title: title(i), why: `Couldn’t be tried: ${r.message}` } : r)), its = best(got);
+  console.log(compareTold(jobs[0], got, arms));
+  if (results) await put(results, all(got.map((t) => written(jobs[0], t))), 'w');
+  return save && its ? `\n${await keep(save, { ...stage, site: withBest(jobs[0], its) })}` : '';
+}
+
 /** What it is asked for, as text; what it has counted is printed even where a stage couldn't run. */
-async function answer({ words, minutes, results, save, ...asked }: Asked, root: string, library: Library, run: (stage: Stage) => Promise<Result>): Promise<string> {
+async function answer(asked: Asked, root: string, library: Library, run: (stage: Stage) => Promise<Result>): Promise<string> {
+  const { words, minutes, results, save } = asked;
   if (asked.help) return USAGE;
   if (asked.kinds) {
     const no = words.filter((w) => !kindOf(w));
@@ -55,24 +84,21 @@ async function answer({ words, minutes, results, save, ...asked }: Asked, root: 
   if (asked.robots) return armsTold(called(armsIn(await library()), words));
   if (!words.length) throw new Wrong([USAGE]);
 
-  const stages = await stagesFor(words, (word) => stageFor(word, here, library, minutes)), [{ site }] = stages;
-  if (asked.link) return `${LOCAL}${MARK}${await packed(site)}`;
-  if (save) {
-    const { name, ...rest } = fileOf(site);
-    await put(save, textOf({ name, ...(stages[0].minutes > STRETCH && { minutes: stages[0].minutes }), ...rest }), 'wx');
-    return `${name} is in ${save} now. Run it with: npm run stage -- ${save}`;
-  }
+  const stages = await stagesFor(asked.compare ? words.slice(0, 1) : words, (word) => stageFor(word, here, library, minutes)), [first] = stages;
+  if (asked.link) return `${LOCAL}${MARK}${await packed(first.site)}`;
+  if (asked.compare) return comparison(first, asked, root, armsIn(await library()));
+  if (save) return keep(save, first);
 
-  const all = stages.length > 1 ? await sideBySide(root, stages) : [await run(stages[0]).catch((e: Error) => e)], ran = all.filter((r): r is Result => !(r instanceof Error));
+  const got = stages.length > 1 ? await sideBySide(root, stages) : [await run(first).catch((e: Error) => e)], ran = got.filter((r): r is Result => !(r instanceof Error));
   if (ran.length) console.log(stages.length > 1 ? compared(ran) : told(ran[0]));
-  if (results) await put(results, `${JSON.stringify(ran, null, 2)}\n`, 'w');
-  if (ran.length < all.length) throw new Wrong(all.flatMap((r, i) => (r instanceof Error ? [`${stages[i].site.name} can’t run: ${r.message}`] : [])));
+  if (results) await put(results, all(ran), 'w');
+  if (ran.length < got.length) throw new Wrong(got.flatMap((r, i) => (r instanceof Error ? [`${stages[i].site.name} can’t run: ${r.message}`] : [])));
   return '';
 }
 
 export async function main(args: string[], place: Place): Promise<number> {
   const library = libraryAt(place), run = async ({ site, minutes }: Stage) => trial(site, site.robots?.length ? await library() : null, { minutes });
-  if (args[0] === SIDE) return besides(run);
+  if (args[0] === SIDE) return besides(async (job) => ('arm' in job ? tried(job, await library()) : run(job)));
   try {
     const said = await answer(readArgs(args), place.root, library, run);
     if (said) console.log(said);

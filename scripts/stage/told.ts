@@ -9,7 +9,19 @@ export function table(rows: readonly (readonly string[])[], sides: string): stri
   return rows.map((row) => row.map((cell, i) => (sides[i] === 'l' ? cell.padEnd(wide[i]) : cell.padStart(wide[i]))).join('  ').trimEnd()).join('\n');
 }
 
-const percent = (share: number): string => `${Math.round(100 * share)}%`;
+export const percent = (share: number): string => `${Math.round(100 * share)}%`;
+
+/** In lines of a hundred letters at the most: what the first one begins with, and what the others do. */
+export function wrapped(text: string, first = '', others = ''): string[] {
+  const lines = [first];
+  let empty = true;
+  for (const word of text.split(' ')) {
+    if (!empty && lines.at(-1)!.length + word.length >= 100) [empty] = [true, lines.push(others)];
+    lines.push(`${lines.pop()}${empty ? '' : ' '}${word}`);
+    empty = false;
+  }
+  return lines;
+}
 
 /** What went wrong while it ran, each in a line, besides what the verdict says already. */
 export const troubles = ({ touches, problems, verdict }: Result): string[] => [
