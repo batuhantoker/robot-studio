@@ -1,0 +1,149 @@
+{
+  "sizes": {
+    "light": {
+      "low": 25000, "high": 55000, "estimate": true,
+      "source": "https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/", "also": ["https://millbrief.com/cost/industrial-robot-cost/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price. New arms from Japan and Europe that lift 3 to 12 kg cost this much with their controller."
+    },
+    "mid": {
+      "low": 45000, "high": 95000, "estimate": true,
+      "source": "https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/", "also": ["https://millbrief.com/cost/industrial-robot-cost/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price. New arms from Japan and Europe that lift 15 to 50 kg cost this much with their controller."
+    },
+    "heavy": {
+      "low": 80000, "high": 150000, "estimate": true,
+      "source": "https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/", "also": ["https://millbrief.com/cost/industrial-robot-cost/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price. New arms from Japan and Europe that lift 60 to 220 kg cost this much with their controller."
+    },
+    "huge": {
+      "low": 130000, "high": 280000, "estimate": true,
+      "source": "https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/", "also": ["https://millbrief.com/cost/industrial-robot-cost/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price. New arms from Japan and Europe that lift 250 kg and more cost this much with their controller."
+    }
+  },
+  "arms": {
+    "ur5e": {
+      "low": 39083, "high": 40981, "source": "https://automationdistribution.com/universal-robots-ur5e-collaborative-robot", "seen": "2026-12-27"
+    },
+    "armor-ur5e": {
+      "low": 39083, "high": 40981, "source": "https://automationdistribution.com/universal-robots-ur5e-collaborative-robot", "seen": "2026-12-27"
+    },
+    "armor-ur10e": {
+      "low": 44636, "high": 52674, "source": "https://www.machinetoolproducts.com/universal-robots-ur12e-collaborative-robot-e-series-12-5kg-payload-1300mm-reach", "also": ["https://automationdistribution.com/universal-robots-ur12e-collaborative-robot/"], "seen": "2026-12-27",
+      "note": "The price of the UR12e, which has taken its place: it lifts and reaches as much."
+    },
+    "armor-ur16e": {
+      "low": 51979, "high": 61232, "source": "https://www.machinetoolproducts.com/universal-robots-ur16e-collaborative-robot-e-series-16kg-payload-900mm-reach", "also": ["https://automationdistribution.com/universal-robots-ur16e-collaborative-robot/"], "seen": "2026-12-27"
+    },
+    "armor-ur-series": {
+      "low": 58284, "high": 63314, "source": "https://automationdistribution.com/universal-robots-ur15-collaborative-robot/", "seen": "2026-12-27"
+    },
+    "armor-fanuc-crx10ia": {
+      "low": 46025, "high": 51434, "source": "https://www.machinetoolproducts.com/fanuc-crx-10ia-collaborative-robot-crx-series-10kg-payload-1249mm-reach", "also": ["https://vention.com/parts/fanuc-crx-10ia-collaborative-robot-arm-1923"], "seen": "2026-12-27"
+    },
+    "armor-fanuc-crx20ia-l": {
+      "low": 55889, "high": 62615, "source": "https://www.machinetoolproducts.com/fanuc-crx-20ia-l-collaborative-robot-crx-series-20kg-payload-1418mm-reach", "also": ["https://vention.io/parts/fanuc-crx-20ial-collaborative-robot-arm-2154"], "seen": "2026-12-27"
+    },
+    "armor-fanuc-crx30ia": {
+      "low": 60868, "high": 67989, "source": "https://www.machinetoolproducts.com/fanuc-crx-30ia-collaborative-robot-crx-series-30kg-payload-1889mm-reach", "also": ["https://vention.io/parts/fanuc-crx-25ia-collaborative-robot-2155"], "seen": "2026-12-27"
+    },
+    "armor-doosan-m1013": {
+      "low": 42000, "high": 42250, "source": "https://vention.io/parts/doosan-m1013-collaborative-robot-1975", "also": ["https://robotcosts.com/robots/doosan-robotics-m1013/"], "seen": "2026-12-27"
+    },
+    "armor-abb-crb15000": {
+      "low": 34000, "high": 57480, "source": "https://www.roboticscenter.ai/store/product/abb-gofa-crb-15000", "also": ["https://us.rs-online.com/product/abb-robotics/crb15000-config1/73598721/"], "seen": "2026-12-27",
+      "note": "The two dealers are far apart, so ask for an offer."
+    },
+    "armor-dobot-cr5": {
+      "low": 23350, "high": 23350, "source": "https://robotcosts.com/robots/dobot-cr5a/", "seen": "2026-12-27",
+      "note": "The price of the CR5A, the model that is sold now."
+    },
+    "armor-kinova-gen3": {
+      "low": 29900, "high": 35793, "source": "https://robotcosts.com/robots/kinova-gen3/", "also": ["https://www.robotshop.com/products/kinova-gen3-robot-7dof-l53"], "seen": "2026-12-13",
+      "note": "The lower price is for six joints, the higher for seven."
+    },
+    "armor-unitree-z1": {
+      "low": 14042, "high": 20799, "source": "https://www.robotshop.com/products/unitree-z1-pro-robot-arm", "also": ["https://www.roboticscenter.ai/store/product/unitree-z1"], "seen": "2026-12-13"
+    },
+    "armor-fanuc-m20id-12": {
+      "low": 38000, "high": 55000, "estimate": true, "source": "https://www.ballardintl.com/product/fanuc-m-20id-12l-r30ib-plus-7qx252903896/", "also": ["https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/"], "seen": "2026-12-27",
+      "note": "A dealer in surplus robots has an unused one at the lower price. The higher one is the most that new arms for up to 12 kg cost."
+    },
+    "armor-fanuc-p350ia": {
+      "low": 87500, "high": 87500, "source": "https://revelationmachinery.com/product/fanuc-p-350i-c1d1-robot-w-r-30ib-plus-control-box-2023-3-new/", "seen": "2026-12-27",
+      "note": "An unused one of 2023 at a dealer in surplus robots. It is made for painting, where the air could catch fire."
+    },
+    "armor-mitsubishi-rv13frl": {
+      "low": 47228, "high": 69280, "source": "https://www.powermotionstore.com/products/RV13FRLD", "also": ["https://automation-warehouse.com/products/rv-13frl-d"], "seen": "2026-12-27",
+      "note": "The lower price is for one from surplus stock."
+    },
+    "armor-kawasaki-rs013n": {
+      "low": 38000, "high": 69280, "estimate": true, "source": "https://www.powermotionstore.com/products/RV13FRLD", "also": ["https://www.ballardintl.com/product/fanuc-m-20id-12l-r30ib-plus-7qx252903896/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price. The FANUC M-20iD/12L and the Mitsubishi RV-13FRL, which lift about as much, cost this at dealers."
+    },
+    "armor-abb-irb4600": {
+      "low": 33000, "high": 95000, "estimate": true, "source": "https://roboticsintegration.com/used-robots/used-abb-robots/", "also": ["https://www.evsint.com/how-much-does-an-industrial-robot-cost-pricing-guide-2026/"], "seen": "2026-12-27",
+      "note": "No dealer shows a price for a new one. A dealer in surplus robots has its sister for 45 kg, unused, at the lower price; the higher one is the most that new arms for up to 50 kg cost."
+    },
+    "armor-abb-irb120": "light",
+    "armor-abb-irb2400": "light",
+    "armor-epson-c8-c901s": "light",
+    "armor-fanuc-lrmate-200id": "light",
+    "armor-kawasaki-rs007l": "light",
+    "armor-kuka-kr3": "light",
+    "armor-kuka-kr6": "light",
+    "armor-kuka-kr8-arc": "light",
+    "armor-mitsubishi-rv2fr": "light",
+    "armor-mitsubishi-rv4fr": "light",
+    "armor-mitsubishi-rv4frl": "light",
+    "armor-mitsubishi-rv7frl": "light",
+    "armor-mitsubishi-rv8crl": "light",
+    "armor-kawasaki-rs015x": "mid",
+    "armor-kawasaki-rs025n": "mid",
+    "armor-kuka-kr16": "mid",
+    "armor-staubli-rx160": "mid",
+    "armor-abb-irb6640": "heavy",
+    "armor-abb-irb6700": "heavy",
+    "armor-fanuc-r2000ic-165f": "heavy",
+    "armor-kawasaki-bxp135x": "heavy",
+    "armor-kawasaki-bxp210l": "heavy",
+    "armor-kawasaki-rs080n": "heavy",
+    "armor-mitsubishi-rv80fr": "heavy",
+    "armor-kawasaki-bx300l": "huge"
+  },
+  "tools": {
+    "parallel": {
+      "low": 5700, "high": 8416, "source": "https://vention.com/parts/robotiq-hand-e-c10-gripper-kit-for-ur-5985", "also": ["https://automationdistribution.com/robotiq-hnd-es-ur-kit-ur-kit-hand-e-for-e-series/"], "seen": "2026-12-27"
+    },
+    "vacuum_pad": {
+      "low": 6824, "high": 7677, "source": "https://www.machinetoolproducts.com/onrobot-vgp20-powerful-electric-vacuum-gripper-cardboard-box-palletizing-up-to-20kg-payload", "also": ["https://vention.com/parts/onrobot-vgp20-vacuum-gripper-1236", "https://automationdistribution.com/onrobot-vgp20-vacuum-gripper-for-collaborative-robots/"], "seen": "2026-12-27"
+    },
+    "suction": {
+      "low": 4760, "high": 8479, "source": "https://www.electromate.com/vacuum-grippers/", "also": ["https://automationdistribution.com/robotiq-vac-es-ur-epick-kit1-epick-kit-for-e-series-for-ur-1-cup/"], "seen": "2026-12-27"
+    },
+    "three_finger": {
+      "low": 5882, "high": 5942, "source": "https://www.roboticscenter.ai/store/brand/onrobot", "also": ["https://www.machinetoolproducts.com/onrobot-3fg15-long-stroke-3-finger-centric-gripper-up-to-15kg-payload"], "seen": "2026-12-27"
+    },
+    "carton_clamp": {
+      "low": 13161, "high": 13356, "source": "https://www.machinetoolproducts.com/onrobot-2fgp20-versatile-electric-gripper-for-palletizing-and-slip-sheet-handling-up-to-20kg-payload", "also": ["https://www.roboticscenter.ai/store/brand/onrobot"], "seen": "2026-12-27"
+    },
+    "magnet": {
+      "low": 3158, "high": 3158, "source": "https://www.machinetoolproducts.com/onrobot-mg10-electric-magnetic-gripper-up-to-10kg-payload", "seen": "2026-12-27"
+    },
+    "soft_gripper": {
+      "low": 4510, "high": 4510, "source": "https://www.machinetoolproducts.com/onrobot-soft-gripper-sg-flexible-certified-food-grade-gripper-up-to-2-2kg-payload", "seen": "2026-12-27",
+      "note": "Its fingers are bought separately."
+    }
+  },
+  "round": {
+    "stand": {
+      "low": 900, "high": 5800, "source": "https://vention.com/blogs/industrial-automation-design/fanuc-robot-costs-guide-1004", "also": ["https://www.ballardintl.com/product/fanuc-m-20id-12l-r30ib-plus-7qx252903896/"], "seen": "2026-12-27"
+    },
+    "fence": {
+      "low": 6000, "high": 13000, "source": "https://vention.com/blogs/industrial-automation-design/fanuc-robot-costs-guide-1004", "seen": "2026-12-27"
+    },
+    "safety": {
+      "low": 2000, "high": 3800, "source": "https://vention.com/blogs/industrial-automation-design/fanuc-robot-costs-guide-1004", "seen": "2026-12-27"
+    }
+  }
+}
