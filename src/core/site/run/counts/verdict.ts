@@ -33,9 +33,12 @@ const UNSURE = 0.2;
 const SOON = 60;
 const IN = { name: 'Parts in' }, OUT = { name: 'Parts out' };
 
+/** What parts are brought to. */
+const fedBy = (ways: Leads): Set<string> => new Set([...ways.values()].flat().map(({ to }) => to));
+
 /** Parts in, storage that people take from, and what only a robot brings parts to. */
 function sourcesOf(plant: Plant, ways: Leads): Source[] {
-  const { layout: { items }, tally } = plant, fed = new Set([...ways.values()].flat().map(({ to }) => to));
+  const { layout: { items }, tally } = plant, fed = fedBy(ways);
   return [...items].flatMap(([id, p]): Source[] => {
     if (isStart(p)) return [{ id, waits: id, least: LATE }];
     if (fed.has(id)) return [];
@@ -142,8 +145,8 @@ function pace(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | 
   if (found.after) return { words: waitsAt(plant, found.after) };
   if (!by.length) return { words: ['The line is full. ', ...(late ? [{ thing: late.waits }, ' waits for room.'] : [])] };
   const names = by.flatMap((thing, i): Word[] => [...(i ? [i < by.length - 1 ? ', ' : ' and '] : []), { thing }]), many = by.length > 1, who = many || isPerson(items.get(by[0]));
-  // Parts of other lines go out as well, at another pace.
-  const own = feeding(ways, sources, found), ends = outlets(plant), alone = sources.every(({ id }) => own.includes(id) || !reached(ways, id).some((x) => ends.includes(x)));
+  // Parts that never come there go out as well, at another pace.
+  const fed = fedBy(ways), ends = outlets(plant), alone = [...items.keys()].filter((id) => !fed.has(id) && tally.of(id).left).map((id) => reached(ways, id)).every((way) => way.some((x) => by.includes(x)) || !way.some((x) => ends.includes(x)));
   const waiting = found === here && !found.yet ? lates.filter(({ id, waits }) => !by.includes(waits) && reached(ways, id).some((x) => by.includes(x))).map(({ waits }) => waits) : [];
   return { words: [...names, ` ${many ? 'set' : 'sets'} the pace${alone ? '' : ` of ${who ? 'their' : 'its'} line${many ? 's' : ''}`}: `, `${duration(every!)} a part.`, ...waitFor(waiting, who ? 'them' : 'it')] };
 }

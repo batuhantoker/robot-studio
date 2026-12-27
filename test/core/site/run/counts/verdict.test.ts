@@ -164,6 +164,14 @@ describe('a line that keeps up', () => {
     expect(heard(1, items)).toEqual(['The first part is on its way.', 'The first part is out.', '[Parts in] sets the pace: 1.7 s a part.']);
   });
 
+  it('is still told from the pace of another line that has only just run dry', () => {
+    const more = [item('pallet-1', 0, 12, 0, { cartons: 1 }), item('operator-5', 1, 10, 0, { from: 'pallet-1', to: 'belt-9' }), ...chain(at(2, 10), ['belt-9'], ['outfeed-9'])], plant = go(new Plant(site(...milling(45), ...more)), 4);
+    expect(plant.on('pallet-1').length).toBe(0);
+    expect(said(plant)).toBe('[CNC mill] sets the pace of its line: 53 s a part. [Parts in] waits for it.');
+    // After ten minutes nothing is left of it.
+    expect(said(go(plant, 14))).toBe('[CNC mill] sets the pace: 53 s a part. [Parts in] waits for it.');
+  });
+
   it('never names the first of two who is a little quicker, however long it takes to tell', () => {
     const names = heard(20, benches(20, 23)).filter((words) => words.includes('sets the pace')).map((words) => words.split(' sets')[0]);
     expect(new Set(names)).toEqual(new Set(['[Operator 2]']));
