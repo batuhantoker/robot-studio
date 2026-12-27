@@ -20,13 +20,13 @@ export interface Opened {
 }
 
 /** The stage as this library has its robots, without places that nobody stands at. */
-function manned(site: Site, catalog: Catalog | null): Received {
+export function manned(site: Site, catalog: Catalog | null): Received {
   const came = received(site, buildEntries(catalog, []), catalog), there = new Set(came.library.map((e) => e.id));
   return { ...came, site: { ...came.site, robots: (came.site.robots ?? []).filter(({ entry }) => entry && there.has(entry)) } };
 }
 
 /** One after the other: two robots that load at once may not fit into the memory. */
-async function loaded({ site: { robots = [] }, library, tools }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
+export async function loaded({ site: { robots = [] }, library, tools }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
   const all = new Map<string, RobotSession>();
   for (const { key, entry } of robots) {
     const its = library.find((e) => e.id === entry)!;
@@ -35,15 +35,23 @@ async function loaded({ site: { robots = [] }, library, tools }: Received, catal
   return all;
 }
 
-/** Another `seed` gives the stage other luck. So much of its work is `behind` it (s); a link begins with empty belts. */
-export async function opened(sent: Site, catalog: Catalog | null, { seed, behind = BEHIND }: { seed?: number; behind?: number } = {}): Promise<Opened> {
+export interface Opening {
+  /** Another one gives the stage other luck. */
+  seed?: number;
+  /** So much of its work is behind it (s); a link begins with empty belts. */
+  behind?: number;
+  /** Robots that have loaded already, by their places: whoever has them disposes of them. */
+  there?: ReadonlyMap<string, RobotSession>;
+}
+
+export async function opened(sent: Site, catalog: Catalog | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
   const came = manned(sent, catalog), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
   plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
   if (behind) plant.team.findsWork();
-  const sessions = await loaded(came, catalog);
+  const sessions = there ?? await loaded(came, catalog);
   return {
     plant, crew: crewOn(plant, sessions), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
-    dispose: () => sessions.forEach((s) => s.dispose()),
+    dispose: () => { if (!there) sessions.forEach((s) => s.dispose()); },
   };
 }

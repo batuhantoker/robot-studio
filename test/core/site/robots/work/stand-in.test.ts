@@ -25,6 +25,17 @@ describe('somebody stands in for a robot', () => {
     }
   });
 
+  it('and tells whoever watches what it brings', () => {
+    const plant = empty([...feed(8), ...away(2, 0.35, 0)], ACROSS), did: string[] = [];
+    plant.team.standsIn(() => void runs(plant, 60), (key, { task: { from, to }, good, lies, places: [place] }) => {
+      did.push([key, from, to].join());
+      expect(Math.hypot(plant.poseOf(good).x - place.x, plant.poseOf(good).y - place.y)).toBeLessThan(0.01);
+      expect(Math.hypot(place.x - lies.x, place.y - lies.y)).toBeGreaterThan(0.3);
+    });
+    expect(new Set(did)).toEqual(new Set(['main,belt-1,belt-2']));
+    expect(did.length).toBe(plant.tally.of('main').parts);
+  });
+
   it('but takes only what lies still, and has nothing in its hands afterwards', () => {
     const plant = empty([...feed(8), ...away(2, 0.35, 0)], ACROSS), were = new Map<string, number>();
     let most = 0;

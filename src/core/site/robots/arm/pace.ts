@@ -15,13 +15,16 @@ const STAYS = 1e-6;
 
 type Paced = Pick<Arm, 'chain' | 'tool' | 'fast' | 'cobot'>;
 
+/** How fast its joints go at the most (rad/s, m/s), and any part of it (m/s). */
+export const mostOf = ({ chain, fast, cobot }: Pick<Paced, 'chain' | 'fast' | 'cobot'>): { joints: number[]; parts: number } =>
+  ({ joints: chain.joints.map((j, k) => Math.min(fast?.[k] ?? (j.type === 'hinge' ? TURNS : SLIDES), WHIRLS)), parts: cobot ? BESIDE : PARTS });
+
 /** Where its joints and its tool's working end are. */
 const places = (arm: Paced, q: readonly number[]): Vec3[] => [...chainFrames(arm.chain, q).origins, endOf(arm, q).p];
 
 /** `stops` are poses it comes to rest at on the way, by their place in the list. */
 export function paced(arm: Paced, poses: Poses, stops: readonly number[] = []): Leg {
-  const n = poses.length, last = n - 1, parts = arm.cobot ? BESIDE : PARTS;
-  const most = arm.chain.joints.map((j, k) => { const fast = Math.min(arm.fast?.[k] ?? (j.type === 'hinge' ? TURNS : SLIDES), WHIRLS); return { fast, hard: fast / RISES }; });
+  const n = poses.length, last = n - 1, { joints, parts } = mostOf(arm), most = joints.map((fast) => ({ fast, hard: fast / RISES }));
   if (poses.every((q) => q.every((v, k) => Math.abs(v - poses[0][k]) < STAYS))) return { time: 0, at: () => [...poses[0]] };
   // It has to get going in between.
   if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]]);

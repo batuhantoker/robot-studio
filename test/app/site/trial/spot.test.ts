@@ -1,0 +1,59 @@
+/** Where a robot of the library would stand best on a stage, and why it can't do the job anywhere. */
+import { describe, expect, it } from 'vitest';
+import type { Catalog } from '@/app/library/catalog';
+import { opened } from '@/app/site/trial/open';
+import { trial } from '@/app/site/trial/run';
+import { jobOn, movedTo, spotFor } from '@/app/site/trial/spot';
+import type { Site } from '@/core/site/types';
+import { fetchFromPack, pack, robots } from '../../../support/pack';
+import { away, feed } from '../../../support/site/arms';
+import { item, site } from '../../../support/site/made';
+
+const catalog = { robots } as Catalog, FAR = { x: 3, y: -3, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
+/** Metal blocks go from one belt to the other, and the robot stands far off. */
+const across = (robot: string, tool = 'parallel', more: Partial<Site> = {}): Site => ({ ...site(...feed(8), ...away(2, 0.6, 0.5)), robots: [{ key: 'main', entry: `cad:armor-${robot}&tool=${tool}`, at: FAR, set: ACROSS }], ...more });
+
+describe('a robot at another place', () => {
+  it('has its job there, on its stand, and everybody else stays where they are', () => {
+    const two: Site = { ...across('ur10e'), robots: [...across('ur10e').robots!, { key: 'r2', entry: 'cad:x', at: { x: 1, y: 2, yaw: 3 } }] }, to = { at: { x: 0.1, y: 0.2, yaw: 0.3 }, stand: 0.7 };
+    expect(movedTo(two, 'main', to)).toEqual({ ...two, robots: [{ ...two.robots![0], at: to.at, set: { ...ACROSS, stand: 0.7 } }, two.robots![1]] });
+  });
+
+  it('is asked for the same, whoever it is and wherever it stands', () => {
+    const [one, other] = [across('ur10e'), movedTo(across('panda'), 'main', { at: { x: 0, y: 0, yaw: 0 }, stand: 0.5 })].map((s) => jobOn(s, 'main'));
+    expect(one.length).toBeGreaterThan(0);
+    expect(other).toEqual(one);
+    expect(jobOn({ ...across('ur10e'), robots: [{ key: 'main', at: FAR }] }, 'main')).toEqual([]);
+  });
+});
+
+describe.skipIf(!pack)('the best place for a robot of the library', () => {
+  it('is one where it brings all that comes, and stands in nothing', async () => {
+    fetchFromPack();
+    const stage = across('doosan-m1013'), place = await spotFor(stage, 'main', catalog);
+    if (typeof place === 'string') throw new Error(place);
+    const { robots: [arm], touches, came } = await trial(movedTo(stage, 'main', place), catalog, { minutes: 10 });
+    expect(touches).toEqual([]);
+    expect(arm.blocked).toBe(0);
+    expect(arm.parts).toBeGreaterThan(came - 3);
+  });
+
+  it('isn’t there for one that can’t do the job, and it says why', async () => {
+    fetchFromPack();
+    expect(await spotFor(across('ur5e', 'vacuum_pad', { items: [...feed(8).map((i) => (i.kind === 'infeed' ? { ...i, set: { ...i.set, what: 'carton' } } : i)), ...away(2, 0.6, 0.5)] }), 'main', catalog)).toBe('A carton is too heavy for it');
+    expect(await spotFor(across('ur10e', 'parallel', { items: [...feed(8), ...away(2, 6, 0.5)] }), 'main', catalog)).toBe('Can’t reach Belt and Belt 2 from one place');
+    expect(await spotFor({ ...across('ur10e'), items: [item('belt-1', 0, 0)] }, 'main', catalog)).toBe('Has nothing to do there');
+  });
+
+  it('is looked for with one that has loaded, and it stays loaded', async () => {
+    fetchFromPack();
+    const stage = movedTo(across('ur10e'), 'main', { at: { x: 0, y: -0.2, yaw: Math.PI / 2 }, stand: 0.6 }), first = await opened(stage, catalog), there = new Map(first.crew.map((m) => [m.key, m.session]));
+    let gone = 0;
+    for (const s of there.values()) { const { dispose } = s; s.dispose = () => { gone++; dispose.call(s); }; }
+    const again = await opened(stage, catalog, { there });
+    again.dispose();
+    expect([again.crew.length, gone]).toEqual([1, 0]);
+    first.dispose();
+    expect(gone).toBe(1);
+  });
+});
