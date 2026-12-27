@@ -2,7 +2,7 @@
 import { fork } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import type { Attempt, Tried } from '@/app/site/trial/compare';
+import type { Attempt, Tried } from '@/app/site/compare/tried';
 import type { Result } from '@/app/site/trial/run';
 import type { Stage } from './source';
 

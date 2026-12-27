@@ -1,7 +1,7 @@
 /** Which arm to take of those that were tried, and why. */
 import { EVEN, cheapest, quickest } from '../../../core/cost/choice';
 import { listed } from '../../../core/site/file/read';
-import { type Able, type Tried, isAble } from './compare';
+import { type Able, type Tried, isAble } from './tried';
 
 /** Of those that make about as much as the quickest the one that costs least; null where none can do it. */
 export const best = (all: readonly Tried[]): Able | null => cheapest(quickest(all.filter(isAble)));

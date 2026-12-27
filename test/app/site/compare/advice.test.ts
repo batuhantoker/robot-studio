@@ -1,13 +1,13 @@
 /** Which arm to take, in words that hold for whatever was tried. */
 import { describe, expect, it } from 'vitest';
-import { advice, best } from '@/app/site/trial/advice';
-import type { Able, Tried } from '@/app/site/trial/compare';
+import { advice, best } from '@/app/site/compare/advice';
+import type { Able, Tried } from '@/app/site/compare/tried';
 
 const able = (title: string, rate: number, low: number, high = low, unpriced = 0): Able => ({
   arm: title, title, rate, works: 0.4, verdict: `${title} keeps up.`, place: { at: { x: 0, y: 0, yaw: 0 }, stand: 0 }, parts: [], cost: { low, high, estimate: false, unpriced },
 });
 const FAST = able('Fast', 170, 60000, 90000), GOOD = able('Good', 164, 50000, 60000), SLOW = able('Slow', 120, 30000), NO: Tried = { arm: 'no', title: 'No', why: 'Can’t reach Belt' };
-const EVEN = 'What is within 5% of the most counts as the same.';
+const EVEN = 'What is within 10% of the most counts as the same.';
 
 describe('the arm to take', () => {
   it('is the one of the quickest that costs least, and one that costs even less is told', () => {

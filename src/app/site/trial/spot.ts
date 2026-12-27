@@ -7,12 +7,11 @@ import { type Need, needsOf } from '../../../core/site/robots/spot/needs';
 import { Plant } from '../../../core/site/run/plant';
 import type { Placement, Site } from '../../../core/site/types';
 import { boltedAt } from '../../../scene/viewport/stand';
-import type { Catalog } from '../../library/catalog';
 import type { RobotSession } from '../../robots/session';
 import { raise } from '../../robots/stand';
 import { bodyOf } from '../robots';
 import { handOf } from '../work/hand';
-import { loaded, manned, opened } from './open';
+import { type Shelf, loaded, manned, opened } from './open';
 
 /** So long it is tried at a place to see how quick it is there, and so long at the best one, until a pallet is full, to see that it gets on. By then something has to be done (s). */
 const TRY = 300, PROOF = 900, BEGINS = 120;
@@ -48,8 +47,8 @@ function* found(site: Site, key: string, sessions: ReadonlyMap<string, RobotSess
 }
 
 /** How quick it is there, in the middle of what the stage does: seconds from one good to the next, and some for being busy. A text says why it doesn't get on. */
-async function pace(site: Site, key: string, catalog: Catalog | null, there: ReadonlyMap<string, RobotSession>, seconds: number): Promise<number | string> {
-  const { plant, plant: { team, tally } } = await opened(site, catalog, { there }), { parts } = tally.of(key);
+async function pace(site: Site, key: string, shelf: Shelf | null, there: ReadonlyMap<string, RobotSession>, seconds: number): Promise<number | string> {
+  const { plant, plant: { team, tally } } = await opened(site, shelf, { there }), { parts } = tally.of(key);
   let did = 0, last = 0;
   for (let t = 1; t <= seconds; t++) {
     plant.advance(1);
@@ -81,12 +80,12 @@ async function bestOf(all: Generator<Fit, string>, goes: (place: Place, seconds:
 }
 
 /** `needs` are the same for whatever robot does the job. A text says why there is no place for it. */
-export async function spotFor(sent: Site, key: string, catalog: Catalog | null, needs = jobOn(sent, key)): Promise<Place | string> {
-  const came = manned(sent, catalog), { site } = came;
+export async function spotFor(sent: Site, key: string, shelf: Shelf | null, needs = jobOn(sent, key)): Promise<Place | string> {
+  const came = manned(sent, shelf), { site } = came;
   if (!needs.length) return 'Has nothing to do there';
-  const sessions = await loaded(came, catalog);
+  const sessions = await loaded(came, shelf);
   try {
-    return await bestOf(found(site, key, sessions, needs), (place, seconds) => pace(movedTo(site, key, place), key, catalog, sessions, seconds));
+    return await bestOf(found(site, key, sessions, needs), (place, seconds) => pace(movedTo(site, key, place), key, shelf, sessions, seconds));
   } finally {
     sessions.forEach((s) => s.dispose());
   }

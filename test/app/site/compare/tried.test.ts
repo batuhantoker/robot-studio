@@ -1,7 +1,7 @@
 /** Another arm in the place of a robot: what it brings there and what it costs, or why it can't do the job. */
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
-import { type Able, type Attempt, isAble, tried, trouble, withArm } from '@/app/site/trial/compare';
+import { type Able, type Attempt, isAble, tried, trouble, withArm } from '@/app/site/compare/tried';
 import type { Did } from '@/app/site/trial/counts';
 import { jobOn } from '@/app/site/trial/spot';
 import type { Site } from '@/core/site/types';

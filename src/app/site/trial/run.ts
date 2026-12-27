@@ -4,9 +4,8 @@ import { type Problem, type Words, about } from '../../../core/site/check/proble
 import { stuck } from '../../../core/site/check/stuck';
 import { type Word, verdict } from '../../../core/site/run/counts/verdict';
 import type { Site } from '../../../core/site/types';
-import type { Catalog } from '../../library/catalog';
 import { type Counted, Counts, STRETCH } from './counts';
-import { opened } from './open';
+import { type Shelf, opened } from './open';
 import { type Touch, Touches } from './touches';
 
 /** About a frame of the app (s), a binary fraction so that times add up exactly, and how many of them lie between two looks at what touches. */
@@ -28,8 +27,8 @@ export interface Run {
   seed?: number;
 }
 
-export async function trial(site: Site, catalog: Catalog | null, { minutes, seed }: Run): Promise<Result> {
-  const { plant, crew, names, dispose } = await opened(site, catalog, { seed }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
+export async function trial(site: Site, shelf: Shelf | null, { minutes, seed }: Run): Promise<Result> {
+  const { plant, crew, names, dispose } = await opened(site, shelf, { seed }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
   for (let left = minutes; left > 0; left -= STRETCH) {
     const now = Math.min(left, STRETCH);
     for (let i = 0; i < (60 * now) / FRAME; i++) {

@@ -7,7 +7,7 @@ const names = (all: readonly { name: string }[]) => all.map((a) => a.name);
 
 describe('the quickest', () => {
   it('are all that chance could have put first', () => {
-    expect(names(quickest([one('a', 100, 1), one('b', 95, 1), one('c', 94.9, 1), one('d', 60, 1)]))).toEqual(['a', 'b']);
+    expect(names(quickest([one('a', 100, 1), one('b', 90, 1), one('c', 89.9, 1), one('d', 60, 1)]))).toEqual(['a', 'b']);
     expect(quickest([])).toEqual([]);
   });
 });

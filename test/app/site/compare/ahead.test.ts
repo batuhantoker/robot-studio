@@ -1,6 +1,6 @@
 /** What rules an arm out before it is loaded: nothing here needs the robots themselves. */
 import { expect, it } from 'vitest';
-import { ruledOut } from '@/app/site/trial/ahead';
+import { ruledOut } from '@/app/site/compare/ahead';
 import { jobOn } from '@/app/site/trial/spot';
 import { layout } from '@/core/site/layout';
 import type { EffectorKind } from '@/core/robot/schema/types';

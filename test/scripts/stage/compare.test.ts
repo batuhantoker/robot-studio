@@ -1,11 +1,11 @@
 /** `--compare`: which arms are tried and with what, what is said about them, and which one it comes down to. */
 import { describe, expect, it } from 'vitest';
-import type { Able, Tried } from '@/app/site/trial/compare';
+import type { Arm } from '@/app/site/compare/arms';
+import type { Able, Tried } from '@/app/site/compare/tried';
 import type { Price } from '@/core/cost/types';
 import type { Placement, Site } from '@/core/site/types';
 import { attempts, compareTold, withBest, written } from '../../../scripts/stage/compare';
 import { partsTold, sum } from '../../../scripts/stage/cost';
-import type { Arm } from '../../../scripts/stage/library';
 import { away, feed } from '../../support/site/arms';
 import { site } from '../../support/site/made';
 
@@ -58,7 +58,7 @@ describe('what it comes down to', () => {
       'KUKA KR 6         120      40%    10 kg  [1.2, -0.5, 90]                   $30,000', '',
       'Take the UR10e: of the 2 that make the most, it costs the least.', 'With it: UR10e keeps up.',
       'The KUKA KR 6 costs the least of all, and makes 29% less than the quickest.',
-      'What is within 5% of the most counts as the same.', '',
+      'What is within 10% of the most counts as the same.', '',
       'UR10e  $50,000 to 60,000  With its controller.', '',
       'Prices were looked up on 2026-12-27, for new parts. Tax, freight, cables, programming and', 'setting up aren’t in them.',
       'No fence is in it, as this arm is made to work beside people. A risk assessment has to confirm that.', '',

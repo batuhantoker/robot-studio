@@ -3,9 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Catalog } from '@/app/library/catalog';
-import { pack, robots } from '../../support/pack';
-import { armsIn, called, libraryAt } from '../../../scripts/stage/library';
+import { called, libraryAt } from '../../../scripts/stage/library';
 
 const root = mkdtempSync(path.join(tmpdir(), 'library-')), far = 'https://pack.example/robots/';
 afterEach(() => {
@@ -44,12 +42,5 @@ describe('the arms', () => {
   it('are found by any words of their name or id', () => {
     const all = [{ id: 'armor-ur5e', title: 'Universal Robots UR5e' }, { id: 'armor-kuka-kr16', title: 'KUKA KR 16-2' }];
     expect([['ur5E'], ['KR', '16'], ['robots', 'armor'], ['kuka', 'ur5e'], []].map((words) => called(all, words).length)).toEqual([1, 1, 1, 0, 2]);
-  });
-
-  it.skipIf(!pack)('are those that take a tool, by name', () => {
-    const arms = armsIn({ robots } as Catalog), names = arms.map((a) => a.title);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-    expect(arms.find((a) => a.id === 'armor-ur10e')).toMatchObject({ title: 'Universal Robots UR10e', payload: 12.5 });
-    expect(arms.some((a) => a.id === 'armor-husky' || a.id === 'armor-spot')).toBe(false);
   });
 });

@@ -7,8 +7,8 @@ export interface Candidate {
   cost: Total;
 }
 
-/** Counted over ten minutes, less of a difference than this may be chance. */
-export const EVEN = 0.05;
+/** A stand-in for the real stage isn’t better than this: less of a difference may be chance. */
+export const EVEN = 0.1;
 
 const about = ({ cost: { low, high } }: Candidate): number => (low + high) / 2;
 

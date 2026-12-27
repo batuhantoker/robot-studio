@@ -1,9 +1,9 @@
 /** What there is to write a stage with: the kinds of things with their settings, and the arms. */
+import type { Arm } from '@/app/site/compare/arms';
 import { allowed } from '@/core/site/file/read';
 import type { Field, Kind } from '@/core/site/kind';
 import { GROUPS, kindOf } from '@/core/site/kinds';
 import { PLACE } from '@/core/site/robots/fields';
-import type { Arm } from './library';
 import { table } from './told';
 
 /** "goes from 0.5 to 12 m", and how it comes. */

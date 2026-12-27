@@ -1,12 +1,14 @@
 /** Questions that take a while, each in a worker of its own: what robots take of the memory is only given back with it. */
-import type { Catalog } from '../../../library/catalog';
+import type { Shelf } from '../../trial/open';
 import type { Asks } from './answers';
 import type { Answer } from './worker';
 
 type Beside = Pick<Worker, 'postMessage' | 'terminate'> & { onmessage: ((e: MessageEvent<Answer>) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
 
 interface Waiting {
-  question: { ask: keyof Asks; of: unknown };
+  question: { ask: keyof Asks; of: unknown; shelf: Shelf };
+  /** Its turn has come. */
+  begins?(): void;
   done(gives: unknown): void;
   fail(e: Error): void;
 }
@@ -18,12 +20,12 @@ export class Aside {
   private readonly waiting: Waiting[] = [];
   private readonly busy = new Set<Beside>();
 
-  constructor(private readonly catalog: () => Catalog | null, private readonly make: () => Beside = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), private readonly many = room()) {}
+  constructor(private readonly make: () => Beside = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), private readonly many = room()) {}
 
   /** In turn. It never comes back once `stop` was called. */
-  ask<K extends keyof Asks>(ask: K, of: Asks[K]['of']): Promise<Asks[K]['gives']> {
+  ask<K extends keyof Asks>(ask: K, of: Asks[K]['of'], shelf: Shelf, begins?: () => void): Promise<Asks[K]['gives']> {
     return new Promise((done, fail) => {
-      this.waiting.push({ question: { ask, of }, done: done as Waiting['done'], fail });
+      this.waiting.push({ question: { ask, of, shelf }, begins, done: done as Waiting['done'], fail });
       this.next();
     });
   }
@@ -47,6 +49,7 @@ export class Aside {
     this.busy.add(worker);
     worker.onmessage = ({ data }) => ends(() => ('fails' in data ? its.fail(new Error(data.fails)) : its.done(data.gives)));
     worker.onerror = (e) => ends(() => its.fail(new Error(e.message || 'It stopped')));
-    worker.postMessage({ ...its.question, catalog: this.catalog() });
+    worker.postMessage(its.question);
+    its.begins?.();
   }
 }

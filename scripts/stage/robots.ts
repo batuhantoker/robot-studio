@@ -1,10 +1,11 @@
 /** The robots of a stage's file as the library has them: by their id, by what people call them, or built from parts by the address of the builder. */
 import { buildEntries } from '@/app/library/entries';
+import { armsIn } from '@/app/site/compare/arms';
 import { buildQuery, readBuildQuery } from '@/core/build/link';
 import { armPart, basePart } from '@/core/build/parts/table';
 import { listed } from '@/core/site/file/read';
 import { CAD, type SiteFile, isBuilt } from '@/core/site/file/write';
-import { type Library, armsIn, called } from './library';
+import { type Library, called } from './library';
 
 const alike = (a: string, b: string): number => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
 

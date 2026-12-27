@@ -10,11 +10,11 @@ import { WEARS } from '../../../core/site/robots/fields';
 import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Place } from '../../../core/site/robots/spot/look';
 import type { Site } from '../../../core/site/types';
-import type { Catalog } from '../../library/catalog';
 import { cadTitle } from '../../library/entries';
+import type { Shelf } from '../trial/open';
+import { type Result, trial } from '../trial/run';
+import { movedTo, spotFor } from '../trial/spot';
 import { ruledOut } from './ahead';
-import { type Result, trial } from './run';
-import { movedTo, spotFor } from './spot';
 
 export interface Attempt {
   site: Site;
@@ -64,10 +64,10 @@ export function trouble({ robots, touches }: Pick<Result, 'robots' | 'touches'>,
   return did.stuck ? did.says : null;
 }
 
-export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, catalog: Catalog): Promise<Tried> {
-  const title = cadTitle(catalog.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), place = ruledOut(layout(site), arm, tool, needs) || await spotFor(its, key, catalog, needs);
+export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, shelf: Shelf): Promise<Tried> {
+  const title = cadTitle(shelf.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), place = ruledOut(layout(site), arm, tool, needs) || await spotFor(its, key, shelf, needs);
   if (typeof place === 'string') return { arm, title, why: place };
-  const result = await trial(movedTo(its, key, place), catalog, { minutes }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!, why = trouble(result, key);
+  const result = await trial(movedTo(its, key, place), shelf, { minutes }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!, why = trouble(result, key);
   if (why) return { arm, title, why };
   const parts = partsOf({ arm, title, tool: { kind: tool, label: EFFECTOR_KINDS[tool].label, size: armFit(arm)!.size }, stand: place.stand });
   return { arm, title, place, rate: went ? rate : (60 * brought) / minutes, works, verdict, parts, cost: totalOf(parts) };

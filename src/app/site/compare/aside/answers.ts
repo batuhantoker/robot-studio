@@ -4,10 +4,10 @@ import { layout } from '../../../../core/site/layout';
 import type { Place } from '../../../../core/site/robots/spot/look';
 import type { Need } from '../../../../core/site/robots/spot/needs';
 import type { Site } from '../../../../core/site/types';
-import type { Catalog } from '../../../library/catalog';
+import type { Shelf } from '../../trial/open';
+import { jobOn, spotFor } from '../../trial/spot';
 import { ruledOut } from '../ahead';
-import { type Attempt, type Tried, tried } from '../compare';
-import { jobOn, spotFor } from '../spot';
+import { type Attempt, type Tried, tried } from '../tried';
 
 /** What is asked for, and what comes of it. */
 export interface Asks {
@@ -19,7 +19,7 @@ export interface Asks {
   place: { of: { site: Site; key: string }; gives: Place | string };
 }
 
-export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], catalog: Catalog) => Promise<Asks[K]['gives']> };
+export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], shelf: Shelf) => Promise<Asks[K]['gives']> };
 
 export const answers: Answers = {
   async job({ site, key, arms, tool }) {
@@ -27,5 +27,5 @@ export const answers: Answers = {
     return { needs, out: Object.fromEntries(needs.length ? arms.map((arm) => [arm, ruledOut(its, arm, tool, needs)]).filter(([, why]) => why) : []) };
   },
   arm: tried,
-  place: ({ site, key }, catalog) => spotFor(site, key, catalog),
+  place: ({ site, key }, shelf) => spotFor(site, key, shelf),
 };

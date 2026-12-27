@@ -2,10 +2,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { armFit } from '@/cad/assembly/mjcf/mounts';
-import { armPart } from '@/core/build/parts/table';
 import { type Catalog, asksWith, loadCatalog } from '@/app/library/catalog';
-import { cadTitle } from '@/app/library/entries';
 import { Wrong } from './wrong';
 
 export interface Place {
@@ -24,21 +21,6 @@ export function libraryAt({ root, pack }: Place): Library {
     : (file, init) => fetch(pack + file, init));
   let read: Promise<Catalog> | null = null;
   return () => (read ??= loadCatalog().then((all) => all ?? Promise.reject(new Wrong(['The list of robots can’t be read. Check your connection, or fetch the robots with npm run robots:fetch.']))));
-}
-
-export interface Arm {
-  id: string;
-  title: string;
-  /** What it lifts (kg), where its maker says so. */
-  payload: number | null;
-  /** How far it reaches (m). */
-  reach: number;
-}
-
-/** The arms that take a tool. */
-export function armsIn(catalog: Catalog): Arm[] {
-  const all = catalog.robots.flatMap((r) => { const part = armFit(r.id) && armPart(r.id); return part ? [{ id: r.id, title: cadTitle(r), payload: part.rating?.payload ?? null, reach: part.foot.reach }] : []; });
-  return all.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 /** People write KR16, KR-16 and KR 16. */

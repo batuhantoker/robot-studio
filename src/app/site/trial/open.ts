@@ -6,10 +6,16 @@ import { buildEntries } from '../../library/entries';
 import { sessionFromEntry } from '../../robots/load/from-entry';
 import type { RobotSession } from '../../robots/session';
 import { stageNames } from '../../stage/names';
+import type { LibraryEntry } from '../../state/types';
 import { type Received, received } from '../link/sharing';
 import { bodyOf } from '../robots';
 import { BEHIND } from '../start';
 import { type Member, crewOn } from './crew';
+
+/** The robots there are: those of the library, and the user's own that a stage has on it. */
+export interface Shelf extends Catalog {
+  own?: readonly LibraryEntry[];
+}
 
 export interface Opened {
   plant: Plant;
@@ -20,8 +26,8 @@ export interface Opened {
 }
 
 /** The stage as this library has its robots, without places that nobody stands at. */
-export function manned(site: Site, catalog: Catalog | null): Received {
-  const came = received(site, buildEntries(catalog, []), catalog), there = new Set(came.library.map((e) => e.id));
+export function manned(site: Site, shelf: Shelf | null): Received {
+  const came = received(site, [...buildEntries(shelf, []), ...(shelf?.own ?? [])], shelf), there = new Set(came.library.map((e) => e.id));
   return { ...came, site: { ...came.site, robots: (came.site.robots ?? []).filter(({ entry }) => entry && there.has(entry)) } };
 }
 
@@ -44,12 +50,12 @@ export interface Opening {
   there?: ReadonlyMap<string, RobotSession>;
 }
 
-export async function opened(sent: Site, catalog: Catalog | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
-  const came = manned(sent, catalog), { robots = [] } = came.site, plant = new Plant(came.site, seed);
+export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
+  const came = manned(sent, shelf), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
   plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
   if (behind) plant.team.findsWork();
-  const sessions = there ?? await loaded(came, catalog);
+  const sessions = there ?? await loaded(came, shelf);
   return {
     plant, crew: crewOn(plant, sessions), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
     dispose: () => { if (!there) sessions.forEach((s) => s.dispose()); },

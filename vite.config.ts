@@ -24,6 +24,8 @@ export default defineConfig({
   plugins: [serveBakes(), asksForRobots()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   optimizeDeps: { exclude: ['@mujoco/mujoco'] },
+  // Robots load piece by piece in a worker as well.
+  worker: { format: 'es' },
   build: {
     // public/ only holds locally fetched third-party robots; never ship them.
     copyPublicDir: false,

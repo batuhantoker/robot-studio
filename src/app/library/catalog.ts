@@ -61,6 +61,11 @@ let current: Catalog | null = null;
 
 export const catalog = (): Catalog | null => current;
 
+/** For a worker, which is given the list that its page has read. */
+export const goesBy = (list: Catalog): void => {
+  current = list;
+};
+
 /** The catalog as it is now, or as last known when it can't be read. */
 export async function loadCatalog(): Promise<Catalog | null> {
   try {
