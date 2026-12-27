@@ -62,6 +62,9 @@ export class Planner {
   readonly far: number;
   readonly stands: string;
   private done = 0;
+  /** When the thought it is at began, and whether it came to its end. */
+  private since = -Infinity;
+  private ended = true;
   private readonly around: Around;
   private readonly known = new Map<string, { stops: Stop[]; since: number }>();
   private readonly tried = new WeakMap<Stop, WeakMap<Stop, Way[]>>();
@@ -76,9 +79,10 @@ export class Planner {
 
   misses = (id: string): boolean => this.around.misses(id);
 
-  /** Another moment to think. */
+  /** Another moment to think. What has been found shut stays so until the thought has come to its end, or a long one never would. */
   begins(): void {
-    this.done = 0;
+    if (this.ended) this.since = this.plant.time;
+    [this.done, this.ended] = [0, true];
   }
 
   /** Bent over its work where it touches nothing and there is room for it, or as it comes where that is nowhere. */
@@ -112,8 +116,8 @@ export class Planner {
   /** The ways to hold a good like this at a spot on an item, to take it or to set it down; none where it can't get there, undefined while that isn't known yet. */
   stops(item: string, at: Pose, held: Held, carries: boolean): readonly Stop[] | undefined {
     const { good, hold } = held, key = [item, good.what, near(at.x, 1e-3), near(at.y, 1e-3), near(at.z, 1e-3), near(at.yaw, 2e-3), hold.turn, hold.lean].join(), was = this.known.get(key);
-    if (was && (was.stops.length || this.plant.time - was.since < AGAIN)) return was.stops;
-    if (this.done >= MOST) return undefined;
+    if (was && (was.stops.length || this.since - was.since < AGAIN)) return was.stops;
+    if (this.done >= MOST) return this.waits();
     if (this.known.size > FULL) this.known.clear();
     const found = this.isFar(at) ? null : this.reached(item, at, held, carries), stops = found ? turns(this.arm, found) : [];
     this.known.set(key, { stops, since: this.plant.time });
@@ -126,8 +130,8 @@ export class Planner {
     this.tried.set(from, all.set(to, tried));
     for (const i of swings ? BY_JOINTS : Math.abs(from.out.at(-1)![0] - to.out.at(-1)![0]) > FAR ? AFAR : NEARBY) {
       const was = tried[i], known = !!was && time - was.clear < SURE;
-      if (was && (!was.poses || time - was.shut < AGAIN)) continue;
-      if (!known && this.done >= MOST) return undefined;
+      if (was && (!was.poses || this.since - was.shut < AGAIN)) continue;
+      if (!known && this.done >= MOST) return this.waits();
       if (!was) this.done++;
       const way: Way = (tried[i] ??= { poses: this.between(from, to, i), shut: -Infinity, clear: -Infinity, legs: [] }), { poses } = way;
       const leg = poses && (way.legs[Number(rests)] ??= paced(arm, poses, rests && to.out.length > 1 ? [poses.length - to.out.length] : []));
@@ -138,6 +142,11 @@ export class Planner {
       way.shut = time;
     }
     return null;
+  }
+
+  /** For another moment. */
+  private waits(): undefined {
+    this.ended = false;
   }
 
   private between(from: Stop, to: Stop, i: number): Poses | null {

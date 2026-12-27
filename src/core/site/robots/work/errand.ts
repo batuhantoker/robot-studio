@@ -8,7 +8,7 @@ import type { Plant } from '../../run/plant';
 import type { Pose } from '../../types';
 import { holdsFor } from '../arm/holds';
 import { apart } from '../arm/path';
-import type { Leg, Stop } from '../arm/types';
+import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import type { Held } from './held';
 import type { Planner } from './planner';
@@ -77,10 +77,26 @@ export function inTurn(plant: Plant, base: readonly number[], { goods, from }: T
   return [...goods].sort((a, b) => far(a) - far(b));
 }
 
+/** Those places first where an arm with its base at `x` and `y` that gets so `far` reaches best. */
+export function handy(places: readonly Pose[], [x, y]: readonly number[], far: number): Pose[] {
+  const off = (p: Pose) => Math.abs(Math.hypot(p.x - x, p.y - y) - BEST * far);
+  return [...places].sort((a, b) => off(a) - off(b));
+}
+
 /** Places to set a good down: those where the arm reaches best, and before them, on what isn't a conveyor, the first in its order. */
-export function spots({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, good: Good, to: string): Pose[] {
-  const all = plant.places(good, to), [x, y] = planner.arm.base.p, off = (p: Pose) => Math.abs(Math.hypot(p.x - x, p.y - y) - BEST * planner.far), first = plant.layout.items.get(to)?.kind.group === 'belts' ? [] : all.slice(0, PLACES);
-  return [...first, ...all.filter((p) => !first.includes(p)).sort((a, b) => off(a) - off(b)).slice(0, PLACES)];
+export function spots({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, good: Good, to: string, all: readonly Pose[] = plant.places(good, to)): Pose[] {
+  const first = plant.layout.items.get(to)?.kind.group === 'belts' ? [] : all.slice(0, PLACES);
+  return [...first, ...handy(all.filter((p) => !first.includes(p)), planner.arm.base.p, planner.far).slice(0, PLACES)];
+}
+
+/** Which way round the first joint goes from the one to the other: two ways that differ in that are a whole turn apart. */
+const roundOf = ({ pick, put }: Pick<Errand, 'pick' | 'put'>): number => Math.round((put.out.at(-1)![0] - pick.out.at(-1)![0]) / Math.PI);
+
+/** Why an arm can never carry a good like this, or ''. */
+export function unfit({ grip, lifts }: Pick<Arm, 'grip' | 'lifts'>, good: Good): string {
+  const a = aGood(good.what);
+  if (lifts !== null && good.mass > lifts) return `${a[0].toUpperCase()}${a.slice(1)} is too heavy for it`;
+  return holdsFor(grip, good, (GOODS[good.what] as GoodKind).steel).length ? '' : `Its tool can’t hold ${a}`;
 }
 
 /** It doesn't get there as things are now. */
@@ -108,44 +124,55 @@ function idle({ plant, set }: Chooser): Say {
   return plant.says(to)?.state === 'blocked' ? say('blocked', `${name(to)} is full`) : { ...say('waits', `Waits for room on ${name(to)}`), room: true };
 }
 
+/** The way to bring a good that lies there to one of these places, or why there is none; undefined while that is still being worked out. */
+export function errandFor(now: Omit<Chooser, 'set' | 'stateOf'>, { from, to, text }: Omit<Task, 'goods'>, good: Good, lies: Pose, places: readonly Pose[]): Errand | Say | undefined {
+  const { plant: { layout }, planner, planner: { arm }, here, left } = now, holds = holdsFor(arm.grip, good, (GOODS[good.what] as GoodKind).steel), goes = spots(now, good, to, places), ways: Omit<Errand, 'go'>[] = [];
+  let gets = false, passes = true;
+  const past = (held: Held | null) => ({ fits: (leg: Leg) => { const ok = now.passes(leg, held); passes &&= ok; return ok; } });
+  for (const [i, hold] of holds.entries()) {
+    const held = { good, hold }, picks = planner.stops(from, lies, held, false);
+    if (!picks) return undefined;
+    gets ||= picks.length > 0;
+    for (const at of picks.length ? goes : []) {
+      const puts = planner.stops(to, at, held, true);
+      if (!puts) return undefined;
+      if (!puts.length) continue;
+      ways.push(...picks.flatMap((pick) => puts.map((put) => ({ ...held, from, lies, pick, to, at, put, text: text(good) }))));
+      break;
+    }
+    // Leaning over is only for where there is no other way.
+    if (ways.length && !hold.lean && holds[i + 1]?.lean) break;
+  }
+  // Where one way round is shut, so are all that are much like it: only the best of each is tried.
+  const far = new Map(ways.map((e) => [e, apart(e.pick, e.put) + apart(here, e.pick) / 2])), best = new Map<string, Omit<Errand, 'go'>>();
+  for (const e of ways.sort((p, q) => far.get(p)! - far.get(q)!)) {
+    const kind = [holds.indexOf(e.hold), roundOf(e)].join();
+    if (!best.has(kind)) best.set(kind, e);
+  }
+  for (const e of [...best.values()].slice(0, WAYS)) {
+    const there = (swings: boolean) => planner.trip(here, e.pick, { gap: e.hold.open, at: [good, left] }, { ...past(null), swings }), brings = planner.trip(e.pick, e.put, { held: e, gap: e.hold.gap }, past(e));
+    if (brings === null) continue;
+    // With nothing in its hand it doesn't matter where the tool points on the way.
+    const level = brings && there(false), go = level === null ? there(true) : level;
+    if (go) return { ...e, go };
+    if (go === undefined) return undefined;
+  }
+  if (!ways.length) return unreached(now, gets ? to : from);
+  return shut(passes ? `Finds no way from ${nameOf(layout, from)} to ${nameOf(layout, to)}` : 'Can’t get past another robot');
+}
+
 /** The next errand, or why there is none; undefined while that is still being worked out. */
 export function choose(now: Chooser): Errand | Say | undefined {
-  const { plant, planner, here, left, set } = now, { arm } = planner, name = (id: string) => nameOf(plant.layout, id), off = [set.from, set.at, set.to].find((id) => plant.layout.items.has(id) && planner.misses(id));
+  const { plant, planner, planner: { arm }, set } = now, off = [set.from, set.at, set.to].find((id) => plant.layout.items.has(id) && planner.misses(id));
   if (off) return unreached(now, off);
-  let why: Say | null = null, soon = '', coming = false, passes = true;
-  const past = (held: Held | null) => ({ fits: (leg: Leg) => { const ok = now.passes(leg, held); passes &&= ok; return ok; } });
+  let why: Say | null = null, soon = '', coming = false;
   for (const task of tasks(now)) for (const good of inTurn(plant, arm.base.p, task).slice(0, GOODS_AT_ONCE)) {
-    const { from, to } = task, lies = plant.poseOf(good), holds = holdsFor(arm.grip, good, (GOODS[good.what] as GoodKind).steel), a = aGood(good.what);
-    const is = now.stateOf(good);
+    const { from, to } = task, lies = plant.poseOf(good), is = now.stateOf(good), no = unfit(arm, good);
     if (is !== 'lies' && !soon) [soon, coming] = [from, is === 'rides'];
     if (soon === from || lies.tilt || lies.roll) continue;
-    if (arm.lifts !== null && good.mass > arm.lifts) { why ??= say('blocked', `${a[0].toUpperCase()}${a.slice(1)} is too heavy for it`); continue; }
-    if (!holds.length) { why ??= say('blocked', `Its tool can’t hold ${a}`); continue; }
-    const places = spots(now, good, to), ways: Omit<Errand, 'go'>[] = [];
-    let gets = false;
-    for (const [i, hold] of holds.entries()) {
-      const held = { good, hold }, picks = planner.stops(from, lies, held, false);
-      if (!picks) return undefined;
-      gets ||= picks.length > 0;
-      for (const at of picks.length ? places : []) {
-        const puts = planner.stops(to, at, held, true);
-        if (!puts) return undefined;
-        if (!puts.length) continue;
-        ways.push(...picks.flatMap((pick) => puts.map((put) => ({ ...held, from, lies, pick, to, at, put, text: task.text(good) }))));
-        break;
-      }
-      // Leaning over is only for where there is no other way.
-      if (ways.length && !hold.lean && holds[i + 1]?.lean) break;
-    }
-    const far = new Map(ways.map((e) => [e, apart(e.pick, e.put) + apart(here, e.pick) / 2]));
-    for (const e of ways.sort((p, q) => far.get(p)! - far.get(q)!).slice(0, WAYS)) {
-      const there = (swings: boolean) => planner.trip(here, e.pick, { gap: e.hold.open, at: [good, left] }, { ...past(null), swings }), brings = planner.trip(e.pick, e.put, { held: e, gap: e.hold.gap }, past(e));
-      // With nothing in its hand it doesn't matter where the tool points on the way.
-      const level = brings && there(false), go = level === null ? there(true) : level;
-      if (go) return { ...e, go };
-      if (brings === undefined || go === undefined) return undefined;
-    }
-    if (places.length) why ??= ways.length ? shut(passes ? `Finds no way from ${name(from)} to ${name(to)}` : 'Can’t get past another robot') : unreached(now, gets ? to : from);
+    const places = no ? [] : plant.places(good, to), next = no ? say('blocked', no) : errandFor(now, task, good, lies, places);
+    if (!next || 'go' in next) return next;
+    if (no || places.length) why ??= next;
   }
-  return why ?? (soon ? { ...say('waits', `Waits for ${name(soon)}`), ...(coming && { coming }) } : idle(now));
+  return why ?? (soon ? { ...say('waits', `Waits for ${nameOf(plant.layout, soon)}`), ...(coming && { coming }) } : idle(now));
 }
