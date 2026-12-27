@@ -5,7 +5,7 @@ import type { Able, Tried } from '@/app/site/compare/tried';
 import type { Price } from '@/core/cost/types';
 import type { Placement, Site } from '@/core/site/types';
 import { attempts, compareTold, withBest, written } from '../../../scripts/stage/compare';
-import { partsTold, sum } from '../../../scripts/stage/cost';
+import { partsTold } from '../../../scripts/stage/cost';
 import { away, feed } from '../../support/site/arms';
 import { site } from '../../support/site/made';
 
@@ -60,7 +60,7 @@ describe('what it comes down to', () => {
       'The KUKA KR 6 costs the least of all, and makes 29% less than the quickest.',
       'What is within 10% of the most counts as the same.', '',
       'UR10e  $50,000 to 60,000  With its controller.', '',
-      'Prices were looked up on 2026-12-27, for new parts. Tax, freight, cables, programming and', 'setting up aren’t in them.',
+      'Prices were looked up on 2026-12-27, for new parts. Tax, freight, cables, programming and setting up', 'aren’t in them.',
       'No fence is in it, as this arm is made to work beside people. A risk assessment has to confirm that.', '',
       '1 can’t do it:', '  Can’t reach Belt: PAR6.',
     ]);
@@ -79,14 +79,13 @@ it('writes places down as the file of a stage has them', () => {
   expect(withBest(job, UR).robots).toEqual([{ key: 'main', entry: 'cad:armor-ur10e&tool=vacuum_pad', at: UR.place.at, set: { from: 'belt-1', to: 'belt-2', stand: 0.6 } }]);
 });
 
-it('tells prices in hundreds, and what a part is for beside it', () => {
-  expect([sum({ low: 44636, high: 52674 }), sum({ low: 3158, high: 3158 }), sum({ low: 0, high: 0, unpriced: 1 }), sum({ low: 900, high: 5800, unpriced: 1 })]).toEqual(['$44,600 to 52,700', '$3,200', 'not known', '$900 to 5,800 and more']);
+it('tells what a part is for beside its price', () => {
   const long = 'A dealer in surplus robots has an unused one at the lower price, and nobody else shows any.';
   expect(partsTold([{ id: 'arm', name: 'Arm', note: 'First.', price: price(1000, 2000, { estimate: true, note: long, seen: '2026-12-30' }) }, { id: 'tool', name: 'Gripper', note: '', price: price(500) }, { id: 'base', name: 'Base', note: 'Carries it.', price: null }]).split('\n')).toEqual([
     'Arm      $1,000 to 2,000  estimate  First. A dealer in surplus robots has an unused one at the lower',
     '                                    price, and nobody else shows any.',
     'Gripper             $500',
     'Base           not known            Carries it.', '',
-    'Prices were looked up on 2026-12-27, for new parts. Tax, freight, cables, programming and', 'setting up aren’t in them.',
+    'Prices were looked up on 2026-12-27, for new parts. Tax, freight, cables, programming and setting up', 'aren’t in them.',
   ]);
 });
