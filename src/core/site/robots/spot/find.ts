@@ -1,5 +1,6 @@
 /** Places for a robot to do its job from: those where it finds its way to everything and back. */
 import type { Good } from '../../goods';
+import type { Layout } from '../../layout';
 import { nameOf } from '../../people/jobs/words';
 import type { Plant } from '../../run/plant';
 import type { Arm, Stop } from '../arm/types';
@@ -59,6 +60,12 @@ function trips(plant: Plant, arm: Arm, needs: readonly Need[]): number | string 
   return time / times;
 }
 
+/** That there is no place from where it gets to all of them. */
+export function tooFar(layout: Layout, needs: readonly Need[]): string {
+  const all = [...new Set(needs.flatMap(({ from, to }) => [from, to]))].map((id) => nameOf(layout, id));
+  return `Can’t reach ${all.slice(0, -1).join(', ')} and ${all.at(-1)} from one place`;
+}
+
 /** One after the other, about the quickest first; at the end, why there was none. `goes` puts it at a place, on a stage where nothing else moves. */
 export function* find(plant: Plant, seeker: Seeker, needs: readonly Need[], floor: Floor, given: Place, goes: (to: Place) => void): Generator<Fit, string> {
   const { arm } = seeker, no = needs.map(({ good }) => unfit(arm, good)).find(Boolean);
@@ -77,6 +84,5 @@ export function* find(plant: Plant, seeker: Seeker, needs: readonly Need[], floo
   }
   const [why] = [...whys].sort((a, b) => b[1] - a[1])[0] ?? [];
   if (why) return why.startsWith('Can’t reach') ? `${why} from where it reaches the rest` : why;
-  const all = [...new Set(needs.flatMap(({ from, to }) => [from, to]))].map((id) => nameOf(plant.layout, id));
-  return gets ? 'There is no room for it where it could do that' : `Can’t reach ${all.slice(0, -1).join(', ')} and ${all.at(-1)} from one place`;
+  return gets ? 'There is no room for it where it could do that' : tooFar(plant.layout, needs);
 }

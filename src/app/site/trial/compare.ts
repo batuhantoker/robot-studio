@@ -5,12 +5,14 @@ import type { Part, Total } from '../../../core/cost/types';
 import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { CAD } from '../../../core/site/file/write';
+import { layout } from '../../../core/site/layout';
 import { WEARS } from '../../../core/site/robots/fields';
 import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Place } from '../../../core/site/robots/spot/look';
 import type { Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { cadTitle } from '../../library/entries';
+import { ruledOut } from './ahead';
 import { type Result, trial } from './run';
 import { movedTo, spotFor } from './spot';
 
@@ -63,7 +65,7 @@ export function trouble({ robots, touches }: Pick<Result, 'robots' | 'touches'>,
 }
 
 export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, catalog: Catalog): Promise<Tried> {
-  const title = cadTitle(catalog.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), place = await spotFor(its, key, catalog, needs);
+  const title = cadTitle(catalog.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), place = ruledOut(layout(site), arm, tool, needs) || await spotFor(its, key, catalog, needs);
   if (typeof place === 'string') return { arm, title, why: place };
   const result = await trial(movedTo(its, key, place), catalog, { minutes }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!, why = trouble(result, key);
   if (why) return { arm, title, why };
