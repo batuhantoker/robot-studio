@@ -17,6 +17,11 @@ const heard = (minutes: number, items: Item[]): string[] => {
 };
 /** The same, but for some settings of one thing. */
 const but = (items: Item[], id: string, set: Settings): Item[] => items.map((i) => (i.id === id ? { ...i, set: { ...i.set, ...set } } : i));
+/** The same once more, 9 m beside it, each thing with a number that is higher by 4. */
+const second = (items: Item[]): Item[] => {
+  const later = (v: unknown) => (typeof v === 'string' ? v.replace(/-(\d)$/, (_, n) => `-${Number(n) + 4}`) : v);
+  return items.map((i) => ({ ...i, id: later(i.id) as string, at: { ...i.at, y: i.at.y + 9 }, set: Object.fromEntries(Object.entries(i.set).map(([k, v]) => [k, later(v)])) as Settings }));
+};
 const without = (items: Item[], ...ids: string[]) => items.filter(({ id }) => !ids.includes(id));
 
 describe('what a site lacks', () => {
@@ -107,8 +112,12 @@ describe('what holds a line up', () => {
     ['the second of two at benches', benches(20, 30), '[Operator 2] sets the pace: 38 s a part. [Parts in] waits for them.'],
     ['two mills on the same belts', mills('beside', 30, 30), '[CNC mill] and [CNC mill 2] set the pace: 19 s a part. [Parts in] waits for them.'],
     ['a station after two lines have met', meeting(6, 6, ['belt-3'], ['station-1', { time: 6 }]), '[Inspection] sets the pace: 7.7 s a part. [Parts in] and [Parts in 2] wait for it.'],
-    ['a station, before another line joins', joining(line({ every: 6 }, ['station-1', { time: 15 }], ['belt-1'], ['merge-1']), 30), '[Inspection] sets the pace: 17 s a part. [Parts in] waits for it.'],
-    ['a mill, while another line keeps up', [...milling(45), ...chain(at(0, 9), ['infeed-3'], ['belt-8'], ['outfeed-3'])], '[CNC mill] sets the pace: 53 s a part. [Parts in] waits for it.'],
+    ['a station, before another line joins', joining(line({ every: 6 }, ['station-1', { time: 15 }], ['belt-1'], ['merge-1']), 30), '[Inspection] sets the pace of its line: 17 s a part. [Parts in] waits for it.'],
+    ['a mill, while another line keeps up', [...milling(45), ...chain(at(0, 9), ['infeed-3'], ['belt-8'], ['outfeed-3'])], '[CNC mill] sets the pace of its line: 53 s a part. [Parts in] waits for it.'],
+    ['somebody at a bench, while another line keeps up', [...benches(20, 10), ...chain(at(0, 9), ['infeed-3'], ['belt-8'], ['outfeed-3'])], '[Operator] sets the pace of their line: 28 s a part. [Parts in] waits for them.'],
+    // One a part of 53 s, and one of 38 s.
+    ['one on each of two lines', [...milling(45), ...second(milling(30))], '[CNC mill] and [CNC mill 5] set the pace: 22 s a part.'],
+    ['one on each of two lines, while a third keeps up', [...milling(45), ...second(milling(30)), ...chain(at(0, 19), ['infeed-3'], ['belt-8'], ['outfeed-3'])], '[CNC mill] and [CNC mill 5] set the pace of their lines: 22 s a part.'],
   ])('is %s', (_, items, words) => {
     expect(after(8, items)).toBe(words);
   });

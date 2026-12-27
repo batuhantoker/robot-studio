@@ -94,18 +94,29 @@ const endsOf = ({ layout: { items } }: Plant, ways: Leads, from: readonly string
 /** Where parts have gone out that weren't turned down. */
 const outlets = ({ layout: { items }, tally }: Plant): string[] => [...items].filter(([id, p]) => isEnd(p) && tally.of(id).parts && tally.sound(id)).map(([id]) => id);
 
+/** Where the parts come in that get to what holds them up. */
+const feeding = (ways: Leads, sources: readonly Source[], { by }: Holdup): string[] => [...new Set(sources.map(({ id }) => id))].filter((id) => reached(ways, id).some((x) => by.includes(x)));
+
 /** Whether all parts pass these, and go on at their pace: else they have another way, or something further on is slower still. */
-function rules(plant: Plant, ways: Leads, sources: readonly Source[], { by, every }: Holdup): boolean {
-  const { tally, layout: { items } } = plant, ids = [...new Set(sources.map(({ id }) => id))], own = ids.filter((id) => reached(ways, id).some((x) => by.includes(x))), ends = outlets(plant);
+function rules(plant: Plant, ways: Leads, sources: readonly Source[], held: Holdup): boolean {
+  const { tally, layout: { items } } = plant, { by, every } = held, own = feeding(ways, sources, held), ends = outlets(plant);
   const past = reached(ways, own.filter((id) => !by.includes(id)), (l) => by.includes(l.to) || by.includes(l.by ?? '')), used = (id: string) => ends.includes(id) || (tally.hasRobot(id) && tally.of(id).parts > 0);
   if (past.some((id) => used(id) && !by.includes(id)) || !endsOf(plant, ways, own).some((id) => tally.of(id).gaps)) return false;
   // Behind the first place where others join, or where something is turned down, it is another pace.
-  const others = new Set(ids.filter((id) => !own.includes(id)).flatMap((id) => reached(ways, id))), stops = (id: string) => tally.turnsDown(id) || ways.get(id)!.some(({ to }) => others.has(to));
+  const others = new Set(sources.filter(({ id }) => !own.includes(id)).flatMap(({ id }) => reached(ways, id))), stops = (id: string) => tally.turnsDown(id) || ways.get(id)!.some(({ to }) => others.has(to));
   const first = by.flatMap((id) => (isSomeone(items.get(id)) ? [...ways.values()].flat().filter((l) => l.by === id).map(({ to }) => to) : id));
   const last = reached(ways, first, (_, id) => stops(id)).filter((id) => isEnd(items.get(id)) || stops(id)), sum = (of: (id: string) => number) => last.reduce((all, id) => all + of(id), 0);
   // Those that work side by side send their parts in bunches, so that what goes on is off by one for each more. While that is much, nothing can be told.
   const goes = sum((id) => tally.flow(id)) * (every ?? 0), off = APART + ((by.length - 1) * goes) / sum((id) => tally.of(id).gaps);
   return off < UNSURE && goes >= 1 - off;
+}
+
+/** What holds parts up, and with it what does so on lines of their own: only all of that together sets the pace. */
+function together(plant: Plant, ways: Leads, sources: readonly Source[], found: Holdup, more: readonly Holdup[]): Holdup {
+  const sure = (h: Holdup) => !!h.every && h.by.length > 0 && rules(plant, ways, sources, h), own = (h: Holdup) => feeding(ways, sources, h), nth = (h: Holdup) => sources.findIndex(({ id }) => own(h).includes(id));
+  const all = more.reduce((kept, h) => (sure(h) && !kept.some((k) => own(k).some((id) => own(h).includes(id))) ? [...kept, h] : kept), [found]).sort((a, b) => nth(a) - nth(b));
+  const sum: Holdup = { by: all.flatMap(({ by }) => by), every: 1 / all.reduce((n, { every }) => n + 1 / every!, 0) };
+  return all.length > 1 && sure(found) && sure(sum) ? sum : found;
 }
 
 /** Who waits for what sets the pace. */
@@ -123,15 +134,18 @@ function pace(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | 
   // The first that is held up, unless another one is far more.
   const lates = sources.filter((s) => share(s) > 0), late = lates.find((s) => share(s) >= Math.max(...lates.map(share)) / 2);
   const here = late ? holdup(plant, ways, late.id) : null, later = gathers(plant, ways), all = (h: Holdup) => rules(plant, ways, sources, h);
-  const found = later && (!here || (later.by.join() !== here.by.join() && all(later))) ? later : here;
-  if (!found) return null;
+  const last = later && (!here || (later.by.join() !== here.by.join() && all(later))) ? later : here;
+  if (!last) return null;
+  const found = together(plant, ways, sources, last, lates.map(({ id }) => holdup(plant, ways, id)));
   const { by, every } = found, before = found.before ?? (all(found) ? undefined : by[0]);
   if (before) return isStart(items.get(before)) ? null : { words: waitsFor(plant, before) };
   if (found.after) return { words: waitsAt(plant, found.after) };
   if (!by.length) return { words: ['The line is full. ', ...(late ? [{ thing: late.waits }, ' waits for room.'] : [])] };
-  const names = by.flatMap((thing, i): Word[] => [...(i ? [i < by.length - 1 ? ', ' : ' and '] : []), { thing }]), many = by.length > 1;
+  const names = by.flatMap((thing, i): Word[] => [...(i ? [i < by.length - 1 ? ', ' : ' and '] : []), { thing }]), many = by.length > 1, who = many || isPerson(items.get(by[0]));
+  // Parts of other lines go out as well, at another pace.
+  const own = feeding(ways, sources, found), ends = outlets(plant), alone = sources.every(({ id }) => own.includes(id) || !reached(ways, id).some((x) => ends.includes(x)));
   const waiting = found === here && !found.yet ? lates.filter(({ id, waits }) => !by.includes(waits) && reached(ways, id).some((x) => by.includes(x))).map(({ waits }) => waits) : [];
-  return { words: [...names, many ? ' set the pace: ' : ' sets the pace: ', `${duration(every!)} a part.`, ...waitFor(waiting, many || isPerson(items.get(by[0])) ? 'them' : 'it')] };
+  return { words: [...names, ` ${many ? 'set' : 'sets'} the pace${alone ? '' : ` of ${who ? 'their' : 'its'} line${many ? 's' : ''}`}: `, `${duration(every!)} a part.`, ...waitFor(waiting, who ? 'them' : 'it')] };
 }
 
 /** Nothing holds the parts up; they may still gather somewhere. */
