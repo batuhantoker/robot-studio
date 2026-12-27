@@ -10,13 +10,14 @@ import type { Layout } from '../../../core/site/layout';
 import { holdsFor } from '../../../core/site/robots/arm/holds';
 import type { Grip } from '../../../core/site/robots/arm/types';
 import { tooFar } from '../../../core/site/robots/spot/find';
-import { HIGH } from '../../../core/site/robots/spot/look';
+import { GRID, HIGH } from '../../../core/site/robots/spot/look';
 import type { Need } from '../../../core/site/robots/spot/needs';
+import { OVER } from '../../../core/site/robots/spot/reach';
 import { unfit } from '../../../core/site/robots/work/errand';
 import { toolWeight } from '../../library/builder/tool-weight';
 
-/** Places so far apart are looked at (m). What is known of an arm's reach is good to about this, up and out (m). */
-const STEP = 0.1, UP = 0.05, OUT = 0.1;
+/** What is known of an arm's reach is good to about this, up and out (m). */
+const UP = 0.05, OUT = 0.02;
 
 type Point = readonly [x: number, y: number, z: number];
 
@@ -28,14 +29,14 @@ function gripOf(arm: string, tool: EffectorKind): Grip {
 
 /** Whether there is a place, on a stand or not, from where the flange gets over one of each of these. */
 function getsTo(arm: string, long: number, all: readonly (readonly Point[])[]): boolean {
-  const { down } = armPart(arm)!.foot, span = (k: 0 | 1) => [Math.min(...all.flat().map((p) => p[k])), Math.max(...all.flat().map((p) => p[k]))], [[x0, x1], [y0, y1]] = [span(0), span(1)];
-  for (let stand = 0; stand <= HIGH; stand += STEP) {
-    const outs = all.map((ps) => ps.map(([, , z]) => Math.max(...[-UP, 0, UP].map((by) => outAt(down, z + long - stand + by) ?? -Infinity)) + OUT));
-    for (let x = x0; x <= x1 + STEP; x += STEP) for (let y = y0; y <= y1 + STEP; y += STEP) {
-      if (all.every((ps, i) => ps.some((p, k) => Math.hypot(p[0] - x, p[1] - y) <= outs[i][k]))) return true;
-    }
-  }
-  return false;
+  const { down } = armPart(arm)!.foot, at = (z: number) => Math.max(...[-UP, 0, UP].map((by) => outAt(down, z + by) ?? -Infinity)) + OUT;
+  const steps = (k: 0 | 1) => { const vs = all.flat().map((p) => p[k] * GRID), from = Math.floor(Math.min(...vs)); return Array.from({ length: Math.ceil(Math.max(...vs)) - from + 1 }, (_, i) => (from + i) / GRID); };
+  const [xs, ys] = [steps(0), steps(1)];
+  return Array.from({ length: HIGH * GRID + 1 }, (_, i) => long - i / GRID).some((up) => {
+    // It comes from above.
+    const outs = all.map((ps) => ps.map(([, , z]) => Math.min(at(z + up), at(z + up + OVER))));
+    return xs.some((x) => ys.some((y) => all.every((ps, i) => ps.some((p, k) => Math.hypot(p[0] - x, p[1] - y) <= outs[i][k]))));
+  });
 }
 
 /** '' where it may be able to. */

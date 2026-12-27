@@ -29,7 +29,8 @@ export interface Place {
 /** A stand is so high at the most (m). */
 export const HIGH = 1.2;
 /** So many places to a metre are looked at, over the floor and in height; and an arm stands square to the hall if it can, or half or a sixth of that. */
-const GRID = 10, SQUARES = [90, 45, 15].map((deg) => (deg * Math.PI) / 180);
+export const GRID = 10;
+const SQUARES = [90, 45, 15].map((deg) => (deg * Math.PI) / 180);
 /** Its first joint stays so far from its stops (rad). Nearer than this to where it can't go it may not find its way, which counts as so long (m, s); and a lower stand is better, by so little (s a metre). */
 const STOPS = 0.05, TIGHT = 0.1, COSTS = 0.3, LOW = 0.1;
 

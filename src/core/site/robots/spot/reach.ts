@@ -4,8 +4,10 @@ import type { Vec3 } from '../../../math/linear/vec';
 import type { Arm } from '../arm/types';
 import { endOf, pointed } from '../arm/upright';
 
-/** Points this far apart are looked at (m), and over each it gets so much higher too, to come from there. */
-const STEP = 0.05, OVER = 0.1;
+/** Over each point it gets so much higher too, to come from there (m). */
+export const OVER = 0.1;
+/** Points this far apart are looked at (m). */
+const STEP = 0.05;
 /** Further from where it can't go any more it doesn't matter (in steps). */
 const FAR = 3;
 
