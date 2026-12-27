@@ -54,6 +54,7 @@ export class Team {
     this.standIns = new Map([...this.hands()].filter(([key]) => !this.workers.has(key)));
     for (const [key, one] of this.standIns) if (sees) one.sees = (did) => sees(key, did);
     runs();
+    for (const one of this.standIns.values()) one.ends();
     this.standIns = new Map();
   }
 
@@ -65,7 +66,7 @@ export class Team {
 
   /** Somebody for each robot that has a job, who needs no arm for it. */
   private hands(): Map<string, StandIn> {
-    return new Map((this.plant.layout.site.robots ?? []).flatMap(({ key, at }) => { const job = this.jobOf(key); return job ? [[key, new StandIn(this.plant, key, at, job)]] : []; }));
+    return new Map((this.plant.layout.site.robots ?? []).flatMap(({ key, at, entry }) => { const job = this.jobOf(key); return job ? [[key, new StandIn(this.plant, key, at, job, entry)]] : []; }));
   }
 
   /** It is taken off its work, or can't do it at all. */
