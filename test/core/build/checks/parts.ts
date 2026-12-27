@@ -30,6 +30,7 @@ export const ARM: ArmPart = {
     down: [[-0.6, 0.2], [-0.4, 0.6], [0, 0.8], [0.4, 0.7], [0.8, 0.3]],
   },
   rating: rating(20, 12, 10),
+  speeds: null,
 };
 
 export const base = (deck: Partial<BasePart['deck']>, rated: Rating | null = CART.rating): BasePart => ({ ...CART, deck: { ...CART.deck, ...deck }, rating: rated });

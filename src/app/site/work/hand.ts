@@ -37,12 +37,13 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
   if (!setup) return 'Has no tool to hold things with';
   const { ctx: { chain }, rig, limb, expand } = setup, grip = rig.grip!, whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
-  const ready = readied({ chain, tool: rig.tool }, setup.home, free), id = session.recipe?.arm ?? session.id, payload = armPart(id)?.rating?.payload ?? null;
+  const ready = readied({ chain, tool: rig.tool }, setup.home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
   if (!ready) return 'Can’t point its tool straight down';
   const arm: Arm = {
     chain, tool: rig.tool, base: at, ready,
     grip: { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' },
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
+    fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
     touches(q, solids, gap, held) {
       grip.set(gap);
       const pose = whole(q);

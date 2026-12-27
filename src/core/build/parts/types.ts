@@ -67,6 +67,15 @@ export interface Rating {
   note?: string;
 }
 
+/** How fast an arm goes, as its maker or the model files for it state it. */
+export interface Speeds {
+  /** Each joint of its chain at the most: degrees a second, or millimetres where it slides. */
+  joints: number[];
+  /** Made to work beside people, without a fence. */
+  cobot?: true;
+  source: string;
+}
+
 export interface BasePart {
   id: string;
   deck: Deck;
@@ -77,4 +86,5 @@ export interface ArmPart {
   id: string;
   foot: Foot;
   rating: Rating | null;
+  speeds: Speeds | null;
 }

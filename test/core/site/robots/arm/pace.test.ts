@@ -7,8 +7,8 @@ import { armAt } from '../../../../support/site/arms';
 
 const arm = armAt({ x: 0, y: 0, yaw: 0 }), DT = 0.004;
 const poses = (n: number) => Array.from({ length: n + 1 }, (_, i) => arm.ready.map((v, k) => (k ? v : v + (1.8 * i) / n)));
-/** The speed of the first joint, every so often. */
-const speeds = (leg: Leg) => Array.from({ length: Math.floor(leg.time / DT) }, (_, i) => (leg.at((i + 1) * DT)[0] - leg.at(i * DT)[0]) / DT);
+/** The speed of a joint, every so often. */
+const speeds = (leg: Leg, k = 0) => Array.from({ length: Math.floor(leg.time / DT) }, (_, i) => (leg.at((i + 1) * DT)[k] - leg.at(i * DT)[k]) / DT);
 
 describe('on its way it', () => {
   const leg = paced(arm, poses(40)), v = speeds(leg);
@@ -34,6 +34,16 @@ describe('on its way it', () => {
     expect(rests.time).toBeGreaterThan(leg.time);
     expect(all[middle]).toBeLessThan(0.1);
   });
+});
+
+it('goes as fast as its maker says, but whirls nothing round, and no part of it is faster than it may be beside people', () => {
+  const most = (fast: number, cobot = false, by = 0) => { const leg = paced({ ...arm, fast: arm.ready.map(() => fast), cobot }, Array.from({ length: 61 }, (_, i) => arm.ready.map((v, k) => (k === by ? v + (3 * i) / 60 : v)))); return Math.max(...speeds(leg, by)); };
+  const wrist = arm.ready.length - 1, reach = Math.hypot(...endOf(arm, arm.ready).p.slice(0, 2));
+  expect(most(0.5)).toBeCloseTo(0.5, 2);
+  expect(most(20) * reach).toBeCloseTo(1.5, 1);
+  expect(most(20, true) * reach).toBeCloseTo(1, 1);
+  expect(most(4, false, wrist)).toBeCloseTo(4, 1);
+  expect(most(20, false, wrist)).toBeCloseTo(2 * Math.PI, 1);
 });
 
 it('takes no time where it is already, and gets there between two poses', () => {

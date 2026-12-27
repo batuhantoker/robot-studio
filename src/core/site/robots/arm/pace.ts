@@ -1,29 +1,38 @@
 /** How fast an arm goes along its poses: as fast as its joints and what it holds may, slower round corners, and from rest to rest. */
-import { norm, sub } from '../../../math/linear/vec';
+import { chainFrames } from '../../../chain/kinematics/frames';
+import { type Vec3, norm, sub } from '../../../math/linear/vec';
 import type { Arm, Leg, Poses } from './types';
 import { endOf } from './upright';
 
-/** At the most: a joint that turns or slides, by how fast (rad/s, m/s) and how hard (per second again), and its tool (m/s). */
-const TURNS = { fast: 2, hard: 7 }, SLIDES = { fast: 0.7, hard: 2.5 }, TOOL = { fast: 1.5, hard: 4.5 };
+/** Where nobody says how fast a joint turns or slides at the most (rad/s, m/s). None whirls round what hangs on it (rad/s), and it takes so long to be that fast (s). */
+const TURNS = 2, SLIDES = 0.7, WHIRLS = 2 * Math.PI, RISES = 2 / 7;
+/** No part of it goes faster, nor beside people (m/s), and none is pushed harder (m/s²). */
+const PARTS = 1.5, BESIDE = 1, PUSH = 4.5;
 /** What of the push is there for corners. */
 const BENDS = 0.6;
 /** Joints that move less don't move (rad, m). */
 const STAYS = 1e-6;
 
+type Paced = Pick<Arm, 'chain' | 'tool' | 'fast' | 'cobot'>;
+
+/** Where its joints and its tool's working end are. */
+const places = (arm: Paced, q: readonly number[]): Vec3[] => [...chainFrames(arm.chain, q).origins, endOf(arm, q).p];
+
 /** `stops` are poses it comes to rest at on the way, by their place in the list. */
-export function paced(arm: Pick<Arm, 'chain' | 'tool'>, poses: Poses, stops: readonly number[] = []): Leg {
-  const n = poses.length, last = n - 1, most = arm.chain.joints.map((j) => (j.type === 'hinge' ? TURNS : SLIDES));
+export function paced(arm: Paced, poses: Poses, stops: readonly number[] = []): Leg {
+  const n = poses.length, last = n - 1, parts = arm.cobot ? BESIDE : PARTS;
+  const most = arm.chain.joints.map((j, k) => { const fast = Math.min(arm.fast?.[k] ?? (j.type === 'hinge' ? TURNS : SLIDES), WHIRLS); return { fast, hard: fast / RISES }; });
   if (poses.every((q) => q.every((v, k) => Math.abs(v - poses[0][k]) < STAYS))) return { time: 0, at: () => [...poses[0]] };
   // It has to get going in between.
   if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]]);
-  const ends = poses.map((q) => endOf(arm, q).p), rests = new Set([0, last, ...stops]);
+  const are = poses.map((q) => places(arm, q)), far = (a: number, b: number) => Math.max(...are[a].map((p, j) => norm(sub(are[b][j], p))), 1e-9), rests = new Set([0, last, ...stops]);
   // The square of how many poses a second it passes, at the most here, and by how much that may change up to the next.
   const caps = poses.map((q, i) => {
     if (rests.has(i)) return 0;
-    const [a, b] = [poses[i - 1], poses[i + 1]], far = norm(sub(ends[i + 1], ends[i - 1])) / 2;
-    return Math.min((TOOL.fast / Math.max(far, 1e-9)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / 2, 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(b[k] - 2 * v + a[k]), 1e-9)]));
+    const [a, b] = [poses[i - 1], poses[i + 1]];
+    return Math.min((2 * parts / far(i - 1, i + 1)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / 2, 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(b[k] - 2 * v + a[k]), 1e-9)]));
   });
-  const gains = poses.slice(1).map((q, i) => 2 * (1 - BENDS / 2) * Math.min(TOOL.hard / Math.max(norm(sub(ends[i + 1], ends[i])), 1e-9), ...q.map((v, k) => most[k].hard / Math.max(Math.abs(v - poses[i][k]), 1e-9))));
+  const gains = poses.slice(1).map((q, i) => 2 * (1 - BENDS / 2) * Math.min(PUSH / far(i, i + 1), ...q.map((v, k) => most[k].hard / Math.max(Math.abs(v - poses[i][k]), 1e-9))));
   const fast = [...caps];
   for (let i = 0; i < last; i++) fast[i + 1] = Math.min(fast[i + 1], fast[i] + gains[i]);
   for (let i = last; i > 0; i--) fast[i - 1] = Math.min(fast[i - 1], fast[i] + gains[i - 1]);

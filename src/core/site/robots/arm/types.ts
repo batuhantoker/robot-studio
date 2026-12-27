@@ -41,6 +41,10 @@ export interface Arm {
   ready: number[];
   /** What it lifts besides its tool (kg); null where nobody says. */
   lifts: number | null;
+  /** How fast each joint goes at the most (rad/s, m/s), where somebody says. */
+  fast?: readonly number[];
+  /** It works beside people, so its tool goes slower. */
+  cobot?: boolean;
   /** Whether it touches itself, its stand or one of these in this pose, its jaws that far open; or what it has `held`, but for its tool. */
   touches(q: readonly number[], solids: readonly Solid[], gap: number, held?: Solid): boolean;
   /** Where its parts are on the stage in this pose, from its foot on, for other arms to keep clear of. */
