@@ -1,5 +1,6 @@
 /** The settings of what is picked: what it is and how it is doing, what can be set, where it stands, and what can be done with it. */
 import { h } from '../../dom/h';
+import { triesRow } from '../compare/tries';
 import type { Desk } from '../desk';
 import { actRow } from './acts';
 import type { Pointing } from './choosing';
@@ -11,7 +12,7 @@ import { puller } from './pull';
 import { spotRow } from './spot';
 
 export function pickedPane(desk: Desk & Pointing): HTMLElement {
-  const { store, site, robots } = desk;
+  const { store, site, robots, trials } = desk;
   const el = h('section.site-picked', { hidden: true });
   const fill = () => {
     const now = pickedOn(desk);
@@ -21,7 +22,7 @@ export function pickedPane(desk: Desk & Pointing): HTMLElement {
     for (const p of parts) p.update(now);
   };
   const pull = puller(desk, fill), head = heading(desk);
-  const parts: Part[] = [head, toolRow(desk), fieldRows(desk, pull), spotRow(desk, pull), actRow(desk)];
+  const parts: Part[] = [head, toolRow(desk), fieldRows(desk, pull), spotRow(desk, pull), triesRow(desk), actRow(desk)];
   el.append(...parts.map((p) => p.el));
 
   // Whatever is still being typed or stepped belongs to what was picked before.
@@ -38,6 +39,7 @@ export function pickedPane(desk: Desk & Pointing): HTMLElement {
   store.on(['site'], fill);
   robots.onChange(fill);
   robots.onStatus(fill);
+  trials.onChange(fill);
   site.watch(head.tick);
   fill();
 

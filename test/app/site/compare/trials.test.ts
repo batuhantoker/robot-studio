@@ -19,7 +19,7 @@ function begun(entry = 'cad:armor-ur10e') {
   const { store, site } = deskOf([...feed(8), ...away(2, 0.6, 0.5)]), answers: ((gives: unknown) => void)[] = [], stop = vi.fn();
   const ask = vi.fn((..._: unknown[]) => new Promise((done) => void answers.push(done)));
   store.set({ library: [...buildEntries(catalog, []), MINE], scene: [{ key: 'main', entryId: entry, base: { x: 0, y: 0, yaw: 0 }, parked: null, set: JOB }] });
-  const trials = new Trials(store, site, () => catalog, () => ({ ask, stop }) as never), changed = vi.fn();
+  const trials = new Trials(store, site, () => catalog, false, () => ({ ask, stop }) as never), changed = vi.fn();
   trials.onChange(changed);
   return { store, site, trials, ask, stop, changed, says: async (gives: unknown) => { answers.shift()!(gives); await settled(); } };
 }

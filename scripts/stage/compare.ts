@@ -6,9 +6,9 @@ import { jobOn, movedTo } from '@/app/site/trial/spot';
 import { unfenced } from '@/core/cost/robot';
 import { sum } from '@/core/cost/words';
 import { listed } from '@/core/site/file/read';
-import { fileOf } from '@/core/site/file/write';
+import { CAD, fileOf } from '@/core/site/file/write';
 import { layout } from '@/core/site/layout';
-import { hasJob } from '@/core/site/robots/fields';
+import { WEARS, hasJob } from '@/core/site/robots/fields';
 import type { Placement, Site } from '@/core/site/types';
 import { partsTold } from './cost';
 import { called } from './library';
@@ -53,7 +53,7 @@ function whysTold(tried: readonly Tried[]): string[] {
 
 /** Who does it, the one to take with all its parts, and who can't. */
 export function compareTold(job: Attempt, tried: readonly Tried[], arms: readonly Arm[]): string {
-  const { site, key, minutes } = job, does = doesOf(layout(site), site.robots!.find((r) => r.key === key)!.set);
+  const { site, key, minutes } = job, { entry = '', set } = site.robots!.find((r) => r.key === key)!, does = doesOf(layout(site), set), said = advice(tried, tried.find((t) => entry.split(WEARS)[0] === `${CAD}${t.arm}`)?.arm);
   const able = tried.filter(isAble).sort((a, b) => b.rate - a.rate), its = best(tried), lifts = new Map(arms.map((a) => [a.id, a.payload])), without = whysTold(tried);
   const rows = able.map((a) => {
     const { place, stand } = placeOf(job, a);
@@ -61,7 +61,7 @@ export function compareTold(job: Attempt, tried: readonly Tried[], arms: readonl
   });
   return [
     `${site.name}: ${does}, ${minutes} min each`, '',
-    ...(its ? [table([['', 'an hour', 'working', 'lifts', 'place', 'stand', 'costs', ''], ...rows], 'lrrrlrrl'), '', ...advice(tried), '', partsTold(its.parts), ...[unfenced(its.arm)].filter(Boolean)] : advice(tried)),
+    ...(its ? [table([['', 'an hour', 'working', 'lifts', 'place', 'stand', 'costs', ''], ...rows], 'lrrrlrrl'), '', ...said, '', partsTold(its.parts), ...[unfenced(its.arm)].filter(Boolean)] : said),
     ...(without.length ? ['', `${tried.length - able.length} can’t do it:`, ...without] : []),
   ].join('\n');
 }

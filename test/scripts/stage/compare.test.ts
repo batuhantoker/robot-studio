@@ -56,7 +56,7 @@ describe('what it comes down to', () => {
       'KUKA KR 16-2      170      40%    16 kg  [1.2, -0.5, 90]  0.6 m  $60,000 to 90,000',
       'UR10e             164      40%  12.5 kg  [1.2, -0.5, 90]  0.6 m  $50,000 to 60,000',
       'KUKA KR 6         120      40%    10 kg  [1.2, -0.5, 90]                   $30,000', '',
-      'Take the UR10e: of the 2 that make the most, it costs the least.', 'With it: UR10e keeps up.',
+      'Keep the UR10e: of the 2 that make the most, it costs the least.', 'With it: UR10e keeps up.',
       'The KUKA KR 6 costs the least of all, and makes 29% less than the quickest.',
       'What is within 10% of the most counts as the same.', '',
       'UR10e  $50,000 to 60,000  With its controller.', '',

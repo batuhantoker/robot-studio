@@ -16,6 +16,7 @@ describe('the arm to take', () => {
       'Take the Good: of the 2 that make the most, it costs the least.', 'With it: Good keeps up.', 'The Slow costs the least of all, and makes 29% less than the quickest.', EVEN,
     ]);
     expect(advice([GOOD, FAST])).toEqual(['Take the Good: of the 2 that make the most, it costs the least.', 'With it: Good keeps up.', EVEN]);
+    expect([advice([GOOD, FAST], 'Good')[0], advice([FAST, SLOW], 'Fast')[0], advice([GOOD, FAST], 'Fast')[0]]).toEqual(['Keep the Good: of the 2 that make the most, it costs the least.', 'Keep the Fast: it makes the most.', 'Take the Good: of the 2 that make the most, it costs the least.']);
   });
 
   it('is clear where only one is that quick, or none can do it', () => {

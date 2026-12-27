@@ -1,4 +1,5 @@
 /** What the parts of the Stage tab work with. */
+import type { Trials } from '../../app/site/compare/trials';
 import type { SiteController } from '../../app/site/controller';
 import type { Editing } from '../../app/site/edit/editing';
 import type { Store } from '../../app/state/store';
@@ -23,6 +24,8 @@ export interface Desk {
   editing: Editing;
   /** The robots that stand there: their names, what they do, and adding one. */
   robots: SceneControls;
+  /** What can be tried out beside the stage: other arms, and other places for a robot. */
+  trials: Trials;
   /** Open a copy of a ready-made stage: with the robots that work there, and in the middle of its work. */
   start(site: Site): void;
   /** Put a new thing on the stage where the user looks, and pick it. */

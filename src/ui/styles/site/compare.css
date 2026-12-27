@@ -1,0 +1,51 @@
+/* Which arm to take for a job, in the Analysis tab over how the stage runs. */
+.site-compare { --mute: #69707a; }
+.site-compare[hidden], .site-compare [hidden] { display: none !important; }
+.site-compare > header { align-items: center; }
+.site-compare > header .icon-btn { width: 26px; height: 26px; margin: -6px -6px -6px 0; color: var(--mute); }
+.site-compare > header .icon-btn:hover { color: var(--ink); }
+.site-compare > .note { margin: 0; }
+.site-compare .site-verdict { margin: 10px 0 8px; }
+.site-compare .site-verdict .tb.primary { background: var(--accent); }
+.site-compare .site-verdict b { color: var(--ink); font-weight: 650; }
+.site-compare.stale .site-arms { opacity: 0.5; }
+
+/* An arm: what the stage makes with it, against the quickest of them. */
+.site-arm b { flex: 0 1 auto; }
+.site-arm .site-flow { padding-bottom: 9px; }
+.site-arm .site-flow > span:first-child { justify-content: flex-start; }
+.site-arm .site-flow > span:first-child > :last-child { margin-left: auto; }
+.site-arm .chip { flex: none; height: 16px; padding: 0 5px; font: 600 8.6px var(--sans); }
+.site-arm .site-flow:disabled { cursor: default; background: none; color: inherit; }
+.site-arm.unable b, .site-arm.waits b, .site-arm.unable .site-flow i, .site-arm.waits .site-flow i { color: var(--mute); }
+.site-arm .site-state span { white-space: normal; }
+.site-arm .site-share { margin-top: 6px; border-radius: 2px; background: var(--track); }
+.site-arm .site-share i { flex: none; transition: width 0.25s; }
+.site-arm.best .site-share i { background: var(--accent); }
+.site-arm.open .site-flow { border-radius: var(--r) var(--r) 0 0; background: var(--hover); }
+.site-arm-more { margin: 0 -8px 8px; padding: 2px 8px 11px; border-radius: 0 0 var(--r) var(--r); background: var(--hover); }
+.site-arm-more p { margin: 6px 0 0; color: var(--ink-2); font-size: 11.5px; line-height: 1.45; }
+.site-arm-more .note { color: var(--mute); }
+.site-arm-more .tb { margin-top: 10px; }
+
+.site-parts, .site-compare details ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.site-parts li { padding: 7px 0; border-top: 1px solid var(--line); }
+.site-parts span { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+.site-parts b { font-weight: 600; }
+.site-parts i { flex: none; font-style: normal; }
+.site-parts small { display: block; margin-top: 2px; color: var(--mute); font-size: 11px; line-height: 1.4; }
+.site-parts .from { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.site-parts a { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); text-decoration: none; }
+.site-parts a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.site-parts a .ico { width: 11px; height: 11px; }
+
+.site-compare .site-untried { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 11px; line-height: 1.35; }
+.site-untried .tb { flex: none; }
+.site-compare details { margin: 8px 0 10px; }
+.site-compare summary { color: var(--ink-2); font-size: 11.5px; list-style: none; cursor: pointer; }
+.site-compare summary::-webkit-details-marker { display: none; }
+.site-compare summary::before { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 8px 2px 1px; border: solid var(--mute); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s; }
+.site-compare details[open] summary::before { transform: rotate(45deg); }
+.site-compare details li { padding: 5px 0; border-top: 1px solid var(--line-2); }
+.site-compare details b { display: block; font-size: 11.5px; font-weight: 600; }
+.site-compare details small { color: var(--mute); font-size: 11px; }

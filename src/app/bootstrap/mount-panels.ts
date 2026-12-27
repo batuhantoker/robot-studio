@@ -26,10 +26,12 @@ import { focusPicker } from '../../ui/shell/focus-picker';
 import { mountGuide } from '../../ui/shell/guide';
 import type { Layout } from '../../ui/shell/layout';
 import { mountLeftTabs } from '../../ui/shell/left-tabs';
+import { isMobile } from '../../ui/shell/mobile/media';
 import { mountModeBar } from '../../ui/shell/mode-bar';
 import { reveal } from '../../ui/shell/reveal';
 import { mountRightTabs } from '../../ui/shell/right-panel';
 import { mountTopbar } from '../../ui/shell/topbar';
+import { comparePane } from '../../ui/site/compare/pane';
 import type { Desk } from '../../ui/site/desk';
 import { mountSiteBar } from '../../ui/site/run/bar';
 import { siteReport } from '../../ui/site/run/report';
@@ -46,6 +48,7 @@ import { firstChoice } from '../library/builder/parts';
 import { catalog } from '../library/catalog';
 import { libraryActions, removeRobot } from '../library/edit/actions';
 import { linkIssue } from '../library/link/built';
+import { Trials } from '../site/compare/trials';
 import { sceneControls } from '../stage/controls';
 import { shownSurroundings } from '../stage/setting';
 import type { LibraryEntry } from '../state/types';
@@ -96,7 +99,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
     told();
     if (issue) layout.setLoading(issue, true);
   });
-  const panes = mountRightTabs(layout.right, store), robots = sceneControls(studio);
+  const panes = mountRightTabs(layout.right, store), robots = sceneControls(studio), trials = new Trials(store, studio.site, catalog, isMobile());
   mountLive(panes.live, store, studio.bus);
   mountMath(panes.math, store, studio.bus, () => studio.ik.result);
   mountAnalysisPane(panes.analysis, store, [
@@ -111,6 +114,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
     }) },
     { modes: ['physics'], el: physicsPanel(store, studio.bus, studio.analysis, () => studio.session) },
     { modes: ['workspace'], el: workspacePanel(store, studio.analysis) },
+    { modes: ['stage'], el: comparePane({ trials, see: (key) => desk.see(key), undo: () => studio.site.undo(), note: (text, act) => desk.note(text, act) }) },
     { modes: ['stage'], el: siteReport({ store, site: studio.site, robots, addOperator: (at) => (studio.site.pick(at), desk.add('operator', { at })) }) },
   ]);
   const stack = h('div.toolbar-stack.dock-stack');
@@ -130,7 +134,7 @@ export function mountPanels(layout: Layout, studio: Studio): Desk {
   mountStageSettings(layout.tools, store);
   mountSceneRobots(layout.tools, studio.viewport.stage, store, robots, (fn) => studio.viewport.onFrame(() => fn()));
   mountUndo(layout.tools, store, studio.site);
-  const desk = mountStageDesk(layout, left.stage, stack, studio, robots);
+  const desk = mountStageDesk(layout, left.stage, stack, studio, robots, trials);
   bindMobileStage(studio);
   bindPhoneView(studio.viewport);
   studio.viewport.setSurroundings(shownSurroundings(store.state));

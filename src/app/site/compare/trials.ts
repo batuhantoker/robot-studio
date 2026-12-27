@@ -14,7 +14,7 @@ import type { Shelf } from '../trial/open';
 import { movedTo } from '../trial/spot';
 import { toolOf } from './arms';
 import { Aside } from './aside/aside';
-import { Comparison } from './comparison';
+import { Comparison, FEW } from './comparison';
 import type { Able } from './tried';
 
 /** What has a say in how a job goes besides the arm that does it and where that stands. */
@@ -31,8 +31,9 @@ export class Trials {
   private readonly listening: (() => void)[] = [];
   private readonly tell = () => this.listening.forEach((fn) => fn());
 
-  constructor(private readonly store: Store<StudioState>, private readonly site: Pick<SiteController, 'change'>, private readonly catalog: () => Catalog | null, private readonly aside = () => new Aside()) {
-    this.comparison = new Comparison(aside(), this.tell);
+  /** `small` is a computer with little memory: robots are tried one at a time there. */
+  constructor(private readonly store: Store<StudioState>, private readonly site: Pick<SiteController, 'change'>, private readonly catalog: () => Catalog | null, small = false, private readonly aside = () => new Aside(undefined, small ? 1 : undefined)) {
+    this.comparison = new Comparison(aside(), this.tell, small ? FEW : undefined);
     store.on(['site', 'library'], () => {
       const { now } = this.comparison;
       if (!now) return;

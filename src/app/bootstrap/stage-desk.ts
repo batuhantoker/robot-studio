@@ -11,6 +11,7 @@ import { mountVoice } from '../../ui/site/voice';
 import type { SceneControls } from '../../ui/stage/scene-robots/controls';
 import { noteLine } from '../../ui/widgets/note';
 import { catalog } from '../library/catalog';
+import type { Trials } from '../site/compare/trials';
 import { bindSiteClipboard } from '../site/edit/clipboard';
 import { bindSiteKeys } from '../site/edit/keys';
 import { linkTo } from '../site/link/sharing';
@@ -29,10 +30,10 @@ function focusable(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return canvas;
 }
 
-export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElement, studio: Studio, robots: SceneControls): Desk {
+export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElement, studio: Studio, robots: SceneControls, trials: Trials): Desk {
   const { store, site, editing, viewport } = studio, note = noteLine(layout.hudBottom, 'deleted stage-note'), touching = new Touching(studio);
   const desk: Desk = {
-    store, site, editing, robots, note,
+    store, site, editing, robots, trials, note,
     start: (next) => startSite(studio, next),
     add: (kind, set) => {
       const more = site.add(kind, viewCentre(studio), set);

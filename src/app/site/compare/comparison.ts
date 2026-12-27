@@ -13,8 +13,8 @@ import { type Arm, armsIn, doesOf, toolOf } from './arms';
 import type { Aside } from './aside/aside';
 import type { Tried, Unable } from './tried';
 
-/** So many are tried at a time. */
-export const MANY = 12;
+/** So many are tried before it stops to ask, and on a phone, where each takes longer and has to come through the air. */
+export const MANY = 12, FEW = 5;
 
 export interface Listed extends Arm {
   /** With its tool: how high it has to stand isn't known yet. */
@@ -39,6 +39,8 @@ export interface Compared {
   arms: Listed[];
   /** Those that can't, as their figures show. */
   out: Unable[];
+  /** So many are tried before it stops to ask. */
+  many: number;
 }
 
 const middle = ({ low, high, unpriced }: Total): number => (unpriced ? Infinity : (low + high) / 2);
@@ -47,22 +49,22 @@ export const triedIn = ({ arms }: Compared): Tried[] => arms.flatMap(({ goes }) 
 export const busyIn = ({ arms }: Compared): Listed[] => arms.filter(({ goes }) => goes === 'waits' || goes === 'runs');
 
 /** Those that come next, `here` before all others. */
-export function nextIn({ arms }: Compared, here: string | null = null): Listed[] {
+export function nextIn({ arms, many }: Compared, here: string | null = null): Listed[] {
   const left = arms.filter((a) => !a.goes);
-  return [...left.filter((a) => a.id === here), ...left.filter((a) => a.id !== here)].slice(0, MANY);
+  return [...left.filter((a) => a.id === here), ...left.filter((a) => a.id !== here)].slice(0, many);
 }
 
 export class Comparison {
   /** Null while nobody has asked. */
   now: Compared | null = null;
 
-  constructor(private readonly aside: Pick<Aside, 'ask' | 'stop'>, private readonly changed: () => void) {}
+  constructor(private readonly aside: Pick<Aside, 'ask' | 'stop'>, private readonly changed: () => void, private readonly many = MANY) {}
 
   /** `here` is the arm that has the job now. */
   async start(site: Site, shelf: Shelf, key: string, here: string | null): Promise<void> {
     this.aside.stop();
     const { entry = '', set } = site.robots!.find((r) => r.key === key)!, tool = toolOf(entry, shelf.own), arms = armsIn(shelf);
-    const its: Compared = { site, shelf, key, tool, does: doesOf(layout(site), set), needs: null, arms: [], out: [] };
+    const its: Compared = { site, shelf, key, tool, does: doesOf(layout(site), set), needs: null, arms: [], out: [], many: this.many };
     this.now = its;
     this.changed();
     const job = await this.aside.ask('job', { site, key, tool, arms: arms.map((a) => a.id) }, shelf).catch((e: Error) => e.message);
