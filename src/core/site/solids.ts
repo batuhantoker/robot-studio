@@ -72,21 +72,28 @@ export function firstHit(solids: Iterable<Solid>, from: Vec3, dir: Vec3): Hit | 
   return best;
 }
 
-const corners = ({ at, size: [l, w] }: Solid): [number, number][] => {
+/** From where to where a box reaches along a direction, its corners one by one: this is asked too often for lists. */
+const SPAN: [lo: number, hi: number] = [0, 0], ACROSS = [1, -1, -1, 1], ALONG = [1, 1, -1, -1];
+function span({ at, size: [l, w] }: Solid, x: number, y: number): readonly [lo: number, hi: number] {
   const c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [at.x + (c * i * l - s * j * w) / 2, at.y + (s * i * l + c * j * w) / 2]);
-};
+  [SPAN[0], SPAN[1]] = [Infinity, -Infinity];
+  for (let k = 0; k < 4; k++) {
+    const i = ACROSS[k], j = ALONG[k], v = (at.x + (c * i * l - s * j * w) / 2) * x + (at.y + (s * i * l + c * j * w) / 2) * y;
+    if (v < SPAN[0]) SPAN[0] = v;
+    if (v > SPAN[1]) SPAN[1] = v;
+  }
+  return SPAN;
+}
 
 /** How deep two solids stand in each other on the floor plan (m); 0 when they are clear, one is above the other, or one is a mark. A drum counts as the square round it. */
 export function overlap(a: Solid, b: Solid): number {
   if (a.mark || b.mark || topOf(a) <= b.at.z + 1e-6 || topOf(b) <= a.at.z + 1e-6) return 0;
-  if (Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) >= (Math.hypot(a.size[0], a.size[1]) + Math.hypot(b.size[0], b.size[1])) / 2) return 0;
-  const [p, q] = [corners(a), corners(b)];
+  const dx = a.at.x - b.at.x, dy = a.at.y - b.at.y, far = (Math.sqrt(a.size[0] ** 2 + a.size[1] ** 2) + Math.sqrt(b.size[0] ** 2 + b.size[1] ** 2)) / 2;
+  if (dx * dx + dy * dy >= far * far) return 0;
   let least = Infinity;
-  for (const yaw of [a.at.yaw, a.at.yaw + Math.PI / 2, b.at.yaw, b.at.yaw + Math.PI / 2]) {
-    const along = (pts: [number, number][]) => pts.map(([x, y]) => x * Math.cos(yaw) + y * Math.sin(yaw));
-    const [u, v] = [along(p), along(q)];
-    least = Math.min(least, Math.min(Math.max(...u), Math.max(...v)) - Math.max(Math.min(...u), Math.min(...v)));
+  for (let k = 0; k < 4 && least > 0; k++) {
+    const yaw = (k < 2 ? a : b).at.yaw + (k % 2 ? Math.PI / 2 : 0), x = Math.cos(yaw), y = Math.sin(yaw), [lo, hi] = span(a, x, y), [from, to] = span(b, x, y);
+    least = Math.min(least, Math.min(hi, to) - Math.max(lo, from));
   }
   return Math.max(0, least);
 }

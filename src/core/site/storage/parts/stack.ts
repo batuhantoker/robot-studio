@@ -87,12 +87,14 @@ const PARTS = [-0.4, -0.2, 0, 0.2, 0.4];
 /** The pose in the pattern, seen from the same end, that `at` comes near to; else as it is. */
 function inPattern(places: readonly Pose[], at: Pose): Pose {
   const off = (p: Pose) => turned(at.yaw - p.yaw), half = (p: Pose) => (Math.abs(off(p)) > Math.PI / 2 ? Math.PI : 0);
-  const near = places.find((p) => Math.hypot(p.x - at.x, p.y - at.y) < NEAR.by && Math.abs(p.z - at.z) < SLIP.by && Math.abs(turned(off(p) - half(p))) < NEAR.turn);
+  const near = places.find((p) => Math.abs(p.z - at.z) < SLIP.by && Math.hypot(p.x - at.x, p.y - at.y) < NEAR.by && Math.abs(turned(off(p) - half(p))) < NEAR.turn);
   return near ? { ...near, yaw: turned(near.yaw + half(near)) } : at;
 }
 
 /** How a good comes to lie that is let go at `at`: on what is right under it, if that carries it and nothing is in its way. */
-function rests(deck: Deck, others: readonly Good[], good: Good, at: Pose): Pose | null {
+function rests(deck: Deck, on: readonly Good[], good: Good, at: Pose): Pose | null {
+  // A good that is further off than both are long and wide is none of its business: that spares most of a full pallet.
+  const others = on.filter(({ at: { x, y }, size }) => 4 * ((x - at.x) ** 2 + (y - at.y) ** 2) < (size[0] + size[1] + good.size[0] + good.size[1]) ** 2);
   const [l, w, h] = good.size, column: Solid = { ...boxOf(good, { ...at, z: 0 }), size: [l, w, 100] };
   const below = [deckOf(deck), ...others.map((o) => boxOf(o, o.at))].filter((s) => topOf(s) <= at.z + SLIP.by && overlap(s, column) > TOUCH), z = Math.max(...below.map(topOf));
   if (!below.length || at.z - z > h / 2 || z + h > deck.high + TOUCH || others.some((o) => overlap(boxOf(o, o.at), boxOf(good, { ...at, z: z + 1e-4 })) > TOUCH)) return null;
