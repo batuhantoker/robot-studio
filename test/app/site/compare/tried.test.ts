@@ -34,11 +34,10 @@ describe.skipIf(!pack)('an arm of the library', () => {
     fetchFromPack();
     const got = await Promise.all([tried(attempt(stage(away(2, 0.6, 0.5), 'belt-2'), 'armor-doosan-m1013'), catalog), tried(attempt(PALLET, 'armor-ur10e'), catalog)]);
     expect(got.map((t) => (isAble(t) ? 'able' : t.why))).toEqual(['able', 'able']);
-    // One comes every 8 s, whether they leave the stage or pile up on it.
+    // One comes every 8 s, whether they leave the stage or pile up on it, and a few lay there already.
     expect(got.map((t) => t.title)).toEqual(['Doosan Robotics M1013', 'Universal Robots UR10e']);
     for (const { rate, works, place, parts, cost } of got as Able[]) {
-      expect(rate).toBeGreaterThan(400);
-      expect(rate).toBeLessThan(460);
+      expect(Math.abs(rate - 450)).toBeLessThan(25);
       expect(works).toBeGreaterThan(0.2);
       expect(parts.map((p) => p.id)).toEqual(['arm', 'tool', ...(place.stand ? ['stand'] : [])]);
       expect(cost.low).toBeGreaterThan(45000);

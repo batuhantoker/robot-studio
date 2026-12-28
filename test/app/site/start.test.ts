@@ -66,7 +66,7 @@ it('opens a while into its work, with all robots at places of their own where th
   expect([now.id, now.name, surroundings.motion, scene.length, now.robots!.map((r) => r.key)]).toEqual(['mine', 'Aisle', true, 2, ['main', 'r2']]);
   expect(at.every((i) => i >= 0) && at[0] !== at[1]).toBe(true);
   expect(new Touching(studio).problems()).toEqual([]);
-  expect(desk.plant.time).toBeCloseTo(180, 6);
+  expect(desk.plant.time).toBeCloseTo(300, 6);
   expect(desk.plant.tally.went).toBeGreaterThan(3);
 });
 
@@ -80,8 +80,8 @@ it('gets as far as it can in a moment, and in a longer one until enough has gone
     clock.mockRestore();
     return [Math.round(plant.time), plant.tally.went];
   };
-  // The third one goes out after 44 s.
-  expect([5, 12, 30].map(opens)).toEqual([[59, 4], [44, 3], [33, 2]]);
+  // The sixth one goes out after 87 s.
+  expect([2, 5, 12].map(opens)).toEqual([[149, 10], [87, 6], [83, 5]]);
 });
 
 it.skipIf(!pack)('opens with the robot that works there, which gets to work by itself', async () => {
