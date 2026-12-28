@@ -55,10 +55,10 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
     grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: 0 }, covers, others: covers && othersOf({ chain, tool: rig.tool }, ready, free),
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
     fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
-    touches(q, solids, gap, held) {
+    touches(q, solids, gap, held, to) {
       opens(gap);
       const pose = whole(q);
-      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), covers && PLANNED).length > 0;
+      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, to: to && whole(to), at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), covers && PLANNED).length > 0;
     },
     bars: (q) => barsOf(session, whole(q), arm.base),
   };

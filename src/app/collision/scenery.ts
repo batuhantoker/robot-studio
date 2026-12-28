@@ -3,7 +3,7 @@ import { Box3, Vector3 } from 'three';
 import { type Support, meet } from '../../core/collision/gjk';
 import type { BodyShape } from '../../core/collision/shape';
 import { type Transform, applyTransform, compose, quatToMat } from '../../core/math/linear/transform';
-import { type Vec3, sub } from '../../core/math/linear/vec';
+import { type Vec3, add, dot, norm, scale, sub } from '../../core/math/linear/vec';
 import { into } from '../../core/site/frames';
 import type { Solid } from '../../core/site/kind';
 import type { Thing } from '../../core/site/run/things';
@@ -18,6 +18,9 @@ export interface Scrape {
   id: string;
 }
 
+/** `to` is where its joints go from there: then all counts that it is in on the way. */
+type Going = Placed & { to?: number[] };
+
 /** The shapes are a little larger than what they are round: a robot is this far in a thing before it counts, and one that works on parts plans for less (m). */
 const DEEP = 0.004;
 export const PLANNED = 0.003;
@@ -27,10 +30,11 @@ interface Ball {
   r: number;
 }
 
-/** A shape where it is on the stage, and the ball round it. */
+/** A shape where it is on the stage and where it goes from there, and the ball round it. */
 interface Posed extends Ball {
   shape: BodyShape;
   at: Transform;
+  to?: Transform;
 }
 
 const balls = new WeakMap<BodyShape, Ball>();
@@ -55,6 +59,13 @@ const hull = ({ points }: BodyShape, { R, p }: Transform): Support => ([dx, dy, 
   }
   return applyTransform({ R, p }, [points[at], points[at + 1], points[at + 2]]);
 };
+
+/** Round a shape on its way too: a joint turns so little from one pose to the next that it goes straight on. */
+function round({ shape, at, to }: Posed): Support {
+  const a = hull(shape, at), b = to && hull(shape, to);
+  if (!b) return a;
+  return (d) => { const p = a(d), q = b(d); return dot(p, d) > dot(q, d) ? p : q; };
+}
 
 function solid({ shape, at, size }: Solid, deep: number): Support {
   const [l, w, h] = size.map((s) => Math.max(s / 2 - deep, s / 4)), z = at.z + size[2] / 2, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
@@ -81,6 +92,11 @@ function posed({ session, q, at, body }: Placed): Posed[] {
   return all.map((s) => ({ ...s, at: { R: s.at.R, p: [s.at.p[0], s.at.p[1], s.at.p[2] - low] }, c: [s.c[0], s.c[1], s.c[2] - low] }));
 }
 
+function going({ to, ...robot }: Going): Posed[] {
+  const all = posed(robot), then = to ? posed({ ...robot, q: to }) : [];
+  return to ? all.map((s, i) => { const { at, c } = then[i], way = sub(c, s.c); return { ...s, to: at, c: add(s.c, scale(way, 0.5)), r: s.r + norm(way) / 2 }; }) : all;
+}
+
 /** Whether a ball reaches into the box round a solid. */
 function near({ c, r }: Ball, { at, size: [l, w, h] }: Solid, cos: number, sin: number): boolean {
   const x = c[0] - at.x, y = c[1] - at.y;
@@ -92,16 +108,16 @@ function near({ c, r }: Ball, { at, size: [l, w, h] }: Solid, cos: number, sin: 
 function hit(shapes: readonly Posed[], solids: readonly Solid[], deep: number): Posed | undefined {
   for (const s of solids) {
     const cos = Math.cos(s.at.yaw), sin = Math.sin(s.at.yaw), close = shapes.filter((p) => near(p, s, cos, sin)), box = close.length ? solid(s, deep) : null;
-    const found = close.find((p) => meet(hull(p.shape, p.at), box!, sub([s.at.x, s.at.y, s.at.z + s.size[2] / 2], p.c)));
+    const found = close.find((p) => meet(round(p), box!, sub([s.at.x, s.at.y, s.at.z + s.size[2] / 2], p.c)));
     if (found) return found;
   }
   return undefined;
 }
 
 /** What each robot touches of these things, its own stand aside; goods are there to be taken. */
-export function scrapes(robots: readonly Placed[], things: readonly Thing[], deep = DEEP): Scrape[] {
+export function scrapes(robots: readonly Going[], things: readonly Thing[], deep = DEEP): Scrape[] {
   return robots.flatMap((robot) => {
-    const shapes = posed(robot);
+    const shapes = going(robot);
     if (!shapes.length) return [];
     const [x0, x1, y0, y1] = [Math.min(...shapes.map((s) => s.c[0] - s.r)), Math.max(...shapes.map((s) => s.c[0] + s.r)), Math.min(...shapes.map((s) => s.c[1] - s.r)), Math.max(...shapes.map((s) => s.c[1] + s.r))];
     const tool = Math.max(...shapes.map((s) => s.shape.body));

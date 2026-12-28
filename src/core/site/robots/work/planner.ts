@@ -27,7 +27,7 @@ export interface Asked {
 
 /** So much is worked out at a time, for the picture to go on meanwhile. */
 const MOST = 2;
-/** Every so many poses are looked at, or each where a tool swings by the part it works on; and what a good may touch by rounding (m). */
+/** Every so many poses are looked at, or all the way with a tool that works on parts and swings by them; and what a good may touch by rounding (m). */
 const LOOKS = 2, TOUCH = 0.004;
 /** The ways from one spot to another that are tried: so much higher than both (m), with the arm pulled in by such a share. */
 const ROUNDS = [[0, 0], [0, 0.35], [0.1, 0], [0.1, 0.35], [0.2, 0.2], [0.3, 0.4], [0.5, 0.4]] as const;
@@ -140,7 +140,7 @@ export class Planner {
       if (!leg || (fits && !fits(leg))) continue;
       if (known) return leg;
       this.done++;
-      if (this.isClear(poses, load, slants ? 1 : LOOKS)) return (way.clear = time), leg;
+      if (this.isClear(poses, load, !!arm.covers)) return (way.clear = time), leg;
       way.shut = time;
     }
     return null;
@@ -182,13 +182,13 @@ export class Planner {
     return null;
   }
 
-  /** Whether nothing is touched on the way, neither by the arm nor by what it holds. */
-  isClear(poses: Poses, { held, gap, at = [] }: Load, looks = LOOKS): boolean {
+  /** Whether nothing is touched on the way, neither by the arm nor by what it holds; `all` the way, or only at every other pose. */
+  isClear(poses: Poses, { held, gap, at = [] }: Load, all = false): boolean {
     const { arm } = this, solids = this.around.without([...at, held?.good]);
     return poses.every((q, i) => {
-      if (i % looks && i < poses.length - 1) return true;
+      if (!all && i % LOOKS && i < poses.length - 1) return true;
       const is = held && heldAt(arm, q, held.hold), box = is && boxOf(held.good, { ...is, z: is.z + TOUCH });
-      return !arm.touches(q, solids, gap, box ?? undefined) && !(box && solids.some((s) => overlap(s, box) > TOUCH));
+      return !arm.touches(q, solids, gap, box ?? undefined, all ? poses[i + 1] : undefined) && !(box && solids.some((s) => overlap(s, box) > TOUCH));
     });
   }
 }

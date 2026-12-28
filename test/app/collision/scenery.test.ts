@@ -24,6 +24,12 @@ describe('a robot', () => {
     expect([undefined, PLANNED].map((deep) => scrapes([stick([1, 0, 0.8465 + 0.03])], new Things(plant).all(), deep).length)).toEqual([0, 1]);
   });
 
+  it('touches what it passes on its way to another pose as well, but nothing beside that', () => {
+    const { plant } = on(item('bollard-1', 2, 0)), things = new Things(plant).all(), past = (from: Vec3, to?: Vec3) => scrapes([{ ...stick([1.5, 0, 0.5]), q: from, to }], things).length;
+    expect([past([0.5, -0.4, 0]), past([0.5, 0.4, 0]), past([0.5, -0.4, 0], [0.5, 0.4, 0])]).toEqual([0, 0, 1]);
+    expect([past([0, -0.4, 0], [0, 0.4, 0]), past([0.5, -0.4, 0], [0.5, -0.2, 0]), past([0.5, -0.4, 0.8], [0.5, 0.4, 0.8])]).toEqual([0, 0, 0]);
+  });
+
   it('reaches into a mill through its open door, but not through the shut one or a side', () => {
     const { plant, meets } = on(item('mill-1', 0, 0), item('bench-1', 9, 9)), { it: made, kind, item: { at } } = plant.layout.items.get('mill-1')!;
     const good = plant.make('blank', 'bench-1', { x: 0, y: 0, z: 0.9, yaw: 0 }), nest = kind.nests!(made, good)[0], tip: Vec3 = [nest.x, nest.y, nest.z + 0.2];
