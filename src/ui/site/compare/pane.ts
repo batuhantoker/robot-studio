@@ -55,7 +55,7 @@ export function comparePane({ trials, see, undo, note }: Comparing): HTMLElement
       cannot.open = false;
     }
     was = now;
-    const { stale } = trials, all = triedIn(now), able = all.filter(isAble), busy = busyIn(now).length > 0, its = busy ? null : best(all), here = trials.armAt(now.key), after = busy || stale ? null : leftOf(now), unable = unableIn(now);
+    const { stale } = trials, all = triedIn(now), able = all.filter(isAble), busy = busyIn(now).length > 0, here = trials.armAt(now.key), its = busy ? null : best(all, here), after = busy || stale ? null : leftOf(now), unable = unableIn(now);
     pick = its;
     say(job, jobOf(now));
     const [first, ...then] = stale ? ['The stage has changed since.'] : saysOf(now, here);

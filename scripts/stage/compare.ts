@@ -58,8 +58,8 @@ function whysTold(tried: readonly Tried[]): string[] {
 
 /** Who does it, the one to take with all its parts, and who can't. */
 export function compareTold(job: Attempt, tried: readonly Tried[], arms: readonly Arm[]): string {
-  const { site, key, tool, minutes } = job, { entry = '', set } = site.robots!.find((r) => r.key === key)!, does = doesOf(layout(site), set, tool), isOver = !!coversBy(tool), said = advice(tried, tried.find((t) => entry.split(WEARS)[0] === `${CAD}${t.arm}`)?.arm);
-  const able = tried.filter(isAble).sort((a, b) => b.rate - a.rate), its = best(tried), lifts = new Map(arms.map((a) => [a.id, a.payload])), without = whysTold(tried);
+  const { site, key, tool, minutes } = job, { entry = '', set } = site.robots!.find((r) => r.key === key)!, does = doesOf(layout(site), set, tool), isOver = !!coversBy(tool), here = tried.find((t) => entry.split(WEARS)[0] === `${CAD}${t.arm}`)?.arm, said = advice(tried, here);
+  const able = tried.filter(isAble).sort((a, b) => b.rate - a.rate), its = best(tried, here), lifts = new Map(arms.map((a) => [a.id, a.payload])), without = whysTold(tried);
   const rows = able.map((a) => {
     const { place, stand } = placeOf(job, a);
     return [a.title, hourly(a.rate), percent(isOver ? a.gets! : a.works), lifts.get(a.arm) ? `${lifts.get(a.arm)} kg` : '', JSON.stringify(place).replaceAll(',', ', '), stand ? `${stand.toFixed(1)} m` : '', sum(a.cost), a.cost.estimate ? 'estimate' : ''];

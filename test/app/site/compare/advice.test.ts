@@ -19,6 +19,12 @@ describe('the arm to take', () => {
     expect([advice([GOOD, FAST], 'Good')[0], advice([FAST, SLOW], 'Fast')[0], advice([GOOD, FAST], 'Fast')[0]]).toEqual(['Keep the Good: of the 2 that make the most, it costs the least.', 'Keep the Fast: it makes the most.', 'Take the Good: of the 2 that make the most, it costs the least.']);
   });
 
+  it('stays the one that is there while another is no better', () => {
+    const [one, twin] = [able('One', 165, 50000), able('Twin', 164, 50000)], all = [one, twin, FAST];
+    expect([best(all), best(all, 'Twin'), best(all, 'Fast')]).toEqual([one, twin, one]);
+    expect(advice(all, 'Twin')).toEqual(['Keep the Twin: of the 3 that make the most, it costs the least.', 'With it: Twin keeps up.', EVEN]);
+  });
+
   it('is clear where only one is that quick, or none can do it', () => {
     expect(advice([FAST, SLOW]).slice(0, 2)).toEqual(['Take the Fast: it makes the most.', 'With it: Fast keeps up.']);
     expect(advice([NO, FAST])).toEqual(['Only the Fast can do it.', 'With it: Fast keeps up.']);
