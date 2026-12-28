@@ -17,7 +17,7 @@ export interface Did extends Record<State, number> {
   name: string;
   parts: number;
   says: string;
-  /** Where parts are worked on all over: what came of the last one. */
+  /** Where parts are worked on all over: what came of the last one that was done in that time. */
   last?: NonNullable<Work['last']>;
   /** At the end it doesn't get on: something is in its way, or out of its reach. */
   stuck?: true;
@@ -43,6 +43,7 @@ export class Counts {
   private rate = 0;
   private readonly all: Did[];
   private readonly before: Pick<Counted, 'came' | 'went' | 'turned'>;
+  private readonly lastBefore: ReadonlyMap<string, Work['last']>;
 
   /** From now on. `robots` are their names, by their places. */
   constructor(private readonly plant: Plant, private readonly robots: ReadonlyMap<string, string>) {
@@ -50,6 +51,7 @@ export class Counts {
     this.before = { came, went, turned };
     const ids = [...robots.keys(), ...[...items].filter(([, p]) => isPerson(p)).map(([id]) => id), ...flowsOf(layout).flatMap((l) => l.ids)];
     this.all = ids.map((id) => ({ id, name: this.nameOf(id), works: 0, waits: 0, blocked: 0, off: 0, parts: -tally.of(id).parts, says: '' }));
+    this.lastBefore = new Map(ids.map((id) => [id, lastOn(plant, id)]));
   }
 
   nameOf = (id: string): string => this.robots.get(id) ?? (this.plant.layout.items.has(id) ? called(this.plant.layout.items.get(id)!.item) : id);
@@ -68,7 +70,7 @@ export class Counts {
     const { plant, plant: { tally, layout: { items } }, before, rate, robots } = this;
     const went = tally.went - before.went, all = this.all.map((did): Did => {
       const { state, text = '', passing } = plant.says(did.id) ?? {}, last = lastOn(plant, did.id);
-      return { ...did, parts: did.parts + tally.of(did.id).parts, says: text, ...(last && { last }), ...(state === 'blocked' && passing && { stuck: true }) };
+      return { ...did, parts: did.parts + tally.of(did.id).parts, says: text, ...(last && last !== this.lastBefore.get(did.id) && { last }), ...(state === 'blocked' && passing && { stuck: true }) };
     }), person = ({ id }: Did) => isPerson(items.get(id));
     return {
       // The stage's own rate only fades once nothing goes out any more.
