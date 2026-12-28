@@ -107,6 +107,18 @@ export class Team {
     }));
   }
 
+  /** It is steered by hand, its joints at `q`; null once it is let go. */
+  leads(key: string, q: readonly number[] | null): void {
+    const one = this.workers.get(key);
+    if (q) one?.led(q);
+    else one?.freed();
+  }
+
+  /** What it holds goes back to where it was, or where it was to go. */
+  empties(key: string): void {
+    this.workers.get(key)?.ends();
+  }
+
   /** It is taken off its work, or can't do it at all. */
   dismiss(key: string, why = ''): void {
     this.workers.get(key)?.ends();

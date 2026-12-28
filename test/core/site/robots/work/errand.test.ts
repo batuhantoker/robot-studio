@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGood } from '@/core/site/goods';
 import type { Leg, Stop } from '@/core/site/robots/arm/types';
+import type { Load } from '@/core/site/robots/moves/held';
 import { errandFor } from '@/core/site/robots/work/errand';
-import type { Load } from '@/core/site/robots/work/held';
 import type { Planner } from '@/core/site/robots/work/planner';
 import { Plant } from '@/core/site/run/plant';
 import type { Pose } from '@/core/site/types';

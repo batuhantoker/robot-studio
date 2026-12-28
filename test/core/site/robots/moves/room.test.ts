@@ -1,10 +1,10 @@
 /** The room arms take up, and whether two would meet in it. */
 import { describe, expect, it } from 'vitest';
 import { newGood } from '@/core/site/goods';
-import type { Bar } from '@/core/site/robots/arm/types';
 import { holdsFor } from '@/core/site/robots/arm/holds';
 import { paced } from '@/core/site/robots/arm/pace';
-import { Yields, airOf, meets, reachesIn, roomAt, wayOf } from '@/core/site/robots/work/room';
+import type { Bar } from '@/core/site/robots/arm/types';
+import { Yields, airOf, meets, reachesIn, roomAt, wayOf } from '@/core/site/robots/moves/room';
 import { armAt } from '../../../../support/site/arms';
 
 const at = (x: number, yaw = 0) => armAt({ x, y: 0, yaw }), here = (x: number, yaw = 0) => { const arm = at(x, yaw); return roomAt(arm, arm.ready, null); };

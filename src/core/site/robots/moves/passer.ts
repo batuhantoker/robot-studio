@@ -4,8 +4,8 @@ import type { Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
 import { apart } from '../arm/path';
 import type { Arm, Leg, Stop } from '../arm/types';
+import type { Asked, Planner } from '../work/planner';
 import { Neighbour } from './neighbour';
-import type { Asked, Planner } from './planner';
 import { type Room, airOf, meets, wayOf } from './room';
 
 /** So often it looks whether the other arm has gone past; and once that stands still for so long it says that none does, and leaves what it can leave (s). */
@@ -40,6 +40,8 @@ interface Request {
   later?: { leg: Leg; goal: Stop };
 }
 
+const BY_HAND = say('waits', 'Steered by hand');
+
 let turns = 0;
 
 export abstract class Passer extends Neighbour {
@@ -62,6 +64,7 @@ export abstract class Passer extends Neighbour {
 
   /** What it says for as long as it waits for another arm. */
   get lets(): Say | null {
+    if (this.isLed) return BY_HAND;
     if (!this.wish) return null;
     return this.plant.time - this.wish.still > PATIENT ? say('blocked', 'Can’t get past another robot') : say('waits', 'Lets another robot pass');
   }
@@ -71,7 +74,6 @@ export abstract class Passer extends Neighbour {
     return !!this.turn && this.turn < (other.turn || Infinity);
   }
 
-  abstract says: Say;
   /** Whether there is no point any more in what it is waiting to do. */
   protected abstract isLate(): boolean;
   /** It lets go again of what it has only just taken; false when it hasn't. */
@@ -80,6 +82,11 @@ export abstract class Passer extends Neighbour {
   override moved(arm: Arm): void {
     this.wish = this.next = null;
     super.moved(arm);
+  }
+
+  override led(q: readonly number[]): void {
+    this.rests();
+    super.led(q);
   }
 
   /** What is different within its reach may be in its way: it looks for new ones. */
@@ -100,7 +107,7 @@ export abstract class Passer extends Neighbour {
 
   override step(dt: number): void {
     super.step(dt);
-    if (this.asked) this.clears(this.asked);
+    if (this.asked && !this.isLed) this.clears(this.asked);
   }
 
   protected override goesOn(): void {

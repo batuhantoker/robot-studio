@@ -4,8 +4,8 @@ import type { Good } from '../../goods';
 import type { Plant } from '../../run/plant';
 import type { Arm, Leg, Stop } from '../arm/types';
 import { endOf } from '../arm/upright';
+import { Planner } from '../work/planner';
 import { type Held, type Load, heldAt } from './held';
-import { Planner } from './planner';
 
 /** It slows down for somebody in its way within so long (s), when they are that near to where its tool will be in as long again (s, m). */
 const BRAKES = 0.25, SEES = 0.45, AIR = 0.12, TOOL = 0.12;
@@ -34,7 +34,7 @@ export abstract class Mover {
   protected jaws: { from: number; to: number; time: number } | null = null;
   private goal: Stop | null = null;
   private rate = 1;
-  private then: (() => void) | null = () => this.comes();
+  protected then: (() => void) | null = () => this.comes();
 
   constructor(protected readonly plant: Plant, readonly key: string, public arm: Arm, q: readonly number[]) {
     this.planner = new Planner(plant, arm);
@@ -43,6 +43,8 @@ export abstract class Mover {
     this.rest = this.here = { out: [q], lean: 0 };
   }
 
+  /** From wherever its joints are to where it begins its work. */
+  protected abstract comes(): void;
   /** What it does next when nothing was said. */
   protected abstract thinks(): void;
   /** It has got to where it was going. */
@@ -81,6 +83,7 @@ export abstract class Mover {
   protected halts(): void {
     Object.assign(this, { leg: null, goal: null, pause: 0, jaws: null, then: () => this.comes() });
   }
+
   step(dt: number): void {
     if (this.isUp) return;
     this.planner.begins();
@@ -132,8 +135,9 @@ export abstract class Mover {
     this.arrives();
   }
 
-  private carries(): void {
-    if (this.held) this.held.good.at = heldAt(this.arm, this.q, this.held.hold);
+  protected carries(): void {
+    const { arm, q, held } = this;
+    if (held) held.good.at = heldAt(arm, q, held.hold);
   }
 
   /** Whether nobody is where its tool, or what that holds, will be in a moment. */
@@ -141,14 +145,5 @@ export abstract class Mover {
     const { arm, plant, held } = this, [x, y, z] = applyTransform(arm.base, endOf(arm, this.ahead(SEES)).p), wide = held ? Math.hypot(held.good.size[0], held.good.size[1]) / 2 : TOOL;
     if (z - (held?.hold.at[2] ?? 0) > HEADS) return true;
     return !plant.bodies().some((b) => plant.layout.items.has(b.id) && Math.hypot(b.x - x, b.y - y) < b.r + wide + AIR);
-  }
-
-  /** From wherever its joints are to where it begins its work. */
-  private comes(): void {
-    const { q, load, planner } = this, rest = planner.begin(load, (stop) => this.hasRoom(stop)), [begins] = rest.out, from = { out: [q], lean: 0 }, leg = !this.isIn() && q.some((v, k) => Math.abs(v - begins[k]) > 1e-3) ? planner.trip(from, rest, load, { swings: true, fits: (l) => this.mayGo(l) }) : null;
-    [this.rest, this.here] = [rest, leg ? from : rest];
-    this.q = leg ? q : [...begins];
-    if (leg) this.starting(leg, rest, () => this.thinks());
-    else this.carries();
   }
 }

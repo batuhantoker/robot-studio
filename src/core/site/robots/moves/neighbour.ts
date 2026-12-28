@@ -2,7 +2,7 @@
 import type { Plant } from '../../run/plant';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import type { Held } from './held';
-import { Mover } from './mover';
+import { Led } from './led';
 import { type Room, Yields, meets, reachesIn, roomAt, wayOf } from './room';
 
 /** Whether there could be room is looked at again after so long (s). */
@@ -10,7 +10,7 @@ const AGAIN = 4;
 /** Further apart than their lengths by this share they never meet. */
 const FAR = 1.2;
 
-export abstract class Neighbour extends Mover {
+export abstract class Neighbour extends Led {
   private readonly past = new WeakMap<Leg, { ok: boolean; time: number }>();
   private readonly spots = new WeakMap<Stop, Room>();
   /** All of its asides, for as long as they are the same. */

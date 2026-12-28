@@ -10,7 +10,7 @@ import { holdsFor } from '../arm/holds';
 import { apart } from '../arm/path';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
-import type { Held } from './held';
+import type { Held } from '../moves/held';
 import type { Planner } from './planner';
 
 export interface Errand extends Held {

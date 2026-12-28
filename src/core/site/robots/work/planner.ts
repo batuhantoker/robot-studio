@@ -12,9 +12,9 @@ import { along, backed, joined, round, rounded, swung } from '../arm/path';
 import { lengthOf } from '../arm/ready';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import { endOf, facing, pointed } from '../arm/upright';
+import { type Held, type Load, heldAt, yawOf } from '../moves/held';
 import { Around, OFF } from './around';
 import { type Asides, asides } from './aside';
-import { type Held, type Load, heldAt, yawOf } from './held';
 import { waysOut } from './ways';
 
 /** What is asked of a way: that it `fits`, that it `rests` at the last spot with room before it gets there; and it may be one that `swings` there by the joints, wherever the tool points meanwhile, or even goes the `long` way back that it came. */

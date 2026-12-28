@@ -3,7 +3,7 @@ import type { Plant } from '../../run/plant';
 import { type Finish, finishOf } from '../../surface/finishes';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
-import { Passer } from '../work/passer';
+import { Passer } from '../moves/passer';
 import { Over } from './over';
 import type { Side } from './side';
 

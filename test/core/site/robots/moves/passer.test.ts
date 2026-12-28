@@ -1,7 +1,7 @@
 /** Arms that work within each other's reach. */
 import { describe, expect, it } from 'vitest';
 import { between } from '@/core/math/linear/segment';
-import { reachesIn, roomAt } from '@/core/site/robots/work/room';
+import { reachesIn, roomAt } from '@/core/site/robots/moves/room';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item, Spot } from '@/core/site/types';
 import { type Worker, away, feed, runs, staffed } from '../../../../support/site/arms';

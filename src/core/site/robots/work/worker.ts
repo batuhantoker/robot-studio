@@ -7,8 +7,8 @@ import type { Plant } from '../../run/plant';
 import type { Pose } from '../../types';
 import type { Arm } from '../arm/types';
 import type { JobSet } from '../fields';
+import { Passer } from '../moves/passer';
 import { type Errand, alike, choose, noWay, spots, unreached } from './errand';
-import { Passer } from './passer';
 import { type Asked, Planner } from './planner';
 
 /** Its jaws take this long to close on a good and to let go of it, and it looks about for something to do so often, or where something is wrong (s). */
@@ -52,7 +52,7 @@ export class Worker extends Passer {
     super.moved(arm);
   }
 
-  /** It is taken off its work: what it holds goes back where it can lie, or off the stage. */
+  /** It is taken off its work, or needs an empty hand: what it holds goes back where it can lie, or off the stage. */
   ends(): void {
     const { plant, held } = this;
     if (held && ![this.set.from, this.set.to].some((id) => plant.places(held.good, id).some((p) => plant.put(held.good, id, p)))) plant.drop(held.good);
