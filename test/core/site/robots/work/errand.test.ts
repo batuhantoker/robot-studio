@@ -30,7 +30,7 @@ describe('a robot that could bring something', () => {
   });
 
   it('leaves it where it is when it gets there, but finds no way to bring it', () => {
-    expect(asks(thinks((_from, _to, { held }) => !held))).toEqual({ state: 'blocked', text: 'Finds no way from Belt to Belt 2', passing: true });
+    expect(asks(thinks((_from, _to, { held }) => !held))).toEqual({ state: 'blocked', text: 'Finds no way from Belt to Belt 2', passing: true, elsewhere: true });
     expect(asks(thinks((_from, _to, { held }, swings) => !held && swings))).toMatchObject({ passing: true });
   });
 

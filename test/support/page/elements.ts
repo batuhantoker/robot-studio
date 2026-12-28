@@ -11,6 +11,7 @@ export class Element {
   title = '';
   hidden = false;
   private own = '';
+  private readonly heard = new Map<string, () => void>();
 
   /** Text itself has no tag. */
   constructor(readonly tag = '', text = '') {
@@ -32,19 +33,25 @@ export class Element {
   set textContent(text: string) {
     this.replaceChildren(new Element('', text));
   }
-  append(...all: Element[]): void {
-    for (const n of all) {
+  append(...all: (Element | string)[]): void {
+    for (const it of all) {
+      const n = typeof it === 'string' ? new Element('', it) : it;
       n.parentElement?.nodes.splice(n.parentElement.nodes.indexOf(n), 1);
       n.parentElement = this;
       this.nodes.push(n);
     }
   }
-  replaceChildren(...all: Element[]): void {
+  replaceChildren(...all: (Element | string)[]): void {
     for (const n of this.nodes.splice(0)) n.parentElement = null;
     this.append(...all);
   }
   setAttribute(): void {}
-  addEventListener(): void {}
+  addEventListener(what: string, fn: () => void): void {
+    this.heard.set(what, fn);
+  }
+  click(): void {
+    this.heard.get('click')?.();
+  }
 
   /** All of that class in it that show, in their order. */
   all(name: string): Element[] {

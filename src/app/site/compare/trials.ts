@@ -23,6 +23,8 @@ const besides = ({ id, items, robots = [] }: Site, key: string, { own }: Shelf):
 const NEAR = 0.005;
 const stands = ({ at, set }: Placement, { at: to, stand }: Place): boolean => Math.max(Math.hypot(at.x - to.x, at.y - to.y), Math.abs(turned(at.yaw - to.yaw)), Math.abs(Number(set?.stand ?? 0) - stand)) < NEAR;
 
+const ended = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 export class Trials {
   readonly comparison: Comparison;
   /** The robot a place is looked for, while one is. */
@@ -86,11 +88,12 @@ export class Trials {
     const { site, shelf } = this.stage(), before = besides(site, key, shelf), was = this.placeOf(key)?.entry, still = (says: string) => ({ says, moved: false });
     this.looking = key;
     this.tell();
-    const place = await this.aside().ask('place', { site, key }, shelf).catch((e: Error) => `That didn’t work out: ${e.message}`);
+    const place = await this.aside().ask('place', { site, key }, shelf).catch((e: Error) => e);
     this.looking = null;
     this.tell();
     const its = this.placeOf(key), now = this.stage();
-    if (typeof place === 'string') return still(`${place}${/[.!?]$/.test(place) ? '' : '.'}`);
+    if (place instanceof Error) return still(ended(`That didn’t work out: ${place.message}`));
+    if (typeof place === 'string') return still(ended(`Found no place for it: ${place[0].toLowerCase()}${place.slice(1)}`));
     if (its?.entry !== was || besides(now.site, key, now.shelf) !== before) return still('The stage has changed meanwhile, so it stays where it is.');
     if (its && stands(its, place)) return still('It stands at its best place already.');
     this.site.change(movedTo(this.store.state.site, key, place));

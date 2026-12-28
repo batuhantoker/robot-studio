@@ -9,7 +9,7 @@ import type { Work } from '../../surface/work';
 import { pointsAt } from '../arm/aim';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
-import { shut } from '../work/errand';
+import { lost, noWay } from '../work/errand';
 import type { Passer } from '../work/passer';
 import { Planner } from '../work/planner';
 import { AtPart } from './at-part';
@@ -81,7 +81,7 @@ export class Finisher extends AtPart {
     if (!over) return this.idles(say('blocked', on ? 'Has nothing to work on' : 'Its tool can’t hold things'));
     if (isNew && !over.side.isBefore(this.rest.out[0])) this.rest = this.planner.begin(this.load, (stop) => this.hasRoom(stop));
     if (!over.course.isReady) return over.course.goesOn();
-    if (!over.course.gets) return this.idles(say('blocked', `Can’t reach ${nameOf(layout, on)}`));
+    if (!over.course.gets) return this.idles(lost(`Can’t reach ${nameOf(layout, on)}`));
     if (m.is !== 'there' || (this.through === m.n && m.job !== does)) return this.idles(say('waits', 'Waits for the next part'));
     if (m.job !== does) return this.idles(say('waits', m.job ? `Waits until it is ${DONE[m.job][1]}` : 'Waits for its turn'));
     const { thought: was } = this, isSame = was?.here === here && was.over === over && was.n === m.n, rows = isSame ? null : over.left(m.n, m.coats[does], this.alike(on), here, this.q);
@@ -94,7 +94,7 @@ export class Finisher extends AtPart {
     this.isShut = over.misses && !over.did && !m.done[does];
     if (this.isShut) {
       over.forgets();
-      return this.idles(shut(`Finds no way to ${nameOf(layout, on)}`));
+      return this.idles(noWay(`Finds no way to ${nameOf(layout, on)}`));
     }
     // It stays at hand for as long as somebody else might leave it something.
     if (this.through !== m.n) plant.tally.did(key);

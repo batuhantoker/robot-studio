@@ -19,6 +19,8 @@ export interface Say {
   room?: true;
   /** Something is in its way, which may only be passing. */
   passing?: true;
+  /** From another place it may get there. */
+  elsewhere?: true;
   /** What it waits for is on its way. */
   coming?: true;
 }

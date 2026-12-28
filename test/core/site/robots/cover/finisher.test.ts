@@ -79,7 +79,9 @@ describe('a robot that sands', () => {
     runs(plant, 3);
     plant.refit({ ...without(plant.layout.site, ['holder-1']), robots: plant.layout.site.robots });
     for (const p of [plant, far, other, holds]) runs(p, 3);
-    expect([plant, far, other, holds].map((p) => p.team.says('main'))).toEqual(['Has nothing to work on', 'Can’t reach Part holder', 'Its tool can’t hold things', 'Its tool can’t sand, paint or scan'].map((text) => ({ state: 'blocked', text })));
+    const says = ['Has nothing to work on', 'Can’t reach Part holder', 'Its tool can’t hold things', 'Its tool can’t sand, paint or scan'];
+    // Only to one of them another place is of any use.
+    expect([plant, far, other, holds].map((p) => p.team.says('main'))).toEqual(says.map((text, i) => ({ state: 'blocked', text, ...(i === 1 && { elsewhere: true }) })));
     expect(far.says('holder-1')!.state).toBe('waits');
   });
 });

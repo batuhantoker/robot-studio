@@ -16,6 +16,6 @@ export function stuck(plant: Pick<Plant, 'layout' | 'says'>): Problem[] {
     const said = plant.says(id);
     if (!said || said.state !== 'blocked' || (!isSomeone(items.get(id)) && !said.wrong)) return [];
     const named = Object.values(jobOf(layout, id)).filter((v): v is string => typeof v === 'string' && items.has(v) && said.text.includes(called(items.get(v)!.item)));
-    return [{ id: `stuck:${id}`, level: 'care', words: [{ id }, after(said.text)], ...(named.length > 0 && { label: 'Show it', shows: [id, ...named] }) }];
+    return [{ id: `stuck:${id}`, level: 'care', words: [{ id }, after(said.text)], ...(named.length > 0 && { label: 'Show it', shows: [id, ...named] }), ...(said.elsewhere && { seeks: id }) }];
   });
 }

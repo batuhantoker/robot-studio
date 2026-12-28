@@ -102,11 +102,17 @@ export function unfit({ grip, lifts }: Pick<Arm, 'grip' | 'lifts'>, good: Good):
 /** It doesn't get there as things are now. */
 export const shut = (text: string): Say => ({ ...say('blocked', text), passing: true });
 
+/** It doesn't get there from where it stands. */
+export const lost = (text: string): Say => ({ ...say('blocked', text), elsewhere: true });
+
 /** Why it doesn't get to a thing: as things are now, or for good. */
 export function unreached({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, id: string): Say {
   const text = `Can’t reach ${nameOf(plant.layout, id)}`;
-  return planner.misses(id) ? say('blocked', text) : shut(text);
+  return { ...(planner.misses(id) ? {} : shut(text)), ...lost(text) };
 }
+
+/** Why it takes none of the ways it knows: there are none, or another robot is in all of them. */
+export const noWay = (text: string, passes = true): Say => (passes ? { ...shut(text), ...lost(text) } : shut('Can’t get past another robot'));
 
 /** Why it waits, when there is nothing it could take. */
 function idle({ plant, set }: Chooser): Say {
@@ -158,7 +164,7 @@ export function errandFor(now: Omit<Chooser, 'set' | 'stateOf'>, { from, to, tex
     if (go === undefined) return undefined;
   }
   if (!ways.length) return unreached(now, gets ? to : from);
-  return shut(passes ? `Finds no way from ${nameOf(layout, from)} to ${nameOf(layout, to)}` : 'Can’t get past another robot');
+  return noWay(`Finds no way from ${nameOf(layout, from)} to ${nameOf(layout, to)}`, passes);
 }
 
 /** The next errand, or why there is none; undefined while that is still being worked out. */

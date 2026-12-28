@@ -3,15 +3,17 @@ import type { Wrong } from '../../../app/site/problems/wrong';
 import { type Problem, about } from '../../../core/site/check/problem';
 import { h } from '../../dom/h';
 import { whileStaging } from '../../shell/staging';
+import { BEST, toBest } from '../compare/tries';
 import type { Desk } from '../desk';
 import { nameOf } from '../picked/picked';
 
 const TIMES_A_SECOND = 5;
 
 export function mountProblems(host: HTMLElement, desk: Desk, wrong: Wrong): void {
-  const { site, store } = desk, says = h('span'), more = h('button.site-more', { title: 'Show the next one', onclick: () => step() }), act = h('button.tb', { onclick: () => press() });
+  const { site, store, trials } = desk, says = h('span'), more = h('button.site-more', { title: 'Show the next one', onclick: () => step() }), act = h('button.tb', { onclick: () => press() });
   const el = h('div.site-problem', { hidden: true }, h('i'), h('p', { role: 'status' }, says, more), act);
-  let all: Problem[] = [], shown: Problem | null = null, text = '', helps = false;
+  /** `finds` is the robot of the problem shown that another place may be found for. */
+  let all: Problem[] = [], shown: Problem | null = null, text = '', finds = '';
   host.append(el);
 
   const goTo = (id: string) => {
@@ -27,12 +29,14 @@ export function mountProblems(host: HTMLElement, desk: Desk, wrong: Wrong): void
     if (!next) return;
     more.hidden = all.length < 2;
     more.textContent = `+${all.length - 1} more`;
+    finds = next.seeks && trials.can(next.seeks) ? next.seeks : '';
+    const label = !finds ? next.label ?? '' : trials.looking === finds ? 'Looking…' : 'Find a place';
+    [act.title, act.disabled] = [finds && BEST, !!finds && !!trials.looking];
+    if (act.textContent !== label) act.textContent = label;
     if (same) return;
     el.dataset.level = next.level;
     says.replaceChildren(...next.words.map(word));
-    helps = !!next.shows || !!wrong.mend(next);
-    act.textContent = next.label ?? '';
-    act.hidden = !helps || !next.label;
+    act.hidden = !label || !(finds || next.shows || wrong.mend(next));
   };
   const step = () => {
     const i = all.findIndex((p) => p.id === shown?.id);
@@ -40,6 +44,7 @@ export function mountProblems(host: HTMLElement, desk: Desk, wrong: Wrong): void
   };
   const press = () => {
     if (!shown) return;
+    if (finds) return void toBest(desk, finds);
     if (shown.shows) return desk.show(...shown.shows);
     const better = wrong.mend(shown);
     if (better) site.change(better);

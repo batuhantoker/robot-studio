@@ -18,6 +18,8 @@ export interface Problem {
   leads?: string;
   /** Nothing is changed: these are brought into view. */
   shows?: readonly string[];
+  /** A robot, by its key, that may do its job from another place. */
+  seeks?: string;
 }
 
 /** The things a problem is about, in the order it names them. */

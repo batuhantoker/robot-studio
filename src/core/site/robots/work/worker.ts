@@ -7,7 +7,7 @@ import type { Plant } from '../../run/plant';
 import type { Pose } from '../../types';
 import type { Arm } from '../arm/types';
 import type { JobSet } from '../fields';
-import { type Errand, alike, choose, shut, spots, unreached } from './errand';
+import { type Errand, alike, choose, noWay, spots, unreached } from './errand';
 import { Passer } from './passer';
 import { type Asked, Planner } from './planner';
 
@@ -158,7 +158,7 @@ export class Worker extends Passer {
       }
     }
     if (planned) return this.brings();
-    this.holdsOn(gets ? shut(passes ? `Finds no way to ${name}` : 'Can’t get past another robot') : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
+    this.holdsOn(gets ? noWay(`Finds no way to ${name}`, passes) : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
   }
 
   /** Whether goods come along there that it can't foresee. */

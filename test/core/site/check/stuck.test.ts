@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stuck } from '@/core/site/check/stuck';
+import { lost } from '@/core/site/robots/work/errand';
 import type { Say } from '@/core/site/run/behaviour';
 import { Plant } from '@/core/site/run/plant';
 import { told } from '../../../support/site/checks';
@@ -29,6 +30,7 @@ describe('what only shows while a stage runs', () => {
     expect(far.shows).toEqual(expect.arrayContaining(['main', 'belt-2']));
     expect(told(layout, says('Finds no way from Belt to Belt 2')[0])).toBe('main finds no way from Belt to Belt 2. [Show it]');
     expect(says('Waits for Belt', 'waits')).toEqual([]);
+    expect([far.seeks, stuck({ layout, says: (id: string) => (id === 'main' ? lost('Can’t reach Belt 2') : null) })[0].seeks]).toEqual([undefined, 'main']);
   });
 
   it('comes from a line with goods that are too wide', () => {

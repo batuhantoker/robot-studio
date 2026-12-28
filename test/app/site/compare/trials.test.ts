@@ -98,7 +98,7 @@ describe('the best place for a robot', () => {
     expect(await again).toEqual({ says: 'It stands at its best place already.', moved: false });
     const none = trials.place('main');
     await says('Can’t reach Belt and Belt 2 from one place');
-    expect(await none).toEqual({ says: 'Can’t reach Belt and Belt 2 from one place.', moved: false });
+    expect(await none).toEqual({ says: 'Found no place for it: can’t reach Belt and Belt 2 from one place.', moved: false });
   });
 
   it('is not taken once the stage has changed, or another arm has the job', async () => {
