@@ -73,7 +73,7 @@ export function mountNext(desk: Desk, layer: Layer): () => void {
     if (still) open = still;
     else close();
     while (pluses.length < ends.length) {
-      const i = pluses.length, plus = h('button.site-plus', { hidden: true, tabindex: -1, onclick: () => (open === ends[i] ? close() : show(ends[i])) }, icon(SIGN.plus));
+      const i = pluses.length, plus = h('button.site-plus', { hidden: true, tabindex: -1, onclick: () => (open && open === ends[i] ? close() : ends[i] && show(ends[i])) }, icon(SIGN.plus));
       pluses.push(plus);
       layer.el.append(plus);
     }
