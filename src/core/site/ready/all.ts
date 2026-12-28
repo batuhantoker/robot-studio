@@ -11,7 +11,7 @@ import { sorting } from './sorting';
 import { storage } from './storage';
 import { workshop } from './workshop';
 
-export const READY: readonly Ready[] = [machining, packing, sorting, workshop, storage, finishing, empty];
+export const READY: readonly Ready[] = [machining, packing, finishing, sorting, workshop, storage, empty];
 
 /** As a stage of its own that nobody has changed yet: with the robots that work there, or the second choice where the library doesn't have them all, and then the places for others. */
 export function siteOf({ name, items, robots = [], seconds = robots, places }: Ready, id: string, as = name, has: (robot: string) => boolean = () => true): Site {
