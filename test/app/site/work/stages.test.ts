@@ -9,32 +9,35 @@ import { READY, siteOf } from '@/core/site/ready/all';
 import { Things } from '@/core/site/run/things';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 
-/** Laid in this many seconds at the least; a machine that takes its time is what keeps a robot waiting. */
+/** What each lays, or gets done of a part, in this many seconds at the least; a machine that takes its time is what keeps a robot waiting. */
 const SECONDS = 180;
-const LEAST: Readonly<Record<string, number>> = { machining: 9, packing: 18, sorting: 24, workshop: 9, storage: 16 };
+const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [18], sorting: [24], workshop: [9], storage: [16], finishing: [1, 2, 4] };
 
-describe.skipIf(!pack)('the robot of a ready-made stage', () => {
-  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('does its job in %s, as the %s choice', async (id, choice) => {
+describe.skipIf(!pack)('the robots of a ready-made stage', () => {
+  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('do their jobs in %s, as the %s choice', async (id, choice) => {
     fetchFromPack();
-    const { plant, crew: [{ key, session, hand }] } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog), { arm, whole } = hand!, worker = plant.team.worker(key)!;
-    const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>(), was = plant.tally.of(key).parts;
-    let begins = 0;
+    const { plant, crew, dispose } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog);
+    const all = crew.map(({ key, session, hand }) => ({ key, session, hand: hand!, worker: plant.team.worker(key)!, was: plant.tally.of(key).parts, begins: 0 }));
+    const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>();
     for (let i = 0; i < 60 * SECONDS; i++) {
       plant.advance(1 / 60);
-      if (worker.says.state === 'works') begins ||= plant.time;
+      for (const one of all) if (one.worker.says.state === 'works') one.begins ||= plant.time;
       if (i % 12) continue;
-      // Its own stand is a part of it.
-      const near = things.all().filter((t) => t.id !== key && t.good?.id !== worker.held?.good.id);
-      for (const s of scrapes([{ key, session, q: whole(worker.q), at: arm.base, body: null, running: false }], near)) hits.add(`${s.part} in ${s.id.replace(/^g\d+$/, 'a good')}`);
+      for (const { key, session, hand: { arm, whole }, worker: { q, held } } of all) {
+        // Its own stand is a part of it.
+        const near = things.all().filter((t) => t.id !== key && t.good?.id !== held?.good.id);
+        for (const s of scrapes([{ key, session, q: whole(q), at: arm.base, body: null, running: false }], near)) hits.add(`${key}: ${s.part} in ${s.id.replace(/^g\d+$/, 'a good')}`);
+      }
       for (const { words } of stuck(plant)) wrong.add(words.map((w) => (typeof w === 'string' ? w : w.id)).join(''));
     }
+    dispose();
     expect([...hits, ...wrong, ...problems(plant.layout, new Map())]).toEqual([]);
-    expect(plant.tally.of(key).parts - was).toBeGreaterThanOrEqual(LEAST[id]);
-    // It has gone to where it waits, and then right to work.
-    expect(begins - (plant.time - SECONDS)).toBeLessThan(5);
+    expect(all.map(({ key, was }, i) => plant.tally.of(key).parts - was >= LEAST[id][i])).toEqual(LEAST[id].map(() => true));
+    // One of them has gone to where it waits, and then right to work.
+    expect(Math.min(...all.map((one) => one.begins)) - (plant.time - SECONDS)).toBeLessThan(5);
   });
 
-  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('gets to work on empty belts, too, in %s, as the %s choice', async (id, choice) => {
+  it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('get to work on empty belts, too, in %s, as the %s choice', async (id, choice) => {
     fetchFromPack();
     const { plant, dispose } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog, { behind: 0 }), said = new Set<string>();
     for (let i = 0; i < 60 * SECONDS; i++) {
@@ -42,6 +45,6 @@ describe.skipIf(!pack)('the robot of a ready-made stage', () => {
       if (i % 12 === 0) for (const { words } of stuck(plant)) said.add(words.map((w) => (typeof w === 'string' ? w : w.id)).join(''));
     }
     dispose();
-    expect([[...said], plant.tally.of('main').parts > LEAST[id] / 3]).toEqual([[], true]);
+    expect([[...said], plant.tally.of('main').parts > LEAST[id][0] / 3]).toEqual([[], true]);
   });
 });

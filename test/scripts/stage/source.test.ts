@@ -55,7 +55,7 @@ describe('the stage somebody asks for', () => {
     write('broken.json', '{ "things": ');
     expect(await wrong('a.json')).toEqual(['a.json starts from itself.']);
     expect(await wrong('broken.json')).toEqual([expect.stringMatching(/^broken\.json can’t be read as JSON: .+\.$/)]);
-    expect(await wrong('packng')).toEqual(['There is no stage or file called “packng”. The ready-made stages are machining, packing, sorting, workshop, storage and empty.']);
+    expect(await wrong('packng')).toEqual(['There is no stage or file called “packng”. The ready-made stages are machining, packing, sorting, workshop, storage, finishing and empty.']);
     expect(await wrong('packing', 5)).toEqual(['A stage runs for 10 minutes or more, not 5.']);
     write('null.json', 'null');
     write('on.json', { stage: 'odd.json' });

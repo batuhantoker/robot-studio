@@ -4,6 +4,7 @@ import { WEARS } from '../robots/fields';
 import { readSite } from '../saved';
 import type { Item, Placement, Site } from '../types';
 import { empty } from './empty';
+import { finishing } from './finishing';
 import type { Ready } from './lay';
 import { machining } from './machining';
 import { packing } from './packing';
@@ -11,7 +12,7 @@ import { sorting } from './sorting';
 import { storage } from './storage';
 import { workshop } from './workshop';
 
-export const READY: readonly Ready[] = [machining, packing, sorting, workshop, storage, empty];
+export const READY: readonly Ready[] = [machining, packing, sorting, workshop, storage, finishing, empty];
 
 /** As a stage of its own that nobody has changed yet: with the robots that work there, or the second choice where the library doesn't have them all, and then the places for others. */
 export function siteOf({ name, items, robots = [], seconds = robots, places }: Ready, id: string, as = name, has: (robot: string) => boolean = () => true): Site {

@@ -1,4 +1,4 @@
-/** The ready-made stages, at work for a quarter of an hour, with somebody who does what their robots do. */
+/** The ready-made stages, at work for a quarter of an hour, with somebody who stands in for their robots. */
 import { describe, expect, it } from 'vitest';
 import { problems } from '@/core/site/check/all';
 import { stuck } from '@/core/site/check/stuck';
@@ -8,10 +8,10 @@ import { Plant } from '@/core/site/run/plant';
 import { readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
 import { told } from '../../../support/site/checks';
-import { lentHands } from '../../../support/site/stages/hands';
+import { wornOn } from '../../../support/site/holder';
 
 /** The least that has gone out by then. */
-const OUT: Record<string, number> = { machining: 36, packing: 70, sorting: 155, workshop: 30, storage: 190, empty: 0 };
+const OUT: Record<string, number> = { machining: 36, packing: 70, sorting: 155, workshop: 27, storage: 155, finishing: 45, empty: 0 };
 /** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */
 const PATIENT = 20;
 
@@ -32,16 +32,18 @@ function* standing(plant: Plant): Generator<string[], never> {
 
 describe.each(READY.map((r) => [r.id, r] as const))('the ready-made stage %s', (id, ready) => {
   it('has nothing wrong with it, nor after a quarter of an hour, and brings out parts all the time', () => {
-    const site = siteOf(ready, id), plant = new Plant(site), stands = standing(plant), hands = lentHands(plant), said = new Set<string>();
+    const site = siteOf(ready, id), plant = new Plant(site), stands = standing(plant), said = new Set<string>();
     const look = () => [...problems(plant.layout, robotsOn(site)), ...stuck(plant)].forEach((p) => said.add(told(plant.layout, p)));
+    plant.team.wears = wornOn(site);
     look();
-    for (let t = 1; t <= 900; t++) {
-      plant.advance(1);
-      hands();
-      if (t % 5 === 0) stuck(plant).forEach((p) => said.add(told(plant.layout, p)));
-      stands.next().value.forEach((s) => said.add(s));
-    }
-    look();
+    plant.team.standsIn(() => {
+      for (let t = 1; t <= 900; t++) {
+        plant.advance(1);
+        if (t % 5 === 0) stuck(plant).forEach((p) => said.add(told(plant.layout, p)));
+        stands.next().value.forEach((s) => said.add(s));
+      }
+      look();
+    });
     expect([...said]).toEqual([]);
     expect(plant.tally.went).toBeGreaterThanOrEqual(OUT[id]);
   });

@@ -19,17 +19,19 @@ const state = (plant: Plant) => ({
   time: near(plant.time), counts: [plant.tally.came, plant.tally.went, plant.tally.turned, near(plant.tally.rate)],
   goods: [...plant.goods.values()].map((g) => [g.id, g.on, g.by, ...(({ x, y, z }) => [x, y, z].map(near))(plant.poseOf(g))]),
   people: [...plant.layout.items].flatMap(([id, p]) => (p.kind.group === 'people' ? [[id, ...(({ x, y }) => [x, y].map(near))(solidsNow(plant, id)[0].at)]] : [])),
-  arm: plant.team.worker('main')!.q.map(near),
+  arms: (plant.layout.site.robots ?? []).map(({ key }) => plant.team.worker(key)?.q.map(near)),
+  parts: [...plant.layout.items.keys()].map((id) => (plant.memory(id) as { done?: object } | undefined)?.done),
 });
 
 describe.skipIf(!pack)('a stage that isn’t shown', () => {
-  it.each(['machining', 'packing', 'sorting', 'workshop', 'storage'])('does the same as in the studio: %s', async (id) => {
+  it.each(['machining', 'packing', 'sorting', 'workshop', 'storage', 'finishing'])('does the same as in the studio: %s', async (id) => {
     fetchFromPack();
     const site = siteOf(READY.find((r) => r.id === id)!, 'mine'), { studio, store, play } = await openStudio('planar_3r'), { site: { plant } } = studio;
     store.set({ library: buildEntries(catalog, []), surroundings: { ...store.state.surroundings, environment: 'built', motion: false }, mode: 'stage' });
     studio.viewport.setSurroundings(store.state.surroundings);
     startSite(studio, site);
-    while (!store.state.scene[0].entryId.endsWith(studio.session?.id ?? '-')) await new Promise((done) => setImmediate(done));
+    const isHere = ({ key, entryId }: (typeof store.state.scene)[number]) => entryId.endsWith((key === store.state.activeKey ? studio.session : studio.crew.session(key))?.id ?? '-');
+    while (!store.state.scene.every(isHere)) await new Promise((done) => setImmediate(done));
     const alone = await opened(site, catalog);
     expect(alone.plant.time).toBe(plant.time);
     play(SECONDS / FRAME);

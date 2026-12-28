@@ -1,15 +1,20 @@
-/** Robots that sand or paint a part in a holder at the origin, for tests that load none. */
+/** Robots that go all over parts, for tests that load none: at one in a holder at the origin, or those of a ready-made stage. */
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
 import type { Finisher } from '@/core/site/robots/cover/finisher';
+import { WEARS } from '@/core/site/robots/fields';
 import type { Plant } from '@/core/site/run/plant';
 import type { Covers } from '@/core/site/surface/finishes';
 import { countOf } from '@/core/site/surface/patch';
 import type { Work } from '@/core/site/surface/work';
-import type { Settings } from '@/core/site/types';
+import type { Settings, Site } from '@/core/site/types';
 import { type Worker, staffed } from './arms';
 import { item } from './made';
 
-export const SAND: Covers = { does: 'sand', wide: 0.067 }, PAINT: Covers = { does: 'paint', wide: 0.064 }, PART = { part: 'panel', length: 0.5, width: 0.3, lean: 45, low: 0.6, every: 5 };
+export const SAND: Covers = { does: 'sand', wide: 0.067 }, PAINT: Covers = { does: 'paint', wide: 0.064 }, SCAN: Covers = { does: 'scan', wide: 0.155 }, PART = { part: 'panel', length: 0.5, width: 0.3, lean: 45, low: 0.6, every: 5 };
+
+const BY: Readonly<Record<string, Covers>> = { sander: SAND, spray_gun: PAINT, scanner: SCAN };
+/** What the arms of a ready-made stage go over parts with, by the tools they come with. */
+export const wornOn = ({ robots = [] }: Site) => (key: string): Covers | null => BY[robots.find((r) => r.key === key)?.entry?.split(WEARS)[1] ?? ''] ?? null;
 
 /** Before the part, facing it, so far to the side and so far off. */
 export const at = (y = 0, x = 0.7) => ({ x, y, yaw: Math.PI });
