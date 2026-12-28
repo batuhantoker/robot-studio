@@ -1,5 +1,5 @@
 /** The one clock of the stage: how much of it a frame makes, for whom, and how far robots are looked at ahead. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Placed } from '@/app/collision/stage';
 import type { RobotSession } from '@/app/robots/session';
 import { ahead, halted, paced, runs, stageTime } from '@/app/site/pace';
@@ -33,6 +33,8 @@ describe('a frame of the stage', () => {
 });
 
 describe('looking ahead', () => {
+  // However slow the computer is, there is time to look.
+  beforeEach(() => void vi.spyOn(performance, 'now').mockReturnValue(0));
   afterEach(() => void vi.restoreAllMocks());
   const [a, b] = [robot(), robot()].map((r): RobotSession => Object.assign(r, { limbs: [] }));
   /** They touch within 0.1 of each other; every look at them is counted. */
