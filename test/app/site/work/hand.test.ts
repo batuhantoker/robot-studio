@@ -14,7 +14,7 @@ const robot = async (id: string) => (await openStudio(id)).studio.session!;
 describe('an arm that holds things', () => {
   it('works with its own joints and tool from where it stands, and says what it can lift where that is known', async () => {
     const s = await robot('iiwa14'), { arm, rig, whole, own } = handOf(s, at) as Hand;
-    expect([arm.base, arm.lifts, rig]).toEqual([at, null, s.rigs[0]]);
+    expect([arm.base, arm.lifts, rig, arm.others]).toEqual([at, null, s.rigs[0], undefined]);
     expect(own(whole(arm.ready))).toEqual(arm.ready);
     expect(Math.abs(endOf(arm, arm.ready).lean)).toBeLessThan(1e-3);
     expect(arm.grip.max).toBe(s.rigs[0]!.grip!.max);

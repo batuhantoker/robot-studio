@@ -1,7 +1,8 @@
 /** Joints with which a tool points a given way at a given place. */
 import { describe, expect, it } from 'vitest';
 import { type Vec3, add, dot, norm, normalize, scale, sub } from '@/core/math/linear/vec';
-import { aimed, pointsAt } from '@/core/site/robots/arm/aim';
+import { aimed, led, pointsAt } from '@/core/site/robots/arm/aim';
+import { othersOf } from '@/core/site/robots/arm/ready';
 import { endOf } from '@/core/site/robots/arm/upright';
 import { armAt } from '../../../../support/site/arms';
 
@@ -33,5 +34,30 @@ describe('a tool', () => {
     // Once it has to move at all it comes back to where it works best.
     const near = aimed(arm, add(start.p, [0.1, 0.1, 0]), start.way, 0, from, arm.ready)!;
     expect(Math.abs(near[last] - arm.ready[last])).toBeLessThan(1);
+  });
+});
+
+describe('led along a line', () => {
+  /** Straight to the side, with the tool pointing down. */
+  const line = (long: number) => (on: number) => ({ p: add(start.p, [0, on * long, 0]), n: [0, 0, 1] as Vec3 }), to = (long: number) => aimed(arm, line(long)(1).p, [0, 0, -1], 0, arm.ready, arm.ready)!;
+  const off = (q: readonly number[], long: number) => { const { p } = pointsAt(arm, q), y = Math.min(Math.max(p[1] - start.p[1], 0), long); return norm(sub(p, add(start.p, [0, y, 0]))); };
+
+  it('a tool is on it all the way, in pieces where its joints turn far, while straight by the joints it leaves it', () => {
+    const b = to(0.4), all = [arm.ready, ...led(arm, line(0.4), 0, arm.ready, b)!, b], half = arm.ready.map((v, k) => (v + b[k]) / 2);
+    const between = all.slice(1).map((q, i) => q.map((v, k) => (v + all[i][k]) / 2));
+    expect(off(half, 0.4)).toBeGreaterThan(0.01);
+    expect(Math.max(...[...all, ...between].map((q) => off(q, 0.4)))).toBeLessThan(1e-3);
+    expect(Math.max(...all.slice(1).flatMap((q, i) => q.map((v, k) => Math.abs(v - all[i][k]))))).toBeLessThan(0.081);
+  });
+
+  it('takes no pieces where that is a small step, and at least as many as asked', () => {
+    const b = to(0.02);
+    expect([led(arm, line(0.02), 0, arm.ready, b), led(arm, line(0.02), 0, arm.ready, b, 2)!.length]).toEqual([[], 3]);
+  });
+
+  it('is no way where the arm can’t follow, or would have to stand another way all at once', () => {
+    expect(led(arm, (on) => ({ p: add(start.p, [0, 0.02 * on, on === 0.5 ? 5 : 0]), n: [0, 0, 1] }), 0, arm.ready, to(0.02), 1)).toBeNull();
+    const ur = armAt({ x: 0, y: 0, yaw: 0 }, { preset: 'ur5e' }), { p } = pointsAt(ur, ur.ready), [other] = othersOf(ur, ur.ready, () => true);
+    expect(led(ur, () => ({ p, n: [0, 0, 1] }), 0, ur.ready, other)).toBeNull();
   });
 });

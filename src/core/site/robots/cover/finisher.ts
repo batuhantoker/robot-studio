@@ -117,34 +117,41 @@ export class Finisher extends AtPart {
     return false;
   }
 
-  /** On to the first row that it gets to and where nobody is in its way; else it asks for room for the first it gets to. */
+  /** On to the first row that it gets to and where nobody is in its way, the long way only where no short one leads to any; else it asks for room for the first it gets to. */
   private *goesOver(over: Over, rows: readonly Row[]): Generator<undefined, () => void> {
     const { here, rest } = this, lost = (row: Row) => { if (!over.halves(row)) over.marks(row, true); };
-    let first: (() => void) | null = null, isFar = false;
-    for (const [i, row] of rows.entries()) {
-      if (i && i % SOME === 0) yield;
-      const goal = over.stop(row.from), end = over.stop(row.to), along = goal && end && over.along(row), isFree = !!along && this.isOpen(along);
-      if (first && along && !isFree) continue;
-      const passes = !!along && this.passes(along, null), leg = passes ? yield* this.sure(() => this.comesTo(over, row, goal, along)) : null;
-      if (!leg || !along) {
-        if (passes && here !== rest) isFar = true;
-        else lost(row);
-        continue;
+    let first: (() => void) | null = null, some = rows;
+    for (const long of [false, true]) {
+      const far: Row[] = [];
+      for (const [i, row] of some.entries()) {
+        if (i && i % SOME === 0) yield;
+        const goal = over.stop(row.from), end = over.stop(row.to), along = goal && end && over.along(row), isFree = !!along && this.isOpen(along);
+        if (first && along && !isFree) continue;
+        const passes = !!along && this.passes(along, null), leg = passes ? yield* this.sure(() => this.comesTo(over, row, goal, along, long)) : null;
+        if (!leg || !along) {
+          if (passes) far.push(row);
+          else lost(row);
+          continue;
+        }
+        const goes = () => {
+          [this.says, this.isShut] = [say('works', WORDS[this.finish.does]), false];
+          this.works.add(along);
+          this.starting(leg, goal, () => {
+            over.enters(here, leg, goal);
+            this.starting(along, end, () => this.did(over, row));
+          }, { next: along, gives: () => over.marks(row, true) });
+        };
+        if (isFree && this.isOpen(leg)) return goes;
+        first ??= goes;
       }
-      const goes = () => {
-        [this.says, this.isShut] = [say('works', WORDS[this.finish.does]), false];
-        this.works.add(along);
-        this.starting(leg, goal, () => this.starting(along, end, () => this.did(over, row)), { next: along, gives: () => over.marks(row, true) });
-      };
-      if (isFree && this.isOpen(leg)) return goes;
-      first ??= goes;
+      if (first) return first;
+      some = far;
     }
-    if (first || !isFar) return first ?? (() => this.waits(0));
     // There may be a way to them from where it waits.
-    const leg = yield* this.sure(() => this.planner.trip(here, rest, this.load, { swings: true, fits: (l) => this.mayGo(l) && this.passes(l, null) }));
+    const leg = some.length && here !== rest ? yield* this.sure(() => this.planner.trip(here, rest, this.load, { long: true, fits: (l) => this.mayGo(l) && this.passes(l, null) })) : null;
     return () => {
       if (leg) return void this.starting(leg, rest, () => this.thinks());
-      rows.forEach(lost);
+      some.forEach(lost);
       this.waits(0);
     };
   }
@@ -155,9 +162,9 @@ export class Finisher extends AtPart {
   }
 
   /** On to where a row begins. A tool that lies on the part stays at work from one row to the next. */
-  private comesTo(over: Over, row: Row, goal: Stop, along: Leg): Leg | null | undefined {
+  private comesTo(over: Over, row: Row, goal: Stop, along: Leg, long: boolean): Leg | null | undefined {
     const passes = (leg: Leg) => this.passes(leg, null, along), link = over.link(this.here, row.from);
-    if (!link || !passes(link)) return this.planner.trip(this.here, goal, this.load, { swings: true, fits: (leg) => this.mayGo(leg) && passes(leg) });
+    if (!link || !passes(link)) return this.planner.trip(this.here, goal, this.load, { swings: true, long, fits: (leg) => this.mayGo(leg) && passes(leg) });
     if (!this.finish.off) this.works.add(link);
     return link;
   }
@@ -180,7 +187,7 @@ export class Finisher extends AtPart {
     this.says = why;
     this.rests();
     if (here === rest || this.isAside) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
-    const leg = planner.trip(here, rest, load, { swings: true, fits: (l) => this.mayGo(l) });
+    const leg = planner.trip(here, rest, load, { long: true, fits: (l) => this.mayGo(l) });
     if (leg === undefined) return;
     if (leg ? !this.starting(leg, rest, () => this.thinks(), { asks: false }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
   }

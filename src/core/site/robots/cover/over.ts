@@ -6,7 +6,6 @@ import { type Rows, STEP, type Stretch, placeAt } from '../../surface/rows';
 import type { Spot } from '../../types';
 import { pointsAt } from '../arm/aim';
 import { paced } from '../arm/pace';
-import { swung } from '../arm/path';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import { Course } from './course';
 import { left } from './left';
@@ -40,7 +39,7 @@ export class Over {
   private readonly places = new WeakMap<Stop, number>();
 
   /** `at` is where the part's holder stands on the stage. */
-  constructor(private readonly arm: Arm, private readonly patch: Patch, private readonly at: Spot, private readonly finish: Finish, private readonly isClear: (poses: Poses) => boolean, rows?: Rows) {
+  constructor(private readonly arm: Arm, private readonly patch: Patch, private readonly at: Spot, private readonly finish: Finish, isClear: (poses: Poses) => boolean, rows?: Rows) {
     this.side = new Side(arm, patch, at, finish);
     this.course = new Course(arm, patch, this.side.to, finish, (q) => isClear([q]), rows);
   }
@@ -50,7 +49,7 @@ export class Over {
     return patch === this.patch && at!.x === this.at.x && at!.y === this.at.y && at!.yaw === this.at.yaw;
   }
 
-  /** What is left to do of part `n`, seen from where the arm is: the nearest first, or the highest if it comes from afar. */
+  /** What is left to do of part `n`, seen from where the arm is: the nearest first, or the highest if it comes from afar; but all of it that it does standing as it does now before the rest. */
   left(n: number, got: readonly number[] | undefined, others: readonly Over[], here: Stop, q: readonly number[]): Row[] {
     const { course, course: { rows: { us, vs } } } = this;
     if (this.n !== n) [this.n, this.did, this.misses, this.went, this.lost] = [n, false, false, new Uint8Array(us.length * vs.length), new Uint8Array(us.length * vs.length)];
@@ -59,7 +58,8 @@ export class Over {
       const [a, b] = [from, to].map((i) => row * us.length + i);
       return far(b) < far(a) ? { from: b, to: a } : { from: a, to: b };
     });
-    return this.places.has(here) ? all.sort((a, b) => far(a.from) - far(b.from)) : all;
+    const is = this.places.get(here), now = is === undefined ? 0 : course.stands(is), other = ({ from }: Row) => Number(course.stands(from) !== now);
+    return all.sort((a, b) => other(a) - other(b) || (is === undefined ? 0 : far(a.from) - far(b.from)));
   }
 
   /** How far a place on the part is from the arm (m); Infinity where that doesn't get to it. */
@@ -82,6 +82,11 @@ export class Over {
     return isLong;
   }
 
+  /** It has come from somewhere to a place on the part that way. */
+  enters(from: Stop, leg: Leg, to: Stop): void {
+    this.course.trail.enters(this.places.get(to)!, from, leg);
+  }
+
   /** It will try all of it again. */
   forgets(): void {
     this.n = 0;
@@ -98,7 +103,7 @@ export class Over {
 
   /** Along a row, the tool at its own pace: the same way each time. */
   along({ from, to }: Row): Leg {
-    const key = `${from} ${to}`, by = Math.sign(to - from) || 1, leg = this.rows.get(key) ?? paced(this.arm, Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => this.course.pose(from + i * by)!), [], this.finish.pace);
+    const key = `${from} ${to}`, leg = this.rows.get(key) ?? paced(this.arm, this.course.along(from, to), [], this.finish.pace);
     this.rows.set(key, leg);
     return leg;
   }
@@ -107,7 +112,7 @@ export class Over {
   link(here: Stop, to: number): Leg | null {
     const { arm, course, finish: { apart, pace } } = this, from = this.places.get(here), a = from === undefined ? null : course.pose(from), b = course.pose(to);
     if (!a || !b || a.some((v, k) => Math.abs(v - b[k]) > LINK) || norm(sub(course.place(from!).p, course.place(to).p)) > ROWS * apart) return null;
-    const poses = swung(a, b);
-    return this.isClear(poses) ? paced(arm, poses, [], pace) : null;
+    const mid = course.between(from!, to);
+    return mid && paced(arm, [a, ...mid, b], [], pace);
   }
 }

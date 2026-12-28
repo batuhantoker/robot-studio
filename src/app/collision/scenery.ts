@@ -18,8 +18,9 @@ export interface Scrape {
   id: string;
 }
 
-/** The shapes are a little larger than what they are round: a robot is this far in a thing before it counts (m). */
+/** The shapes are a little larger than what they are round: a robot is this far in a thing before it counts, and one that works on parts plans for less (m). */
 const DEEP = 0.004;
+export const PLANNED = 0.003;
 
 interface Ball {
   c: Vec3;
@@ -55,8 +56,8 @@ const hull = ({ points }: BodyShape, { R, p }: Transform): Support => ([dx, dy, 
   return applyTransform({ R, p }, [points[at], points[at + 1], points[at + 2]]);
 };
 
-function solid({ shape, at, size }: Solid): Support {
-  const [l, w, h] = size.map((s) => Math.max(s / 2 - DEEP, s / 4)), z = at.z + size[2] / 2, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
+function solid({ shape, at, size }: Solid, deep: number): Support {
+  const [l, w, h] = size.map((s) => Math.max(s / 2 - deep, s / 4)), z = at.z + size[2] / 2, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
   if (shape === 'drum') return ([x, y, up]) => { const n = Math.hypot(x, y) || 1; return [at.x + (l * x) / n, at.y + (l * y) / n, up < 0 ? z - h : z + h]; };
   return ([x, y, up]) => {
     const i = c * x + s * y < 0 ? -l : l, j = c * y - s * x < 0 ? -w : w;
@@ -88,9 +89,9 @@ function near({ c, r }: Ball, { at, size: [l, w, h] }: Solid, cos: number, sin: 
 }
 
 /** The first of these shapes that is in something. */
-function hit(shapes: readonly Posed[], solids: readonly Solid[]): Posed | undefined {
+function hit(shapes: readonly Posed[], solids: readonly Solid[], deep: number): Posed | undefined {
   for (const s of solids) {
-    const cos = Math.cos(s.at.yaw), sin = Math.sin(s.at.yaw), close = shapes.filter((p) => near(p, s, cos, sin)), box = close.length ? solid(s) : null;
+    const cos = Math.cos(s.at.yaw), sin = Math.sin(s.at.yaw), close = shapes.filter((p) => near(p, s, cos, sin)), box = close.length ? solid(s, deep) : null;
     const found = close.find((p) => meet(hull(p.shape, p.at), box!, sub([s.at.x, s.at.y, s.at.z + s.size[2] / 2], p.c)));
     if (found) return found;
   }
@@ -98,7 +99,7 @@ function hit(shapes: readonly Posed[], solids: readonly Solid[]): Posed | undefi
 }
 
 /** What each robot touches of these things, its own stand aside; goods are there to be taken. */
-export function scrapes(robots: readonly Placed[], things: readonly Thing[]): Scrape[] {
+export function scrapes(robots: readonly Placed[], things: readonly Thing[], deep = DEEP): Scrape[] {
   return robots.flatMap((robot) => {
     const shapes = posed(robot);
     if (!shapes.length) return [];
@@ -106,7 +107,7 @@ export function scrapes(robots: readonly Placed[], things: readonly Thing[]): Sc
     const tool = Math.max(...shapes.map((s) => s.shape.body));
     return things.flatMap(({ id, x, y, r, good, held, solids }): Scrape[] => {
       if (good || id === robot.key || x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) return [];
-      const found = hit(held ? shapes.filter((s) => s.shape.body < tool) : shapes, solids);
+      const found = hit(held ? shapes.filter((s) => s.shape.body < tool) : shapes, solids, deep);
       return found ? [{ robot: robot.key, part: found.shape.part, id }] : [];
     });
   });

@@ -1,9 +1,10 @@
 /** One arm on the part it works on: on and off it, along it, and from row to row. */
 import { describe, expect, it } from 'vitest';
 import { rodrigues } from '@/core/math/linear/mat3';
-import { type Vec3, norm, sub } from '@/core/math/linear/vec';
+import { type Vec3, dot, norm, sub } from '@/core/math/linear/vec';
 import { pointsAt } from '@/core/site/robots/arm/aim';
-import type { Leg, Poses } from '@/core/site/robots/arm/types';
+import { othersOf } from '@/core/site/robots/arm/ready';
+import type { Leg, Poses, Stop } from '@/core/site/robots/arm/types';
 import { Over } from '@/core/site/robots/cover/over';
 import { finishOf } from '@/core/site/surface/finishes';
 import { type Patch, patchOf } from '@/core/site/surface/patch';
@@ -31,6 +32,16 @@ describe('over a part an arm', () => {
     expect(all.left(1, undefined, [], far, far.out[0])[0]).toEqual({ from: 2 * n - 1, to: n });
   });
 
+  it('does all that it can standing as it does before it stands another way', () => {
+    const arm = armAt({ x: 0, y: 0, yaw: 0 }, { preset: 'ur5e' }), isUsual = (q: readonly number[]) => Math.sin(q[4]) * Math.sin(arm.ready[4]) > 0, one = new Over({ ...arm, others: othersOf(arm, arm.ready, () => true) }, patch, HELD, SAND, (poses) => poses.every((q) => !isUsual(q) || pointsAt(arm, q).p[1] > 0));
+    while (!one.course.isReady) one.course.goesOn();
+    const ways = (here: Stop) => one.left(1, undefined, [], here, here.out[0]).map(({ from }) => Math.min(one.course.stands(from), 1)), at = Array.from({ length: n * vs.length }, (_, i) => i).find((i) => one.course.stands(i))!;
+    const first = ways({ out: [arm.ready], lean: 0 }), then = ways(one.stop(at)!);
+    expect(new Set(first).size).toBe(2);
+    expect(first).toEqual([...first].sort());
+    expect(then).toEqual([...first].sort().reverse());
+  });
+
   it('goes along a row at the pace of what it does, from one end to the other or back', () => {
     for (const row of [{ from: 0, to: n - 1 }, { from: n - 1, to: 0 }]) {
       const leg = all.along(row);
@@ -45,7 +56,9 @@ describe('over a part an arm', () => {
     expect(pace(link)).toBeLessThan(1.05 * SAND.pace);
     expect(link.at(link.time)).toEqual(all.course.pose(2 * n - 1));
     expect([all.link(here, 3 * n - 1), all.link(here, n), all.link(HOME, 0)]).toEqual([null, null, null]);
-    const shut = over((poses) => poses.length < 2);
+    // Nothing lies on the part between these two rows.
+    const [low, high] = [n - 1, 2 * n - 1].map((at) => all.course.place(at)), isOn = (p: Vec3) => Math.abs(dot(sub(p, low.p), low.n)) < 5e-3, shut = over((poses) => !poses.some((q) => { const p = tip(q); return isOn(p) && p[2] > low.p[2] + 0.01 && p[2] < high.p[2] - 0.01; }));
+    expect(shut.course.pose(2 * n - 1)).not.toBeNull();
     expect(shut.link(shut.stop(n - 1)!, 2 * n - 1)).toBeNull();
   });
 

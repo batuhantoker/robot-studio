@@ -3,11 +3,11 @@ import type { EffectorRig } from '../../../cad/assembly/types';
 import { armPart } from '../../../core/build/parts/table';
 import type { Transform } from '../../../core/math/linear/transform';
 import type { Solid } from '../../../core/site/kind';
-import { readied } from '../../../core/site/robots/arm/ready';
+import { othersOf, readied } from '../../../core/site/robots/arm/ready';
 import type { Arm } from '../../../core/site/robots/arm/types';
 import type { Thing } from '../../../core/site/run/things';
 import { barsOf } from '../../collision/bars';
-import { scrapes } from '../../collision/scenery';
+import { PLANNED, scrapes } from '../../collision/scenery';
 import { toolWeight } from '../../library/builder/tool-weight';
 import { type Limb, limbOf, toolLimb } from '../../modes/task/limb';
 import { taskSetup } from '../../modes/task/setup';
@@ -48,17 +48,17 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
   if (!on) return session.rigs.some((r) => r && r.kind !== 'flange') ? 'Its tool can’t do that' : 'Has no tool to work with';
   const { chain, home, rig, limb, expand } = on, { grip } = rig, opens = (gap = grip?.rest) => { if (gap !== undefined) grip?.set(gap); }, whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
-  const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
+  const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null, covers = coversOf(rig) ?? undefined;
   if (!ready) return 'Can’t point its tool straight down';
   const arm: Arm = {
     chain, tool: rig.tool, base: at, ready,
-    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: 0 }, covers: coversOf(rig) ?? undefined,
+    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: 0 }, covers, others: covers && othersOf({ chain, tool: rig.tool }, ready, free),
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
     fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
     touches(q, solids, gap, held) {
       opens(gap);
       const pose = whole(q);
-      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids)).length > 0;
+      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), covers && PLANNED).length > 0;
     },
     bars: (q) => barsOf(session, whole(q), arm.base),
   };

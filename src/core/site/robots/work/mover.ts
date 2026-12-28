@@ -118,7 +118,7 @@ export abstract class Mover {
   /** Out of the spot it is at; false when it is out already. */
   protected backs(then: () => void): boolean {
     const { here } = this;
-    if (here.out.length > 1) this.starting(this.planner.leave(here), { out: [here.out.at(-1)!], lean: here.lean }, then);
+    if (here.out.length > 1) this.starting(this.planner.leave(here), { ...here, out: [here.out.at(-1)!] }, then);
     return here.out.length > 1;
   }
 

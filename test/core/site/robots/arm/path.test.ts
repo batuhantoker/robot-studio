@@ -1,7 +1,7 @@
 /** The poses of an arm on its way from one spot to another. */
 import { describe, expect, it } from 'vitest';
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
-import { STEP, along, apart, joined, round, rounded, swung } from '@/core/site/robots/arm/path';
+import { STEP, along, apart, backed, joined, round, rounded, swung } from '@/core/site/robots/arm/path';
 import type { Poses, Stop } from '@/core/site/robots/arm/types';
 import { endOf, facing, pointed } from '@/core/site/robots/arm/upright';
 import { armAt } from '../../../../support/site/arms';
@@ -59,6 +59,35 @@ describe('by the joints', () => {
 
   it('two poses are as far apart as the joint that turns the most', () => {
     expect(apart(as(a), as(b))).toBeCloseTo(2, 9);
+  });
+});
+
+describe('back the way it came', () => {
+  const [ready, first, a, b, c] = [0, 0.5, 1, 1.5, 2].map((v) => [v, 0]), other = [-1, 1], stop = (q: number[], over: number[][], ...is: number[][]): Stop => ({ out: [q], lean: 0, back: () => ({ over, ready: is }) });
+  const least = (poses: Poses) => Math.min(...poses.map(([v]) => v)), some = { ...arm, chain: { ...arm.chain, joints: [{ ...arm.chain.joints[0], limits: [-2.5, 2.5] as [number, number] }, arm.chain.joints[1]] } };
+
+  it('it goes only as far as both ways have in common, in small steps', () => {
+    const poses = backed(some, stop(c, [b, first], ready), stop(a, [first], ready))!;
+    expect([poses[0], poses.at(-1), least(poses)]).toEqual([c, a, 0.5]);
+    expect(Math.max(...poses.slice(1).map(([v], i) => Math.abs(v - poses[i][0])))).toBeLessThan(0.07);
+  });
+
+  it('it goes on from where it is ready where they have nothing in common, first as it stands and then as it usually does, or to where it waits', () => {
+    const far = backed(some, stop(c, [b], other, ready), stop(a, [], ready))!;
+    expect([far[0], far.at(-1), least(far)]).toEqual([c, a, -1]);
+    expect(far).toContainEqual(ready);
+    expect(least(backed(some, stop(c, [], other, ready), stop(a, [b], other, ready))!)).toBe(-1);
+    expect(backed(some, stop(c, [], other, ready), stop(a, [b], other, ready))).not.toContainEqual(ready);
+    expect(backed(some, stop(c, [b], ready), { out: [[-0.2, 0]], lean: 0 })!.at(-1)).toEqual([-0.2, 0]);
+    expect(backed(some, { out: [a], lean: 0 }, { out: [b], lean: 0 })).toBeNull();
+  });
+
+  it('it can be turned aside where it is ready, as far as its first joint goes, and not where it doesn’t get there', () => {
+    const [from, to] = [stop(c, [b], ready), stop(a, [], other, ready)], all = backed(some, from, to, -1.5)!;
+    expect([all[0], all.at(-1), least(all)]).toEqual([c, a, -2.5]);
+    expect([[-1.5, 0], [-2.5, 1]].map((q) => all.some((o) => o.every((v, k) => Math.abs(v - q[k]) < 1e-9)))).toEqual([true, true]);
+    expect(least(backed(some, from, { out: [[1, 1]], lean: 0 }, -2)!)).toBe(-2);
+    expect([backed(some, from, to, -2), backed(some, stop(c, [first], ready), stop(a, [first], ready), -2)]).toEqual([null, null]);
   });
 });
 

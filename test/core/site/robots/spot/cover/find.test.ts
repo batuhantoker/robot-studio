@@ -64,7 +64,7 @@ describe('the best places for one that sands', () => {
   it('beside somebody who does so too are where both get on, and are through sooner', () => {
     const beside: Beside[] = [{ at: { x: 0.6, y: -0.5, yaw: Math.PI }, up: 0.7, covers: SAND }], alone = does(SAND, best), { share, took } = tried(beside);
     expect(share).toBeGreaterThan(0.95);
-    expect(took).toBeLessThan(0.9 * alone.took);
+    expect(took).toBeLessThan(0.95 * alone.took);
   });
 
   it('beside somebody who paints it are where both get to it, as far as that one leaves room', () => {

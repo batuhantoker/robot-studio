@@ -58,5 +58,9 @@ it('has its tool go no faster than it is told to, all the way but for its ends',
   const slow = paced(arm, poses(90), [], 0.1), all = goes(slow);
   expect(Math.max(...all)).toBeLessThan(0.102);
   expect(all.filter((v) => v > 0.095).length / all.length).toBeGreaterThan(0.9);
-  expect([slow.pace, paced(arm, poses(90), [], 50).time]).toEqual([0.1, paced(arm, poses(90)).time]);
+  expect([slow.pace, paced(arm, poses(90), [], 50).time]).toEqual([0.1, expect.closeTo(paced(arm, poses(90)).time, 9)]);
+  // Poses that are nearer to each other here and there change nothing.
+  const all90 = poses(90), uneven = paced(arm, all90.flatMap((q, i) => (i > 20 && i < 30 ? [q, ...[1, 2, 3].map((n) => q.map((v, k) => v + (n / 4) * (all90[i + 1][k] - v)))] : [q])), [], 0.1);
+  expect(uneven.time).toBeCloseTo(slow.time, 2);
+  expect(Math.max(...goes(uneven))).toBeLessThan(0.102);
 });

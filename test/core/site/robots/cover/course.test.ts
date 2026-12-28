@@ -5,6 +5,7 @@ import { rodrigues } from '@/core/math/linear/mat3';
 import { applyTransform, compose, invert } from '@/core/math/linear/transform';
 import { type Vec3, dot, norm, scale, sub } from '@/core/math/linear/vec';
 import { aimed, pointsAt } from '@/core/site/robots/arm/aim';
+import { othersOf } from '@/core/site/robots/arm/ready';
 import type { Arm, Poses } from '@/core/site/robots/arm/types';
 import { Course } from '@/core/site/robots/cover/course';
 import { finishOf } from '@/core/site/surface/finishes';
@@ -56,6 +57,17 @@ describe('a course', () => {
   });
 });
 
+it('keeps its tool on the part between two places too, where the wrist turns far from one to the next', () => {
+  const arm = armAt({ x: 0, y: 0, yaw: 0 }, { preset: 'panda' }), { all, n } = course(arm, 0.7, { long: 1.2, wide: 0.6 }), { us } = all.rows, places = Array.from({ length: n }, (_, at) => at).filter((at) => (at + 1) % us.length && all.follows(at, at + 1));
+  const deep = (at: number, q: readonly number[]) => { const { p, n: out } = all.place(at); return Math.abs(dot(sub(pointsAt(arm, q).p, p), out)); }, half = (a: readonly number[], b: readonly number[]) => a.map((v, k) => (v + b[k]) / 2);
+  const straight = places.map((at) => deep(at, half(all.pose(at)!, all.pose(at + 1)!))), led = places.map((at) => { const line = all.along(at, at + 1); return Math.max(...line.slice(1).map((q, i) => deep(at, half(line[i], q)))); });
+  expect(Math.max(...straight)).toBeGreaterThan(3e-3);
+  expect(Math.max(...led)).toBeLessThan(5e-4);
+  const [from, to] = [3, 9], there = all.along(from, to);
+  expect([there[0], there.at(-1)]).toEqual([all.pose(from), all.pose(to)]);
+  expect(all.along(to, from)).toEqual([...there].reverse());
+});
+
 it('leaves out what is too far off', () => {
   const { all, n } = course(armAt({ x: 0, y: 0, yaw: 0 }), 0.7, { long: 2.4 });
   expect(all.gets).toBeGreaterThan(0.2 * n);
@@ -94,4 +106,19 @@ it('leaves out where it would touch something, and goes round that', () => {
   const arm = armAt({ x: 0, y: 0, yaw: 0 }), isClear = (q: readonly number[]) => Math.abs(pointsAt(arm, q).p[1]) > 0.05, { all } = course(arm, 0.7, { isClear }), { us, vs } = all.rows, middle = Math.floor(us.length / 2);
   expect(all.pose(middle)).toBeNull();
   for (const i of [0, us.length - 1]) for (let row = 0; row < vs.length; row++) expect(all.pose(row * us.length + i)).not.toBeNull();
+});
+
+it('is done in another way to stand where the usual one is no good, and has a way back from there that never jumps', () => {
+  const arm = armAt({ x: 0, y: 0, yaw: 0 }, { preset: 'ur5e' }), others = othersOf(arm, arm.ready, () => true), isUsual = (q: readonly number[]) => Math.sin(q[4]) * Math.sin(arm.ready[4]) > 0, isClear = (q: readonly number[]) => !isUsual(q) || pointsAt(arm, q).p[1] > 0;
+  const { all, n } = course({ ...arm, others }, 0.6, { isClear }), alone = course(arm, 0.6, { isClear }).all, places = Array.from({ length: n }, (_, at) => at).filter((at) => all.pose(at));
+  expect(alone.gets).toBeLessThan(0.6 * n);
+  expect(all.gets).toBeGreaterThan(0.9 * n);
+  const by = (way: boolean) => places.filter((at) => !!all.stands(at) === way);
+  expect([by(false).length, by(true).length].every((some) => some > 0.3 * n)).toBe(true);
+  for (const at of [by(false)[0], by(true)[0], by(true).at(-1)!]) {
+    const { out, back } = all.stop(at)!, { over, ready } = back!(), way = [out.at(-1)!, ...over], by = all.stands(at);
+    expect(ready).toEqual(by ? [others[by - 1], arm.ready] : [arm.ready]);
+    expect(Math.max(...way.slice(1).flatMap((q, i) => q.map((v, k) => Math.abs(v - way[i][k]))))).toBeLessThan(0.7);
+    expect(way.every(isClear)).toBe(true);
+  }
 });

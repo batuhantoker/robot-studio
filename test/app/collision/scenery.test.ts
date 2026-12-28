@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomOf, scrapes } from '@/app/collision/scenery';
+import { PLANNED, roomOf, scrapes } from '@/app/collision/scenery';
 import type { Placed } from '@/app/collision/stage';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { out } from '@/core/site/frames';
@@ -20,6 +20,8 @@ describe('a robot', () => {
     const { plant, meets } = on(item('bench-1', 1, 0, 0, { height: 0.85 })), top = (z: number) => meets(stick([1, 0, z + 0.03]));
     expect([top(0.86), top(0.85), top(0.848), top(0.84)]).toEqual([[], [], [], ['bench-1']]);
     expect(scrapes([stick([1, 0, 0.84])], new Things(plant).all())).toEqual([{ robot: 'main', part: 'stick', id: 'bench-1' }]);
+    // A way that is planned for a tool that works on parts stays off things that nobody would say it touches.
+    expect([undefined, PLANNED].map((deep) => scrapes([stick([1, 0, 0.8465 + 0.03])], new Things(plant).all(), deep).length)).toEqual([0, 1]);
   });
 
   it('reaches into a mill through its open door, but not through the shut one or a side', () => {

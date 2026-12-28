@@ -42,6 +42,8 @@ export interface Arm {
   base: Transform;
   /** Bent over its work: it begins here, and looks for the way to every spot from here. */
   ready: number[];
+  /** Other ways to stand there, for where it can't work like that. */
+  others?: readonly (readonly number[])[];
   /** What it lifts besides its tool (kg); null where nobody says. */
   lifts: number | null;
   /** How fast each joint goes at the most (rad/s, m/s), where somebody says. */
@@ -75,6 +77,8 @@ export interface Stop {
   lean: number;
   /** From there on even further out, for ways that need more room. */
   further?: Poses;
+  /** The long way round: from there on back over what the arm works on, and the poses it is ready in, first as it stands there and then as it usually does. */
+  back?(): { over: Poses; ready: Poses };
 }
 
 /** So long this takes (s), and where the joints are at a moment of it. */

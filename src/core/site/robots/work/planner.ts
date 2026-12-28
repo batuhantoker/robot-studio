@@ -8,7 +8,7 @@ import { solidsNow } from '../../run/shape';
 import { overlap } from '../../solids';
 import type { Pose } from '../../types';
 import { paced } from '../arm/pace';
-import { along, joined, round, rounded, swung } from '../arm/path';
+import { along, backed, joined, round, rounded, swung } from '../arm/path';
 import { lengthOf } from '../arm/ready';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import { endOf, facing, pointed } from '../arm/upright';
@@ -17,23 +17,24 @@ import { type Asides, asides } from './aside';
 import { type Held, type Load, heldAt, yawOf } from './held';
 import { waysOut } from './ways';
 
-/** What is asked of a way: that it `fits`, that it `rests` at the last spot with room before it gets there; and it may be one that `swings` there by the joints, wherever the tool points meanwhile. */
+/** What is asked of a way: that it `fits`, that it `rests` at the last spot with room before it gets there; and it may be one that `swings` there by the joints, wherever the tool points meanwhile, or even goes the `long` way back that it came. */
 export interface Asked {
   fits?(leg: Leg): boolean;
   rests?: boolean;
   swings?: boolean;
+  long?: boolean;
 }
 
 /** So much is worked out at a time, for the picture to go on meanwhile. */
 const MOST = 2;
-/** Every so many poses are looked at, and what a good may touch by rounding (m). */
+/** Every so many poses are looked at, or each where a tool swings by the part it works on; and what a good may touch by rounding (m). */
 const LOOKS = 2, TOUCH = 0.004;
 /** The ways from one spot to another that are tried: so much higher than both (m), with the arm pulled in by such a share. */
 const ROUNDS = [[0, 0], [0, 0.35], [0.1, 0], [0.1, 0.35], [0.2, 0.2], [0.3, 0.4], [0.5, 0.4]] as const;
 /** An arm that swings further than this is quicker pulled in (rad). */
 const FAR = 1.2, NEARBY = ROUNDS.map((_, i) => i), AFAR = [...NEARBY.filter((i) => ROUNDS[i][1]), ...NEARBY.filter((i) => !ROUNDS[i][1])];
-/** After them come the ways by the joints: straight there, and folded up in between; and each of them from further out where a tool doesn't point down. */
-const SWING = ROUNDS.length, FOLD = SWING + 1, FURTHER = SWING + 2, BOTH = SWING + 3, BY_JOINTS = [SWING, FOLD, ...NEARBY], SLANTED = [SWING, FURTHER, FOLD, BOTH];
+/** After them come the ways by the joints: straight there, and folded up in between; and each of them from further out where a tool doesn't point down, or else back the way it came and turned aside there (in eighths). */
+const TURNED = [0, 2, -2, 3, -3, 4], SWING = ROUNDS.length, FOLD = SWING + 1, FURTHER = SWING + 2, BOTH = SWING + 3, BACK = SWING + 4, BY_JOINTS = [SWING, FOLD, ...NEARBY], SLANTED = [SWING, FURTHER, FOLD, BOTH], LONG = [...SLANTED, ...TURNED.map((_, i) => BACK + i)];
 /** So much is kept at the most; what was shut is tried again after so long, and what was clear is looked at again (s). */
 const FULL = 600, AGAIN = 4, SURE = 1;
 const WHOLE = 2 * Math.PI;
@@ -125,10 +126,11 @@ export class Planner {
   }
 
   /** From one to the other by the first way that is as asked. Null where there is none, undefined while that isn't known yet. */
-  trip(from: Stop, to: Stop, load: Load, { fits, rests = false, swings = false }: Asked = {}): Leg | null | undefined {
+  trip(from: Stop, to: Stop, load: Load, { fits, rests = false, swings = false, long = false }: Asked = {}): Leg | null | undefined {
     const { arm, plant: { time } } = this, all = this.tried.get(from) ?? new WeakMap<Stop, Way[]>(), tried = all.get(to) ?? [];
     this.tried.set(from, all.set(to, tried));
-    for (const i of swings ? (from.further || to.further ? SLANTED : BY_JOINTS) : Math.abs(from.out.at(-1)![0] - to.out.at(-1)![0]) > FAR ? AFAR : NEARBY) {
+    const slants = !!(from.further || to.further);
+    for (const i of long ? LONG : swings ? (slants ? SLANTED : BY_JOINTS) : Math.abs(from.out.at(-1)![0] - to.out.at(-1)![0]) > FAR ? AFAR : NEARBY) {
       const was = tried[i], known = !!was && time - was.clear < SURE;
       if (was && (!was.poses || this.since - was.shut < AGAIN)) continue;
       if (!known && this.done >= MOST) return this.waits();
@@ -138,7 +140,7 @@ export class Planner {
       if (!leg || (fits && !fits(leg))) continue;
       if (known) return leg;
       this.done++;
-      if (this.isClear(poses, load)) return (way.clear = time), leg;
+      if (this.isClear(poses, load, slants ? 1 : LOOKS)) return (way.clear = time), leg;
       way.shut = time;
     }
     return null;
@@ -150,7 +152,9 @@ export class Planner {
   }
 
   private between(from: Stop, to: Stop, i: number): Poses | null {
-    const { arm } = this, folds = i === FOLD || i === BOTH, [out, back] = [from, to].map((s) => (i >= FURTHER ? [...s.out, ...(s.further ?? [])] : s.out)), [a, b] = [out, back].map((s) => s.at(-1)!), { folded } = folds ? (this.all ??= asides(arm)) : {};
+    const { arm } = this, by = i < BACK ? null : backed(arm, from, to, (TURNED[i - BACK] * WHOLE) / 8);
+    if (i >= BACK) return by && rounded(by);
+    const folds = i === FOLD || i === BOTH, [out, back] = [from, to].map((s) => (i >= FURTHER ? [...s.out, ...(s.further ?? [])] : s.out)), [a, b] = [out, back].map((s) => s.at(-1)!), { folded } = folds ? (this.all ??= asides(arm)) : {};
     if (folds && !folded) return null;
     const mid = i >= SWING ? swung(a, b, folded) : round(arm, from, to, Math.max(endOf(arm, a).p[2], endOf(arm, b).p[2]) + ROUNDS[i][0], ROUNDS[i][1]);
     return mid && rounded(joined(out, mid, [...back].reverse()));
@@ -179,10 +183,10 @@ export class Planner {
   }
 
   /** Whether nothing is touched on the way, neither by the arm nor by what it holds. */
-  isClear(poses: Poses, { held, gap, at = [] }: Load): boolean {
+  isClear(poses: Poses, { held, gap, at = [] }: Load, looks = LOOKS): boolean {
     const { arm } = this, solids = this.around.without([...at, held?.good]);
     return poses.every((q, i) => {
-      if (i % LOOKS && i < poses.length - 1) return true;
+      if (i % looks && i < poses.length - 1) return true;
       const is = held && heldAt(arm, q, held.hold), box = is && boxOf(held.good, { ...is, z: is.z + TOUCH });
       return !arm.touches(q, solids, gap, box ?? undefined) && !(box && solids.some((s) => overlap(s, box) > TOUCH));
     });

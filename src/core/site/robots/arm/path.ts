@@ -68,6 +68,15 @@ export function swung(a: readonly number[], b: readonly number[], folded?: reado
   })];
 }
 
+/** Back from one stop the way it came, and on to the other, by no more of both than it takes. Where that is as far as to where it is ready, it is turned aside there `by` so much (rad). Null where that is no way, or none of its own. */
+export function backed({ chain: { joints: [{ type, continuous, limits: [lo, hi] }] } }: Jointed, from: Stop, to: Stop, by = 0): number[][] | null {
+  const [a, b] = [from, to].map((s) => { const { over = [], ready = [] } = s.back?.() ?? {}; return { over: [...s.out, ...over], ready }; }), meet = (p: Poses, q: Poses) => { const i = p.findIndex((v) => q.includes(v)); return i < 0 ? null : [...p.slice(0, i), ...q.slice(0, q.indexOf(p[i]) + 1).reverse()]; };
+  const short = meet(a.over, b.over), ready = (meet(a.ready, b.ready) ?? [...a.ready, ...[...b.ready].reverse()]).map(([first, ...rest]) => [first + by, ...rest]);
+  if (short ? by : !(from.back || to.back) || (by && (type !== 'hinge' || !ready.length)) || (!continuous && ready.some(([v]) => v < lo || v > hi))) return null;
+  const line = short ?? [...a.over, ...ready, ...b.over.reverse()];
+  return line.slice(1).reduce<number[][]>((all, q) => [...all, ...swung(all.at(-1)!, q).slice(1)], [[...line[0]]]);
+}
+
 /** How far the joint turns that turns the most on the way from one to the other. */
 export const apart = (a: Stop, b: Stop): number => { const to = b.out.at(-1)!; return Math.max(...a.out.at(-1)!.map((v, k) => Math.abs(v - to[k]))); };
 

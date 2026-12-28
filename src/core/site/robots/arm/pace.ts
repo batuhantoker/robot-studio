@@ -10,8 +10,8 @@ const TURNS = 2, SLIDES = 0.7, WHIRLS = 2 * Math.PI, RISES = 2 / 7;
 const PARTS = 1.5, BESIDE = 1, PUSH = 4.5;
 /** What of the push is there for corners. */
 const BENDS = 0.6;
-/** Joints that move less don't move (rad, m). */
-const STAYS = 1e-6;
+/** Joints that move less don't move (rad, m), and a tool that turns on the spot counts as if it went so far (m). */
+const STAYS = 1e-6, LEAST = 1e-3;
 
 type Paced = Pick<Arm, 'chain' | 'tool' | 'fast' | 'cobot'>;
 
@@ -29,25 +29,27 @@ export function paced(arm: Paced, poses: Poses, stops: readonly number[] = [], p
   // It has to get going in between.
   if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]], [], pace);
   const are = poses.map((q) => places(arm, q)), far = (a: number, b: number) => Math.max(...are[a].map((p, j) => norm(sub(are[b][j], p))), 1e-9), rests = new Set([0, last, ...stops]);
-  // The square of how many poses a second it passes, at the most here, and by how much that may change up to the next.
+  // Poses count one each, or where the tool has its own pace as far as that goes: they may be nearer to each other here than there.
+  const steps = poses.slice(1).map((_, i) => (pace ? Math.max(norm(sub(are[i + 1].at(-1)!, are[i].at(-1)!)), LEAST) : 1));
+  // The square of how much of that it passes a second, at the most here, and by how much that may change up to the next.
   const caps = poses.map((q, i) => {
     if (rests.has(i)) return 0;
-    const [a, b] = [poses[i - 1], poses[i + 1]], tool = pace ? (2 * pace) / Math.max(norm(sub(are[i + 1].at(-1)!, are[i - 1].at(-1)!)), 1e-9) : Infinity;
-    return Math.min(tool ** 2, (2 * parts / far(i - 1, i + 1)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / 2, 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(b[k] - 2 * v + a[k]), 1e-9)]));
+    const [a, b, g, h] = [poses[i - 1], poses[i + 1], steps[i - 1], steps[i]], bend = 2 / ((g + h) * g * h);
+    return Math.min((pace ?? Infinity) ** 2, ((g + h) * parts / far(i - 1, i + 1)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / (g + h), 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(g * b[k] - (g + h) * v + h * a[k]) * bend, 1e-9)]));
   });
-  const gains = poses.slice(1).map((q, i) => 2 * (1 - BENDS / 2) * Math.min(PUSH / far(i, i + 1), ...q.map((v, k) => most[k].hard / Math.max(Math.abs(v - poses[i][k]), 1e-9))));
+  const gains = poses.slice(1).map((q, i) => 2 * (1 - BENDS / 2) * Math.min(PUSH / far(i, i + 1), ...q.map((v, k) => most[k].hard / Math.max(Math.abs(v - poses[i][k]), 1e-9))) * steps[i] ** 2);
   const fast = [...caps];
   for (let i = 0; i < last; i++) fast[i + 1] = Math.min(fast[i + 1], fast[i] + gains[i]);
   for (let i = last; i > 0; i--) fast[i - 1] = Math.min(fast[i - 1], fast[i] + gains[i - 1]);
   const speeds = fast.map(Math.sqrt), when = [0];
-  for (let i = 0; i < last; i++) when.push(when[i] + 2 / Math.max(speeds[i] + speeds[i + 1], 1e-6));
+  for (let i = 0; i < last; i++) when.push(when[i] + (2 * steps[i]) / Math.max(speeds[i] + speeds[i + 1], 1e-6));
   return {
     time: when[last], pace,
     at(t) {
       if (t >= when[last]) return [...poses[last]];
       let lo = 0, hi = last;
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (when[mid] <= t) lo = mid; else hi = mid; }
-      const dt = Math.max(t - when[lo], 0), u = Math.min(speeds[lo] * dt + ((speeds[hi] - speeds[lo]) / (when[hi] - when[lo])) * dt * dt / 2, 1);
+      const dt = Math.max(t - when[lo], 0), u = Math.min((speeds[lo] * dt + ((speeds[hi] - speeds[lo]) / (when[hi] - when[lo])) * dt * dt / 2) / steps[lo], 1);
       return poses[lo].map((v, k) => v + u * (poses[hi][k] - v));
     },
   };

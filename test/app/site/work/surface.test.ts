@@ -29,6 +29,10 @@ it('is known by its tool before it has come, sands with that running, and has it
   const run = studio.session!.rigs[0]!.run!, set = vi.spyOn(run, 'set');
   expect(until(() => (part().done.sand ?? 0) > 100)).toBe(true);
   expect(plant.team.says('main')!.text).toBe('Sands the part');
+  // It can stand in other ways as well, in which it touches nothing of its own.
+  const { arm } = robot()!;
+  expect(arm.others!.length).toBeGreaterThan(0);
+  expect(arm.others!.some((q) => arm.touches(q, [], 0))).toBe(false);
   expect(set).toHaveBeenLastCalledWith(1, expect.any(Number), 0);
   // Its pad turns with the time of the stage, whatever that does.
   const t = set.mock.lastCall![1];

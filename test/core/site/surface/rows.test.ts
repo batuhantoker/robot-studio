@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rodrigues } from '@/core/math/linear/mat3';
 import { finishOf } from '@/core/site/surface/finishes';
 import { countOf, patchOf } from '@/core/site/surface/patch';
-import { STEP, lacking, placeAt, rowsOf } from '@/core/site/surface/rows';
+import { STEP, beside, lacking, placeAt, rowsOf } from '@/core/site/surface/rows';
 
 const patch = patchOf('panel', 1.2, 0.8, { R: rodrigues([0, 0, 1], 0), p: [0, 0, 0] }), sand = finishOf({ does: 'sand', wide: 0.07 }), paint = finishOf({ does: 'paint', wide: 0.06 });
 
@@ -39,6 +39,11 @@ describe('rows', () => {
       expect(far(at)).toBeCloseTo(Math.min(...Array.from({ length: us.length * vs.length }, (_, k) => far(k))), 9);
     }
   });
+});
+
+it('knows which places are next to each other', () => {
+  const rows = { us: [0, 0.5, 1], vs: [0, 1] };
+  expect([0, 1, 5].map((at) => beside(rows, at).sort())).toEqual([[1, 3], [0, 2, 4], [2, 4]]);
 });
 
 it('knows the places that still lack something', () => {
