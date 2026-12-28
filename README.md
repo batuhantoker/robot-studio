@@ -288,10 +288,10 @@ npm run stage -- hood.json --compare ur10e m1013 "kr 16"
 ```
 
 ```
-                         an hour  done    lifts  place            stand                costs
-Universal Robots UR10e        81  100%  12.5 kg  [1.3, 0, 180]    1.2 m  $155,500 to 168,500  estimate
-KUKA KR 16-2                  80  100%    16 kg  [1.3, 0.1, 180]  0.9 m  $163,900 to 227,600  estimate
-Doosan Robotics M1013         78  100%    10 kg  [1.2, 0.1, 180]  1.2 m  $152,900 to 158,100  estimate
+                        an hour  done    lifts  place            stand                costs
+Universal Robots UR10e       81  100%  12.5 kg  [1.3, 0, 180]    1.2 m  $155,500 to 168,500  estimate
+KUKA KR 16-2                 80  100%    16 kg  [1.3, 0.1, 180]  0.9 m  $163,900 to 227,600  estimate
+Doosan Robotics M1013        78  100%    10 kg  [1.2, 0.1, 180]  1.2 m  $152,900 to 158,100  estimate
 
 Take the Doosan Robotics M1013: of the 3 that make the most, it costs the least.
 ```
