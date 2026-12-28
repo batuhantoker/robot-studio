@@ -1,6 +1,8 @@
 /** What the light and the camera are told of a site: how far it goes, and how far what throws shadows does. */
+import { Vector3 } from 'three';
 import { beforeAll, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
+import { Plant } from '@/core/site/run/plant';
 import { SiteView } from '@/scene/site/view';
 import { item, site } from '../../support/site/made';
 
@@ -19,4 +21,18 @@ it('counts all that stands there, but only what is solid in the light throws sha
   expect(ends()).toEqual([[-8, 8], [1.6, 2.4]]);
   view.show(layout(site()));
   expect([view.bounds.isEmpty(), view.shading.isEmpty(), view.solids.length]).toEqual([true, true, 0]);
+});
+
+it('says what stands between the eye and a point, wherever it is drawn, and nothing while it isn’t shown', () => {
+  const view = new SiteView(), plant = new Plant(site(item('cabinet-1', 2, 1))), p = (x: number, y: number, z = 0.5) => new Vector3(x + 10, y, z);
+  view.group.position.x = 10;
+  view.show(plant.layout);
+  view.pose(plant);
+  view.group.updateMatrixWorld(true);
+  expect(view.hides(p(2, -3), p(2, 4))).toBe(false);
+  view.visible = true;
+  expect([view.hides(p(2, -3), p(2, 4)), view.hides(p(2, -3), p(2, 0)), view.hides(p(5, -3), p(5, 4))]).toEqual([true, false, false]);
+  // Its own front is seen.
+  const front = view.hit({ origin: p(2, -3), direction: new Vector3(0, 1, 0) } as never)!.point;
+  expect(view.hides(p(2, -3), front)).toBe(false);
 });

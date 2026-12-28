@@ -1,4 +1,4 @@
-/** What a camera has before it: the first thing along a ray, and how near the nearest of all is. */
+/** What a camera has before it: the first thing along a ray, how near the nearest of all is, and the side with the least in the way. */
 import * as THREE from 'three';
 import { into } from '../../../core/site/frames';
 import type { Solid } from '../../../core/site/kind';
@@ -31,4 +31,23 @@ export function firstSeen(ray: THREE.Raycaster, roots: readonly THREE.Object3D[]
   const hits: THREE.Intersection[] = [];
   for (const root of roots) eachMesh(root, (mesh) => mesh.raycast(ray, hits));
   return hits.length ? hits.reduce((a, b) => (b.distance < a.distance ? b : a)).point : null;
+}
+
+/** Other sides to look from: round from the usual one, and further up (rad). What a half turn and a radian up cost, as shares of what is hidden. */
+const ROUND = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map((i) => (i * Math.PI) / 8), UP = [0, 0.25, 0.5];
+const TURNING = 0.15, RISING = 0.2;
+
+/** The direction to look from, `far` from the middle of these points: the usual one, or one that much less stands in the way of. */
+export function openSide(usual: Readonly<THREE.Vector3>, points: readonly THREE.Vector3[], far: number, hides: (eye: THREE.Vector3, p: THREE.Vector3) => boolean): THREE.Vector3 {
+  const middle = points.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(points.length), turn = Math.atan2(usual.y, usual.x), lift = Math.asin(usual.z);
+  let best = new THREE.Vector3().copy(usual), least = Infinity;
+  for (const up of UP) for (const round of ROUND) {
+    const cost = (TURNING * Math.abs(round)) / Math.PI + RISING * up;
+    if (cost >= least) continue;
+    const flat = Math.cos(lift + up), dir = new THREE.Vector3().copy(usual);
+    if (up || round) dir.set(flat * Math.cos(turn + round), flat * Math.sin(turn + round), Math.sin(lift + up));
+    const eye = middle.clone().addScaledVector(dir, far), hidden = cost + points.filter((p) => hides(eye, p)).length / points.length;
+    if (hidden < least) [best, least] = [dir, hidden];
+  }
+  return best;
 }

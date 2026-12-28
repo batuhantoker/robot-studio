@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { fitDistance } from './fit';
+import { SIDE, fitDistance } from './fit';
 import { PALETTE } from './palette';
 
 export interface Stage {
@@ -12,8 +12,8 @@ export interface Stage {
   controls: OrbitControls;
   root: THREE.Group;
   resize(): void;
-  /** `fit`, when given, backs the camera off until that box fits the share of the canvas left uncovered. */
-  frame(radius: number, center: THREE.Vector3, fit?: { box: THREE.Box3; room: { x: number; y: number } }): void;
+  /** `fit`, when given, backs the camera off until that box fits the share of the canvas left uncovered; `side` is the direction to look from. */
+  frame(radius: number, center: THREE.Vector3, fit?: { box: THREE.Box3; room: { x: number; y: number } }, side?: Readonly<THREE.Vector3>): void;
 }
 
 export function createStage(host: HTMLElement): Stage {
@@ -55,11 +55,11 @@ export function createStage(host: HTMLElement): Stage {
   new ResizeObserver(resize).observe(host);
   resize();
 
-  const frame: Stage['frame'] = (radius, center, fit) => {
+  const frame: Stage['frame'] = (radius, center, fit, side = SIDE) => {
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // On a portrait screen the horizontal field is the narrower one; fit whichever is tighter.
     const half = Math.min(Math.atan(tan), Math.atan(tan * camera.aspect));
-    const dir = new THREE.Vector3(0.62, -0.68, 0.42).normalize();
+    const dir = new THREE.Vector3().copy(side);
     // The sphere fit runs a little tight, which suits arms; a tall hand or humanoid would lose its ends to it.
     let distance = (radius / Math.sin(half)) * 0.82;
     if (fit) distance = Math.max(distance, fitDistance(fit.box, center, dir, camera, fit.room));

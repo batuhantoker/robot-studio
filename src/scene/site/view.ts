@@ -13,8 +13,8 @@ import { Ghost } from './marks/ghost';
 import { Outline } from './marks/outline';
 import { release } from './shapes';
 
-/** A top this little above a point is still under it (m). */
-const TINY = 0.001;
+/** A top this little above a point is still under it, and this little of a thing in front of one doesn't hide it (m). */
+const TINY = 0.001, IN = 0.05;
 
 interface Shown {
   /** Its kind and settings: as long as they stay the same, so does the drawing. */
@@ -126,6 +126,13 @@ export class SiteView {
     const hit = this.shelf.things?.hit(from.toArray(), to.toArray());
     return hit ? { point: origin.clone().addScaledVector(direction, hit.t), top: hit.top } : null;
   }
+
+  /** Whether something stands between the eye and a point of the scene. */
+  hides = (eye: THREE.Vector3, p: THREE.Vector3): boolean => {
+    if (!this.visible) return false;
+    const to = p.clone().sub(eye), far = to.length(), hit = this.hit(new THREE.Ray(eye, to.normalize()));
+    return !!hit && hit.point.distanceTo(eye) < far - IN;
+  };
 
   /** The place is looked at from here, in the scene's own frame. */
   look(from: THREE.Vector3): void {

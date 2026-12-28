@@ -4,6 +4,9 @@ import * as THREE from 'three';
 /** Room left around the fitted box, as a share of the view. */
 const MARGIN = 0.88;
 
+/** Where a robot is seen from, as a direction from it. */
+export const SIDE: Readonly<THREE.Vector3> = new THREE.Vector3(0.62, -0.68, 0.42).normalize();
+
 /** Nearest distance from `center` along `dir` with every corner of `box` in view; `room` is the uncovered share of the width and height. */
 export function fitDistance(box: THREE.Box3, center: THREE.Vector3, dir: THREE.Vector3, camera: THREE.PerspectiveCamera, room: { x: number; y: number }): number {
   const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();

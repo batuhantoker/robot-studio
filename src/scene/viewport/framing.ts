@@ -2,16 +2,21 @@
 import * as THREE from 'three';
 import { solidBox } from '../../cad/common/lowest';
 import type { Vec3 } from '../../core/math/linear/vec';
-import { fitDistance } from '../stage/fit';
+import { SIDE, fitDistance } from '../stage/fit';
 import type { Stage } from '../stage/renderer';
 import { OPEN_LENS, fitLens } from './explode-fit';
 import type { SiteCamera } from './site/camera';
+import { corners } from './site/look';
+import { openSide } from './site/sight';
 
 /** The robot in control: its model, and the holder that carries its placement. */
 interface Subject {
   readonly root: THREE.Object3D | null;
   readonly holder: THREE.Object3D;
 }
+
+/** What has to be seen of a box: its middle, and its corners moved in by this share. */
+const INNER = 0.4;
 
 export class Framing {
   /** What the lens holds to keep an opened robot in frame, what the robot filled before it opened, and the explode that was fitted. */
@@ -21,7 +26,8 @@ export class Framing {
   private inset = { bottom: 0, left: 0, right: 0 };
   private insetNow = { bottom: 0, left: 0, right: 0 };
 
-  constructor(private readonly stage: Stage, private readonly active: Subject, private readonly site: SiteCamera) {}
+  /** `hides` says whether something on the stage that is built stands between the eye and a point. */
+  constructor(private readonly stage: Stage, private readonly active: Subject, private readonly site: SiteCamera, private readonly hides: (eye: THREE.Vector3, p: THREE.Vector3) => boolean) {}
 
   /** Frame the camera on every robot on the stage. */
   frameAll(models: THREE.Object3D[]): void {
@@ -38,22 +44,27 @@ export class Framing {
     const v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const half = (width: number, height: number) => Math.min(Math.atan(v * height / Math.max(h, 1)), Math.atan(v * width / Math.max(h, 1)));
     const free = half(Math.max(1, w - this.inset.left - this.inset.right), Math.max(1, h - this.inset.bottom));
-    this.stage.frame(sphere.radius * Math.sin(half(w, h)) / Math.sin(free), sphere.center);
+    this.stage.frame(sphere.radius * Math.sin(half(w, h)) / Math.sin(free), sphere.center, undefined, this.side(sphere, [box]));
+  }
+
+  /** From where what is in the middle of these boxes can be seen past what stands round it. */
+  private side({ radius }: THREE.Sphere, boxes: readonly THREE.Box3[]): THREE.Vector3 {
+    const points = boxes.flatMap((box) => { const c = box.getCenter(new THREE.Vector3()); return [c, ...corners(box).map((p) => p.lerp(c, INNER))]; });
+    return openSide(SIDE, points, radius / Math.sin(THREE.MathUtils.degToRad(this.stage.camera.fov / 2)), this.hides);
   }
 
   /** Frame the camera on an arbitrary box (e.g. a workspace envelope) plus the robot. */
   fitBox(box: THREE.Box3): void {
     if (!this.active.root || box.isEmpty()) return;
-    solidBox(this.active.root, box);
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }));
+    const asked = box.clone(), robot = solidBox(this.active.root), sphere = box.union(robot).getBoundingSphere(new THREE.Sphere());
+    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }, this.side(sphere, [asked, robot])));
   }
 
   /** Frame the camera on the robot as currently posed, of which `sphere` is the bounding sphere. */
   fit(sphere: THREE.Sphere): void {
     if (!this.active.root) return;
     const box = solidBox(this.active.root);
-    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }), box);
+    this.site.aside(() => this.stage.frame(sphere.radius, sphere.center, { box, room: this.room() }, this.side(sphere, [box])), box);
   }
 
   /** Straight back from where the camera looks, as far as the whole robot needs to fit into what is uncovered. */

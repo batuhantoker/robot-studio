@@ -54,7 +54,7 @@ export class Viewport {
     this.aim = new Aim(this.stage, this.site.group);
     const company = { robots: this.robotBodies, room: () => this.framing.room() };
     this.siteCamera = new SiteCamera(this.stage, this.site, this.aim, company, () => this.site.visible && !this.world.flying);
-    this.framing = new Framing(this.stage, this.active, this.siteCamera);
+    this.framing = new Framing(this.stage, this.active, this.siteCamera, this.site.hides);
     this.aoHidden.push(this.active.contacts.group);
     this.stage.root.add(this.active.holder, this.bystanders);
     this.stage.scene.add(this.teardown.sectionLayer);
