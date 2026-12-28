@@ -11,6 +11,7 @@ import { away, feed } from '../../../support/site/arms';
 
 const catalog = { robots: ['armor-ur10e', 'armor-kuka-kr16'].map((id) => ({ id, title: id, files: [], license: {} })) } as unknown as Catalog;
 const MINE: LibraryEntry = { id: 'mine:1', title: 'Mine', group: 'mine', build: { base: 'armor-husky', arm: 'armor-ur10e', tool: 'suction' } } as unknown as LibraryEntry;
+const OTHER = { ...MINE, id: 'mine:2', build: { ...MINE.build, arm: 'armor-kuka-kr16' } } as LibraryEntry;
 const JOB = { from: 'belt-1', to: 'belt-2', stand: 0.6 }, THERE = { at: { x: 1.2, y: -0.5, yaw: Math.PI }, stand: 0.3 };
 const able = (arm: string): Able => ({ arm, title: arm, place: THERE, rate: 100, works: 0.4, verdict: '', parts: [], cost: { low: 1, high: 2, estimate: false, unpriced: 0 } });
 const settled = () => new Promise((r) => setTimeout(r));
@@ -18,7 +19,7 @@ const settled = () => new Promise((r) => setTimeout(r));
 function begun(entry = 'cad:armor-ur10e') {
   const { store, site } = deskOf([...feed(8), ...away(2, 0.6, 0.5)]), answers: ((gives: unknown) => void)[] = [], stop = vi.fn();
   const ask = vi.fn((..._: unknown[]) => new Promise((done) => void answers.push(done)));
-  store.set({ library: [...buildEntries(catalog, []), MINE], scene: [{ key: 'main', entryId: entry, base: { x: 0, y: 0, yaw: 0 }, parked: null, set: JOB }] });
+  store.set({ library: [...buildEntries(catalog, []), MINE, OTHER], scene: [{ key: 'main', entryId: entry, base: { x: 0, y: 0, yaw: 0 }, parked: null, set: JOB }] });
   const trials = new Trials(store, site, () => catalog, false, () => ({ ask, stop }) as never), changed = vi.fn();
   trials.onChange(changed);
   return { store, site, trials, ask, stop, changed, says: async (gives: unknown) => { answers.shift()!(gives); await settled(); } };
@@ -32,9 +33,18 @@ describe('a comparison of arms', () => {
     expect([trials.can('main'), trials.can('r2'), trials.armAt('main')]).toEqual([true, false, 'armor-ur10e']);
     trials.compare('main');
     expect(ask.mock.calls[0]).toMatchObject(['job', { key: 'main', tool: 'vacuum_pad', site: { robots: [{ entry: 'cad:armor-ur10e&tool=vacuum_pad', set: JOB }] } }, { robots: catalog.robots, own: [] }]);
-    const own = begun('mine:1');
-    own.trials.compare('main');
-    expect([own.trials.armAt('main'), own.ask.mock.calls[0]]).toMatchObject(['armor-ur10e', ['job', { tool: 'suction', site: { robots: [{ entry: 'mine:1' }] } }, { own: [MINE] }]]);
+  });
+
+  it('begins with the arm that is there, also with one in a robot built from parts, which is another robot than that arm alone', async () => {
+    for (const [entry, first, there] of [['cad:armor-ur10e', 'armor-ur10e', 'armor-ur10e'], ['cad:armor-kuka-kr16', 'armor-kuka-kr16', 'armor-kuka-kr16'], ['mine:1', 'armor-ur10e', null], ['mine:2', 'armor-kuka-kr16', null]] as const) {
+      const { trials, ask, says } = begun(entry), own = entry.startsWith('mine') ? [expect.objectContaining({ id: entry })] : [];
+      trials.compare('main');
+      expect(ask.mock.calls[0]).toMatchObject(['job', { site: { robots: [{ entry: expect.stringContaining(entry) }] } }, { own }]);
+      if (own.length) expect(ask.mock.calls[0][1]).toMatchObject({ tool: 'suction' });
+      await says({ needs: [{}], out: {} });
+      const [what, of] = ask.mock.calls[1] as [string, { arm: string }];
+      expect([what, of.arm, trials.armAt('main')]).toEqual(['arm', first, there]);
+    }
   });
 
   it('is told apart from the stage as it is now', () => {

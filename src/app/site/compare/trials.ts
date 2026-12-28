@@ -8,7 +8,7 @@ import type { Catalog } from '../../library/catalog';
 import { fitTool } from '../../library/edit/tools';
 import { fittedTool } from '../../robots/tools/fitted';
 import type { Store } from '../../state/store';
-import type { StudioState } from '../../state/types';
+import type { LibraryEntry, StudioState } from '../../state/types';
 import type { SiteController } from '../controller';
 import type { Shelf } from '../trial/open';
 import { movedTo } from '../trial/spot';
@@ -56,13 +56,12 @@ export class Trials {
 
   compare(key: string): void {
     const { site, shelf } = this.stage();
-    void this.comparison.start(site, shelf, key, this.armAt(key));
+    void this.comparison.start(site, shelf, key, this.entryOf(key)?.build?.arm ?? this.armAt(key));
   }
 
-  /** The arm that has the job now; of one that is built from parts, that part. */
+  /** The arm of the library that has the job now. One in a robot built from parts is another matter: it stands on the base of that. */
   armAt(key: string): string | null {
-    const entry = this.store.state.library.find((e) => e.id === this.placeOf(key)?.entry);
-    return entry?.build?.arm ?? entry?.catalogId ?? null;
+    return this.entryOf(key)?.catalogId ?? null;
   }
 
   /** Whether an arm that was tried stands where it did best. */
@@ -104,6 +103,10 @@ export class Trials {
 
   private placeOf(key: string): Placement | undefined {
     return this.store.state.site.robots?.find((r) => r.key === key);
+  }
+
+  private entryOf(key: string): LibraryEntry | undefined {
+    return this.store.state.library.find((e) => e.id === this.placeOf(key)?.entry);
   }
 
   /** With what its arms wear, which only this page knows, and the robots that only this browser has. */
