@@ -30,7 +30,7 @@ it('makes a robot editable once it has loaded, not the one that stands there unt
   vi.stubGlobal('localStorage', { setItem() {} });
   const spec = parseRobot(JSON.parse(fs.readFileSync(new URL('../../../../presets/studio/planar_3r.json', import.meta.url), 'utf8')));
   const before: RobotSession = { ...(await sessionFromSpec('planar', 'Planar', spec)), source: 'cad' }, picked: RobotSession = { ...before, id: 'other' };
-  const store = new Store({ library: [{ id: 'cad:other', catalogId: 'other', title: 'Other' } as LibraryEntry], activeId: 'cad:other', focus: 0 } as unknown as StudioState);
+  const store = new Store({ library: [{ id: 'cad:other', catalogId: 'other', title: 'Other' } as LibraryEntry], activeId: 'cad:other', activeKey: 'main', scene: [], focus: 0 } as unknown as StudioState);
   const said = vi.fn();
   libraryActions(store, said, () => before).makeEditable();
   expect(said).toHaveBeenCalledOnce();

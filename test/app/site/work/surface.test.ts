@@ -49,9 +49,8 @@ it('scans with its light on the part, turned as the tool is, and only while it i
   const { studio, store, play, robot, until } = await bench('scanner'), { run, tool } = studio.session!.rigs[0]!, set = vi.spyOn(run!, 'set'), lines: Mesh[] = [];
   studio.viewport.site.seeThrough.traverse((o) => { if (o instanceof Mesh && o.name === 'scan lines') lines.push(o); });
   expect(lines.map((o) => o.visible)).toEqual([false]);
-  expect(until(() => !!robot()?.hits)).toBe(true);
-  play(25);
   // The part shows itself where light falls on it.
+  expect(until(() => !!robot()?.hits && set.mock.lastCall![0] === 1)).toBe(true);
   expect(set).toHaveBeenLastCalledWith(1, expect.any(Number), Infinity);
   expect(lines[0].visible).toBe(true);
   const { arm, q } = robot()!, side = matVec(arm.base.R, matVec(chainFrames(arm.chain, q).tip.R, tool.side));
