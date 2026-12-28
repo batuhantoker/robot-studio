@@ -41,7 +41,7 @@ export interface Able extends Named {
   gets?: number;
   /** The share of its time that it is at work. */
   works: number;
-  /** What sets the pace then, or is missing. */
+  /** What sets the pace then, or is missing; where it goes all over a part, what takes the time with that. */
   verdict: string;
   parts: Part[];
   cost: Total;
@@ -70,8 +70,8 @@ export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, s
   const title = cadTitle(shelf.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), over = overOf(site, key, tool), place = (over ? ruledOver(arm, tool, over) : ruledOut(layout(site), arm, tool, needs)) || await spotFor(its, key, shelf, needs);
   if (typeof place === 'string') return { arm, title, why: place };
   const result = await trial(movedTo(its, key, place), shelf, { minutes, until: over?.id }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!;
-  const did = trouble(result, key) ?? (over ? doneOver(result, over) : { rate: went ? rate : (60 * brought) / minutes });
+  const did = trouble(result, key) ?? (over ? doneOver(result, over) : { rate: went ? rate : (60 * brought) / minutes, verdict });
   if (typeof did === 'string') return { arm, title, why: did };
   const parts = partsOf({ arm, title, tool: boughtFor(arm, tool), stand: place.stand });
-  return { arm, title, place, ...did, works, verdict, parts, cost: totalOf(parts) };
+  return { arm, title, place, ...did, works, parts, cost: totalOf(parts) };
 }

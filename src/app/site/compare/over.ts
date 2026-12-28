@@ -5,7 +5,7 @@ import { type Vec3, add, scale } from '../../../core/math/linear/vec';
 import { PURPOSES } from '../../../core/purpose/table';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { HIGH } from '../../../core/site/robots/spot/look';
-import { ENOUGH } from '../../../core/site/run/counts/covered';
+import { ENOUGH, timeFor } from '../../../core/site/run/counts/covered';
 import { DONE, type Does, OFF } from '../../../core/site/surface/finishes';
 import { type HeldPart, partOn } from '../../../core/site/surface/held';
 import { coversBy } from '../../../core/site/surface/tools';
@@ -54,10 +54,10 @@ export function ruledOver(arm: string, tool: EffectorKind, its: OverJob): string
   return most < ENOUGH ? `Gets to no more than ${5 * Math.ceil(20 * most)}% of the part` : '';
 }
 
-/** Parts an hour, and the share of one that gets done; a text where that is too little. */
-export function doneOver({ things }: Pick<Result, 'things'>, { id, does }: Pick<OverJob, 'id' | 'does'>): { rate: number; gets: number } | string {
-  const last = things.find((t) => t.id === id)?.last;
+/** Parts an hour, the share of one that gets done, and where the time goes, whatever is slower elsewhere; a text where too little gets done. */
+export function doneOver({ things }: Pick<Result, 'things'>, { id, does }: Pick<OverJob, 'id' | 'does'>): { rate: number; gets: number; verdict: string } | string {
+  const { name, last } = things.find((t) => t.id === id) ?? {};
   if (!last) return 'Isn’t through with a part within an hour';
   const gets = last.past.find((d) => d.does === does)?.share ?? 0;
-  return gets < ENOUGH ? `Gets ${gets ? `only ${Math.floor(100 * gets)}%` : 'nothing'} of the part ${DONE[does][1]}` : { rate: 3600 / last.took, gets };
+  return gets < ENOUGH ? `Gets ${gets ? `only ${Math.floor(100 * gets)}%` : 'nothing'} of the part ${DONE[does][1]}` : { rate: 3600 / last.took, gets, verdict: `${name} takes ${timeFor(last)}` };
 }

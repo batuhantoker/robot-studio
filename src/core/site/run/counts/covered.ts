@@ -35,11 +35,15 @@ export function lacking(plant: Plant): Verdict | null {
   return worst ? { words: [`Only ${worst.about}${Math.floor(100 * worst.share)}% of a part on `, { thing: worst.id }, ` gets ${DONE[worst.does][1]}. Another place or a larger arm may get to more.`] } : null;
 }
 
+/** "81 s a part, 66 s of it for painting." */
+export function timeFor({ took, past }: NonNullable<Work['last']>): string {
+  const jobs = past.map((d) => ({ what: DONE[d.does][0].toLowerCase(), took: d.took })), changes = { what: 'changing parts', took: took - jobs.reduce((sum, j) => sum + j.took, 0) };
+  const [most] = [...jobs, changes].sort((a, b) => b.took - a.took);
+  return `${duration(took)} a part, ${duration(most.took)} of it for ${most.what}.`;
+}
+
 /** Where the time goes, on the slowest of them. */
 export function taking(plant: Plant): Verdict {
   const all = lastOf(plant).sort((a, b) => b.took - a.took), [slowest] = all;
-  if (!slowest) return { words: ['The first part is being worked on.'] };
-  const { id, took, past } = slowest, jobs = past.map((d) => ({ what: DONE[d.does][0].toLowerCase(), took: d.took })), changes = { what: 'changing parts', took: took - jobs.reduce((sum, j) => sum + j.took, 0) };
-  const [most] = [...jobs, changes].sort((a, b) => b.took - a.took);
-  return { words: [{ thing: id }, ` ${all.length > 1 ? 'is the slowest: ' : 'takes '}${duration(took)} a part, ${duration(most.took)} of it for ${most.what}.`] };
+  return { words: slowest ? [{ thing: slowest.id }, ` ${all.length > 1 ? 'is the slowest: ' : 'takes '}${timeFor(slowest)}`] : ['The first part is being worked on.'] };
 }

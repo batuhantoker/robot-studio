@@ -32,8 +32,8 @@ describe('what rules an arm out', () => {
 });
 
 it('has done it when nearly all of the part is, and says how much of it is not', () => {
-  const past = (share: number) => [{ id: 'belt-1' }, { id: 'holder-1', last: { past: [{ does: 'sand', took: 100, share }, { does: 'paint', took: 50, share: 0.2 }], took: 180 } }] as unknown as Did[];
-  expect(doneOver({ things: past(0.97) }, { id: 'holder-1', does: 'sand' })).toEqual({ rate: 20, gets: 0.97 });
+  const past = (share: number) => [{ id: 'belt-1' }, { id: 'holder-1', name: 'Part holder 2', last: { past: [{ does: 'sand', took: 100, share }, { does: 'paint', took: 50, share: 0.2 }], took: 180 } }] as unknown as Did[];
+  expect(doneOver({ things: past(0.97) }, { id: 'holder-1', does: 'sand' })).toEqual({ rate: 20, gets: 0.97, verdict: 'Part holder 2 takes 3:00 min a part, 1:40 min of it for sanding.' });
   expect(doneOver({ things: past(0.789) }, { id: 'holder-1', does: 'sand' })).toBe('Gets only 78% of the part sanded');
   expect([0.97, 0].map((share) => doneOver({ things: past(share) }, { id: 'holder-1', does: share ? 'scan' : 'sand' }))).toEqual(['Gets nothing of the part scanned', 'Gets nothing of the part sanded']);
   expect(doneOver({ things: [{ id: 'holder-1' } as Did] }, { id: 'holder-1', does: 'sand' })).toBe('Isn’t through with a part within an hour');
