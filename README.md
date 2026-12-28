@@ -166,6 +166,7 @@ And around them:
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
 - **Robots at work.** Any arm with a tool that holds things can have a job on your stage: from belt to pallet, from a pallet to a belt, in and out of a machine. It plans its ways round everything that stands there, picks a grip that fits, waits for people and for its turn, and says so when something is out of reach or in the way. Two can share a belt or a pallet where there is room for both.
+- **Which arm to take.** Pick a robot at work and press **Compare arms**: other arms try its job, each where it does it best, and you see what they make an hour and what they cost, with a source for every price. **Best place** finds the best spot for the robot you have.
 - **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
 - **Several robots.** Up to four at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
@@ -198,13 +199,13 @@ All three run side by side, in about half a minute on a recent laptop:
 60 min each
 
                 an hour  out  robot                   moves  working
-Machining line      146  146  Universal Robots UR10e    208      42%
-faster-lathe        159  159  Universal Robots UR10e    208      42%
-kawasaki            156  155  Kawasaki RS013N           232      36%
+Machining line      146  146  Universal Robots UR10e    210      42%
+faster-lathe        160  160  Universal Robots UR10e    210      42%
+kawasaki            166  167  Kawasaki RS013N           251      33%
 
 Machining line: CNC mill and Lathe set the pace: 23 s a part.
 faster-lathe: CNC mill and Lathe set the pace: 21 s a part.
-kawasaki: CNC mill and Lathe set the pace: 21 s a part.
+kawasaki: CNC mill and Lathe set the pace: 20 s a part.
 ```
 
 - **From the studio and back.** Paste a link from **Share** in quotes to run that stage, or add `--save my.json` to write it down as a file you can change. `--link` gives the address that opens a file in your local studio.
@@ -215,6 +216,40 @@ kawasaki: CNC mill and Lathe set the pace: 21 s a part.
 `--results out.json` writes down everything that was counted, and `--help` lists the rest.
 Robots come from this folder once you have fetched them, else from the
 [published pack](#robot-library).
+
+### Which arm for the job
+
+```bash
+npm run stage -- machining --compare ur10e m1013 "kr 16"
+```
+
+This tries other arms in the place of the stage's robot. Each one gets the place and the
+height where it does the job best. Without names it tries every arm of the library, which
+takes a minute or two.
+
+```
+Machining line: from Belt through CNC mill to Belt 5, 10 min each
+
+                        an hour  working    lifts  place            stand               costs
+KUKA KR 16-2                169      35%    16 kg  [1.1, 2.2, 180]         $58,700 to 120,200  estimate
+Universal Robots UR10e      160      37%  12.5 kg  [1.2, 2.1, 180]  1.2 m   $51,200 to 66,900
+Doosan Robotics M1013       156      39%    10 kg  [0.9, 2.2, 180]  0.7 m   $48,600 to 56,500
+
+Take the Doosan Robotics M1013: of the 3 that make the most, it costs the least.
+With it: CNC mill and Lathe set the pace: 22 s a part.
+What is within 10% of the most counts as the same.
+
+Doosan Robotics M1013  $42,000 to 42,300  With its controller.
+Parallel gripper         $5,700 to 8,400  Like the Robotiq Hand-E.
+Stand                      $900 to 5,800  0.7 m high.
+```
+
+- **Which one it names.** The cheapest of those that make the most. An arm that can't reach everything, can't lift the part or touches something is out, and it says why.
+- **What things cost.** What dealers ask for a new part, from the lowest price to the highest. Every price has its web page and its day in [`prices.json`](src/core/cost/prices.json). Where no dealer shows one, it is an estimate by what the arm lifts, and marked as such. An arm that is too fast to work beside people gets a fence and safety controls. Tax, freight, programming and setting up aren't in it.
+- **Take it along.** `--save best.json` writes down the stage with the best arm in it, and `--results all.json` everything about every arm. `--for r2` says whose job it is about where several robots have one.
+
+In the studio, pick a robot that has a job: **Compare arms** does the same there, and
+**Best place** only moves the robot to where it does its job best.
 
 ## Robot library
 
