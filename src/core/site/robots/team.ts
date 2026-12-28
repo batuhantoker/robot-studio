@@ -6,7 +6,7 @@ import type { Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import type { Arm } from './arm/types';
 import { type JobSet, PLACE, hasJob } from './fields';
-import { type Next, StandIn } from './work/stand-in';
+import { type Brought, StandIn } from './work/stand-in';
 import { Worker } from './work/worker';
 
 /** The stage goes on for so long at the most until there is something to do, and is looked at so often (s). */
@@ -50,7 +50,7 @@ export class Team {
   }
 
   /** `runs` the stage ahead, with somebody standing in for each robot that hasn't come yet; `sees` is told what they bring. */
-  standsIn(runs: () => void, sees?: (key: string, did: Next) => void): void {
+  standsIn(runs: () => void, sees?: (key: string, did: Brought) => void): void {
     this.standIns = new Map([...this.hands()].filter(([key]) => !this.workers.has(key)));
     for (const [key, one] of this.standIns) if (sees) one.sees = (did) => sees(key, did);
     runs();

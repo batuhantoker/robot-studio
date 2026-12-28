@@ -22,6 +22,15 @@ describe('what a job asks for', () => {
     expect(all[5].beside.map(({ at }) => [at.x, at.y, at.z].map((v) => v.toFixed(2)).join())).toEqual(spots.slice(0, 5));
   });
 
+  it('is every place where something lies on a pallet, with what still lay beside it, not what the next one brings', () => {
+    const [full] = [empty([item('pallet-1', 0, -0.8, 0, { load: 'carton', cartons: 2, swap: true }), ...away(2, 0.4, 0.5)], { from: 'pallet-1', to: 'belt-2' })], many = full.on('pallet-1').length, all = needsOf(full, 'main', 400);
+    expect(all.length).toBe(many);
+    // One full pallet after the other was taken off.
+    expect(all.every((n) => n.times > 1 && n.any)).toBe(true);
+    expect(all.map(({ beside }) => beside.length)).toEqual(all.map((_, i) => many - 1 - i));
+    for (const { lies, beside } of all) for (const { at } of beside) expect(Math.hypot(at.x - lies.x, at.y - lies.y, at.z - lies.z)).toBeGreaterThan(0.1);
+  });
+
   it('is one place after the other of a machine and of a belt, where any will do', () => {
     const items = [...feed(), ...away(2, 0.4, 0.5), item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 })], set = { from: 'belt-1', at: 'press-1', to: 'belt-2' }, all = needsOf(empty(items, set), 'main', 200);
     expect(all.map(({ from, to, any }) => [from, to, any])).toEqual([['belt-1', 'press-1', false], ['press-1', 'belt-2', true]]);

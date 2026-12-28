@@ -25,14 +25,23 @@ export interface Next {
   places: readonly Pose[];
 }
 
+/** That, once it is there, and all that lay beside it where it was when it was taken: by now a full pallet may stand there. */
+export interface Brought extends Next {
+  left: readonly Good[];
+}
+
+/** What else an item carries, as it lies there on the stage. */
+export const beside = (plant: Plant, item: string, good: Good): Good[] => plant.on(item).filter((g) => g !== good).map((g) => ({ ...g, on: null, at: { ...plant.poseOf(g) } }));
+
 export class StandIn {
   says: Say = IDLE;
   /** Is told what it has brought. */
-  sees: ((did: Next) => void) | null = null;
+  sees: ((did: Brought) => void) | null = null;
   private pause = 0;
   /** What it is about, and whether it has that in its hands. */
   private now: Next | null = null;
   private holds = false;
+  private left: readonly Good[] = [];
   /** The goods it saw at its last look, and where. */
   private seen: ReadonlyMap<Good, Pose> = new Map();
   private readonly pace: readonly number[];
@@ -92,7 +101,9 @@ export class StandIn {
 
   /** False when it isn't there any more. */
   private gets({ task: { from }, good, lies }: Next): boolean {
-    return good.on === from && alike(this.plant.poseOf(good), lies) && this.plant.take(good, null, this.key);
+    if (good.on !== from || !alike(this.plant.poseOf(good), lies)) return false;
+    if (this.sees) this.left = beside(this.plant, from, good);
+    return this.plant.take(good, null, this.key);
   }
 
   /** False while there is no room for it. */
@@ -100,7 +111,7 @@ export class StandIn {
     const { plant } = this, { task: { to }, good } = now, places = plant.places(good, to);
     if (!places.length || !plant.put(good, to, places[0])) return false;
     if (plant.layout.items.get(to)!.kind.group === 'machines') plant.tell(to, 'start');
-    this.sees?.({ ...now, places });
+    this.sees?.({ ...now, places, left: this.left });
     return true;
   }
 }
