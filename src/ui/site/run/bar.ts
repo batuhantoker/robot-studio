@@ -50,7 +50,7 @@ export function mountSiteBar(stack: HTMLElement, { store, site, robots, camera }
     const alive = tally.runs || robots.robots().some(({ key }) => robots.doing(key)?.plays);
     for (const el of [run, again, pace.el, rate]) hide(el, !alive);
     hide(idle, alive);
-    say(count, String(rateOf(tally)));
+    say(count, rateOf(tally));
   };
   store.on(['mode', 'surroundings', 'sitePace'], render);
   camera.onAbove(looks);

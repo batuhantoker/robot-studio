@@ -86,7 +86,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     say(hint, plays ? HINT : `Nothing runs yet. ${HINT}`);
     for (const r of crew) rows.get(r.key)!.show(r.name, { state: 'waits', ...robotSays(robots.doing(r.key)) });
     if (!tally.runs) return;
-    say(rate, String(rateOf(tally)));
+    say(rate, rateOf(tally));
     count.show(tally);
     told.show(steady(verdict(plant), fresh), name);
     let off = false;

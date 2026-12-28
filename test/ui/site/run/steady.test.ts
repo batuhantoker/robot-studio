@@ -22,7 +22,13 @@ it('shows it at once when the stage has changed', () => {
 });
 
 it('keeps the whole number while the rate wavers between two, and follows when it moves', () => {
-  const tally = { rate: 0 }, at = (rate: number) => rateOf(Object.assign(tally, { rate }));
-  expect([465.4, 465.6, 465.49, 465.51].map(at)).toEqual([465, 465, 465, 465]);
-  expect([466.1, 465.5, 465.2, 0].map(at)).toEqual([466, 466, 465, 0]);
+  const tally = { rate: 0, went: 99 }, at = (rate: number) => rateOf(Object.assign(tally, { rate }));
+  expect([465.4, 465.6, 465.49, 465.51].map(at)).toEqual(['465', '465', '465', '465']);
+  expect([466.1, 465.5, 465.2, 0].map(at)).toEqual(['466', '466', '465', '0']);
+});
+
+it('says about how many an hour while only a few have gone out', () => {
+  const at = (rate: number, went: number) => rateOf({ rate, went });
+  expect([at(0, 0), at(187.4, 9), at(1234, 14), at(8.2, 3)]).toEqual(['0', '≈190', '≈1200', '≈8']);
+  expect([at(187.4, 15), at(1234, 40)]).toEqual(['187', '1234']);
 });
