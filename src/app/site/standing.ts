@@ -17,8 +17,8 @@ export function itemNow(plant: Plant, id: string): Standing | null {
   return p ? { at: at ?? p.item.at, solids: at ? solidsNow(plant, id) : p.solids } : null;
 }
 
-/** How all is laid out, with the people among these where they are. */
+/** How all is laid out, with the people among these where they are; the round of a passer-by stays as it is laid. */
 export function laidNow(plant: Plant, ids: readonly string[]): Layout {
-  const site = ids.reduce((s, id) => { const at = walkedTo(plant, id); return at ? changed(s, id, { at }) : s; }, plant.layout.site);
+  const site = ids.reduce((s, id) => { const at = plant.layout.items.get(id)?.kind.path ? undefined : walkedTo(plant, id); return at ? changed(s, id, { at }) : s; }, plant.layout.site);
   return site === plant.layout.site ? plant.layout : layout(site);
 }

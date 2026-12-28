@@ -55,6 +55,8 @@ export interface Behaviour<S = Settings, M = unknown> {
   /** What it can be told to do as it is now. */
   orders?(m: M, it: Made<S>): Order[];
   told?(now: Now<S, M>, order: string): void;
+  /** It moves about, and somebody has put it elsewhere: it is there now, wherever it had gone. Without it, it stays as far from its spot as it was. */
+  moved?(now: Now<S, M>): void;
   /** Its settings have changed: go on from where it was, and drop the goods that have no place any more. Without it, it starts over and its goods are gone; what has no behaviour and no stock keeps those that still lie on a top. */
   adapt?(now: Now<S, M>): void;
 }

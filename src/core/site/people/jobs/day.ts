@@ -1,4 +1,5 @@
 /** What all people do in every step, whatever their job is. */
+import { into } from '../../frames';
 import type { ItemField, NumberField } from '../../kind';
 import type { Say } from '../../run/behaviour';
 import { goesOn } from '../hands/deed';
@@ -20,6 +21,12 @@ export interface WorkerMemory extends WalkerMemory {
 
 export const worker = (first: Say = say('waits', 'Looks for something to do')): WorkerMemory => ({ ...walker(), say: first, held: null });
 export const says = ({ say: said, held }: WorkerMemory): Say => held ?? said;
+
+/** Who has no round of their own stands where they are put, with what they hold. */
+export function moved(now: Walker<WorkerMemory>): void {
+  for (const good of now.goods()) good.at = into(now.m.at, good.at);
+  now.m.at = { x: 0, y: 0, yaw: 0 };
+}
 
 /** Seconds they look about after someone has put them somewhere else. */
 const RESTS = 0.5;

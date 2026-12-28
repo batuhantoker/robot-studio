@@ -2,7 +2,7 @@
 import type { Kind } from '../kind';
 import { restsFrom } from './hands/busy';
 import { crafts } from './jobs/craft';
-import { lives, look, pace, place, says, worker } from './jobs/day';
+import { lives, look, moved, pace, place, says, worker } from './jobs/day';
 import { type Operator, type OperatorMemory, type OperatorSet, carriesOn } from './jobs/errands';
 import { tends } from './jobs/tend';
 import { say } from './jobs/words';
@@ -41,6 +41,7 @@ export const operator: Kind<OperatorSet, OperatorMemory> = {
     },
     frees: () => false,
     says,
+    moved,
     adapt: () => {},
   },
 };

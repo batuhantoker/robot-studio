@@ -4,10 +4,12 @@ import { into } from '../frames';
 import { type Good, type GoodId, inStore, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
 import { Team } from '../robots/team';
-import type { Pose, Site } from '../types';
+import type { Pose, Site, Spot } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
 import { Tally } from './counts/tally';
 import { Turn } from './turn';
+
+const isThere = (a: Spot, b: Spot): boolean => a.x === b.x && a.y === b.y && a.yaw === b.yaw;
 
 export class Plant {
   /** Seconds since the start, and how many the step being made covers; 0 between steps. */
@@ -54,6 +56,7 @@ export class Plant {
       const turn = new Turn(this, id, placed, was.m);
       this.turns.set(id, turn);
       if (!same) changed.push(turn);
+      if (!isThere(was.at, placed.item.at)) kind.runs?.moved?.(turn);
     }
     // Once all of them are there to be asked.
     for (const turn of changed) turn.adapt();

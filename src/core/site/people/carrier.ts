@@ -2,7 +2,7 @@
 import type { Good } from '../goods';
 import type { Kind } from '../kind';
 import type { Now, Say } from '../run/behaviour';
-import { type WorkerMemory, lives, look, pace, place, says, worker } from './jobs/day';
+import { type WorkerMemory, lives, look, moved, pace, place, says, worker } from './jobs/day';
 import { paceWith } from './jobs/heavy';
 import { refusal, suited } from './jobs/suits';
 import { finished } from './jobs/tend';
@@ -62,6 +62,7 @@ export const carrier: Kind<CarrierSet, WorkerMemory> = {
     },
     frees: () => false,
     says,
+    moved,
     adapt: () => {},
   },
 };
