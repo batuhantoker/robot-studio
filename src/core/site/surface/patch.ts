@@ -56,8 +56,8 @@ export function patchOf(id: ShapeId, long: number, wide: number, to: Transform):
 /** A tool that is no deeper than this only touches it, and what is further behind than that is behind all of it (m). */
 const TOUCH = 0.01, BEHIND = 0.3;
 
-/** Whether the end of a tool that reaches so far `around` that point is right behind it, where it would have gone through (m). */
-export function isUnder({ dots, outs }: Pick<Patch, 'dots' | 'outs'>, [x, y, z]: Vec3, around: number): boolean {
+/** Whether the end of a tool that reaches so far `around` that point is right behind it, where it would have gone through, no deeper than that (m). */
+export function isUnder({ dots, outs }: Pick<Patch, 'dots' | 'outs'>, [x, y, z]: Vec3, around: number, most = BEHIND): boolean {
   let least = Infinity, at = 0;
   for (let k = 0; k < dots.length; k += 3) {
     const d = (dots[k] - x) ** 2 + (dots[k + 1] - y) ** 2 + (dots[k + 2] - z) ** 2;
@@ -65,7 +65,7 @@ export function isUnder({ dots, outs }: Pick<Patch, 'dots' | 'outs'>, [x, y, z]:
   }
   const deep = (dots[at] - x) * outs[at] + (dots[at + 1] - y) * outs[at + 1] + (dots[at + 2] - z) * outs[at + 2];
   // Past its edges the nearest dot is off to the side.
-  return deep > TOUCH && deep < BEHIND && least - deep * deep < (DOT + around) ** 2;
+  return deep > TOUCH && deep < most && least - deep * deep < (DOT + around) ** 2;
 }
 
 export const countOf = ({ along, across }: Pick<Patch, 'along' | 'across'>): number => along * across;

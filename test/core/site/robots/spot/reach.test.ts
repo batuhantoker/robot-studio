@@ -27,6 +27,21 @@ describe('an arm over what is round it', () => {
     expect(ends.at(-1)).toBeLessThan(Math.max(...ends));
   });
 
+  it('has its foot where its first joint is over a place and turns to all that is asked of it, square to the hall if it can be', () => {
+    const { half, middle } = reach.turns!, off = (v: number) => Math.abs(Math.atan2(Math.sin(v), Math.cos(v)));
+    for (const ways of [[0], [1, 2], [-2.8, 2.8, 3.1], [0.3, -1.9]]) {
+      const all = reach.feet(0.4, -0.7, ways);
+      expect(all.length).toBeGreaterThan(0);
+      for (const { x, y, yaw } of all) {
+        expect(Math.hypot(x - 0.4, y + 0.7)).toBeLessThan(1e-9);
+        for (const way of ways) expect(off(way - yaw - middle)).toBeLessThan(half);
+      }
+    }
+    expect(reach.feet(0, 0, [0.1])[0].yaw % (Math.PI / 2)).toBeCloseTo(0, 9);
+    // It can't turn all the way round.
+    expect(reach.feet(0, 0, Array.from({ length: 40 }, (_, i) => (i / 40) * 2 * Math.PI))).toEqual([]);
+  });
+
   it('turns to both sides as far as its first joint goes', () => {
     const [lo, hi] = arm.chain.joints[0].limits, [x, y] = endOf(arm, arm.ready).p;
     expect(reach.turns!.half).toBeCloseTo((hi - lo) / 2, 6);

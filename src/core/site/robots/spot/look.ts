@@ -1,5 +1,5 @@
 /** Where an arm could stand to get to all that its job asks for: the quickest places first, as far as that shows from how far out and how high everything is. */
-import { out, turned } from '../../frames';
+import { turned } from '../../frames';
 import { GOODS, type GoodKind } from '../../goods';
 import type { Pose, Spot } from '../../types';
 import { holdsFor } from '../arm/holds';
@@ -28,11 +28,10 @@ export interface Place {
 
 /** A stand is so high at the most (m). */
 export const HIGH = 1.2;
-/** So many places to a metre are looked at, over the floor and in height; and an arm stands square to the hall if it can, or half or a sixth of that. */
+/** So many places to a metre are looked at, over the floor and in height. */
 export const GRID = 10;
-const SQUARES = [90, 45, 15].map((deg) => (deg * Math.PI) / 180);
-/** Its first joint stays so far from its stops (rad). Nearer than this to where it can't go it may not find its way, which counts as so long (m, s); and a lower stand is better, by so little (s a metre). */
-const STOPS = 0.05, TIGHT = 0.1, COSTS = 0.3, LOW = 0.1;
+/** Nearer than this to where it can't go it may not find its way, which counts as so long (m, s); and a lower stand is better, by so little (s a metre). */
+const TIGHT = 0.1, COSTS = 0.3, LOW = 0.1;
 
 /** Where its tool has to get to, any one place of each, and how often from one to the other. */
 function workOf({ grip }: Arm, needs: readonly Need[]): { points: Pose[][]; ways: [from: number, to: number, times: number][] } {
@@ -49,12 +48,6 @@ function workOf({ grip }: Arm, needs: readonly Need[]): { points: Pose[][]; ways
   return { points, ways };
 }
 
-/** The narrowest angle with all these directions in it: its middle, and how wide it is (rad). */
-function fan(ways: readonly number[]): { middle: number; wide: number } {
-  const all = ways.map((v) => turned(v)).sort((a, b) => a - b), gaps = all.map((v, i) => (all[i + 1] ?? all[0] + 2 * Math.PI) - v), most = Math.max(...gaps), after = gaps.indexOf(most), wide = 2 * Math.PI - most;
-  return { middle: (all[after + 1] ?? all[0]) + wide / 2, wide };
-}
-
 /** The steps of the grid that are no further than this from one of each. */
 function steps(all: readonly (readonly number[])[], far: number): number[] {
   const from = Math.ceil((Math.max(...all.map((vs) => Math.min(...vs))) - far) * GRID), to = Math.floor((Math.min(...all.map((vs) => Math.max(...vs))) + far) * GRID);
@@ -63,7 +56,7 @@ function steps(all: readonly (readonly number[])[], far: number): number[] {
 
 /** `given`, the place it has, comes first if there is room for it. `gets` says whether it would reach everything from anywhere if nothing stood there. */
 export function placesFor({ arm, foot, up, bolted }: Seeker, needs: readonly Need[], floor: Floor, given: Place): { places: Place[]; gets: boolean } {
-  const long = lengthOf(arm, arm.ready), reach = new Reach(arm, long), { turns, axis: [ax, ay] } = reach, { points, ways } = workOf(arm, needs), often = ways.reduce((sum, [, , n]) => sum + n, 0), { joints, parts } = mostOf(arm), last = joints.length - 1;
+  const long = lengthOf(arm, arm.ready), reach = new Reach(arm, long), { points, ways } = workOf(arm, needs), often = ways.reduce((sum, [, , n]) => sum + n, 0), { joints, parts } = mostOf(arm), last = joints.length - 1;
   const stands = bolted ? Array.from({ length: HIGH * GRID + 1 }, (_, i) => i / GRID) : [0], found: (Place & { takes: number })[] = [];
   let gets = false;
 
@@ -83,10 +76,9 @@ export function placesFor({ arm, foot, up, bolted }: Seeker, needs: readonly Nee
   };
 
   const over = (axis: 'x' | 'y') => steps(points.map((all) => all.map((p) => p[axis])), long);
-  if (turns) for (const x of over('x')) for (const y of over('y')) {
+  if (reach.turns) for (const x of over('x')) for (const y of over('y')) {
     const work = points.map((all) => (all.length > 1 ? handy(all, [x, y], long)[0] : all[0])).map((p) => ({ yaw: p.yaw, out: Math.hypot(p.x - x, p.y - y), dir: Math.atan2(p.y - y, p.x - x), high: p.z }));
-    const { middle, wide } = fan(work.map((w) => w.dir)), play = turns.half - STOPS - wide / 2, best = middle - turns.middle;
-    const spots = SQUARES.map((by) => Math.round(best / by) * by).filter((yaw) => Math.abs(yaw - best) <= play).map((yaw) => out({ x, y, yaw: turned(yaw) }, { x: -ax, y: -ay, yaw: 0 }));
+    const spots = reach.feet(x, y, work.map((w) => w.dir));
     for (const stand of spots.length ? stands : []) {
       const time = takes(work, stand), at = time !== null && spots.find((s) => floor.isFree(s, foot, stand));
       gets ||= time !== null;

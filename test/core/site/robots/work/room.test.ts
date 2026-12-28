@@ -4,7 +4,7 @@ import { newGood } from '@/core/site/goods';
 import type { Bar } from '@/core/site/robots/arm/types';
 import { holdsFor } from '@/core/site/robots/arm/holds';
 import { paced } from '@/core/site/robots/arm/pace';
-import { airOf, meets, reachesIn, roomAt, wayOf } from '@/core/site/robots/work/room';
+import { Yields, airOf, meets, reachesIn, roomAt, wayOf } from '@/core/site/robots/work/room';
 import { armAt } from '../../../../support/site/arms';
 
 const at = (x: number, yaw = 0) => armAt({ x, y: 0, yaw }), here = (x: number, yaw = 0) => { const arm = at(x, yaw); return roomAt(arm, arm.ready, null); };
@@ -56,6 +56,28 @@ it('a way is all of it that is left', () => {
   expect(late.length).toBeLessThan(all.length);
   expect(late.at(-1)).toEqual(all.at(-1));
   expect(wayOf(arm, leg, null, leg.time + 1)).toHaveLength(1);
+});
+
+it('a way with nothing in its hand is looked at only once', () => {
+  const arm = at(0), leg = paced(arm, Array.from({ length: 30 }, (_, i) => arm.ready.map((v, k) => (k ? v : v + i / 20))));
+  let looks = 0;
+  const { bars } = arm;
+  arm.bars = (q) => (looks++, bars(q));
+  const all = wayOf(arm, leg, null);
+  expect(looks).toBe(all.length);
+  expect(wayOf(arm, leg, null)).toBe(all);
+  expect(wayOf(arm, leg, null, leg.time / 2)[0]).toBe(all[Math.floor(leg.time / 2 / 0.1)]);
+  expect(looks).toBe(all.length);
+});
+
+it('one makes room for a way when it is clear of that somewhere', () => {
+  const [front, side, back] = [here(1.2, Math.PI), here(0, Math.PI / 2), here(0, Math.PI)], yields = new Yields([side, back]), over = [here(0), here(0, 0.1)];
+  expect(yields.isOpen([front])).toBe(true);
+  expect(yields.isOpen([side])).toBe(meets([back], [side]) === false);
+  expect(new Yields([front]).isOpen(over)).toBe(false);
+  expect(new Yields([]).isOpen(over)).toBe(false);
+  // Both are in the way of these, one each.
+  expect(yields.isOpen([side, back])).toBe(false);
 });
 
 it('what is held needs room as well, down to its underside', () => {

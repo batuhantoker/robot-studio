@@ -46,9 +46,10 @@ describe.skipIf(!pack)('two robots', () => {
     }
   });
 
-  it('that stand too near to each other for that say so, and still never touch', async () => {
-    const { plant, crew } = await beside('storage', { x: 4.64, y: -2.51, yaw: 135 * DEG }, { from: 'pallet-2', to: 'belt-1', stand: 0.6 }), { met } = works(plant, crew, 40);
-    expect(met).toEqual([]);
-    expect(stuck(plant).map(({ words }) => words.at(-1))).toEqual([' can’t get past another robot.', ' can’t get past another robot.']);
+  it('that stand too near to each other for some of it bring the rest, say so, and still never touch', async () => {
+    const { plant, crew } = await beside('storage', { x: 4.64, y: -2.51, yaw: 135 * DEG }, { from: 'pallet-2', to: 'belt-1', stand: 0.6 }), first = works(plant, crew, 60), then = works(plant, crew, 15);
+    expect([...first.met, ...then.met, ...then.laid]).toEqual([0, 0]);
+    expect(crew.every(({ key }) => plant.tally.of(key).parts > 20)).toBe(true);
+    expect(stuck(plant).map(({ words }) => words.at(-1))).toContain(' can’t get past another robot.');
   });
 });

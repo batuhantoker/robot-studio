@@ -34,10 +34,10 @@ const nearest = (all: readonly number[], v: number): number => (all.length < 2 ?
 /** The place that is nearest to this one on the part. */
 export const placeAt = ({ us, vs }: Pick<Rows, 'us' | 'vs'>, u: number, v: number): number => nearest(us, u) + nearest(vs, v) * us.length;
 
-export function rowsOf(patch: Patch, { apart, inside, ends }: Finish): Rows {
-  const { long, wide, along, across } = patch, us = spread(ends / long, 1 - ends / long, STEP / long), vs = spread(inside / wide, 1 - inside / wide, apart / wide), of = new Int32Array(countOf(patch));
+export function rowsOf(patch: Patch, { apart, inside, ends }: Pick<Finish, 'apart' | 'inside' | 'ends'>, step = STEP): Rows {
+  const { long, wide, along, across } = patch, us = spread(ends / long, 1 - ends / long, step / long), vs = spread(inside / wide, 1 - inside / wide, apart / wide), of = new Int32Array(countOf(patch));
   for (let j = 0; j < across; j++) for (let i = 0; i < along; i++) of[i + j * along] = placeAt({ us, vs }, (i + 0.5) / along, (j + 0.5) / across);
-  return { us, vs, of, lead: Math.max(1, Math.ceil(-ends / STEP)) };
+  return { us, vs, of, lead: Math.max(1, Math.ceil(-ends / step)) };
 }
 
 /** Which places have a dot that hasn't got enough yet. */

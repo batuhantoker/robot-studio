@@ -1,10 +1,11 @@
 /** The poses of an arm all over a part that it works on. */
 import { describe, expect, it } from 'vitest';
+import { chainFrames } from '@/core/chain/kinematics/frames';
 import { rodrigues } from '@/core/math/linear/mat3';
 import { applyTransform, compose, invert } from '@/core/math/linear/transform';
-import { type Vec3, dot, norm, sub } from '@/core/math/linear/vec';
-import { pointsAt } from '@/core/site/robots/arm/aim';
-import type { Arm } from '@/core/site/robots/arm/types';
+import { type Vec3, dot, norm, scale, sub } from '@/core/math/linear/vec';
+import { aimed, pointsAt } from '@/core/site/robots/arm/aim';
+import type { Arm, Poses } from '@/core/site/robots/arm/types';
 import { Course } from '@/core/site/robots/cover/course';
 import { finishOf } from '@/core/site/surface/finishes';
 import { patchOf } from '@/core/site/surface/patch';
@@ -44,12 +45,14 @@ describe('a course', () => {
     for (let row = 0; row < vs.length; row++) for (let i = 1; i < us.length; i++) expect(all.follows(row * us.length + i - 1, row * us.length + i)).toBe(true);
   });
 
-  it('lifts a tool that lies on the part straight off it, and not one that doesn’t', () => {
-    const out = all.out(20)!, { p, n: way } = all.place(20), far = out.map((q) => dot(sub(pointsAt(arm, q).p, p), way));
-    expect(out[0]).toBe(all.pose(20));
-    expect(far.map((d) => Math.round(1000 * d))).toEqual([0, 20, 50, 90]);
-    const spray = course(arm, 0.8, { finish: PAINT }).all, at = Array.from({ length: n }, (_, k) => k).find((k) => spray.pose(k))!;
-    expect(spray.out(at)).toEqual([spray.pose(at)]);
+  it('lifts a tool that lies on the part straight off it, and not one that doesn’t; and takes both back further from there', () => {
+    const stop = all.stop(60)!, { p, n: way } = all.place(60), far = (poses: Poses) => poses.map((q) => Math.round(1000 * dot(sub(pointsAt(arm, q).p, p), way)) + 0);
+    expect(stop.out[0]).toBe(all.pose(60));
+    // Then its elbow is bent as far as it goes.
+    expect([stop.out, stop.further!].map(far)).toEqual([[0, 20, 50, 90], [130, 170]]);
+    const spray = course(arm, 0.95, { finish: PAINT }).all, at = Array.from({ length: spray.rows.of.length }, (_, k) => k).find((k) => spray.stop(k)?.further?.length)!, off = spray.stop(at)!, { p: from, n: back } = spray.place(at);
+    expect(off.out).toEqual([spray.pose(at)]);
+    expect(dot(sub(pointsAt(arm, off.further![0]).p, from), back)).toBeCloseTo(PAINT.off + 0.13, 3);
   });
 });
 
@@ -58,8 +61,33 @@ it('leaves out what is too far off', () => {
   expect(all.gets).toBeGreaterThan(0.2 * n);
   expect(all.gets).toBeLessThan(0.9 * n);
   const outside = Array.from({ length: n }, (_, at) => at).filter((at) => !all.pose(at));
-  expect(outside.every((at) => all.far(at) === Infinity && all.out(at) === null)).toBe(true);
+  expect(outside.every((at) => all.far(at) === Infinity && all.stop(at) === null)).toBe(true);
   expect(course(armAt({ x: 0, y: 0, yaw: 0 }), 3).all.gets).toBe(0);
+});
+
+it('tries a place again from every other one beside it where it touched something', () => {
+  const arm = armAt({ x: 0, y: 0, yaw: 0 }), elbow = (q: readonly number[]) => chainFrames(arm.chain, q).origins[3], isClear = (q: readonly number[]) => elbow(q)[1] < 0.12, { all } = course(arm, 0.6, { long: 0.9, isClear }), { us, vs } = all.rows, n = us.length;
+  let shut = 0;
+  for (let at = 0; at < n * vs.length; at++) if (!all.pose(at)) {
+    const { p, n: out } = all.place(at);
+    shut++;
+    for (const j of [at % n ? at - 1 : -1, (at + 1) % n ? at + 1 : -1, at - n, at + n]) {
+      const from = j >= 0 && j < n * vs.length ? all.pose(j) : null, q = from && aimed(arm, p, scale(out, -1), 0, from, arm.ready);
+      expect(q && isClear(q)).toBeFalsy();
+    }
+  }
+  expect(shut).toBeGreaterThan(0);
+  expect(all.gets).toBeGreaterThan(0.5 * n * vs.length);
+});
+
+it('goes on along a row to where it can lift off, and has no way out where that is nowhere', () => {
+  const arm = armAt({ x: 0, y: 0, yaw: 0 }), isOn = (q: readonly number[]) => Math.abs(applyTransform(invert(lean(0.7, 0.2)), pointsAt(arm, q).p)[2]) < 0.005;
+  /** Nothing gets off the part before it is so far to the side. */
+  const beyond = (far: number) => course(arm, 0.7, { isClear: (q) => isOn(q) || Math.abs(pointsAt(arm, q).p[1]) > far }).all, { rows: { us } } = beyond(0.1), middle = Math.floor(us.length / 2);
+  const { out } = beyond(0.1).stop(middle)!, ys = out.map((q) => Math.abs(pointsAt(arm, q).p[1]));
+  expect(out.length).toBeGreaterThan(6);
+  expect([ys[0] < 0.02, ys.at(-1)! > 0.1, isOn(out.at(-4)!), isOn(out.at(-1)!)]).toEqual([true, true, true, false]);
+  expect(beyond(1).stop(middle)).toBeNull();
 });
 
 it('leaves out where it would touch something, and goes round that', () => {

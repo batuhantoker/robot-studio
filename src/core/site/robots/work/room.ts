@@ -1,5 +1,6 @@
 /** The room an arm takes up on the stage, now and on its way, and whether two arms would meet there. */
 import { between } from '../../../math/linear/segment';
+import type { Vec3 } from '../../../math/linear/vec';
 import { out } from '../../frames';
 import type { Arm, Bar, Leg } from '../arm/types';
 import { type Held, heldAt } from './held';
@@ -28,11 +29,32 @@ function barOf(arm: Arm, q: readonly number[], { good: { size: [l, w, h] }, hold
 
 export const roomAt = (arm: Arm, q: readonly number[], held: Held | null): Room => (held ? [...arm.bars(q), barOf(arm, q, held)] : arm.bars(q));
 
+/** Ways with nothing in its hand, each looked at once. */
+const known = new WeakMap<Leg, Room[]>();
+
 /** What is left of a way from that moment on. */
 export function wayOf(arm: Arm, leg: Leg, held: Held | null, t = 0): Room[] {
   const every = Math.max(EVERY, leg.pace ? SLOWLY / leg.pace : 0);
-  return Array.from({ length: Math.ceil(Math.max(leg.time - t, 0) / every) + 1 }, (_, i) => roomAt(arm, leg.at(Math.min(t + i * every, leg.time)), held));
+  const looks = (from: number) => Array.from({ length: Math.ceil(Math.max(leg.time - from, 0) / every) + 1 }, (_, i) => roomAt(arm, leg.at(Math.min(from + i * every, leg.time)), held));
+  if (held) return looks(t);
+  const all = known.get(leg) ?? looks(0);
+  known.set(leg, all);
+  return t > 0 ? all.slice(Math.min(Math.floor(t / every), all.length - 1)) : all;
 }
+
+/** The least and the most that an arm takes up along each axis. */
+type Box = readonly [lo: Vec3, hi: Vec3];
+const boxes = new WeakMap<Room, Box>();
+
+function boxOf(room: Room): Box {
+  const was = boxes.get(room);
+  if (was) return was;
+  const most = (by: 1 | -1) => [0, 1, 2].map((k) => by * Math.max(...room.map((b) => Math.max(by * b.from[k], by * b.to[k]) + b.wide))) as Vec3, box: Box = [most(-1), most(1)];
+  boxes.set(room, box);
+  return box;
+}
+
+const isFar = ([a, b]: Box, [c, d]: Box, than: number): boolean => a[0] - d[0] > than || c[0] - b[0] > than || a[1] - d[1] > than || c[1] - b[1] > than || a[2] - d[2] > than || c[2] - b[2] > than;
 
 const airBetween = (m: Bar, n: Bar): number => between(m.from, m.to, n.from, n.to) - m.wide - n.wide;
 const finely = (m: Bar): readonly Bar[] => m.fine?.() ?? [m];
@@ -54,4 +76,20 @@ export const airOf = (p: Room, q: Room): number => Math.min(AIR, gap(p, q, AIR +
 export const reachesIn = (p: Room, q: Room): boolean => gap(p, q, 0) < -IN;
 
 /** Whether one of these poses comes too near to one of those, whenever each of them is there. */
-export const meets = (a: readonly Room[], b: readonly Room[], air = AIR): boolean => a.some((p) => b.some((q) => nearer(p, q, air)));
+export const meets = (a: readonly Room[], b: readonly Room[], air = AIR): boolean => a.some((p) => b.some((q) => !isFar(boxOf(p), boxOf(q), Math.max(air, 0)) && nearer(p, q, air)));
+
+/** The places where an arm can make room for others. */
+export class Yields {
+  private last = 0;
+
+  constructor(private readonly rooms: readonly Room[]) {}
+
+  /** Whether it is out of the way in one of them. That is often the same one as before. */
+  isOpen(way: readonly Room[]): boolean {
+    const { rooms, last } = this, isClear = (i: number) => i < rooms.length && !meets([rooms[i]], way);
+    if (isClear(last)) return true;
+    const at = rooms.findIndex((_, i) => i !== last && isClear(i));
+    if (at >= 0) this.last = at;
+    return at >= 0;
+  }
+}

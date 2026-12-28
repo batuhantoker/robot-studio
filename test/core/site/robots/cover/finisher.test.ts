@@ -1,43 +1,22 @@
 /** A robot at work on a part, all over it. */
 import { describe, expect, it } from 'vitest';
-import { between } from '@/core/math/linear/segment';
 import { applyTransform } from '@/core/math/linear/transform';
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
 import { moved, without } from '@/core/site/edit/change';
 import { pointsAt } from '@/core/site/robots/arm/aim';
+import type { Stop } from '@/core/site/robots/arm/types';
 import type { Finisher } from '@/core/site/robots/cover/finisher';
-import type { Plant } from '@/core/site/run/plant';
-import type { Covers } from '@/core/site/surface/finishes';
-import { countOf } from '@/core/site/surface/patch';
-import type { Work } from '@/core/site/surface/work';
-import type { Settings } from '@/core/site/types';
-import { type Worker, runs, staffed } from '../../../../support/site/arms';
+import type { Over } from '@/core/site/robots/cover/over';
+import type { Planner } from '@/core/site/robots/work/planner';
+import { runs, staffed } from '../../../../support/site/arms';
+import { PART, SAND, at, bench, by, offPart, part, patchOn, robot, sanded, until } from '../../../../support/site/holder';
 import { item } from '../../../../support/site/made';
-
-const SAND: Covers = { does: 'sand', wide: 0.067 }, PAINT: Covers = { does: 'paint', wide: 0.064 }, PART = { part: 'panel', length: 0.5, width: 0.3, lean: 45, low: 0.6, every: 5 };
-const at = (y = 0, x = 0.7) => ({ x, y, yaw: Math.PI }), by = (covers: Covers, y = 0, set: Settings = { on: 'holder-1' }): Worker => ({ at: at(y), set, arm: { covers } });
-const bench = (...crew: Worker[]): Plant => staffed([item('holder-1', 0, 0, 0, PART)], ...crew);
-const robot = (plant: Plant, key = 'main') => plant.team.worker(key) as Finisher, part = (plant: Plant) => plant.memory('holder-1') as Work;
-const patchOn = ({ layout: { items } }: Plant) => { const { kind, it } = items.get('holder-1')!; return kind.surface!(it); };
-/** How far a place on the stage is from the part, whose holder stands at the origin (m). */
-function offPart(plant: Plant, p: Vec3): number {
-  const { dots } = patchOn(plant);
-  let least = Infinity;
-  for (let k = 0; k < dots.length; k += 3) least = Math.min(least, norm(sub(p, [dots[k], dots[k + 1], dots[k + 2]])));
-  return least;
-}
-/** Seconds until something is so. */
-function until(plant: Plant, is: () => boolean, most = 120): number {
-  const { time } = plant;
-  while (!is() && plant.time - time < most) plant.advance(1 / 60);
-  return plant.time - time;
-}
 
 describe('a robot that sands', () => {
   it('goes all over a part, which is changed for the next then, and over that as well', () => {
     const plant = bench(by(SAND)), goes = until(plant, () => part(plant).is === 'goes');
     expect(goes).toBeLessThan(60);
-    expect(part(plant).done.sand! / countOf(patchOn(plant))).toBeGreaterThan(0.98);
+    expect(sanded(plant)).toBeGreaterThan(0.98);
     expect([plant.tally.went, plant.tally.of('main').parts, plant.team.says('main')!.text]).toEqual([1, 1, 'Waits for the next part']);
     until(plant, () => part(plant).n === 2 && !!part(plant).done.sand);
     expect(plant.team.says('main')).toMatchObject({ state: 'works', text: 'Sands the part' });
@@ -121,28 +100,30 @@ it('is through with a part of which all is done but what it finds no way to, and
   }
 });
 
-describe('two robots at one part', () => {
-  it('wait for each other’s work: it is sanded before it is painted', () => {
-    const plant = bench(by(PAINT, 0.3), by(SAND, -0.3));
-    until(plant, () => part(plant).job === 'sand' && !!part(plant).done.sand);
-    expect(plant.team.says('main')!.text).toMatch(/Waits until it is sanded|Lets another robot pass/);
-    until(plant, () => part(plant).job === 'paint');
-    expect(robot(plant, 'r2').mate.through).toBe(1);
-    until(plant, () => part(plant).is === 'goes');
-    expect(part(plant)).toMatchObject({ past: [{ does: 'sand' }, { does: 'paint' }], n: 1 });
+describe('a robot that finds no way from one row to the next', () => {
+  /** What it has inside. */
+  interface Inside { rest: Stop; here: Stop; planner: Planner; part(): Over }
+  const isHigh = ({ arm }: Finisher, { out: [q] }: Stop) => applyTransform(arm.base, pointsAt(arm, q).p)[2] > 0.7;
+
+  /** Every way that is `shut` is none for it. */
+  function kept(shut: (w: Finisher, from: Stop, to: Stop, rest: Stop) => boolean) {
+    const plant = bench(by(SAND)), w = robot(plant), inside = w as unknown as Inside, { planner } = inside, over = inside.part(), [trip, link] = [planner.trip.bind(planner), over.link.bind(over)];
+    planner.trip = (from, to, ...more) => (shut(w, from, to, inside.rest) ? null : trip(from, to, ...more));
+    over.link = (here, to) => (shut(w, here, over.stop(to)!, inside.rest) ? null : link(here, to));
+    let rests = 0;
+    until(plant, () => { rests += Number(!!part(plant).done.sand && inside.here === inside.rest); return part(plant).is === 'goes'; });
+    return { rests, says: plant.team.says('main')!.text, share: sanded(plant) };
+  }
+
+  it('goes there by the place where it waits', () => {
+    const { rests, says, share } = kept((w, from, to, rest) => from !== rest && to !== rest && isHigh(w, from) !== isHigh(w, to));
+    expect([rests > 0, says]).toEqual([true, 'Waits for the next part']);
+    expect(share).toBeGreaterThan(0.98);
   });
 
-  it('share it when they do the same, are through together, and never touch', () => {
-    const plant = staffed([item('holder-1', 0, 0, 0, { ...PART, length: 1.2 })], by(SAND, 0.4), by(SAND, -0.4)), [a, b] = ['main', 'r2'].map((key) => robot(plant, key));
-    let near = Infinity;
-    const time = until(plant, () => {
-      const [m, n] = [a, b].map((w) => w.arm.bars(w.q));
-      for (const [i, p] of m.entries()) for (const [j, q] of n.entries()) if (i + j) near = Math.min(near, between(p.from, p.to, q.from, q.to) - p.wide - q.wide);
-      return part(plant).is === 'goes';
-    }, 200);
-    expect(near).toBeGreaterThan(0.04);
-    expect(time).toBeLessThan(150);
-    expect(part(plant).done.sand! / countOf(patchOn(plant))).toBeGreaterThan(0.9);
-    for (const key of ['main', 'r2']) expect([plant.tally.of(key).parts, plant.tally.of(key).works > 0.3]).toEqual([1, true]);
+  it('leaves out what there is no way to from anywhere, and goes on', () => {
+    const { says, share } = kept((w, _, to, rest) => to !== rest && isHigh(w, to));
+    expect(says).toBe('Waits for the next part');
+    expect(Math.abs(share - 0.5)).toBeLessThan(0.15);
   });
 });

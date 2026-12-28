@@ -1,5 +1,6 @@
 /** A stage that isn't shown, at the moment its robots begin: in the middle of its work, as a ready-made one opens in the app. */
 import { Plant } from '../../../core/site/run/plant';
+import type { Covers } from '../../../core/site/surface/finishes';
 import type { Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { buildEntries } from '../../library/entries';
@@ -42,6 +43,12 @@ export async function loaded({ site: { robots = [] }, library, tools }: Received
   return all;
 }
 
+/** What its robots go over parts with, by their places. */
+export function wornIn({ site: { robots = [] }, library, tools }: Received): (key: string) => Covers | null {
+  const entries = new Map(robots.map(({ key, entry }) => [key, library.find((e) => e.id === entry)]));
+  return (key) => wearsBy(entries.get(key), (id) => tools.get(id));
+}
+
 export interface Opening {
   /** Another one gives the stage other luck. */
   seed?: number;
@@ -54,7 +61,7 @@ export interface Opening {
 export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
   const came = manned(sent, shelf), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
-  plant.team.wears = (key) => wearsBy(came.library.find((e) => e.id === robots.find((r) => r.key === key)?.entry), (id) => came.tools.get(id));
+  plant.team.wears = wornIn(came);
   plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
   if (behind) plant.team.findsWork();
   const sessions = there ?? await loaded(came, shelf);

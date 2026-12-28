@@ -32,8 +32,8 @@ const LOOKS = 2, TOUCH = 0.004;
 const ROUNDS = [[0, 0], [0, 0.35], [0.1, 0], [0.1, 0.35], [0.2, 0.2], [0.3, 0.4], [0.5, 0.4]] as const;
 /** An arm that swings further than this is quicker pulled in (rad). */
 const FAR = 1.2, NEARBY = ROUNDS.map((_, i) => i), AFAR = [...NEARBY.filter((i) => ROUNDS[i][1]), ...NEARBY.filter((i) => !ROUNDS[i][1])];
-/** After them come the ways by the joints: straight there, and folded up in between. */
-const SWING = ROUNDS.length, FOLD = SWING + 1, BY_JOINTS = [SWING, FOLD, ...NEARBY];
+/** After them come the ways by the joints: straight there, and folded up in between; and each of them from further out where a tool doesn't point down. */
+const SWING = ROUNDS.length, FOLD = SWING + 1, FURTHER = SWING + 2, BOTH = SWING + 3, BY_JOINTS = [SWING, FOLD, ...NEARBY], SLANTED = [SWING, FURTHER, FOLD, BOTH];
 /** So much is kept at the most; what was shut is tried again after so long, and what was clear is looked at again (s). */
 const FULL = 600, AGAIN = 4, SURE = 1;
 const WHOLE = 2 * Math.PI;
@@ -128,7 +128,7 @@ export class Planner {
   trip(from: Stop, to: Stop, load: Load, { fits, rests = false, swings = false }: Asked = {}): Leg | null | undefined {
     const { arm, plant: { time } } = this, all = this.tried.get(from) ?? new WeakMap<Stop, Way[]>(), tried = all.get(to) ?? [];
     this.tried.set(from, all.set(to, tried));
-    for (const i of swings ? BY_JOINTS : Math.abs(from.out.at(-1)![0] - to.out.at(-1)![0]) > FAR ? AFAR : NEARBY) {
+    for (const i of swings ? (from.further || to.further ? SLANTED : BY_JOINTS) : Math.abs(from.out.at(-1)![0] - to.out.at(-1)![0]) > FAR ? AFAR : NEARBY) {
       const was = tried[i], known = !!was && time - was.clear < SURE;
       if (was && (!was.poses || this.since - was.shut < AGAIN)) continue;
       if (!known && this.done >= MOST) return this.waits();
@@ -150,10 +150,10 @@ export class Planner {
   }
 
   private between(from: Stop, to: Stop, i: number): Poses | null {
-    const { arm } = this, [a, b] = [from, to].map((s) => s.out.at(-1)!), { folded } = i === FOLD ? (this.all ??= asides(arm)) : {};
-    if (i === FOLD && !folded) return null;
+    const { arm } = this, folds = i === FOLD || i === BOTH, [out, back] = [from, to].map((s) => (i >= FURTHER ? [...s.out, ...(s.further ?? [])] : s.out)), [a, b] = [out, back].map((s) => s.at(-1)!), { folded } = folds ? (this.all ??= asides(arm)) : {};
+    if (folds && !folded) return null;
     const mid = i >= SWING ? swung(a, b, folded) : round(arm, from, to, Math.max(endOf(arm, a).p[2], endOf(arm, b).p[2]) + ROUNDS[i][0], ROUNDS[i][1]);
-    return mid && rounded(joined(from.out, mid, [...to.out].reverse()));
+    return mid && rounded(joined(out, mid, [...back].reverse()));
   }
 
   /** Out of a spot to where there is room. */

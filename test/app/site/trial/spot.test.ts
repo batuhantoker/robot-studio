@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
 import { opened } from '@/app/site/trial/open';
+import { type Done, donePart } from '@/app/site/trial/part';
 import { trial } from '@/app/site/trial/run';
 import { jobOn, movedTo, spotFor } from '@/app/site/trial/spot';
 import { READY, siteOf } from '@/core/site/ready/all';
@@ -52,6 +53,25 @@ describe.skipIf(!pack)('the best place for a robot of the library', () => {
     expect(await spotFor(across('ur5e', 'vacuum_pad', { items: [...feed(8).map((i) => (i.kind === 'infeed' ? { ...i, set: { ...i.set, what: 'carton' } } : i)), ...away(2, 0.6, 0.5)] }), 'main', catalog)).toBe('A carton is too heavy for it');
     expect(await spotFor(across('ur10e', 'parallel', { items: [...feed(8), ...away(2, 6, 0.5)] }), 'main', catalog)).toBe('Can’t reach Belt and Belt 2 from one place');
     expect(await spotFor({ ...across('ur10e'), items: [item('belt-1', 0, 0)] }, 'main', catalog)).toBe('Has nothing to do there');
+  });
+
+  it('is one where it gets to all of a part that it sands or paints, alone and beside another robot', async () => {
+    fetchFromPack();
+    const on = { on: 'holder-1' }, alone: Site = { ...site(item('holder-1', 0, 0, 0, { length: 1, width: 0.6 })), robots: [{ key: 'main', entry: 'cad:armor-doosan-m1013&tool=sander', at: FAR, set: on }] };
+    /** Its best place, and what a run gives there. */
+    const best = async (stage: Site, key: string) => {
+      const place = await spotFor(stage, key, catalog);
+      if (typeof place === 'string') throw new Error(place);
+      const there = movedTo(stage, key, place), { plant, dispose } = await opened(there, catalog, { behind: 0 }), done = donePart(plant, key);
+      dispose();
+      return { there, done: done as Done };
+    };
+    const first = await best(alone, 'main'), two = await best({ ...first.there, robots: [...first.there.robots!, { key: 'r2', entry: 'cad:armor-ur10e&tool=spray_gun', at: { x: 3, y: 3, yaw: 0 }, set: on }] }, 'r2');
+    expect(first.done.share).toBeGreaterThan(0.98);
+    expect(two.done.share).toBeGreaterThan(0.6);
+    expect(two.there.robots![0]).toEqual(first.there.robots![0]);
+    const far = { ...alone, items: [item('holder-1', 0, 0, 0, { lean: 0, low: 1.2 })], robots: [{ ...alone.robots![0], entry: 'cad:armor-ur5e&tool=parallel' }] };
+    expect(await spotFor(far, 'main', catalog)).toBe('Has nothing to do there');
   });
 
   it('is looked for with one that has loaded, and it stays loaded', async () => {

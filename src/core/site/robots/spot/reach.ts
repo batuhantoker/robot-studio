@@ -1,6 +1,8 @@
 /** How an arm stands over what is round it with its tool straight down, by how far out and how high that is. What has been worked out is kept. */
 import { chainFrames } from '../../../chain/kinematics/frames';
 import type { Vec3 } from '../../../math/linear/vec';
+import { out, turned } from '../../frames';
+import type { Spot } from '../../types';
 import type { Arm } from '../arm/types';
 import { endOf, pointed } from '../arm/upright';
 
@@ -10,11 +12,19 @@ export const OVER = 0.1;
 const STEP = 0.05;
 /** Further from where it can't go any more it doesn't matter (in steps). */
 const FAR = 3;
+/** An arm stands square to the hall if it can, or half or a sixth of that; and its first joint stays so far from its stops (rad). */
+const SQUARES = [90, 45, 15].map((deg) => (deg * Math.PI) / 180), STOPS = 0.05;
 
 export interface Reached {
   q: readonly number[];
   /** How far it is from there to where it can't go (m). */
   spare: number;
+}
+
+/** The narrowest angle with all these directions in it: its middle, and how wide it is (rad). */
+function fan(ways: readonly number[]): { middle: number; wide: number } {
+  const all = ways.map((v) => turned(v)).sort((a, b) => a - b), gaps = all.map((v, i) => (all[i + 1] ?? all[0] + 2 * Math.PI) - v), most = Math.max(...gaps), after = gaps.indexOf(most), wide = 2 * Math.PI - most;
+  return { middle: (all[after + 1] ?? all[0]) + wide / 2, wide };
 }
 
 export class Reach {
@@ -30,6 +40,14 @@ export class Reach {
     [this.axis, this.front] = [axis, Math.atan2(p[1] - axis[1], p[0] - axis[0])];
     const [lo, hi] = first.continuous ? [ready[0] - 2 * Math.PI, ready[0] + 2 * Math.PI] : first.limits;
     this.turns = first.type === 'hinge' && Math.abs(way[2]) > 0.99 ? { half: (hi - lo) / 2, middle: this.front + Math.sign(way[2]) * ((lo + hi) / 2 - ready[0]) } : null;
+  }
+
+  /** Where its foot could be with its first joint there, for that to turn to all of these ways. */
+  feet(x: number, y: number, ways: readonly number[]): Spot[] {
+    const { turns, axis: [ax, ay] } = this;
+    if (!turns) return [];
+    const { middle, wide } = fan(ways), play = turns.half - STOPS - wide / 2, best = middle - turns.middle;
+    return SQUARES.map((by) => Math.round(best / by) * by).filter((yaw) => Math.abs(yaw - best) <= play).map((yaw) => out({ x, y, yaw: turned(yaw) }, { x: -ax, y: -ay, yaw: 0 }));
   }
 
   /** Its pose with the tool so far out from its first joint and so high in its own frame, facing the way it is ready; null where it doesn't get. */

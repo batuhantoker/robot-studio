@@ -4,24 +4,34 @@ import { applyTransform } from '../../../math/linear/transform';
 import { nameOf, say } from '../../people/jobs/words';
 import type { Mate, Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
-import { DONE, type Finish, finishOf } from '../../surface/finishes';
+import { DONE, finishOf } from '../../surface/finishes';
 import type { Work } from '../../surface/work';
 import { pointsAt } from '../arm/aim';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import { shut } from '../work/errand';
-import { Passer } from '../work/passer';
+import type { Passer } from '../work/passer';
 import { Planner } from '../work/planner';
-import { Over, type Row } from './over';
+import { AtPart } from './at-part';
+import type { Over, Row } from './over';
 
 /** It looks about for something to do so often, or where something is wrong (s). */
 const LOOKS = 0.2, STUCK = 1;
+/** So many rows are looked at in one moment, for the picture to go on meanwhile. */
+const SOME = 3;
 
 const WORDS = { sand: 'Sands the part', paint: 'Paints the part', scan: 'Scans the part' } as const;
 
-export class Finisher extends Passer {
+/** It thinks about which row to go over next: from where, on which part, and what it does then. */
+interface Thought {
+  here: Stop;
+  over: Over;
+  n: number;
+  goes: Iterator<undefined, () => void>;
+}
+
+export class Finisher extends AtPart {
   says: Say = say('waits', 'Looks for something to do');
-  finish: Finish;
   /** Whether its tool runs, and does something to the part. */
   runs = false;
   hits = false;
@@ -29,13 +39,12 @@ export class Finisher extends Passer {
   private through = 0;
   /** Whether it has found no way to any of the part. */
   private isShut = false;
-  private over: Over | null = null;
+  private thought: Thought | null = null;
   /** The ways on which its tool is at work. */
   private readonly works = new WeakSet<Leg>();
 
-  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Finisher[], mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
-    super(plant, key, arm, mates, q);
-    this.finish = finishOf(arm.covers!, set.speed / 100);
+  constructor(plant: Plant, key: string, set: JobSet, arm: Arm, private readonly team: () => readonly Finisher[], mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
+    super(plant, key, set, arm, mates, q);
   }
 
   /** What whoever holds the part has to know of it. */
@@ -54,11 +63,6 @@ export class Finisher extends Passer {
     if (!isStill || !isAsFast) this.halts();
   }
 
-  override moved(arm: Arm): void {
-    this.over = null;
-    super.moved(arm);
-  }
-
   /** It is taken off its work. */
   ends(): void {
     this.runs = this.hits = false;
@@ -73,15 +77,19 @@ export class Finisher extends Passer {
   protected arrives(): void {}
 
   protected thinks(): void {
-    const { plant, plant: { layout }, key, set: { on }, finish: { does } } = this, isNew = !this.over, over = this.part(), m = plant.memory(on) as Work;
+    const { plant, plant: { layout }, key, here, set: { on }, finish: { does } } = this, isNew = !this.over, over = this.part(), m = plant.memory(on) as Work;
     if (!over) return this.idles(say('blocked', on ? 'Has nothing to work on' : 'Its tool can’t hold things'));
-    if (isNew && !over.isBefore(this.rest.out[0])) this.rest = this.planner.begin(this.load, (stop) => this.hasRoom(stop));
+    if (isNew && !over.side.isBefore(this.rest.out[0])) this.rest = this.planner.begin(this.load, (stop) => this.hasRoom(stop));
     if (!over.course.isReady) return over.course.goesOn();
     if (!over.course.gets) return this.idles(say('blocked', `Can’t reach ${nameOf(layout, on)}`));
     if (m.is !== 'there' || (this.through === m.n && m.job !== does)) return this.idles(say('waits', 'Waits for the next part'));
     if (m.job !== does) return this.idles(say('waits', m.job ? `Waits until it is ${DONE[m.job][1]}` : 'Waits for its turn'));
-    const rows = over.left(m.n, m.coats[does], this.alike(on), this.here, this.q);
-    if (rows.length) return this.goesOver(over, rows);
+    const { thought: was } = this, isSame = was?.here === here && was.over === over && was.n === m.n, rows = isSame ? null : over.left(m.n, m.coats[does], this.alike(on), here, this.q);
+    if (rows?.length !== 0) {
+      const { goes } = (this.thought = rows ? { here, over, n: m.n, goes: this.goesOver(over, rows) } : was!), next = goes.next();
+      if (next.done) [this.thought] = [null, next.value()];
+      return;
+    }
     // Where others have been there may be nothing left but what it can't get to.
     this.isShut = over.misses && !over.did && !m.done[does];
     if (this.isShut) {
@@ -92,23 +100,6 @@ export class Finisher extends Passer {
     if (this.through !== m.n) plant.tally.did(key);
     this.through = m.n;
     this.idles(say('waits', 'Waits for the next part'));
-  }
-
-  /** No tool waits behind the part. */
-  protected override hasRoom(stop: Stop): boolean {
-    return super.hasRoom(stop) && this.part()?.isBefore(stop.out[0]) !== false;
-  }
-
-  /** What holds the part it is to work on, and that. */
-  private get job() {
-    const there = this.plant.layout.items.get(this.set.on);
-    return { there, patch: there?.kind.surface?.(there.it) };
-  }
-
-  /** The part as this arm sees it; null where there is none. */
-  private part(): Over | null {
-    const { arm, planner, gap, finish, job: { there, patch } } = this;
-    return (this.over ??= there && patch ? new Over(arm, patch, there.item.at, finish, (poses) => planner.isClear(poses, { gap })) : null);
   }
 
   /** Those that do the same to it. */
@@ -126,34 +117,47 @@ export class Finisher extends Passer {
     return false;
   }
 
-  /** The first row that it gets to and where nobody is in its way; else it asks for room for the first it gets to. */
-  private goesOver(over: Over, rows: readonly Row[]): void {
-    let first: (() => void) | null = null;
-    for (const row of rows) {
+  /** On to the first row that it gets to and where nobody is in its way; else it asks for room for the first it gets to. */
+  private *goesOver(over: Over, rows: readonly Row[]): Generator<undefined, () => void> {
+    const { here, rest } = this, lost = (row: Row) => { if (!over.halves(row)) over.marks(row, true); };
+    let first: (() => void) | null = null, isFar = false;
+    for (const [i, row] of rows.entries()) {
+      if (i && i % SOME === 0) yield;
       const goal = over.stop(row.from), end = over.stop(row.to), along = goal && end && over.along(row), isFree = !!along && this.isOpen(along);
       if (first && along && !isFree) continue;
-      const leg = along && this.passes(along, null) ? this.comesTo(over, row, goal) : null;
-      if (leg === undefined) return;
+      const passes = !!along && this.passes(along, null), leg = passes ? yield* this.sure(() => this.comesTo(over, row, goal, along)) : null;
       if (!leg || !along) {
-        over.marks(row, true);
+        if (passes && here !== rest) isFar = true;
+        else lost(row);
         continue;
       }
       const goes = () => {
         [this.says, this.isShut] = [say('works', WORDS[this.finish.does]), false];
         this.works.add(along);
-        this.starting(leg, goal, () => this.starting(along, end, () => this.did(over, row)), { next: along });
+        this.starting(leg, goal, () => this.starting(along, end, () => this.did(over, row)), { next: along, gives: () => over.marks(row, true) });
       };
-      if (isFree && this.isOpen(leg)) return goes();
+      if (isFree && this.isOpen(leg)) return goes;
       first ??= goes;
     }
-    if (first) first();
-    else this.waits(0);
+    if (first || !isFar) return first ?? (() => this.waits(0));
+    // There may be a way to them from where it waits.
+    const leg = yield* this.sure(() => this.planner.trip(here, rest, this.load, { swings: true, fits: (l) => this.mayGo(l) && this.passes(l, null) }));
+    return () => {
+      if (leg) return void this.starting(leg, rest, () => this.thinks());
+      rows.forEach(lost);
+      this.waits(0);
+    };
+  }
+
+  /** For as many moments as it takes until a way is known, or that there is none. */
+  private *sure(trip: () => Leg | null | undefined): Generator<undefined, Leg | null> {
+    for (let leg = trip(); ; leg = trip()) if (leg === undefined) yield; else return leg;
   }
 
   /** On to where a row begins. A tool that lies on the part stays at work from one row to the next. */
-  private comesTo(over: Over, row: Row, goal: Stop): Leg | null | undefined {
-    const passes = (leg: Leg) => this.passes(leg, null), link = over.link(this.here, row.from);
-    if (!link || !passes(link)) return this.planner.trip(this.here, goal, this.load, { swings: true, fits: (leg) => over.isOutside(leg) && passes(leg) });
+  private comesTo(over: Over, row: Row, goal: Stop, along: Leg): Leg | null | undefined {
+    const passes = (leg: Leg) => this.passes(leg, null, along), link = over.link(this.here, row.from);
+    if (!link || !passes(link)) return this.planner.trip(this.here, goal, this.load, { swings: true, fits: (leg) => this.mayGo(leg) && passes(leg) });
     if (!this.finish.off) this.works.add(link);
     return link;
   }
@@ -175,8 +179,8 @@ export class Finisher extends Passer {
     const { here, rest, planner, load } = this;
     this.says = why;
     this.rests();
-    if (here === rest) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
-    const leg = planner.trip(here, rest, load, { swings: true, fits: this.over?.isOutside });
+    if (here === rest || this.isAside) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
+    const leg = planner.trip(here, rest, load, { swings: true, fits: (l) => this.mayGo(l) });
     if (leg === undefined) return;
     if (leg ? !this.starting(leg, rest, () => this.thinks(), { asks: false }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
   }

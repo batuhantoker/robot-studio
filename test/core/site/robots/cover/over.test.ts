@@ -1,8 +1,8 @@
 /** One arm on the part it works on: on and off it, along it, and from row to row. */
 import { describe, expect, it } from 'vitest';
 import { rodrigues } from '@/core/math/linear/mat3';
-import { type Vec3, add, norm, scale, sub } from '@/core/math/linear/vec';
-import { aimed, pointsAt } from '@/core/site/robots/arm/aim';
+import { type Vec3, norm, sub } from '@/core/math/linear/vec';
+import { pointsAt } from '@/core/site/robots/arm/aim';
 import type { Leg, Poses } from '@/core/site/robots/arm/types';
 import { Over } from '@/core/site/robots/cover/over';
 import { finishOf } from '@/core/site/surface/finishes';
@@ -49,17 +49,22 @@ describe('over a part an arm', () => {
     expect(shut.link(shut.stop(n - 1)!, 2 * n - 1)).toBeNull();
   });
 
-  it('has each stop on it only once, so that ways between them are found again', () => {
+  it('has each stop on it and each way along it only once, so that ways between them are found again', () => {
     expect(all.stop(n + 6)!.out).toHaveLength(4);
     expect(all.stop(n + 6)).toBe(all.stop(n + 6));
+    expect(all.along({ from: 2, to: 9 })).toBe(all.along({ from: 2, to: 9 }));
+    expect(all.along({ from: 9, to: 2 })).not.toBe(all.along({ from: 2, to: 9 }));
   });
 
-  it('knows a way that goes through it from one that doesn’t, and may come out from behind it', () => {
-    const { p, n: out } = all.course.place(n + 6), near = all.course.pose(n + 6)!, off = (d: number) => aimed(arm, add(p, scale(out, d)), scale(out, -1), 0, near, arm.ready)!;
-    /** The tool goes straight in or out there, from so far off to so far. */
-    const way = (a: number, b: number): Leg => { const poses = Array.from({ length: 21 }, (_, i) => off(a + (i / 20) * (b - a))); return { time: 1, at: (t) => [...poses[Math.round(20 * t)]] }; };
-    expect([way(0.1, 0), way(-0.1, 0.1), way(0.1, -0.1), way(-0.12, -0.05)].map(all.isOutside)).toEqual([true, true, false, false]);
-    expect([0, 0.1, -0.1].map((d) => all.isBefore(off(d)))).toEqual([true, true, false]);
+  it('cuts a row that is no good as a whole in two, and again, until that is too short', () => {
+    const one = over(), rows = () => one.left(1, undefined, [], HOME, arm.ready).filter((r) => r.from < n && r.to < n), [whole] = rows();
+    expect([rows().length, one.halves(whole), rows().length]).toEqual([1, true, 2]);
+    const halves = rows(), lengths = halves.map((r) => Math.abs(r.to - r.from));
+    expect(lengths.reduce((a, b) => a + b)).toBe(n - 2);
+    expect(Math.abs(lengths[0] - lengths[1])).toBeLessThan(2);
+    for (let i = 0; i < 9; i++) for (const r of rows()) one.halves(r);
+    expect(rows().length).toBeLessThan(5);
+    expect(rows().every((r) => !one.halves(r))).toBe(true);
   });
 
   it('doesn’t get to where it has found no way, and tries that again with the next part, or when it is told to', () => {

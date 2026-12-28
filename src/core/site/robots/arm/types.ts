@@ -73,6 +73,8 @@ export type Poses = readonly (readonly number[])[];
 export interface Stop {
   out: Poses;
   lean: number;
+  /** From there on even further out, for ways that need more room. */
+  further?: Poses;
 }
 
 /** So long this takes (s), and where the joints are at a moment of it. */

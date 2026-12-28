@@ -53,6 +53,10 @@ export abstract class Mover {
   protected abstract hasRoom(stop: Stop): boolean;
   /** Whether it reaches into another arm, which no way leads out of. */
   protected abstract isIn(): boolean;
+  /** Whether a way is one for it, whoever else is there. */
+  protected mayGo(_leg: Leg): boolean {
+    return true;
+  }
 
   /** Where it will be in so many seconds. */
   ahead(dt: number): number[] {
@@ -77,7 +81,6 @@ export abstract class Mover {
   protected halts(): void {
     Object.assign(this, { leg: null, goal: null, pause: 0, jaws: null, then: () => this.comes() });
   }
-
   step(dt: number): void {
     if (this.isUp) return;
     this.planner.begins();
@@ -142,7 +145,7 @@ export abstract class Mover {
 
   /** From wherever its joints are to where it begins its work. */
   private comes(): void {
-    const { q, load, planner } = this, rest = planner.begin(load, (stop) => this.hasRoom(stop)), [begins] = rest.out, from = { out: [q], lean: 0 }, leg = !this.isIn() && q.some((v, k) => Math.abs(v - begins[k]) > 1e-3) ? planner.trip(from, rest, load, { swings: true }) : null;
+    const { q, load, planner } = this, rest = planner.begin(load, (stop) => this.hasRoom(stop)), [begins] = rest.out, from = { out: [q], lean: 0 }, leg = !this.isIn() && q.some((v, k) => Math.abs(v - begins[k]) > 1e-3) ? planner.trip(from, rest, load, { swings: true, fits: (l) => this.mayGo(l) }) : null;
     [this.rest, this.here] = [rest, leg ? from : rest];
     this.q = leg ? q : [...begins];
     if (leg) this.starting(leg, rest, () => this.thinks());
