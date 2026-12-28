@@ -42,10 +42,15 @@ export function partsOf({ arm, title, base, tool, stand }: Bought): Part[] {
   ];
 }
 
-/** What has to be said of an arm that is counted without a fence, and of one that sprays paint; '' where that is nothing. */
+const WARNS: Partial<Record<EffectorKind, string>> = {
+  spray_gun: 'Where paint mist could catch fire, the arm has to be explosion-proof.',
+  scanner: 'The scanner measures only where its camera system sees it too, and that isn’t checked here.',
+};
+
+/** What has to be said of an arm that is counted without a fence, and of some tools; '' where that is nothing. */
 export function warned(arm: string, tool: EffectorKind): string {
   const unfenced = armPart(arm)?.speeds?.cobot && 'No fence is in it, as this arm is made to work beside people. A risk assessment has to confirm that.';
-  return [unfenced, tool === 'spray_gun' && 'Where paint mist could catch fire, the arm has to be explosion-proof.'].filter(Boolean).join(' ');
+  return [unfenced, WARNS[tool]].filter(Boolean).join(' ');
 }
 
 export function totalOf(parts: readonly Part[]): Total {

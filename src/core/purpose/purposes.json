@@ -161,15 +161,15 @@
     "says": "Looks at a part from every side.",
     "work": "cover",
     "goal": "surface",
-    "tools": ["flange"],
-    "load": { "is": [null, 3, null], "source": "https://www.creaform3d.com/en/products/r-series-automated-quality-control-solutions/technical-specifications", "note": "A scanner for robots of 2.91 kg." },
+    "tools": ["scanner", "flange"],
+    "load": { "is": [null, 0.5, null], "note": "Room for the scanner's cable, or for a light camera on a free end; no figure found, so 0.5 kg is chosen here." },
     "pace": { "is": [0.1, 0.8], "source": "https://epubl.ktu.edu/object/elaba:236266870/236266870.pdf", "note": "A thesis: most exact at 100 mm/s, and 500 to 800 mm/s as the best compromise." },
     "distance": { "is": 0.3, "source": "https://www.creaform3d.com/en/products/r-series-automated-quality-control-solutions/technical-specifications" },
     "robots": [
       { "build": "armor-anymal.armor-kinova-gen3..0.0.0.500", "says": "Walks its round with a small camera." },
       { "build": "armor-husky.armor-doosan-m1013..-210", "says": "For tall and wide things, with a light camera." },
-      { "build": "armor-husky.ur5e..-40.0.0.3000", "says": "Carries a full 3D scanner." },
-      { "build": "armor-rb-robout.armor-fanuc-crx30ia..15.0.0.3000", "says": "For car bodies and other large things, with a full 3D scanner." }
+      { "build": "armor-husky.ur5e.scanner.-100.0.0.500", "says": "For small and medium parts, measured all over." },
+      { "build": "armor-rb-robout.armor-fanuc-crx30ia.scanner.15.0.0.500", "says": "For car bodies and other large things." }
     ]
   },
   "carry": {

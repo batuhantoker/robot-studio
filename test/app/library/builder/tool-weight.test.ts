@@ -25,7 +25,7 @@ it('scales one tool of each kind to the weight and length it is compiled with', 
 it('leaves an arm most of what it lifts, as far as the real tool does', () => {
   const larger = Object.keys(arms).filter((id) => armPart(id)?.rating?.payload && armFit(id)!.size > toolProduct('vacuum_pad')!.size);
   expect(larger.length).toBeGreaterThan(20);
-  for (const id of larger) for (const { kind } of EFFECTOR_LIST) expect(toolWeight(id, kind).kg / armPart(id)!.rating!.payload!, `${kind} on ${id}`).toBeLessThan(0.401);
+  for (const id of larger) for (const { kind, grips } of EFFECTOR_LIST) expect(toolWeight(id, kind).kg, `${kind} on ${id}`).toBeLessThan(Math.max(0.401 * armPart(id)!.rating!.payload!, grips ? 0 : 1.001 * (toolProduct(kind)?.mass ?? 0)));
 });
 
 it('adds nothing for a bare flange, or on an arm with a gripper or a tool of its own', () => {

@@ -20,6 +20,7 @@ describe('the parts of a robot', () => {
     expect(warned('armor-ur10e', 'spray_gun')).toMatch(/^No fence is in it.* explosion-proof\.$/);
     expect(['armor-kuka-kr16', 'armor-par6'].map((arm) => warned(arm, 'parallel'))).toEqual(['', '']);
     expect(warned('armor-kuka-kr16', 'spray_gun')).toMatch(/^Where paint mist/);
+    expect(warned('armor-kuka-kr16', 'scanner')).toMatch(/^The scanner measures only where its camera system sees it/);
   });
 
   it('are on its base where it drives, and nothing is known of what that costs', () => {

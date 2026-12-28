@@ -51,6 +51,8 @@ export interface RunControl {
   lays?: Laid;
   /** How far it reaches around its tip, where that is wide (m). */
   foot?: number;
+  /** For one that only looks: how wide and how long what it sees at once is from so far off, and how far off it still sees sharply (m). */
+  sees?: { wide: number; long: number; off: number; far: number };
   /** Light or mist, with its origin at the working end and +y on to the part; drawn by whoever runs the tool. */
   glow?: THREE.Object3D;
   /**

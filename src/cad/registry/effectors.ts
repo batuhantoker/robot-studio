@@ -10,6 +10,7 @@ import { threeFingerGripper } from '../parts/effectors/grippers/three-finger';
 import { vacuumPad } from '../parts/effectors/grippers/vacuum-pad';
 import { glueDispenser } from '../parts/effectors/process/dispenser';
 import { orbitalSander } from '../parts/effectors/process/sander';
+import { laserScanner } from '../parts/effectors/process/scanner';
 import { screwdriver } from '../parts/effectors/process/screwdriver';
 import { millingSpindle } from '../parts/effectors/process/spindle';
 import { sprayGun } from '../parts/effectors/process/spray-gun';
@@ -30,5 +31,6 @@ export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {
   sander: orbitalSander,
   dispenser: glueDispenser,
   spray_gun: sprayGun,
+  scanner: laserScanner,
   flange: toolFlange,
 };

@@ -141,6 +141,10 @@
     "spray_gun": {
       "low": 1691, "high": 1894, "estimate": true, "source": "https://www.sata.com/en-us/spray-guns/automatic-paint-spray-guns/", "seen": "2026-12-28",
       "note": "No dealer shows a price for this one. SATA’s guns for robots and machines cost this much. The pump, the hoses and the booth aren’t in it."
+    },
+    "scanner": {
+      "low": 110000, "high": 110000, "estimate": true, "source": "https://topotronix.com/en/product/ju318469", "seen": "2026-12-28",
+      "note": "No dealer shows a price for the one for robots. The same scanner for the hand, with its camera system and software, costs €103,035 before tax."
     }
   },
   "round": {

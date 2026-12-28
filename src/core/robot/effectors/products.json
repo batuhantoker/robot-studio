@@ -111,5 +111,15 @@
     "top": null,
     "source": "https://cdn.quable.com/sames/f2f77fcd-d8f2-480d-8a50-front/original/Airspray-A35-gun-SAMES-KREMLIN-instructions-manual-DRT582057110-US-B.pdf",
     "note": "The weight is for the gun with its base and fittings. The maker measures its spray 20 cm from the part."
+  },
+  "scanner": {
+    "product": "Creaform MetraSCAN-R BLACK+ Elite",
+    "size": 0.04128,
+    "mass": 2.91,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://www.creaform3d.com/en/products/r-series-automated-quality-control-solutions/technical-specifications",
+    "note": "It sees 310 by 350 mm at a time, from 300 mm away. A camera system beside the robot has to follow the dots on its frame. The real one is mounted sideways on a bracket, which the weight is without; here it looks straight ahead."
   }
 }

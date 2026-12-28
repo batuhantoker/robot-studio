@@ -30,11 +30,11 @@ export interface RobotCard {
 const metres = (m: number) => `Reaches ${m.toFixed(2)} m`;
 
 function builtCard(build: RobotBuild, says: string, catalog: Catalog | null): RobotCard {
-  const parts = partCards(build, catalog), l = loadoutOf(build, partsInfo(catalog))!, [front, back] = l.base.deck.span, { pushes, tools: [usual] } = PURPOSES[build.purpose!];
+  const parts = partCards(build, catalog), l = loadoutOf(build, partsInfo(catalog))!, [front, back] = l.base.deck.span, { pushes, tools } = PURPOSES[build.purpose!], isFree = !build.tool && tools.includes('flange');
   // Beside a tool that runs, the load is only room for its hose: how high it gets says more.
-  const holds = EFFECTOR_KINDS[usual].grips || usual === 'flange', reach = metres(l.arm.foot.reach);
+  const holds = isFree || EFFECTOR_KINDS[tools[0]].grips, reach = metres(l.arm.foot.reach);
   const figures = pushes ? [`Pushes ${newtons(build.load)}`, reach] : holds ? [`Lifts ${kg(build.load)}`, reach] : [reach, `${checkBuild(l).figures.top.toFixed(1)} m high`];
-  return { id: recipeText(build), name: buildTitle(build, catalog), detail: usual === 'flange' ? 'Free end for a camera' : parts.tool.name, says, figures, build, ahead: (build.at.x - (front - back) / 2) / (front + back), parts, tags: [] };
+  return { id: recipeText(build), name: buildTitle(build, catalog), detail: isFree ? 'Free end for a camera' : parts.tool.name, says, figures, build, ahead: (build.at.x - (front - back) / 2) / (front + back), parts, tags: [] };
 }
 
 /** Only those the library has: the published one leaves out what may not be passed on. */

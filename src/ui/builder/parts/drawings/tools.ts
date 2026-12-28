@@ -1,6 +1,6 @@
 /** Tools pointing down from the end of an arm. */
 import type { EffectorKind } from '../../../../core/robot/schema/types';
-import { BLUE, DARK, GROUND, INK, LIGHT, METAL, box, group, line, shape } from './shapes';
+import { BLUE, DARK, GROUND, INK, LIGHT, METAL, box, disc, group, line, shape } from './shapes';
 
 const flange = () => group(box(52, 8, 24, 18, METAL), box(42, 24, 44, 9, INK, 3));
 
@@ -45,6 +45,10 @@ const dispenser = () => group(flange(), box(28, 33, 70, 8, INK, 3), box(76, 41, 
 const sprayGun = () => group(flange(), box(80, 50, 18, 28, METAL, 3), box(54, 33, 20, 10, INK, 2), box(50, 43, 28, 8, METAL, 2), box(46, 50, 36, 27, BLUE, 5), box(44, 77, 40, 8, INK, 2),
   shape('M48 85H80V89L74 99H70L72 90H56L58 99H54L48 89Z', METAL, INK, 2), line('M64 93V95M56 102L52 108M64 101V108M72 102L76 108', 3, BLUE));
 
+const scanner = () => group(flange(), box(57, 32, 14, 10, METAL, 1), line('M50 48L24 62V84M78 48L104 62V84M50 48H78M24 84H104', 3.5), box(48, 38, 32, 34, LIGHT, 5), box(48, 46, 32, 4, BLUE, 1),
+  box(26, 68, 76, 9, DARK, 3), box(30, 64, 19, 23, INK, 5), box(79, 64, 19, 23, INK, 5), box(34, 85, 11, 4, BLUE, 1), box(83, 85, 11, 4, BLUE, 1), box(56, 74, 16, 16, INK, 3),
+  ...[24, 104].flatMap((x) => [disc(x, 62, 5, DARK), disc(x, 62, 2.4, LIGHT), disc(x, 84, 5, DARK), disc(x, 84, 2.4, LIGHT)]), line(`M60 92L40 ${GROUND - 2}M64 92V${GROUND - 2}M68 92L88 ${GROUND - 2}`, 2, BLUE));
+
 const none = () => group(box(48, 8, 32, 40, METAL, 3), box(34, 46, 60, 12, INK, 4), line('M44 66V72M64 66V72M84 66V72', 5, LIGHT));
 
-export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, flange: none };
+export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };

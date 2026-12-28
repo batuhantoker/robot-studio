@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { partOf } from '@/cad/common/part';
 import { MaterialSet } from '@/cad/materials/library';
+import { isShining } from '@/cad/parts/effectors/laser';
 import type { Effector } from '@/cad/parts/effectors/types';
 import { EFFECTOR_BUILDERS } from '@/cad/registry/effectors';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
@@ -77,6 +78,28 @@ describe('the sander', () => {
     const pad = new THREE.Box3();
     e.group.traverse((o) => partOf(o)?.label === 'Sanding disc' && pad.setFromObject(o, true));
     expect(Math.max(pad.max.x, -pad.min.x)).toBeLessThanOrEqual(e.run!.foot! + 1e-6);
+  });
+});
+
+describe('the scanner', () => {
+  const { run } = made('scanner'), { wide, long, off, far } = run!.sees!;
+  const lit = (room: number) => {
+    run!.set(1, 1, room);
+    const box = new THREE.Box3();
+    run!.glow!.traverseVisible((o) => (o as THREE.Mesh).isMesh && box.union(new THREE.Box3().setFromObject(o, true)));
+    return box.getSize(new THREE.Vector3()).toArray();
+  };
+
+  it('lights up as much as it sees, on a flat surface or as far as it goes', () => {
+    [wide, off, long].forEach((v, k) => expect(lit(off)[k]).toBeCloseTo(v, 6));
+    [wide, off, long].forEach((v, k) => expect(lit(Infinity)[k]).toBeCloseTo((v * far) / off, 6));
+  });
+
+  it('shines on parts only while it runs', () => {
+    run!.set(0.1, 0, Infinity);
+    expect(isShining()).toBe(true);
+    run!.set(0, 0, Infinity);
+    expect(isShining()).toBe(false);
   });
 });
 

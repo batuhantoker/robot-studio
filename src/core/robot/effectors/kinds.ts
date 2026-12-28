@@ -23,6 +23,7 @@ export const EFFECTOR_KINDS: Record<EffectorKind, EffectorInfo> = {
   sander: { kind: 'sander', grips: false, label: 'Orbital sander', use: 'Smooths wood, metal and paint' },
   dispenser: { kind: 'dispenser', grips: false, label: 'Glue dispenser', use: 'Lays a bead of glue or sealant' },
   spray_gun: { kind: 'spray_gun', grips: false, label: 'Paint spray gun', use: 'Coats panels and housings with paint' },
+  scanner: { kind: 'scanner', grips: false, label: 'Laser scanner', use: 'Measures the shape of a part all over' },
   flange: { kind: 'flange', grips: false, label: 'Tool flange', use: 'Bare flange; a pointer marks an offset tool point' },
 };
 
