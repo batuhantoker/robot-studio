@@ -102,6 +102,12 @@ describe('baked castings', () => {
     expect(specKey({ ...spec, base: [0, 0, 0.4] })).not.toBe(specKey(spec));
   });
 
+  it('is the same file with another tool, as the castings are', () => {
+    const spec = preset('scara'), other = { ...spec, effector: 'scanner' as const };
+    expect(specKey(other)).toBe(specKey(spec));
+    expect(Buffer.compare(encodeBake(bakeOf(other)), encodeBake(bakeOf(spec)))).toBe(0);
+  });
+
   it('a bake survives its own encoding', () => {
     const spec = preset('scara');
     const bake = bakeOf(spec);

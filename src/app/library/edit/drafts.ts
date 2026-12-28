@@ -3,6 +3,7 @@ import { misplacedJoint } from '../../../core/robot/joints/placement';
 import { parseRobot } from '../../../core/robot/schema/parse';
 import type { Raw } from '../../../ui/builder/edit';
 import type { RobotSession } from '../../robots/session';
+import { untooled } from '../../stage/scene';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
 import { specEntry } from '../entries';
@@ -29,14 +30,14 @@ export class Drafts {
     }
     const entry = this.store.state.library.find((e) => e.id === this.store.state.activeId);
     if (entry?.group !== 'mine') {
-      addMine(this.store, spec);
+      addMine(this.store, spec, undefined, untooled(this.store.state));
       return;
     }
     const library = this.store.state.library.map((e) => (e.id === entry.id ? specEntry(e.id, 'mine', spec, e.twin) : e));
     // Only a new or removed link changes the robot's size enough to move the camera for, and one still loading has yet to be framed.
     const now = this.session(), resized = now?.id !== entry.id || spec.links.length !== now.spec?.links.length;
     persist(library);
-    this.store.set({ library, draft: spec, draftError: null });
+    this.store.set({ library, draft: spec, draftError: null, ...untooled(this.store.state) });
     clearTimeout(this.rebuildTimer);
     this.rebuildTimer = window.setTimeout(() => this.rebuild(resized), 120);
   }

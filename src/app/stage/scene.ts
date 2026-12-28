@@ -21,6 +21,9 @@ export function entryOf({ library }: Pick<StudioState, 'library'>, { entryId, se
   return entry && equipped(entry, set);
 }
 
+/** And the one in control. */
+export const activeEntry = (s: StudioState): LibraryEntry | undefined => entryOf(s, { ...s.scene.find((r) => r.key === s.activeKey), entryId: s.activeId });
+
 export function nextKey(scene: readonly { key: string }[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
 }
@@ -78,6 +81,10 @@ export function setBase(store: S, key: string, base: RobotBase): void {
 export function setTool(store: S, key: string, kind: EffectorKind | null): void {
   store.set({ scene: store.state.scene.map((r) => (r.key === key ? placed(r, { ...r.set, tool: kind ?? BARE }) : r)) });
 }
+
+/** The place of the robot in control without a tool of its own, for when the robot itself has it. */
+export const untooled = ({ scene, activeKey }: StudioState): Partial<StudioState> =>
+  (scene.some((r) => r.key === activeKey && r.set?.tool) ? { scene: scene.map((r) => (r.key === activeKey ? placed(r, { ...r.set, tool: '' }) : r)) } : {});
 
 /** As the one before it was placed, with the job of that and the tool for it. A tool without a job goes with the robot. */
 const inPlaceOf = (r: SceneRobot, entryId: string): SceneRobot => ({ ...(hasJob(r.set) ? r : placed(r, { ...r.set, tool: '' })), entryId });

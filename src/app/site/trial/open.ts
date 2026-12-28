@@ -2,7 +2,7 @@
 import { Plant } from '../../../core/site/run/plant';
 import { BARE } from '../../../core/site/robots/fields';
 import type { Covers } from '../../../core/site/surface/finishes';
-import type { Site } from '../../../core/site/types';
+import type { Settings, Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { buildEntries } from '../../library/entries';
 import { sessionFromEntry } from '../../robots/load/from-entry';
@@ -35,17 +35,23 @@ export function manned(site: Site, shelf: Shelf | null): Received {
   return { ...came, site: { ...came.site, robots: (came.site.robots ?? []).filter(({ entry }) => entry && there.has(entry)) } };
 }
 
-/** One after the other: two robots that load at once may not fit into the memory. An arm wears what the stage says, whatever this browser has given it. */
+/** An arm of the library wears what the stage says, whatever this browser has given it; one of the studio's own comes with its tool. */
+const told = (entry?: LibraryEntry, set?: Settings): Settings | undefined => (entry?.catalogId ? { tool: BARE, ...set } : set);
+
+/** One after the other: two robots that load at once may not fit into the memory. */
 export async function loaded({ site: { robots = [] }, library }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
   const all = new Map<string, RobotSession>();
-  for (const { key, entry, set } of robots) all.set(key, await sessionFromEntry(equipped(library.find((e) => e.id === entry)!, { tool: BARE, ...set }), catalog));
+  for (const { key, entry, set } of robots) {
+    const its = library.find((e) => e.id === entry)!;
+    all.set(key, await sessionFromEntry(equipped(its, told(its, set)), catalog));
+  }
   return all;
 }
 
 /** What its robots go over parts with, by their places. */
 export const wornIn = ({ site: { robots = [] }, library }: Received) => (key: string): Covers | null => {
-  const { entry, set } = robots.find((r) => r.key === key) ?? {};
-  return wearsBy(library.find((e) => e.id === entry), { tool: BARE, ...set });
+  const { entry, set } = robots.find((r) => r.key === key) ?? {}, its = library.find((e) => e.id === entry);
+  return wearsBy(its, told(its, set));
 };
 
 export interface Opening {

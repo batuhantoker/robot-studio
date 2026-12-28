@@ -24,8 +24,8 @@ const ahead = (plant: Plant, seconds: number): Plant => (plant.team.standsIn(() 
 
 describe('a stage where robots go all over parts', () => {
   it('lacks somebody to do that', () => {
-    expect(said(runs(planned([holder(1)]), 1))).toBe('Nobody works on [Part holder]. Pick a robot and set what it works on.');
-    expect(said(planned([holder(1), holder(2)], 'sands1'))).toBe('Nobody works on [Part holder 2]. Pick a robot and set what it works on.');
+    expect(said(runs(planned([holder(1)]), 1))).toBe('Nobody works on [Part holder]. Give a robot a sander, a spray gun or a scanner, and set what it works on.');
+    expect(said(planned([holder(1), holder(2)], 'sands1'))).toBe('Nobody works on [Part holder 2]. Give a robot a sander, a spray gun or a scanner, and set what it works on.');
   });
 
   it('is at its first part, and then says where the time goes', () => {

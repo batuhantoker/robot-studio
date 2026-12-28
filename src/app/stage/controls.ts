@@ -1,10 +1,10 @@
 /** What the On stage panel drives: the scene actions, what every robot is doing, the studio's live moves and the viewport's picking. */
+import type { EffectorKind } from '../../core/robot/schema/types';
 import { BARE } from '../../core/site/robots/fields';
-import type { Settings } from '../../core/site/types';
 import { modeInfo } from '../../ui/shell/modes';
 import type { Doing, SceneControls, Skill } from '../../ui/stage/scene-robots/controls';
 import type { RobotSession } from '../robots/session';
-import { fittedTool, takesTool } from '../robots/tools/fitted';
+import { toolAt } from '../robots/tools/fitted';
 import { coversOf } from '../site/work/covers';
 import type { Studio } from '../studio/studio';
 import { MAX_ROBOTS } from './loader';
@@ -12,11 +12,10 @@ import { stageNames, stopText } from './names';
 import { acting } from './others/parked';
 import { removeFromScene, setBase } from './scene';
 
-/** At a place with these settings. One arm of several, a hand by itself and what walks or flies have no use for a tool from here. */
-function skillOf({ id, source, recipe, base, rigs, limbs, prosthesis }: RobotSession, set?: Settings): Skill {
-  const stands = base === 'fixed' && !prosthesis, own = !!recipe || (source === 'spec' && stands && limbs.length === 1);
+/** `tool` as `toolAt` has it. */
+function skillOf({ recipe, base, rigs, prosthesis }: RobotSession, tool?: EffectorKind | null): Skill {
   const does = rigs.some((r) => r?.grip) ? 'holds' : rigs.some((r) => r && coversOf(r)) ? 'covers' : null;
-  return { does, stands, ...(takesTool(id) ? { tool: fittedTool(id, set) } : own && !does && { lacks: true }) };
+  return { does, stands: base === 'fixed' && !prosthesis, ...(tool !== undefined ? { tool } : recipe && { built: true }) };
 }
 
 export function sceneControls(studio: Studio): SceneControls {
@@ -46,8 +45,8 @@ export function sceneControls(studio: Studio): SceneControls {
       return label === null ? null : { label, plays: true };
     },
     skill: (key) => {
-      const robot = key === viewport.activeKey ? studio.session : crew.session(key);
-      return robot && skillOf(robot, store.state.scene.find((r) => r.key === key)?.set);
+      const { scene, library } = store.state, robot = key === viewport.activeKey ? studio.session : crew.session(key), its = scene.find((r) => r.key === key), entry = library.find((e) => e.id === its?.entryId);
+      return robot && skillOf(robot, entry && toolAt(entry, its!.set));
     },
     equip: (key, kind) => studio.site.edit(key, { set: { tool: kind ?? BARE } }),
     stopped: () => {

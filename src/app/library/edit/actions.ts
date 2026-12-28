@@ -13,7 +13,7 @@ import { bodyFor } from '../../robots/body';
 import { focusLimb } from '../../robots/focus';
 import { restTwin } from '../../robots/load/twin-rest';
 import type { RobotSession } from '../../robots/session';
-import { switchTo } from '../../stage/scene';
+import { activeEntry, switchTo } from '../../stage/scene';
 import type { Store } from '../../state/store';
 import type { LibraryEntry, StudioState, TwinRef } from '../../state/types';
 import { loadCatalog } from '../catalog';
@@ -63,16 +63,17 @@ export function twinName(title: string, limb: string | null, taken: string[]): s
   }
 }
 
-export function addMine(store: Store<StudioState>, spec: RobotSpec, twin?: TwinRef): string {
+/** `rest` changes with it. */
+export function addMine(store: Store<StudioState>, spec: RobotSpec, twin?: TwinRef, rest: Partial<StudioState> = {}): string {
   const id = newRobotId();
   const library = [specEntry(id, 'mine', spec, twin), ...store.state.library];
   persist(library);
-  store.set({ library, activeId: id });
+  store.set({ library, activeId: id, ...rest });
   return id;
 }
 
 export function libraryActions(store: Store<StudioState>, onError: (m: string) => void, session: () => RobotSession | null): Omit<LibraryActions, 'forJob' | 'build' | 'remove'> {
-  const active = () => store.state.library.find((e) => e.id === store.state.activeId);
+  const active = () => activeEntry(store.state);
   return {
     create: () => addMine(store, parseRobot(blankRobot())),
     duplicate: () => {

@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import type { ChainFrames } from '../../../core/chain/model/types';
 import { chainFromSpec } from '../../../core/chain/model/from-spec';
-import { homePose } from '../../../core/robot/config/pose';
+import { homePose, reachEstimate } from '../../../core/robot/config/pose';
 import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
+import { sizeOn } from '../../../core/robot/effectors/products';
 import type { RobotSpec } from '../../../core/robot/schema/types';
 import { partOf, settle } from '../../common/part';
 import { v3 } from '../../common/orient';
@@ -17,6 +18,9 @@ import { type Assembly, type EffectorRig, moduleOf } from '../types';
 import { toolSize } from './body';
 import { castingBody } from './castings';
 import { type Gap, type Slot, poseSlots } from './slots';
+
+/** An arm that reaches less far than this (m) is too small for a real tool. */
+const SMALL = 0.7;
 
 const tagModule = (g: THREE.Object3D, id: string) => ((g.userData.module = id), g);
 
@@ -58,7 +62,7 @@ export function buildSpecAssembly(spec: RobotSpec): Assembly {
   const flange = v3(lastLink.offset);
   const tip = flange.clone().add(v3(spec.tool));
   const approach = [v3(spec.tool), v3(lastLink.offset), v3(lastLink.dofs.at(-1)!.axis)].find((v) => v.lengthSq() > 0)!;
-  const size = toolSize(spec);
+  const size = sizeOn(spec.effector, { size: toolSize(spec), tight: reachEstimate(spec) < SMALL });
   const bare = !!spec.design?.bare;
   const rig = bare ? { group: new THREE.Group(), grip: null, reach: 0, payload: null } : EFFECTOR_BUILDERS[spec.effector]({ mats, flange, tip, approach, size, payload: spec.payload_mass });
   const ax = approach.clone().normalize();

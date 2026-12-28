@@ -4,18 +4,18 @@ import { BARE } from '../../../core/site/robots/fields';
 import type { Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { linkParams, openLinked } from '../../library/link/built';
-import { fittedTool, takesTool } from '../../robots/tools/fitted';
+import { toolAt } from '../../robots/tools/fitted';
 import type { LibraryEntry } from '../../state/types';
 import { MARK, packed } from './text';
 
 /** The name comes last, as it may have anything in it. */
 const BUILT = /^build=([\w.-]+)(?:&for=(\w+))?(?:&name=(.+))?$/s;
 
-/** With what its arms wear, as only this browser knows what each kind was last given, and no tool for a robot that has its own. */
+/** With what its arms wear, as only this browser knows what each kind was last given, and no tool for a robot that can't have another. */
 export function outfitted(site: Site, library: readonly LibraryEntry[]): Site {
   const robots = site.robots?.map((r) => {
-    const its = library.find((e) => e.id === r.entry), arm = its?.catalogId ?? '';
-    return its ? placed(r, { ...r.set, tool: takesTool(arm) ? fittedTool(arm, r.set) ?? BARE : '' }) : r;
+    const its = library.find((e) => e.id === r.entry), tool = its && toolAt(its, r.set);
+    return its ? placed(r, { ...r.set, tool: tool === undefined ? '' : tool ?? BARE }) : r;
   });
   return robots ? { ...site, robots } : site;
 }

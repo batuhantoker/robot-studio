@@ -1,9 +1,8 @@
 /** Another tool for the arm in control: kept for the next visit, written to the address, and compiled in. */
 import type { EffectorKind } from '../../../core/robot/schema/types';
-import { placed } from '../../../core/site/edit/change';
 import { hasJob } from '../../../core/site/robots/fields';
 import { fittedTool, wear } from '../../robots/tools/fitted';
-import { setTool } from '../../stage/scene';
+import { setTool, untooled } from '../../stage/scene';
 import type { Store } from '../../state/store';
 import type { SceneRobot, StudioState } from '../../state/types';
 import { writeLink } from '../link/address';
@@ -30,7 +29,7 @@ export function fitTool(store: Store<StudioState>, kind: EffectorKind | null): v
   else {
     wear(entry.catalogId, kind);
     // As a new object it is loaded again, with the tool compiled in.
-    store.set({ library: library.map((e) => (e === entry ? { ...e } : e)), ...(set?.tool && { scene: scene.map((r) => placed(r, { ...r.set, tool: '' })) }) });
+    store.set({ library: library.map((e) => (e === entry ? { ...e } : e)), ...untooled(store.state) });
   }
   writeLink(store.state);
 }

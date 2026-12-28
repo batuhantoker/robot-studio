@@ -19,10 +19,14 @@ describe('the tools', () => {
     expect(offered('torch').at(-1)).toEqual(['torch', 'Welding torch']);
   });
 
+  it('are to be changed elsewhere where one is a part of the robot', () => {
+    expect(asks({ does: 'holds', built: true, stands: false })).toBe('You can change its tool under Build.');
+  });
+
   it('are asked for where a robot can’t work without', () => {
     expect([HOLDS, SANDS, { does: null, stands: false } as Skill].map(asks)).toEqual(['', '', '']);
     expect(asks(BARE)).toBe('With a tool that holds things, sands, paints or scans it can work here.');
-    expect(asks({ does: null, lacks: true, stands: true })).toMatch(/under Build\.$/);
+    expect(asks({ does: null, built: true, stands: true })).toBe('To work here it needs a tool that holds things, sands, paints or scans. You can choose one under Build.');
   });
 });
 

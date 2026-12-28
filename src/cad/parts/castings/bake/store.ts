@@ -14,8 +14,8 @@ export interface BakeSlot {
   keep?: (b: BakedCasting) => void;
 }
 
-/** cyrb53: enough to tell specs apart, and the same in the browser as in the build. */
-export function specKey(spec: RobotSpec): string {
+/** cyrb53: enough to tell specs apart, and the same in the browser as in the build. The castings are the same with any tool. */
+export function specKey({ effector: _, ...spec }: RobotSpec): string {
   const text = JSON.stringify(spec);
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < text.length; i++) {

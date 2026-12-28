@@ -30,7 +30,7 @@ function short(plant: Plant, id: string): { id: string; does: Does; share: numbe
 /** One where nobody works, or whose parts go before they are done. */
 export function lacking(plant: Plant): Verdict | null {
   const { robots = [] } = plant.layout.site, idle = holders(plant).find((id) => !robots.some((r) => r.set?.on === id));
-  if (idle) return { words: ['Nobody works on ', { thing: idle }, '. Pick a robot and set what it works on.'] };
+  if (idle) return { words: ['Nobody works on ', { thing: idle }, '. Give a robot a sander, a spray gun or a scanner, and set what it works on.'] };
   const [worst] = holders(plant).flatMap((id) => short(plant, id)).sort((a, b) => a.share - b.share);
   return worst ? { words: [`Only ${worst.about}${Math.floor(100 * worst.share)}% of a part on `, { thing: worst.id }, ` gets ${DONE[worst.does][1]}. Another place or a larger arm may get to more.`] } : null;
 }

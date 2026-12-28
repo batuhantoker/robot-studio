@@ -3,7 +3,7 @@ import { armFit } from '../../cad/assembly/mjcf/mounts';
 import { compile } from '../../core/trajectory/plan';
 import { settleTool } from '../library/edit/tools';
 import { planOf } from '../modes/trajectory/playback';
-import { fittedTool } from '../robots/tools/fitted';
+import { toolAt, wornBy } from '../robots/tools/fitted';
 import { viewSite } from '../site/place';
 import type { StudioState } from '../state/types';
 import { keepClipInView, keepStopsInView, keepSwingInView } from './framing';
@@ -53,10 +53,12 @@ export function wireStore(studio: Studio): void {
 
 /** A fitted tool is compiled into the model, so it arrives as a new session, never a swap inside the live one. */
 function changeTool(studio: Studio): void {
-  const { store, session } = studio, { library, activeId, scene, activeKey } = store.state, id = library.find((e) => e.id === activeId)?.catalogId;
-  if (!id || session?.id !== id || session.fitted === fittedTool(id, scene.find((r) => r.key === activeKey)?.set)) return;
+  const { store, session } = studio, { library, activeId, scene, activeKey } = store.state, entry = library.find((e) => e.id === activeId);
+  if (!entry || !session || session.id !== (entry.catalogId ?? entry.id)) return;
+  const { catalogId: arm } = entry, kind = toolAt(entry, scene.find((r) => r.key === activeKey)?.set);
+  if (kind === undefined || wornBy(session) === kind) return;
   // An arm whose home moves with its tool restarts from it: the old pose would leave the tool buried.
-  void studio.activate(!!armFit(id)?.home, false).then((arm) => arm?.id === id && settleTool(store, id, arm.fitted));
+  void studio.activate(!!arm && !!armFit(arm)?.home, false).then((now) => arm && now?.id === arm && settleTool(store, arm, now.fitted));
 }
 
 /** The drag gizmo always edits the focused limb's target. */

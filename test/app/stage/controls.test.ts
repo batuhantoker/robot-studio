@@ -74,33 +74,35 @@ describe('the robots in the panel', () => {
 });
 
 describe('what a robot can work with', () => {
-  /** As the one in control, or as another. */
-  const skill = (robot: object, key = 'r2') => stage({}, { session: { base: 'fixed', rigs: [null], limbs: [{}], ...robot }, crew: { doing: () => null, session: () => ({ base: 'fixed', rigs: [{ grip: {} }], limbs: [{}], id: 'other', ...robot }), onChange: () => {} } }).controls.skill(key);
+  /** As the one in control, or as another; `its` is said of it in the library. */
+  const skill = (robot: object, its: object = {}, key = 'r2') => stage({ library: library.map((e) => ({ ...e, ...its })) }, { session: { base: 'fixed', rigs: [null], ...robot }, crew: { doing: () => null, session: () => ({ base: 'fixed', rigs: [{ grip: {} }], ...robot }), onChange: () => {} } }).controls.skill(key);
+  const ARM = { catalogId: 'armor-ur10e' }, HOLDS = { rigs: [{ grip: {} }] };
 
   it('hangs on the tool it has, which can be changed where any fits', () => {
-    expect(skill({ id: 'armor-ur10e' })).toEqual({ does: null, tool: null, stands: true });
+    expect(skill({}, ARM)).toEqual({ does: null, tool: null, stands: true });
     wear('armor-ur10e', 'sander');
-    expect(skill({ id: 'armor-ur10e', rigs: [{ run: { foot: 0.07 } }] })).toEqual({ does: 'covers', tool: 'sander', stands: true });
-    expect(skill({ id: 'armor-ur10e', rigs: [{ grip: {} }] })).toMatchObject({ does: 'holds' });
-    expect(skill({}, 'r1')).toEqual({ does: 'holds', stands: true });
+    expect(skill({ rigs: [{ run: { foot: 0.07 } }] }, ARM)).toEqual({ does: 'covers', tool: 'sander', stands: true });
+    expect(skill(HOLDS, ARM)).toMatchObject({ does: 'holds' });
+    expect(skill({}, {}, 'r1')).toEqual({ does: 'holds', stands: true });
     wear('armor-ur10e', null);
   });
 
-  it('is to be chosen elsewhere for an arm of the studio’s own, and for a robot built from two', () => {
-    expect(skill({ id: 'preset:iiwa14', source: 'spec' })).toEqual({ does: null, lacks: true, stands: true });
-    expect(skill({ id: 'mine:1', source: 'cad', recipe: { arm: 'armor-ur10e' }, base: 'mobile' })).toEqual({ does: null, lacks: true, stands: false });
+  it('can be changed for an arm of the studio’s own as well, but is a part of a robot built from two', () => {
+    expect(skill(HOLDS, { spec: { effector: 'parallel' } })).toEqual({ does: 'holds', tool: 'parallel', stands: true });
+    expect(skill({}, { spec: { effector: 'flange' } })).toEqual({ does: null, tool: null, stands: true });
+    expect(skill({ recipe: { arm: 'armor-ur10e' }, base: 'mobile' }, { build: {} })).toEqual({ does: null, built: true, stands: false });
   });
 
   it('is none for a hand, for what has two arms, walks or drives, and for an arm whose tool is a part of it', () => {
-    expect(skill({ id: 'x', prosthesis: {} })).toEqual({ does: null, stands: false });
-    expect(skill({ id: 'preset:x', source: 'spec', limbs: [{}, {}] })).toEqual({ does: null, stands: true });
-    for (const base of ['floating', 'mobile']) expect(skill({ id: 'x', source: 'cad', base })).toEqual({ does: null, stands: false });
-    expect(skill({ id: 'x', source: 'cad' })).toEqual({ does: null, stands: true });
+    const own = { catalogId: 'x' };
+    expect(skill({ prosthesis: {} }, own)).toEqual({ does: null, stands: false });
+    for (const base of ['floating', 'mobile']) expect(skill({ base }, own)).toEqual({ does: null, stands: false });
+    expect(skill({}, own)).toEqual({ does: null, stands: true });
   });
 
   it('is that of its place where that has one, and is changed there', () => {
-    const [first, ...others] = standing('cad:armor-ur10e', 'cad:armor-ur10e'), scene = [{ ...first, set: { tool: 'sander' } }, ...others], edit = vi.fn();
-    const all = { id: 'armor-ur10e', base: 'fixed', rigs: [null], limbs: [{}] }, { controls } = stage({ scene }, { session: all, crew: { doing: () => null, session: () => all, onChange: () => {} }, site: { edit } });
+    const [first, ...others] = standing('ur5e', 'ur5e'), scene = [{ ...first, set: { tool: 'sander' } }, ...others], edit = vi.fn();
+    const all = { base: 'fixed', rigs: [null] }, { controls } = stage({ scene, library: [{ ...library[1], ...ARM }] }, { session: all, crew: { doing: () => null, session: () => all, onChange: () => {} }, site: { edit } });
     expect(['r1', 'r2'].map((key) => controls.skill(key)!.tool)).toEqual(['sander', null]);
     controls.equip('r2', 'vacuum_pad');
     controls.equip('r1', null);

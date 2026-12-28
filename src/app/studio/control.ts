@@ -18,7 +18,7 @@ import type { Bystanders } from '../stage/others/bystanders';
 import type { Crew } from '../stage/others/crew';
 import { acting, byHand } from '../stage/others/parked';
 import { programOf } from '../stage/others/program';
-import { entryOf, standOf } from '../stage/scene';
+import { activeEntry, standOf } from '../stage/scene';
 import type { LibraryEntry, RobotBase } from '../state/types';
 import { pinLimbs } from './input/targets';
 import type { Studio } from './studio';
@@ -40,14 +40,9 @@ export class Control {
     return held?.key === activeKey && held.id === fieldsOf && this.loader.get(activeKey) === held.session ? held : null;
   }
 
-  private get named(): LibraryEntry | undefined {
-    const { state } = this.studio.store;
-    return entryOf(state, { ...state.scene.find((r) => r.key === state.activeKey), entryId: state.activeId });
-  }
-
   /** The robot in control goes on when it is picked again before another has loaded in its place; false when it isn't the one picked. */
   goOn(): boolean {
-    const { store } = this.studio, key = store.state.activeKey, entry = this.named;
+    const { store } = this.studio, key = store.state.activeKey, entry = activeEntry(store.state);
     if (!entry || !this.current || !this.loader.has(key, entry)) return false;
     this.loader.cancel(key);
     store.set(design(entry));
@@ -61,7 +56,7 @@ export class Control {
    */
   async activate(refit: boolean, frame = refit, switched = false): Promise<RobotSession | null> {
     const { studio } = this, { store, viewport, overlays, analysis } = studio;
-    const key = store.state.activeKey, entry = this.named;
+    const key = store.state.activeKey, entry = activeEntry(store.state);
     if (!entry) return null;
     const keep = store.state.q;
     // The fields of the robot before it are no start for this one.

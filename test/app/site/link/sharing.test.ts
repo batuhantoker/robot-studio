@@ -80,6 +80,13 @@ describe('a stage that is sent', () => {
     expect((await sent(given(stage('preset:x'), { tool: 'sander' }), theirs)).site).toEqual(stage('preset:x'));
   });
 
+  it('brings that of an arm of the studio’s own, or leaves it with the place of one that can’t come', async () => {
+    const drawn = (id: string, group: LibraryEntry['group'], effector: string) => ({ ...entry(id, 'Drawn', group), spec: { effector } }) as LibraryEntry;
+    mine = [drawn('preset:x', 'preset', 'suction'), drawn('mine:5', 'mine', 'scanner')];
+    const got = await sent(given(stage('preset:x', 'preset:x', 'mine:5'), undefined, { tool: 'sander' }), theirs);
+    expect(got.site).toEqual(given(stage('preset:x', 'preset:x', undefined), { tool: 'suction' }, { tool: 'sander' }, { tool: 'scanner' }));
+  });
+
   it('leaves out a robot that is only in this browser, but not its place', async () => {
     const site = stage('mine:4', 'cad:ur5e');
     const left = given(stage(undefined, 'cad:ur5e'), undefined, { tool: 'none' });
