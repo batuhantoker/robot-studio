@@ -3,7 +3,7 @@ import { norm, sub } from '../../../math/linear/vec';
 import { coatOf } from '../../surface/coat';
 import type { Finish } from '../../surface/finishes';
 import type { Patch } from '../../surface/patch';
-import { type Rows, STEP, type Stretch, placeAt } from '../../surface/rows';
+import { type Rows, STEP, type Stretch, lacking, placeAt } from '../../surface/rows';
 import type { Spot } from '../../types';
 import { pointsAt } from '../arm/aim';
 import { paced } from '../arm/pace';
@@ -16,6 +16,8 @@ import { Side } from './side';
 const LINK = 0.6, ROWS = 1.8;
 /** A stretch no longer than this isn't cut in two (m). */
 const SHORT = 0.25;
+/** Of what a part can get at a place, which is little at its corners: nobody has been where it has less than the first share, and somebody has where it has the second one. */
+const [NOT, BEEN] = [0.3, 0.65];
 
 /** From one place on the part to another in the same row. */
 export interface Row {
@@ -54,7 +56,7 @@ export class Over {
   /** What is left to do of part `n`, seen from where the arm is: the nearest first, or the highest if it comes from afar; but all of it that it does standing as it does now before the rest. */
   left(n: number, got: readonly number[] | undefined, others: readonly Over[], here: Stop, q: readonly number[]): Row[] {
     const { course, course: { rows: { us, vs } } } = this;
-    if (this.n !== n) [this.n, this.did, this.misses, this.went, this.lost] = [n, false, false, new Uint8Array(us.length * vs.length), new Uint8Array(us.length * vs.length)];
+    if (this.n !== n) [this.n, this.did, this.misses, this.went, this.lost] = [n, false, false, this.been(got), new Uint8Array(us.length * vs.length)];
     const tool = pointsAt(this.arm, q).p, far = (at: number) => norm(sub(course.place(at).p, tool)), goes = { rows: course.rows, finish: course.finish, far: (at: number) => course.far(at), follows: (a: number, b: number) => !this.cuts.has(b) && course.follows(a, b) };
     const all = left(goes, got, this.went, others).map(({ row, from, to }: Stretch): Row => {
       const [a, b] = [from, to].map((i) => row * us.length + i);
@@ -62,6 +64,15 @@ export class Over {
     });
     const is = this.places.get(here), now = is === undefined ? 0 : course.stands(is), other = ({ from }: Row) => Number(course.stands(from) !== now);
     return all.sort((a, b) => other(a) - other(b) || (is === undefined ? 0 : far(a.from) - far(b.from)));
+  }
+
+  /** Where others have been on a part before this arm came to it. The last row there gets the rest from the next one. */
+  private been(got: readonly number[] | undefined): Uint8Array<ArrayBuffer> {
+    const { patch, finish, course: { rows } } = this, all = new Uint8Array(rows.us.length * rows.vs.length);
+    if (!got?.some((v) => v > 0)) return all;
+    const most = coatOf(patch, finish, rows, () => true), under = (has: readonly number[], share: number) => lacking(rows, has, most.map((v) => share * v));
+    const not = under(got, NOT), then = coatOf(patch, finish, rows, (at) => not[at] > 0), left = under(got.map((v, i) => v + then[i]), BEEN);
+    return all.map((_, at) => Number(!not[at] && !left[at]));
   }
 
   /** How far a place on the part is from the arm (m); Infinity where that doesn't get to it. */

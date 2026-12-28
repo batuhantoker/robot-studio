@@ -46,9 +46,9 @@ export function rowsOf(patch: Patch, { apart, inside, ends }: Pick<Finish, 'apar
   return { us, vs, of, lead: Math.max(1, Math.ceil(-ends / step)) };
 }
 
-/** Which places have a dot that hasn't got enough yet. */
-export function lacking({ us, vs, of }: Rows, got: readonly number[] | undefined, enough: number): Uint8Array {
-  const all = new Uint8Array(us.length * vs.length);
-  for (let i = 0; i < of.length; i++) if (!got || got[i] < enough) all[of[i]] = 1;
+/** Which places have a dot that hasn't got enough yet, which may be another amount for each dot. */
+export function lacking({ us, vs, of }: Rows, got: readonly number[] | undefined, enough: number | readonly number[]): Uint8Array {
+  const all = new Uint8Array(us.length * vs.length), each = typeof enough !== 'number';
+  for (let i = 0; i < of.length; i++) if (!got || got[i] < (each ? enough[i] : enough)) all[of[i]] = 1;
   return all;
 }

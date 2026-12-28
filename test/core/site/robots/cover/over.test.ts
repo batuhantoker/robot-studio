@@ -6,6 +6,7 @@ import { pointsAt } from '@/core/site/robots/arm/aim';
 import { othersOf } from '@/core/site/robots/arm/ready';
 import type { Leg, Poses, Stop } from '@/core/site/robots/arm/types';
 import { Over } from '@/core/site/robots/cover/over';
+import { coatOf } from '@/core/site/surface/coat';
 import { finishOf } from '@/core/site/surface/finishes';
 import { type Patch, patchOf } from '@/core/site/surface/patch';
 import { armAt } from '../../../../support/site/arms';
@@ -30,6 +31,14 @@ describe('over a part an arm', () => {
     expect(near[0].from % n).toBe(0);
     const far = all.stop(2 * n - 1)!;
     expect(all.left(1, undefined, [], far, far.out[0])[0]).toEqual({ from: 2 * n - 1, to: n });
+  });
+
+  it('goes on where somebody else has left it, and leaves corners that can’t get more', () => {
+    const one = over(), { rows } = one.course, half = Math.ceil(vs.length / 2), got = coatOf(patch, SAND, rows, (at) => at >= half * n), corner = got.length - 1;
+    expect(got[corner]).toBeLessThan(SAND.wants);
+    expect(one.left(1, got, [], HOME, arm.ready).map((r) => Math.floor(r.from / n))).toEqual(vs.map((_, i) => half - 1 - i).filter((row) => row >= 0));
+    // Where it was only begun there is still something to do.
+    expect(one.left(2, got.map((v) => v / 2), [], HOME, arm.ready)).toHaveLength(vs.length);
   });
 
   it('does all that it can standing as it does before it stands another way', () => {
