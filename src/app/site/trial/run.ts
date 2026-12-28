@@ -2,6 +2,7 @@
 import { problems } from '../../../core/site/check/all';
 import { type Problem, type Words, about } from '../../../core/site/check/problem';
 import { stuck } from '../../../core/site/check/stuck';
+import { lastOn } from '../../../core/site/run/counts/covered';
 import { type Word, verdict } from '../../../core/site/run/counts/verdict';
 import type { Site } from '../../../core/site/types';
 import { type Counted, Counts, STRETCH } from './counts';
@@ -10,6 +11,8 @@ import { type Touch, Touches } from './touches';
 
 /** About a frame of the app (s), a binary fraction so that times add up exactly, and how many of them lie between two looks at what touches. */
 const FRAME = 1 / 64, LOOK = 3;
+/** Nobody waits longer than this for a part to be done (min). */
+const LONGEST = 60;
 
 export interface Result extends Counted {
   name: string;
@@ -23,19 +26,23 @@ export interface Result extends Counted {
 export interface Run {
   /** Ten or more. */
   minutes: number;
+  /** It begins with a new part on this, and goes on until that is done. */
+  until?: string;
   /** Another one gives the stage other luck. */
   seed?: number;
 }
 
-export async function trial(site: Site, shelf: Shelf | null, { minutes, seed }: Run): Promise<Result> {
-  const { plant, crew, names, dispose } = await opened(site, shelf, { seed }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
-  for (let left = minutes; left > 0; left -= STRETCH) {
-    const now = Math.min(left, STRETCH);
+export async function trial(site: Site, shelf: Shelf | null, { minutes: least, until, seed }: Run): Promise<Result> {
+  const { plant, crew, names, dispose } = await opened(site, shelf, { seed, ...(until && { behind: 0 }) }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
+  let minutes = 0;
+  while (minutes < least || (until && !lastOn(plant, until) && minutes < LONGEST)) {
+    const now = Math.min(minutes < least ? least - minutes : STRETCH, STRETCH);
     for (let i = 0; i < (60 * now) / FRAME; i++) {
       plant.advance(FRAME);
       if (i % LOOK === 0) touches.look();
     }
-    counts.add(now, now / minutes);
+    counts.add(now);
+    minutes += now;
   }
   touches.dispose();
   dispose();

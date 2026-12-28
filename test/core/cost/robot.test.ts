@@ -1,6 +1,6 @@
 /** The parts of a robot on a stage, and what they add up to. */
 import { describe, expect, it } from 'vitest';
-import { type Bought, partsOf, totalOf, unfenced } from '@/core/cost/robot';
+import { type Bought, partsOf, totalOf, warned } from '@/core/cost/robot';
 import { ROUND, armPrice, toolPrice } from '@/core/cost/table';
 import { toolProduct } from '@/core/robot/effectors/products';
 
@@ -13,8 +13,13 @@ describe('the parts of a robot', () => {
     expect(ids(cobot)).toEqual(['arm', 'tool', 'stand']);
     expect(ids(fast)).toEqual(['arm', 'tool', 'fence', 'safety']);
     expect(partsOf(cobot)[2]).toMatchObject({ note: '0.8 m high.', price: ROUND.stand });
-    expect(unfenced('armor-ur10e')).toMatch(/risk assessment/);
-    expect([unfenced('armor-kuka-kr16'), unfenced('armor-par6')]).toEqual(['', '']);
+  });
+
+  it('come with a word on fences for arms beside people, and on paint that could catch fire', () => {
+    expect(warned('armor-ur10e', 'parallel')).toMatch(/^No fence is in it.* risk assessment has to confirm that\.$/);
+    expect(warned('armor-ur10e', 'spray_gun')).toMatch(/^No fence is in it.* explosion-proof\.$/);
+    expect(['armor-kuka-kr16', 'armor-par6'].map((arm) => warned(arm, 'parallel'))).toEqual(['', '']);
+    expect(warned('armor-kuka-kr16', 'spray_gun')).toMatch(/^Where paint mist/);
   });
 
   it('are on its base where it drives, and nothing is known of what that costs', () => {

@@ -44,6 +44,20 @@ describe.skipIf(!pack)('an arm of the library', () => {
     }
   });
 
+  it('sands a whole part, and is counted by how long that takes', async () => {
+    fetchFromPack();
+    const over = (set: Site['items'][0]['set']): Site => ({ ...site(item('holder-1', 4, 0, 0, { part: 'panel', lean: 60, low: 0.6, every: 5, ...set })), robots: [{ key: 'main', entry: 'cad:armor-ur10e&tool=sander', at: { x: 7, y: -3, yaw: 0 }, set: { on: 'holder-1' } }] });
+    const sands = (set: Site['items'][0]['set'], arm: string) => tried({ ...attempt(over(set), arm), tool: 'sander' }, catalog), small = { length: 0.6, width: 0.4 };
+    const [able, short, weak] = await Promise.all([sands(small, 'armor-ur10e'), sands({ length: 1.2, width: 0.8 }, 'armor-jaka-pro'), sands(small, 'armor-par6')]);
+    expect(able).toMatchObject({ title: 'Universal Robots UR10e', gets: expect.closeTo(1, 1), verdict: expect.stringMatching(/^Part holder takes /) });
+    // A row every 5 cm at 0.1 m/s, with the ways between them, and 5 s to change it.
+    expect((able as Able).rate).toBeGreaterThan(40);
+    expect((able as Able).rate).toBeLessThan(75);
+    expect((able as Able).parts[1]).toMatchObject({ name: 'Orbital sander', price: { low: 4141 } });
+    expect(short).toMatchObject({ why: expect.stringMatching(/^Gets only [89]\d% of the part sanded$/) });
+    expect(weak).toMatchObject({ why: 'Too weak to press a sander onto the part' });
+  });
+
   it('says why it can’t do it', async () => {
     fetchFromPack();
     expect(await tried(attempt(stage(away(2, 6, 0.5), 'belt-2'), 'armor-kuka-kr16'), catalog)).toEqual({ arm: 'armor-kuka-kr16', title: 'KUKA KR 16-2', why: 'Can’t reach Belt and Belt 2 from one place' });

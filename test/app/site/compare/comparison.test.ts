@@ -7,7 +7,7 @@ import type { Shelf } from '@/app/site/trial/open';
 import type { Need } from '@/core/site/robots/spot/needs';
 import type { Site } from '@/core/site/types';
 import { away, feed } from '../../../support/site/arms';
-import { site } from '../../../support/site/made';
+import { item, site } from '../../../support/site/made';
 
 /** From the cheapest to the dearest, then one that nobody knows a price of. */
 const ARMS = ['armor-dobot-cr5', 'armor-ur10e', 'armor-kuka-kr16', 'armor-kawasaki-rs080n', 'armor-par6'];
@@ -60,6 +60,14 @@ describe('a comparison', () => {
     expect([busyIn(all.now!).length, triedIn(all.now!).map((t) => t.arm)]).toEqual([3, ['armor-dobot-cr5']]);
   });
 
+  it('also begins where nothing has to be brought, as with a part that is worked on all over', async () => {
+    const { all, asked } = begun(), over: Site = { ...stage, items: [item('holder-1', 0, 0)], robots: [{ ...stage.robots![0], entry: 'cad:armor-ur10e&tool=spray_gun', set: { on: 'holder-1' } }] };
+    void all.start(over, shelf(), 'main', null);
+    expect([all.now!.tool, all.now!.does]).toEqual(['spray_gun', 'painting the part on Part holder']);
+    await asked[1].says({ needs: [], out: { 'armor-dobot-cr5': 'Gets to no more than 80% of the part' } });
+    expect([all.now!.out.length, asked.length - 2, all.now!.arms.length]).toEqual([1, 4, 4]);
+  });
+
   it('takes some at a time, and more when it is asked to', async () => {
     const { all, asked } = begun(MORE, 'armor-kawasaki-rs080n');
     await asked[0].says({ needs: NEEDS, out: {} });
@@ -91,7 +99,7 @@ it('can be left at those that were tried, and one that didn’t load can be trie
 describe('it says why there is nothing to compare', () => {
   it('where nothing comes, or it can’t be worked out', async () => {
     const [none, broken] = [begun(), begun()];
-    await none.asked[0].says({ needs: [], out: {} });
+    await none.asked[0].says({ needs: [], out: {}, none: 'Nothing comes that it could take.' });
     await broken.asked[0].fails('offline');
     expect([none.all.now!.needs, none.asked.length, broken.all.now!.needs]).toEqual(['Nothing comes that it could take.', 1, 'That didn’t work out: offline']);
   });

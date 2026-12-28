@@ -7,7 +7,7 @@ import type { EffectorKind } from '../robot/schema/types';
 import { PURPOSES, type PurposeId } from './table';
 
 /** "an orbital sander" */
-function named(kind: EffectorKind): string {
+export function named(kind: EffectorKind): string {
   const name = EFFECTOR_KINDS[kind].label.toLowerCase();
   return `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
 }

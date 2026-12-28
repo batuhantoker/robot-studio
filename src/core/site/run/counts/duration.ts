@@ -1,4 +1,4 @@
-/** Lengths of time as the user reads them. */
+/** Lengths of time, and how often something happens, as the user reads them. */
 
 /** On a clock: "0:42 min", "1:22 h". */
 export function clock(seconds: number): string {
@@ -9,3 +9,6 @@ export function clock(seconds: number): string {
 /** How long something takes: "1.7 s", "58 s", "9:10 min". */
 export const duration = (seconds: number): string =>
   seconds < 9.95 ? `${+seconds.toFixed(1)} s` : seconds < 99.5 ? `${Math.round(seconds)} s` : clock(Math.round(seconds));
+
+/** So many an hour: "160", "6.5". */
+export const hourly = (rate: number): string => String(rate < 9.95 ? +rate.toFixed(1) : Math.round(rate));

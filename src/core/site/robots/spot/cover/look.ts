@@ -21,13 +21,12 @@ interface Seen extends Place {
   worth: number;
 }
 
-/** The best first. `worth` says how good it is where it has just been put, 0 where it gets to nothing. `shut` is whether something stood in the way elsewhere. */
+/** The best first. `worth` says how good it is where it has just been put, 0 where it gets to nothing. Where there are none, `shut` is whether it would get to something at a place that isn't free. */
 export function placesOver({ arm, foot, up, bolted }: Seeker, patch: Patch, held: Spot, floor: Floor, goes: (to: Place) => void, worth: () => number): { places: Place[]; shut: boolean } {
   const long = lengthOf(arm, arm.ready), reach = new Reach(arm, long), { origins } = chainFrames(arm.chain, arm.ready), high = up + origins[Math.min(1, origins.length - 1)][2];
   const to = { R: rodrigues([0, 0, 1], held.yaw), p: [held.x, held.y, 0] as Vec3 }, all = ENDS.flatMap((v) => ENDS.map((u) => patch.at(u, v))), points = all.map(({ p }) => applyTransform(to, p));
   const middle = scale(points.reduce(add), 1 / points.length), faces = applyTransform({ ...to, p: [0, 0, 0] }, all.map(({ n }) => n).reduce(add));
-  const seen = new Map<string, Seen | null>();
-  let shut = false;
+  const seen = new Map<string, Seen | null>(), taken: Place[] = [];
 
   const looks = (...is: Seen['is']) => {
     const key = is.join(), [x, y, stand] = is.map((v) => v / GRID), off = sub([x, y, high + stand], middle);
@@ -35,9 +34,8 @@ export function placesOver({ arm, foot, up, bolted }: Seeker, patch: Patch, held
     seen.set(key, null);
     // Neither from behind it nor from too far away.
     if (norm(off) > long || dot(off, faces) <= 0) return;
-    const at = reach.feet(x, y, points.map((p) => Math.atan2(p[1] - y, p[0] - x))).find((s) => floor.isFree(s, foot, stand));
-    shut ||= !at;
-    if (!at) return;
+    const feet = reach.feet(x, y, points.map((p) => Math.atan2(p[1] - y, p[0] - x))), at = feet.find((s) => floor.isFree(s, foot, stand));
+    if (!at) return void taken.push(...feet.slice(0, 1).map((s) => ({ at: s, stand })));
     goes({ at, stand });
     seen.set(key, { is, at, stand, worth: worth() });
   };
@@ -48,5 +46,6 @@ export function placesOver({ arm, foot, up, bolted }: Seeker, patch: Patch, held
     if (by === STEPS[0]) for (const x of span(middle[0])) for (const y of span(middle[1])) for (let stand = 0; stand <= HIGH * GRID; stand += by) looks(x, y, stand);
     else for (const { is: [x, y, stand] } of best().slice(0, BEST)) for (const dx of round) for (const dy of round) for (const dz of round) looks(x + dx, y + dy, stand + dz);
   }
-  return { places: best(), shut };
+  const places = best(), gets = (to: Place) => (goes(to), worth() > 0);
+  return { places, shut: !places.length && taken.some(gets) };
 }

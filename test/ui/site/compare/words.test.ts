@@ -4,7 +4,7 @@ import type { Compared, Listed } from '@/app/site/compare/comparison';
 import type { Able, Unable } from '@/app/site/compare/tried';
 import type { Total } from '@/core/cost/types';
 import type { Need } from '@/core/site/robots/spot/needs';
-import { jobOf, leftOf, priceOf, saysOf, shownIn, siteOf, toldOf, unableIn } from '@/ui/site/compare/words';
+import { aboutOf, jobOf, leftOf, priceOf, saysOf, shownIn, siteOf, toldOf, unableIn } from '@/ui/site/compare/words';
 
 const cost = (low: number, more: Partial<Total> = {}): Total => ({ low, high: 2 * low, estimate: false, unpriced: 0, ...more });
 const able = (arm: string, rate: number, low: number): Able => ({ arm, title: arm, rate, works: 0.4, verdict: `${arm} keeps up.`, place: { at: { x: 0, y: 0, yaw: 0 }, stand: 0 }, parts: [], cost: cost(low) });
@@ -17,6 +17,15 @@ describe('an arm', () => {
     expect([undefined, 'waits', 'runs', able('a', 162.6, 2000), unable('a'), { fails: 'offline' }].map((goes) => Object.values(toldOf({ goes: goes as Listed['goes'], cost: cost(1000) })))).toEqual([
       ['Waits', '$1,000 to 2,000', 'waits'], ['Waits', '$1,000 to 2,000', 'waits'], ['Trying…', '$1,000 to 2,000', 'runs'], ['163 an hour', '$2,000 to 4,000', 'able'], ['Can’t', 'Touches Press with its a', 'unable'], ['Not tried', 'That didn’t work out: offline', 'unable'],
     ]);
+  });
+
+  it('that is slow has a tenth more to its pace', () => {
+    expect([6.49, 9.94, 9.96, 16.2].map((rate) => toldOf({ goes: able('a', rate, 1), cost: cost(1) }).makes)).toEqual(['6.5 an hour', '9.9 an hour', '10 an hour', '16 an hour']);
+  });
+
+  it('tells how much of a part it gets done, where that is its job', () => {
+    expect(aboutOf(able('a', 90, 1000), 'vacuum_pad')).toBe('a keeps up. The robot is at work 40% of the time.');
+    expect(aboutOf({ ...able('a', 90, 1000), gets: 0.984 }, 'spray_gun')).toBe('a keeps up. It gets 98% of the part painted. The robot is at work 40% of the time.');
   });
 
   it('isn’t said to be cheap where the price of a part of it isn’t known', () => {
@@ -53,5 +62,6 @@ describe('all of them together', () => {
 
 it('says what they are tried with, and whose prices those are', () => {
   expect(jobOf(now([]))).toBe('The job: from Belt to Pallet, with a vacuum pad. Each arm stands where it does that best, and the stage runs with it for 10 minutes.');
+  expect(jobOf({ does: 'sanding the part on Part holder', tool: 'sander' })).toBe('The job: sanding the part on Part holder, with an orbital sander. Each arm stands where it does that best, and the stage runs with it until it has done a whole part.');
   expect(siteOf('https://www.shop.example/arms/ur10e?x=1')).toBe('shop.example');
 });

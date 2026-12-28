@@ -1,6 +1,7 @@
 /** What is said of stages where robots go all over parts, alone and beside a line. */
 import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
+import { lastOn } from '@/core/site/run/counts/covered';
 import { duration } from '@/core/site/run/counts/duration';
 import type { Covers } from '@/core/site/surface/finishes';
 import type { Work } from '@/core/site/surface/work';
@@ -28,9 +29,9 @@ describe('a stage where robots go all over parts', () => {
 
   it('is at its first part, and then says where the time goes', () => {
     const plant = planned([holder(1)], 'sands1', 'paints1');
-    expect(said(plant)).toBe('The first part is being worked on.');
+    expect([said(plant), lastOn(plant, 'holder-1')]).toEqual(['The first part is being worked on.', null]);
     ahead(plant, 200);
-    const last = (plant.memory('holder-1') as Work).last!;
+    const last = lastOn(plant, 'holder-1')!;
     expect(Math.abs(plant.tally.of('holder-1').every! - last.took)).toBeLessThan(0.6);
     expect(said(plant)).toBe(`[Part holder] takes ${duration(last.took)} a part, ${duration(last.past[0].took)} of it for sanding.`);
   });
@@ -59,5 +60,6 @@ describe('a stage where robots go all over parts', () => {
     const both = ahead(planned([holder(1), ...line], 'sands1'), 120);
     expect(said(alone)).toMatch(/ sets the pace: /);
     expect(said(both)).toMatch(/ sets the pace of its line: /);
+    expect([lastOn(both, 'belt-1'), lastOn(both, 'gone'), !!lastOn(both, 'holder-1')]).toEqual([null, null, true]);
   });
 });

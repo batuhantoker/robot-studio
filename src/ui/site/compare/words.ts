@@ -1,11 +1,15 @@
 /** How a comparison of arms is told. */
 import { advice } from '../../../app/site/compare/advice';
 import { type Compared, type Listed, busyIn, nextIn, triedIn } from '../../../app/site/compare/comparison';
-import { type Tried, type Unable, isAble } from '../../../app/site/compare/tried';
+import { type Able, type Tried, type Unable, isAble } from '../../../app/site/compare/tried';
 import { STRETCH } from '../../../app/site/trial/counts';
-import { sum } from '../../../core/cost/words';
 import type { Total } from '../../../core/cost/types';
-import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
+import { sum } from '../../../core/cost/words';
+import { named } from '../../../core/purpose/work';
+import { hourly } from '../../../core/site/run/counts/duration';
+import { DONE } from '../../../core/site/surface/finishes';
+import { coversBy } from '../../../core/site/surface/tools';
+import type { EffectorKind } from '../../../core/robot/schema/types';
 
 /** Robots are compressed for the way, to about so much of their size. */
 const PACKED = 0.4;
@@ -24,11 +28,17 @@ export function toldOf({ goes, cost }: Pick<Listed, 'goes' | 'cost'>): Told {
   if (!goes || goes === 'waits') return { makes: 'Waits', says: priceOf(cost), look: 'waits' };
   if (goes === 'runs') return { makes: 'Trying…', says: priceOf(cost), look: 'runs' };
   if ('fails' in goes) return { makes: 'Not tried', says: `That didn’t work out: ${goes.fails}`, look: 'unable' };
-  return isAble(goes) ? { makes: `${Math.round(goes.rate)} an hour`, says: priceOf(goes.cost), look: 'able' } : { makes: 'Can’t', says: goes.why, look: 'unable' };
+  return isAble(goes) ? { makes: `${hourly(goes.rate)} an hour`, says: priceOf(goes.cost), look: 'able' } : { makes: 'Can’t', says: goes.why, look: 'unable' };
 }
 
 export const jobOf = ({ does, tool }: Pick<Compared, 'does' | 'tool'>): string =>
-  `The job: ${does}, with a ${EFFECTOR_KINDS[tool].label.toLowerCase()}. Each arm stands where it does that best, and the stage runs with it for ${STRETCH} minutes.`;
+  `The job: ${does}, with ${named(tool)}. Each arm stands where it does that best, and the stage runs with it ${coversBy(tool) ? 'until it has done a whole part' : `for ${STRETCH} minutes`}.`;
+
+/** What there is to say of one that can do it, once it is opened. */
+export function aboutOf({ verdict, works, gets }: Pick<Able, 'verdict' | 'works' | 'gets'>, tool: EffectorKind): string {
+  const covers = coversBy(tool), share = (v: number) => `${Math.round(100 * v)}%`;
+  return [verdict, covers && gets !== undefined && `It gets ${share(gets)} of the part ${DONE[covers.does][1]}.`, `The robot is at work ${share(works)} of the time.`].filter(Boolean).join(' ');
+}
 
 /** Those that can't do it, by their names. */
 export const unableIn = (now: Compared): Unable[] =>

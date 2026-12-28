@@ -24,6 +24,11 @@ describe('one stage', () => {
     ]);
   });
 
+  it('tells what came of the last part where one is worked on all over', () => {
+    const last = { past: [{ does: 'sand', took: 200, share: 0.991 }, { does: 'paint', took: 60, share: 0.45 }], took: 290 } as const, lines = told(result({ rate: 6.51, things: [did('Part holder', 3, 0.9, { last: { ...last, past: [...last.past] } })] })).split('\n');
+    expect([lines[2], ...lines.slice(-3)]).toEqual(['6.5 parts an hour', 'Part holder: the last part was 99% sanded and 45% painted, in 4:50 min.', '', 'The robot touches nothing.']);
+  });
+
   it('says what went wrong, but not what the verdict has said', () => {
     const verdict = 'UR10e can’t reach Mill.', text = told(result({ verdict, turned: 2, takes: null, touches: [{ robot: 'UR10e', part: 'forearm', touches: 'Fence', at: 75 }, { robot: 'UR10e', part: 'base', touches: 'Rack', at: 1 / 64 }], problems: [verdict, 'Operator waits'], things: [did('Press', 0, 0, { off: 1, waits: 0 })] }));
     expect(text).toContain('21 came in, 20 went out, 2 turned down, 3 on the way\n');

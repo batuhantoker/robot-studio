@@ -42,8 +42,11 @@ export function partsOf({ arm, title, base, tool, stand }: Bought): Part[] {
   ];
 }
 
-/** What has to be said of an arm that is counted without a fence. */
-export const unfenced = (arm: string): string => (armPart(arm)?.speeds?.cobot ? 'No fence is in it, as this arm is made to work beside people. A risk assessment has to confirm that.' : '');
+/** What has to be said of an arm that is counted without a fence, and of one that sprays paint; '' where that is nothing. */
+export function warned(arm: string, tool: EffectorKind): string {
+  const unfenced = armPart(arm)?.speeds?.cobot && 'No fence is in it, as this arm is made to work beside people. A risk assessment has to confirm that.';
+  return [unfenced, tool === 'spray_gun' && 'Where paint mist could catch fire, the arm has to be explosion-proof.'].filter(Boolean).join(' ');
+}
 
 export function totalOf(parts: readonly Part[]): Total {
   const known = parts.map((p) => p.price).filter((p): p is Price => !!p), sum = (of: 'low' | 'high') => known.reduce((s, p) => s + p[of], 0);

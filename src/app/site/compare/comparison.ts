@@ -1,15 +1,13 @@
 /** Which arm does the job of a robot best: the cheapest that may be able to do it are tried first, and more when they are asked for. */
-import { armFit } from '../../../cad/assembly/mjcf/mounts';
 import { partsOf, totalOf } from '../../../core/cost/robot';
 import type { Total } from '../../../core/cost/types';
-import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { layout } from '../../../core/site/layout';
 import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Site } from '../../../core/site/types';
 import { STRETCH } from '../trial/counts';
 import type { Shelf } from '../trial/open';
-import { type Arm, armsIn, doesOf, toolOf } from './arms';
+import { type Arm, armsIn, boughtFor, doesOf, toolOf } from './arms';
 import type { Aside } from './aside/aside';
 import type { Tried, Unable } from './tried';
 
@@ -29,7 +27,7 @@ export interface Compared {
   /** As it was when it was asked about. */
   site: Site;
   shelf: Shelf;
-  /** The place whose job it is, what that is, and what they all hold things with. */
+  /** The place whose job it is, what that is, and what they all do it with. */
   key: string;
   does: string;
   tool: EffectorKind;
@@ -63,14 +61,14 @@ export class Comparison {
   /** `here` is the arm that has the job now. */
   async start(site: Site, shelf: Shelf, key: string, here: string | null): Promise<void> {
     this.aside.stop();
-    const { entry = '', set } = site.robots!.find((r) => r.key === key)!, tool = toolOf(entry, shelf.own), arms = armsIn(shelf);
-    const its: Compared = { site, shelf, key, tool, does: doesOf(layout(site), set), needs: null, arms: [], out: [], many: this.many };
+    const { entry = '', set } = site.robots!.find((r) => r.key === key)!, tool = toolOf(entry, set, shelf.own), arms = armsIn(shelf);
+    const its: Compared = { site, shelf, key, tool, does: doesOf(layout(site), set, tool), needs: null, arms: [], out: [], many: this.many };
     this.now = its;
     this.changed();
     const job = await this.aside.ask('job', { site, key, tool, arms: arms.map((a) => a.id) }, shelf).catch((e: Error) => e.message);
     if (this.now !== its) return;
     if (typeof job === 'string') its.needs = `That didn’t work out: ${job}`;
-    else if (!job.needs.length) its.needs = 'Nothing comes that it could take.';
+    else if (job.none) its.needs = job.none;
     else {
       its.needs = job.needs;
       its.out = arms.filter((a) => job.out[a.id]).map(({ id, title }) => ({ arm: id, title, why: job.out[id] }));
@@ -107,8 +105,8 @@ export class Comparison {
   }
 
   private listed(arms: readonly Arm[], { tool, shelf }: Compared): Listed[] {
-    const sizes = new Map(shelf.robots.map((r) => [r.id, r.size_mb ?? 0])), { label } = EFFECTOR_KINDS[tool];
-    const all = arms.map((a): Listed => ({ ...a, megabytes: sizes.get(a.id)!, cost: totalOf(partsOf({ arm: a.id, title: a.title, tool: { kind: tool, label, size: armFit(a.id)!.size }, stand: 0 })) }));
+    const sizes = new Map(shelf.robots.map((r) => [r.id, r.size_mb ?? 0]));
+    const all = arms.map((a): Listed => ({ ...a, megabytes: sizes.get(a.id)!, cost: totalOf(partsOf({ arm: a.id, title: a.title, tool: boughtFor(a.id, tool), stand: 0 })) }));
     // Where nothing is known of either, the difference isn't a number.
     return all.sort((a, b) => middle(a.cost) - middle(b.cost) || a.title.localeCompare(b.title));
   }

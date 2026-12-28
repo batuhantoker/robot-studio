@@ -8,7 +8,7 @@
     "tools": ["sander"],
     "pushes": true,
     "load": { "is": [1.36, 2.04, 6.8], "source": "https://www.ati-ia.com/app_content/Documents/9610-50-1035.pdf", "note": "13.3 to 66.7 N, for a sander of 2.68 kg. The usual 20 N is chosen here." },
-    "pace": { "is": null, "note": "Depends on the paper and the paint; no maker of a sander states one." },
+    "pace": { "is": [0.05, 0.15], "source": "https://cobotfloor.com/blog/robotic-sanding/", "note": "What a guide says to start with. The paper and the paint decide; no maker of a sander states one." },
     "robots": [
       { "build": "armor-husky.ur5e.sander.-60.0.0.2039", "says": "For a light finish, as between two coats of paint." },
       { "build": "armor-husky.kuka_iiwa14.sander.-205.0.0.4077", "says": "For raw wood and bare metal, which take a firm push." },

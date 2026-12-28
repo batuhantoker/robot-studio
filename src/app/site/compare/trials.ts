@@ -19,7 +19,7 @@ import type { Able } from './tried';
 
 /** What has a say in how a job goes besides the arm that does it and where that stands. */
 const besides = ({ id, items, robots = [] }: Site, key: string, { own }: Shelf): string =>
-  JSON.stringify([id, items, robots.map((r) => (r.key === key ? [toolOf(r.entry ?? '', own), { ...r.set, stand: 0 }] : r))]);
+  JSON.stringify([id, items, robots.map((r) => (r.key === key ? [toolOf(r.entry ?? '', r.set, own), { ...r.set, stand: 0 }] : r))]);
 
 const NEAR = 0.005;
 const stands = ({ at, set }: Placement, { at: to, stand }: Place): boolean => Math.max(Math.hypot(at.x - to.x, at.y - to.y), Math.abs(turned(at.yaw - to.yaw)), Math.abs(Number(set?.stand ?? 0) - stand)) < NEAR;

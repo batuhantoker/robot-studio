@@ -7,7 +7,7 @@ import type { Placement, Site } from '@/core/site/types';
 import { attempts, compareTold, withBest, written } from '../../../scripts/stage/compare';
 import { partsTold } from '../../../scripts/stage/cost';
 import { away, feed } from '../../support/site/arms';
-import { site } from '../../support/site/made';
+import { item, site } from '../../support/site/made';
 
 const arm = (id: string, title: string, payload: number | null = 10): Arm => ({ id, title, payload, reach: 1 });
 const ARMS = [arm('armor-kuka-kr16', 'KUKA KR 16-2', 16), arm('armor-kuka-kr6', 'KUKA KR 6'), arm('armor-ur10e', 'UR10e', 12.5), arm('armor-par6', 'PAR6', null)];
@@ -71,6 +71,17 @@ describe('what it comes down to', () => {
     expect(told(KUKA).slice(4, 8)).toEqual(['', 'With it: KUKA KR 16-2 keeps up.', '', 'KUKA KR 16-2  $60,000 to 90,000  With its controller.']);
     expect(told(NO)).toEqual(['Line: from Belt to Belt 2, 10 min each', '', 'None of them can do it.', '', '1 can’t do it:', '  Can’t reach Belt: PAR6.']);
   });
+});
+
+it('tells of a part that is worked on all over how much of it gets done', () => {
+  const over = { site: { ...one.site, items: [item('holder-1', 0, 0)], robots: [robot('main', 'cad:armor-ur10e&tool=spray_gun', { on: 'holder-1' })] }, minutes: 10 }, [paints] = attempts(over, ARMS, ['ur10e']);
+  expect(paints).toMatchObject({ tool: 'spray_gun', needs: [] });
+  const [title, , head, first, , , , , ...rest] = compareTold(paints, [{ ...able('armor-ur10e', 'UR10e', 8.53, 50000), gets: 0.973 }], ARMS).split('\n');
+  expect([title, head, first]).toEqual(['Line: painting the part on Part holder, until a whole one is done', '       an hour  done    lifts  place            stand    costs', 'UR10e      8.5   97%  12.5 kg  [1.2, -0.5, 90]         $50,000']);
+  expect(rest.join(' ')).toMatch(/has to confirm that\. Where paint mist could catch fire, the arm has to be explosion-proof\.$/);
+  // Those that get to too little of it are in one line, whoever comes nearest first.
+  const short = (title: string, share: number): Tried => ({ arm: title, title, why: `Gets only ${share}% of the part painted` });
+  expect(compareTold(paints, [NO, short('KUKA KR 6', 85), short('UR3', 93)], ARMS).split('\n').slice(-3)).toEqual(['3 can’t do it:', '  Gets only this much of the part painted: UR3 (93%), KUKA KR 6 (85%).', '  Can’t reach Belt: PAR6.']);
 });
 
 it('writes places down as the file of a stage has them', () => {

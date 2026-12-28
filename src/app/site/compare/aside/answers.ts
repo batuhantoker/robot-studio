@@ -3,16 +3,18 @@ import type { EffectorKind } from '../../../../core/robot/schema/types';
 import { layout } from '../../../../core/site/layout';
 import type { Place } from '../../../../core/site/robots/spot/look';
 import type { Need } from '../../../../core/site/robots/spot/needs';
+import { coversBy } from '../../../../core/site/surface/tools';
 import type { Site } from '../../../../core/site/types';
 import type { Shelf } from '../../trial/open';
 import { jobOn, spotFor } from '../../trial/spot';
 import { ruledOut } from '../ahead';
+import { overOf, ruledOver } from '../over';
 import { type Attempt, type Tried, tried } from '../tried';
 
 /** What is asked for, and what comes of it. */
 export interface Asks {
-  /** What the job of a robot asks of an arm, and why some of these can't do it. */
-  job: { of: { site: Site; key: string; arms: readonly string[]; tool: EffectorKind }; gives: { needs: Need[]; out: Record<string, string> } };
+  /** What the job of a robot asks of an arm, and why some of these can't do it; or that there is nothing to do. */
+  job: { of: { site: Site; key: string; arms: readonly string[]; tool: EffectorKind }; gives: { needs: Need[]; out: Record<string, string>; none?: string } };
   /** How one arm does. */
   arm: { of: Attempt; gives: Tried };
   /** Where a robot of the stage does its job best, or why it can't do it. */
@@ -23,8 +25,9 @@ export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], shelf: Shelf) => 
 
 export const answers: Answers = {
   async job({ site, key, arms, tool }) {
-    const needs = jobOn(site, key), its = layout(site);
-    return { needs, out: Object.fromEntries(needs.length ? arms.map((arm) => [arm, ruledOut(its, arm, tool, needs)]).filter(([, why]) => why) : []) };
+    const its = layout(site), over = overOf(site, key, tool), needs = over ? [] : jobOn(site, key);
+    if (!over && !needs.length) return { needs, out: {}, none: coversBy(tool) ? 'There is no part that it could work on.' : 'Nothing comes that it could take.' };
+    return { needs, out: Object.fromEntries(arms.map((arm) => [arm, over ? ruledOver(arm, tool, over) : ruledOut(its, arm, tool, needs)]).filter(([, why]) => why)) };
   },
   arm: tried,
   place: ({ site, key }, shelf) => spotFor(site, key, shelf),

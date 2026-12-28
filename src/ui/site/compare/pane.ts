@@ -67,7 +67,7 @@ export function comparePane({ trials, see, undo, note }: Comparing): HTMLElement
     hide(rest, stale || !busy);
     hide(again, !stale);
     const shown = shownIn(now, here), most = Math.max(1, ...able.map((a) => a.rate));
-    for (const a of shown) rowOf(a).show(a, { here: a.id === here, there: typeof a.goes === 'object' && 'place' in a.goes && trials.isThere(a.goes), best: a.id === its?.arm, most, stale, open: open === a.id });
+    for (const a of shown) rowOf(a).show(a, { tool: now.tool, here: a.id === here, there: typeof a.goes === 'object' && 'place' in a.goes && trials.isThere(a.goes), best: a.id === its?.arm, most, stale, open: open === a.id });
     const els = shown.map((a) => rows.get(a.id)!.el);
     if (els.length !== list.childElementCount || els.some((e, i) => e !== list.children[i])) list.replaceChildren(...els);
     hide(next, !after);

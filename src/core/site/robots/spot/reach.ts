@@ -1,6 +1,7 @@
 /** How an arm stands over what is round it with its tool straight down, by how far out and how high that is. What has been worked out is kept. */
 import { chainFrames } from '../../../chain/kinematics/frames';
 import type { Vec3 } from '../../../math/linear/vec';
+import { FINE, stepped } from '../../edit/snap/grid';
 import { out, turned } from '../../frames';
 import type { Spot } from '../../types';
 import type { Arm } from '../arm/types';
@@ -42,12 +43,12 @@ export class Reach {
     this.turns = first.type === 'hinge' && Math.abs(way[2]) > 0.99 ? { half: (hi - lo) / 2, middle: this.front + Math.sign(way[2]) * ((lo + hi) / 2 - ready[0]) } : null;
   }
 
-  /** Where its foot could be with its first joint there, for that to turn to all of these ways. */
+  /** Where its foot could be with its first joint about there, for that to turn to all of these ways. */
   feet(x: number, y: number, ways: readonly number[]): Spot[] {
     const { turns, axis: [ax, ay] } = this;
     if (!turns) return [];
     const { middle, wide } = fan(ways), play = turns.half - STOPS - wide / 2, best = middle - turns.middle;
-    return SQUARES.map((by) => Math.round(best / by) * by).filter((yaw) => Math.abs(yaw - best) <= play).map((yaw) => out({ x, y, yaw: turned(yaw) }, { x: -ax, y: -ay, yaw: 0 }));
+    return SQUARES.map((by) => Math.round(best / by) * by).filter((yaw) => Math.abs(yaw - best) <= play).map((yaw) => { const at = out({ x, y, yaw: turned(yaw) }, { x: -ax, y: -ay, yaw: 0 }); return { ...at, x: stepped(at.x, FINE), y: stepped(at.y, FINE) }; });
   }
 
   /** Its pose with the tool so far out from its first joint and so high in its own frame, facing the way it is ready; null where it doesn't get. */

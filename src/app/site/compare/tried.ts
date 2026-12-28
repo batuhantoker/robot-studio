@@ -1,8 +1,6 @@
 /** Another arm in the place of a robot on a stage: where it would stand, what the stage makes with it then, and what it costs. */
-import { armFit } from '../../../cad/assembly/mjcf/mounts';
 import { partsOf, totalOf } from '../../../core/cost/robot';
 import type { Part, Total } from '../../../core/cost/types';
-import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { CAD } from '../../../core/site/file/write';
 import { layout } from '../../../core/site/layout';
@@ -15,6 +13,8 @@ import type { Shelf } from '../trial/open';
 import { type Result, trial } from '../trial/run';
 import { movedTo, spotFor } from '../trial/spot';
 import { ruledOut } from './ahead';
+import { boughtFor } from './arms';
+import { doneOver, overOf, ruledOver } from './over';
 
 export interface Attempt {
   site: Site;
@@ -23,7 +23,7 @@ export interface Attempt {
   /** By its id in the catalogue, and what it wears. */
   arm: string;
   tool: EffectorKind;
-  /** What the job asks for: the same for all of them. */
+  /** What a job asks for that brings things from place to place: the same for all of them. */
   needs: Need[];
   minutes: number;
 }
@@ -37,6 +37,8 @@ export interface Able extends Named {
   place: Place;
   /** Parts an hour from the stage, or what the robot brings where none leave it. */
   rate: number;
+  /** The share of a part that it gets done, where it goes all over one. */
+  gets?: number;
   /** The share of its time that it is at work. */
   works: number;
   /** What sets the pace then, or is missing. */
@@ -65,10 +67,11 @@ export function trouble({ robots, touches }: Pick<Result, 'robots' | 'touches'>,
 }
 
 export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, shelf: Shelf): Promise<Tried> {
-  const title = cadTitle(shelf.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), place = ruledOut(layout(site), arm, tool, needs) || await spotFor(its, key, shelf, needs);
+  const title = cadTitle(shelf.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), over = overOf(site, key, tool), place = (over ? ruledOver(arm, tool, over) : ruledOut(layout(site), arm, tool, needs)) || await spotFor(its, key, shelf, needs);
   if (typeof place === 'string') return { arm, title, why: place };
-  const result = await trial(movedTo(its, key, place), shelf, { minutes }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!, why = trouble(result, key);
-  if (why) return { arm, title, why };
-  const parts = partsOf({ arm, title, tool: { kind: tool, label: EFFECTOR_KINDS[tool].label, size: armFit(arm)!.size }, stand: place.stand });
-  return { arm, title, place, rate: went ? rate : (60 * brought) / minutes, works, verdict, parts, cost: totalOf(parts) };
+  const result = await trial(movedTo(its, key, place), shelf, { minutes, until: over?.id }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!;
+  const did = trouble(result, key) ?? (over ? doneOver(result, over) : { rate: went ? rate : (60 * brought) / minutes });
+  if (typeof did === 'string') return { arm, title, why: did };
+  const parts = partsOf({ arm, title, tool: boughtFor(arm, tool), stand: place.stand });
+  return { arm, title, place, ...did, works, verdict, parts, cost: totalOf(parts) };
 }

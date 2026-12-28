@@ -1,7 +1,9 @@
 /** What was counted, for reading in a terminal. */
 import type { Did } from '@/app/site/trial/counts';
 import type { Result } from '@/app/site/trial/run';
-import { clock, duration } from '@/core/site/run/counts/duration';
+import { listed } from '@/core/site/file/read';
+import { clock, duration, hourly } from '@/core/site/run/counts/duration';
+import { DONE } from '@/core/site/surface/finishes';
 
 /** Columns as wide as their widest cell. `sides` has a letter for each: `l` where its text begins at the left, `r` for numbers. */
 export function table(rows: readonly (readonly string[])[], sides: string): string {
@@ -35,16 +37,21 @@ function shares(all: readonly Did[]): string {
   return table([['', 'parts', 'working', 'waiting', 'held up', ...(off ? ['off'] : [])], ...all.map(row)], off ? 'lrrrrr' : 'lrrrr');
 }
 
+/** What came of the last part that was worked on at each place for that. */
+const lastTold = (all: readonly Did[]): string[] =>
+  all.flatMap(({ name, last }) => (last ? [`${name}: the last part was ${listed(last.past.map((d) => `${percent(d.share)} ${DONE[d.does][1]}`))}, in ${duration(last.took)}.`] : []));
+
 /** All about one stage. */
 export function told(r: Result): string {
-  const { robots, people, things, turned } = r, all = [...robots, ...people, ...things], wrong = troubles(r);
+  const { robots, people, things, turned } = r, all = [...robots, ...people, ...things], wrong = troubles(r), last = lastTold(things);
   const parts = [`${r.came} came in`, `${r.went} went out`, ...(turned ? [`${turned} turned down`] : []), `${r.onTheWay} on the way`].join(', ');
   return [
     `${r.name}, ${r.minutes} min`, '',
-    `${Math.round(r.rate)} parts an hour`,
+    `${hourly(r.rate)} parts an hour`,
     `${parts}${r.takes === null ? '' : `; one takes ${duration(r.takes)}`}`,
     r.verdict, '',
     ...(all.length ? [shares(all), ''] : []),
+    ...(last.length ? [...last, ''] : []),
     ...(wrong.length ? wrong : robots.length && !r.problems.length ? [`${robots.length > 1 ? 'The robots touch' : 'The robot touches'} nothing.`] : []),
   ].join('\n').trimEnd();
 }
@@ -52,7 +59,7 @@ export function told(r: Result): string {
 /** Several, side by side. */
 export function compared(all: readonly Result[]): string {
   const rows = all.flatMap((r) => (r.robots.length ? r.robots : [null]).map((d, i) =>
-    [...(i ? ['', '', ''] : [r.name, String(Math.round(r.rate)), String(r.went)]), ...(d ? [d.name, String(d.parts), percent(d.works)] : ['', '', ''])]));
+    [...(i ? ['', '', ''] : [r.name, hourly(r.rate), String(r.went)]), ...(d ? [d.name, String(d.parts), percent(d.works)] : ['', '', ''])]));
   const wrong = all.flatMap((r) => troubles(r).map((t) => `${r.name}: ${t}`));
   return [
     `${[...new Set(all.map((r) => r.minutes))].join(', ')} min each`, '',

@@ -6,7 +6,7 @@ import { duration } from './duration';
 import type { Verdict } from './verdict';
 
 /** Less of a part than this is too little. */
-const MOST = 0.95;
+export const ENOUGH = 0.95;
 
 /** The things that hold such parts. */
 export const holders = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] => [...items].filter(([, p]) => p.kind.surface).map(([id]) => id);
@@ -14,13 +14,16 @@ export const holders = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] 
 /** The robots that are there for them. */
 export const finishers = ({ layout: { items, site: { robots = [] } } }: Pick<Plant, 'layout'>): string[] => robots.filter((r) => items.get(String(r.set?.on))?.kind.surface).map((r) => r.key);
 
-const lastOf = (plant: Plant) => holders(plant).flatMap((id) => { const { last } = plant.memory(id) as Work; return last ? [{ id, ...last }] : []; });
+/** What came of the last part that was done with there; null before that, and where none are worked on. */
+export const lastOn = (plant: Plant, id: string): Work['last'] => (plant.layout.items.get(id)?.kind.surface ? (plant.memory(id) as Work).last : null);
+
+const lastOf = (plant: Plant) => holders(plant).flatMap((id) => { const last = lastOn(plant, id); return last ? [{ id, ...last }] : []; });
 
 /** One where nobody works, or whose parts go before they are done. */
 export function lacking(plant: Plant): Verdict | null {
   const { robots = [] } = plant.layout.site, idle = holders(plant).find((id) => !robots.some((r) => r.set?.on === id));
   if (idle) return { words: ['Nobody works on ', { thing: idle }, '. Pick a robot and set what it works on.'] };
-  const [worst] = lastOf(plant).flatMap(({ id, past }) => past.map((d) => ({ id, ...d }))).filter(({ share }) => share < MOST).sort((a, b) => a.share - b.share);
+  const [worst] = lastOf(plant).flatMap(({ id, past }) => past.map((d) => ({ id, ...d }))).filter(({ share }) => share < ENOUGH).sort((a, b) => a.share - b.share);
   return worst ? { words: [`Only ${Math.floor(100 * worst.share)}% of a part on `, { thing: worst.id }, ` gets ${DONE[worst.does][1]}.`] } : null;
 }
 

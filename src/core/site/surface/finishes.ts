@@ -32,7 +32,7 @@ export const DONE: Readonly<Record<Does, readonly [doing: string, done: string]>
 
 /**
  * Painting robots go at 0.5 to 0.8 m/s, 0.2 m off, with each row half over the one before; a scanner for robots sees 0.31 m wide
- * from 0.3 m, sharp over 0.25 m, and goes at 0.1 to 0.8 m/s. For sanding, makers name anything from 0.015 to 0.3 m/s: this is in between.
+ * from 0.3 m, sharp over 0.25 m, and goes at 0.1 to 0.8 m/s. For sanding, a guide says to start with 0.05 to 0.15 m/s.
  * A round pad can't give the corners of a part more than a quarter to a third.
  */
 const PACE = { sand: 0.1, paint: 0.6, scan: 0.3 };

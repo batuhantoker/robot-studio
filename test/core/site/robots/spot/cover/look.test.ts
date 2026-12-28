@@ -50,9 +50,10 @@ describe('places before a part', () => {
     expect(look([HOLDER], () => 0).places).toEqual([]);
   });
 
-  it('are not where something stands, and it is told when that is so everywhere', () => {
-    const full = look([HOLDER, item('bench-1', 1.9, 2.4, 0.4, { length: 3, depth: 0.8 })]), off = ({ at }: Place) => Math.abs((at.x - 1.9) * Math.cos(0.4) + (at.y - 2.4) * Math.sin(0.4));
-    expect(full.shut).toBe(true);
+  it('are not where something stands, and it is told when only those would do', () => {
+    const items = [HOLDER, item('bench-1', 1.9, 2.4, 0.4, { length: 3, depth: 0.8 })], full = look(items), off = ({ at }: Place) => Math.abs((at.x - 1.9) * Math.cos(0.4) + (at.y - 2.4) * Math.sin(0.4));
     expect([Math.min(...places.map(off)) < 0.1, Math.min(...full.places.map(off)) > 0.4]).toEqual([true, true]);
+    const inBench = look(items, (to) => Number(off(to) < 0.3)), nowhere = look(items, () => 0);
+    expect([full, inBench, nowhere].map(({ shut, places: { length } }) => [shut, length > 0])).toEqual([[false, true], [true, false], [false, false]]);
   });
 });

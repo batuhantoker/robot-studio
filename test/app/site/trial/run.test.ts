@@ -6,7 +6,7 @@ import { over, siteFrom } from '@/core/site/file/read';
 import { type SiteFile, fileOf } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
-import { chain, site } from '../../../support/site/made';
+import { chain, item, site } from '../../../support/site/made';
 
 /** A box every 5 s, along a belt and out. */
 const line = (...more: Parameters<typeof chain>[1][]) => site(...chain({ x: 0, y: 0, yaw: 0 }, ['infeed-1', { what: 'box', every: 5 }], ['belt-1', { length: 2 }], ...more, ['outfeed-1', {}]));
@@ -29,6 +29,12 @@ describe('a stage without robots', () => {
     const r = await trial(line(), null, { minutes: 25 }), [first] = r.things;
     expect([r.minutes, Math.round(r.rate), r.went, first.parts]).toEqual([25, 720, 300, 300]);
     expect(first.works + first.waits + first.blocked + first.off).toBeCloseTo(1, 9);
+  });
+
+  it('goes on until a part is done, where it is told to, but not for ever', async () => {
+    const its = { ...line(), items: [...line().items, item('holder-1', 5, 5)] }, r = await trial(its, null, { minutes: 5, until: 'holder-1' });
+    // Nobody works on it.
+    expect([r.minutes, r.things.map((t) => !!t.last), r.went]).toEqual([65, [false, false, false], expect.closeTo(780, -1)]);
   });
 
   it('makes nothing an hour when nothing goes out', async () => {

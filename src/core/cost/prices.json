@@ -133,6 +133,14 @@
     "soft_gripper": {
       "low": 4510, "high": 4510, "source": "https://www.machinetoolproducts.com/onrobot-soft-gripper-sg-flexible-certified-food-grade-gripper-up-to-2-2kg-payload", "seen": "2026-12-27",
       "note": "Its fingers are bought separately."
+    },
+    "sander": {
+      "low": 4141, "high": 4555, "source": "https://vention.com/parts/onrobot-sander-1423", "also": ["https://automationdistribution.com/onrobot-sander-automated-electric-sander-for-collaborative-robots/"], "seen": "2026-12-28",
+      "note": "It needs OnRobot’s Compute Box, which isn’t in it."
+    },
+    "spray_gun": {
+      "low": 1691, "high": 1894, "estimate": true, "source": "https://www.sata.com/en-us/spray-guns/automatic-paint-spray-guns/", "seen": "2026-12-28",
+      "note": "No dealer shows a price for this one. SATA’s guns for robots and machines cost this much. The pump, the hoses and the booth aren’t in it."
     }
   },
   "round": {
