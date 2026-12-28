@@ -1,4 +1,5 @@
 /** The ready-made stages, in the order they are offered. */
+import { neatSpot } from '../edit/snap/grid';
 import { WEARS } from '../robots/fields';
 import { readSite } from '../saved';
 import type { Item, Placement, Site } from '../types';
@@ -19,7 +20,7 @@ export function siteOf({ name, items, robots = [], seconds = robots, places }: R
 }
 
 /** The numbers and settings of things, however they are written down. */
-const things = (items: readonly Item[]): string => JSON.stringify(readSite({ items })?.items);
+const things = (items: readonly Item[]): string => JSON.stringify(readSite({ items })?.items.map((i) => ({ ...i, at: neatSpot(i.at) })));
 
 /** Whether a stage is still just what a ready-made one was, with every robot at work as it was there, or at one of its places. */
 export const isUntouched = ({ items, robots = [] }: Site): boolean =>

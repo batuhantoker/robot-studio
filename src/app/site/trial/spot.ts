@@ -27,7 +27,7 @@ export const movedTo = (site: Site, key: string, { at, stand }: Place): Site =>
 /** What the job of the robot at the place `key` asks for, whoever does it. */
 export function jobOn(site: Site, key: string): Need[] {
   const plant = new Plant(site);
-  plant.robots = (site.robots ?? []).map((r) => bodyOf(r.key, null, r.at));
+  plant.robots = (site.robots ?? []).filter((r) => r.entry).map((r) => bodyOf(r.key, null, r.at));
   return needsOf(plant, key);
 }
 

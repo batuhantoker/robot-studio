@@ -54,6 +54,11 @@ describe.each(READY.map((r) => [r.id, r] as const))('the ready-made stage %s', (
   });
 });
 
+it('is still itself as an earlier version has saved it, with what reckoning leaves behind the last digit', () => {
+  const site = siteOf(READY[0], 'mine'), items = site.items.map((i) => (i.at.x === -3.05 ? { ...i, at: { ...i.at, x: -3.0500000000000003 } } : i));
+  expect([items.filter((i, n) => i !== site.items[n]).length, isUntouched({ ...site, items })]).toEqual([1, true]);
+});
+
 it('has another robot for the same job where the library lacks one', () => {
   for (const ready of READY.filter((r) => r.robots)) {
     const [first, second, half] = [() => true, () => false, (robot: string) => !ready.robots![0].entry!.startsWith(robot)].map((has) => siteOf(ready, 'mine', 'Mine', has)), jobOf = ({ robots }: Site) => { const { stand: _, ...job } = robots![0].set!; return job; };

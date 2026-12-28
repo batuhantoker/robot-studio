@@ -4,6 +4,7 @@ import type { Catalog } from '@/app/library/catalog';
 import { opened } from '@/app/site/trial/open';
 import { trial } from '@/app/site/trial/run';
 import { jobOn, movedTo, spotFor } from '@/app/site/trial/spot';
+import { READY, siteOf } from '@/core/site/ready/all';
 import type { Site } from '@/core/site/types';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 import { away, feed } from '../../../support/site/arms';
@@ -26,6 +27,12 @@ describe('a robot at another place', () => {
     // It is only quicker where it stands nearer.
     expect(Math.abs(other[0].times - one[0].times)).toBeLessThan(3);
     expect(jobOn({ ...across('ur10e'), robots: [{ key: 'main', at: FAR }] }, 'main')).toEqual([]);
+  });
+
+  it('is asked for the same where places are kept for others, as nobody stands there', () => {
+    const packing = siteOf(READY.find((r) => r.id === 'packing')!, 'x'), [first, ...kept] = packing.robots!;
+    expect(kept.filter((r) => !r.entry).length).toBeGreaterThan(0);
+    expect(jobOn(packing, 'main')).toEqual(jobOn({ ...packing, robots: [first] }, 'main'));
   });
 });
 

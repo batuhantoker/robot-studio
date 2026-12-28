@@ -12,13 +12,10 @@ import { item, site } from '../../../support/site/made';
 const back = (s: Site) => siteFrom(JSON.parse(textOf(fileOf(s))));
 
 describe('a stage as a file', () => {
-  it.each(READY.map((r) => [r.id, r] as const))('comes back as it was: %s', (_, ready) => {
+  it.each(READY.map((r) => [r.id, r] as const))('comes back as it was, to the last digit: %s', (_, ready) => {
     const all = siteOf(ready, 'x'), was = { ...all, robots: all.robots!.filter((r) => r.entry) }, { site: now, wrong } = back(was);
     expect(wrong).toEqual([]);
-    expect(now.items.map(({ id, kind, set }) => ({ id, kind, set }))).toEqual(was.items.map(({ id, kind, set }) => ({ id, kind, set })));
-    expect((now.robots ?? []).map(({ key, entry, set }) => ({ key, entry, set }))).toEqual(was.robots.map(({ key, entry, set }) => ({ key, entry, set })));
-    const spots = ({ items, robots = [] }: Site) => [...items, ...robots].flatMap(({ at: { x, y, yaw } }) => [x, y, Math.cos(yaw), Math.sin(yaw)]);
-    spots(now).forEach((v, i) => expect(v).toBeCloseTo(spots(was)[i], 9));
+    expect([now.items, now.robots ?? []]).toEqual([was.items, was.robots]);
     // Whatever goes through a file once more stays what it is, so that a run can be repeated from it.
     expect(back(now).site).toEqual(now);
   });

@@ -1,4 +1,5 @@
 /** What a ready-made stage is written down with: things one by one, and conveyors one behind the other. */
+import { neatSpot } from '../edit/snap/grid';
 import { into as inside, out } from '../frames';
 import { kindOf, made } from '../kinds';
 import { WEARS } from '../robots/fields';
@@ -16,7 +17,8 @@ export interface Ready {
   places: readonly Spot[];
 }
 
-export const spot = (x: number, y: number, degrees = 0): Spot => ({ x, y, yaw: (degrees * Math.PI) / 180 });
+/** Neat, here and below, as a file has it: even the last digit can send a robot another way. */
+export const spot = (x: number, y: number, degrees = 0): Spot => neatSpot({ x, y, yaw: (degrees * Math.PI) / 180 });
 
 export const thing = (id: string, x: number, y: number, degrees = 0, set: Settings = {}, path?: Path): Item =>
   ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path }) });
@@ -42,7 +44,7 @@ export function line(from: Spot, ...links: readonly Link[]): Item[] {
   let at = from;
   for (const [id, set = {}, leave = 'out'] of links) {
     const item = thing(id, 0, 0, 0, set), enter = kindOf(item.kind)!.ports!(made(kindOf(item.kind)!, item)).some((p) => p.id === 'in') ? 'in' : 'out';
-    const placed = { ...item, at: out(at, inside(crossing(item, enter), HERE)) };
+    const placed = { ...item, at: neatSpot(out(at, inside(crossing(item, enter), HERE))) };
     items.push(placed);
     if (kindOf(item.kind)!.ports!(made(kindOf(item.kind)!, item)).some((p) => p.id === leave)) at = crossing(placed, leave);
   }
@@ -52,5 +54,5 @@ export function line(from: Spot, ...links: readonly Link[]): Item[] {
 /** The same, but the last one's way out is at the spot. */
 export function into(to: Spot, ...links: readonly Link[]): Item[] {
   const there = line(HERE, ...links), from = out(to, inside(crossing(there.at(-1)!, 'out'), HERE));
-  return there.map((i) => ({ ...i, at: out(from, i.at) }));
+  return there.map((i) => ({ ...i, at: neatSpot(out(from, i.at)) }));
 }

@@ -17,9 +17,9 @@ export function neat(v: number): number {
   return Math.abs(short - v) < DUST ? short + 0 : v;
 }
 
-/** The same for a turn: to a tenth of a degree where it is one. */
+/** The same for a turn: to a tenth of a degree where it is one, reckoned as everywhere else, or its last digit would differ. */
 function neatTurn(a: number): number {
-  const turn = turned(a), tenths = Math.round((turn * 1800) / Math.PI), short = (tenths === -1800 ? Math.PI : (tenths * Math.PI) / 1800) + 0;
+  const turn = turned(a), tenths = Math.round((turn * 1800) / Math.PI), short = (tenths === -1800 ? Math.PI : ((tenths / 10) * Math.PI) / 180) + 0;
   return Math.abs(turned(short - turn)) < DUST ? short : turn;
 }
 
