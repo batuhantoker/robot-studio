@@ -1,8 +1,9 @@
 /**
- * The real tool each kind is drawn after, with its maker's figures. Tools are drawn to the size of the flange: one
+ * The real tool each kind is drawn after, with its maker's figures. Grippers are drawn to the size of the flange: one
  * twice as large opens twice as wide, holds four times as much with four times the area, and weighs eight times as much.
  */
 import type { EffectorKind } from '../schema/types';
+import { EFFECTOR_KINDS } from './kinds';
 import products from './products.json';
 
 export interface ToolProduct {
@@ -29,6 +30,12 @@ export interface ToolProduct {
 const PRODUCTS = products as unknown as Partial<Record<EffectorKind, ToolProduct>>;
 
 export const toolProduct = (kind: EffectorKind): ToolProduct | null => PRODUCTS[kind] ?? null;
+
+/** How large a tool is drawn on an arm (m): a gripper goes by the flange, while one that works on parts is as large as the product, unless there is no room for it. */
+export function sizeOn(kind: EffectorKind, { size, tight }: { size: number; tight?: boolean }): number {
+  const its = EFFECTOR_KINDS[kind].grips ? size : toolProduct(kind)?.size ?? size;
+  return tight ? Math.min(its, size) : its;
+}
 
 export type ToolRating = Pick<ToolProduct, 'mass' | 'hold' | 'width' | 'top'>;
 

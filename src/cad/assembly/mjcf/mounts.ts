@@ -16,6 +16,8 @@ export interface ToolMount {
 export interface ArmFit {
   /** Drawing scale of a tool on this arm. */
   size: number;
+  /** A larger one than that would be in the floor or in the robot at rest. */
+  tight?: true;
   mounts: ToolMount[];
   /** Where the bare arm's home would bury a tool in the floor or the other arm, the joints that clear it. */
   home?: Record<string, number>;

@@ -1,7 +1,8 @@
 /**
  * Measures where a tool bolts onto every bare catalog arm: the last joint's axis, the flange face at the end of its mesh
  * (or on the manifest's tool body), which way is out of the wrist, and a tool size from the flange, the arm's reach and what it lifts.
- * overrides.json holds what had to be corrected by eye (face, push, flip, r, size, limbs, wrist, hide: a regex of bodies, geoms or meshes the tool replaces);
+ * overrides.json holds what had to be corrected by eye (face, push, flip, r, size, limbs, wrist, hide: a regex of bodies, geoms or meshes the tool replaces),
+ * and which arms are tight: at rest a tool larger than their flange would be in the floor or in the robot;
  * homes.json the joints a tool needs moved at home.
  */
 import fs from 'node:fs';
@@ -111,7 +112,7 @@ it('writes the mount of every bare arm', async () => {
       const quat = matToQuat([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]] as Mat3);
       mounts.push({ limb: li, body: bodies[last].name, pos: pos.map(round), quat: Array.from(quat).map(round) });
     }
-    table[r.id] = { size: round(light(size, r.id)), mounts, ...(homes[r.id] ? { home: homes[r.id] } : {}), ...(ov.hide ? { hide: ov.hide } : {}) };
+    table[r.id] = { size: round(light(size, r.id)), mounts, ...(homes[r.id] ? { home: homes[r.id] } : {}), ...(ov.hide ? { hide: ov.hide } : {}), ...(ov.tight ? { tight: true } : {}) };
     s.dispose();
   }
   fs.writeFileSync(OUT, `{\n${arms.filter(({ id }) => table[id]).map(({ id }) => `  ${JSON.stringify(id)}: ${JSON.stringify(table[id])}`).join(',\n')}\n}\n`);

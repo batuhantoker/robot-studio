@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { chainFromSpec, linkJointStart } from '../../../core/chain/model/from-spec';
 import type { Twin } from '../../../core/chain/twin/spec-from-chain';
 import { identityTransform } from '../../../core/math/linear/transform';
+import { sizeOn } from '../../../core/robot/effectors/products';
 import type { RobotSpec } from '../../../core/robot/schema/types';
 import type { ModelChain } from '../../../physics/extract/chain/from-model';
 import { type GeomInfo, readMesh } from '../../../physics/extract/geoms';
@@ -14,7 +15,7 @@ import { MaterialSet } from '../../materials/library';
 import { EFFECTOR_BUILDERS } from '../../registry/effectors';
 import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
 import { meshGeometry, primitiveGeometry } from '../mjcf/geometry';
-import type { ToolMount } from '../mjcf/mounts';
+import type { ArmFit, ToolMount } from '../mjcf/mounts';
 import { toolSize } from '../spec/body';
 import { type Slot, poseSlots } from '../spec/slots';
 import { drawnParts, slotCarriers } from '../drawn';
@@ -56,7 +57,7 @@ function cadRadius(h: ModelHandle, mats: MaterialSet, bound: BoundGeom[] | undef
 /** Where a twin's tool goes: the arm's measured flange and the scale tools are drawn at there, and the CAD geoms a tool takes the place of. */
 export interface TwinFit {
   mount: ToolMount | null;
-  size: number | null;
+  arm: ArmFit | null;
   hides?: (geom: GeomInfo) => boolean;
 }
 
@@ -77,7 +78,7 @@ function twinTool(spec: RobotSpec, rest: Twin, h: ModelHandle, mc: ModelChain, m
   if (spec.effector === 'flange') return null;
   const link = spec.links[spec.links.length - 1];
   const end = v3(link.offset), tip = end.clone().add(v3(spec.tool));
-  const size = fit?.size ?? toolSize(spec);
+  const size = fit?.arm ? sizeOn(spec.effector, fit.arm) : toolSize(spec);
   const seat = fit?.mount ? flangeFrame(spec, rest, h, mc, fit.mount) : null;
   const origin = new THREE.Vector3(), out = new THREE.Vector3(0, 0, 1);
   const approach = [v3(spec.tool), end, v3(link.dofs.at(-1)!.axis)].find((v) => v.lengthSq() > 0)!;

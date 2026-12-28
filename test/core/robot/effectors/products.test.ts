@@ -1,7 +1,7 @@
 /** The makers' figures behind the tools, and how they follow the size a tool is drawn at. */
 import { describe, expect, it } from 'vitest';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
-import { toolProduct, toolRating } from '@/core/robot/effectors/products';
+import { sizeOn, toolProduct, toolRating } from '@/core/robot/effectors/products';
 
 const products = EFFECTOR_LIST.flatMap(({ kind, grips }) => {
   const p = toolProduct(kind);
@@ -28,6 +28,12 @@ describe('the products the tools are drawn after', () => {
   it('are rated as the maker says at their own size', () => {
     for (const { kind, p } of products) expect(toolRating(kind, p.size), kind).toEqual({ mass: p.mass, hold: p.hold, width: p.width, top: p.top });
   });
+});
+
+it('go by the flange if they grip, and are as large as the product if they work on parts, but for arms without room for that', () => {
+  const [small, wide] = [{ size: 0.02 }, { size: 0.12 }], own = toolProduct('sander')!.size;
+  expect([small, wide].map((arm) => ['parallel', 'sander', 'spindle'].map((kind) => sizeOn(kind as 'sander', arm)))).toEqual([[0.02, own, 0.02], [0.12, own, 0.12]]);
+  expect([small, wide].map((arm) => sizeOn('sander', { ...arm, tight: true }))).toEqual([0.02, own]);
 });
 
 describe('a tool drawn twice as large', () => {

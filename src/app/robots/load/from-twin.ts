@@ -27,7 +27,7 @@ function twinFit(robot: CatalogRobot, ref: TwinRef, cad: ModelHandle): TwinFit {
   const fit = ownTool(robot.id) || fixedTool(robot.id) ? null : armFit(robot.id);
   return {
     mount: fit?.mounts.find((m) => m.limb === ref.chainIndex) ?? null,
-    size: fit?.size ?? null,
+    arm: fit,
     hides: fit?.hide ? geomRetires(cad, fit.hide) : undefined,
   };
 }

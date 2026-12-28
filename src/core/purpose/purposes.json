@@ -118,7 +118,7 @@
     "pace": { "is": null, "note": "Goes with how fast the glue flows; no maker of a dispenser states one." },
     "distance": { "is": null, "source": "https://www.assemblymag.com/articles/83440-dispensing-with-six-axis-robots", "note": "A few millimetres, kept to 0.2 mm." },
     "robots": [
-      { "build": "armor-husky.armor-fanuc-lrmate-200id.dispenser.65.0.0.500", "says": "For small housings. Compact and quick." },
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.dispenser.60.0.0.500", "says": "For small housings. Compact and quick." },
       { "build": "armor-husky.ur5e.dispenser.-25.0.0.500", "says": "For longer lines." },
       { "build": "armor-ridgeback.armor-ur10e.dispenser.85.0.0.500", "says": "For window frames and long seams." }
     ]
@@ -134,8 +134,8 @@
     "pace": { "is": null, "note": "It works only where it stops." },
     "hold": { "is": null, "source": "https://onrobot.com/storage/datasheets/screwdriver/datasheet_screwdriver_v1.7_en.pdf", "note": "As long as the screw takes at up to 340 turns a minute." },
     "robots": [
-      { "build": "armor-husky.armor-fanuc-lrmate-200id.screwdriver.35.0.0.500", "says": "For small parts on a bench." },
-      { "build": "armor-husky.ur5e.screwdriver.-70.0.0.500", "says": "For larger parts." },
+      { "build": "armor-husky.armor-fanuc-lrmate-200id.screwdriver.15.0.0.500", "says": "For small parts on a bench." },
+      { "build": "armor-husky.ur5e.screwdriver.-80.0.0.500", "says": "For larger parts." },
       { "build": "armor-ridgeback.armor-ur10e.screwdriver.85.0.0.500", "says": "For large frames and machine beds." }
     ]
   },

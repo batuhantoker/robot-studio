@@ -7,6 +7,7 @@ import type { ModuleInfo } from '../../../cad/assembly/types';
 import { MaterialSet } from '../../../cad/materials/library';
 import { nameSide } from '../../../core/motion/part-names';
 import { EFFECTOR_KINDS } from '../../../core/robot/effectors/kinds';
+import { sizeOn } from '../../../core/robot/effectors/products';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 import { type GeomInfo, readGeoms } from '../../../physics/extract/geoms';
 import type { Named } from '../../../physics/model/attached';
@@ -87,7 +88,7 @@ export function toolPlan(robot: CatalogRobot, kind: EffectorKind | null): ToolPl
   const fit = kind && armFit(robot.id);
   if (!kind || !fit) return null;
   const mats = new MaterialSet();
-  const tools = fit.mounts.map((m) => ({ m, name: toolTitle(kind, robot, fit, m), rig: buildRig(kind, fit.size, mats) }));
+  const tools = fit.mounts.map((m) => ({ m, name: toolTitle(kind, robot, fit, m), rig: buildRig(kind, sizeOn(kind, fit), mats) }));
   tools.forEach((t) => (t.rig.group.userData.module = `tool:${t.m.limb}`));
   return {
     xml: tools.map((t) => ({ body: t.m.body, xml: toolBody(t.name, t.m, t.rig) })),

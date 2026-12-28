@@ -4,6 +4,7 @@ import { armFit } from '../../../cad/assembly/mjcf/mounts';
 import { fixedTool, ownTool } from '../../../cad/assembly/mjcf/own-tools';
 import { buildRig, toolBody } from '../../../cad/assembly/mjcf/tool';
 import { MaterialSet } from '../../../cad/materials/library';
+import { sizeOn } from '../../../core/robot/effectors/products';
 import type { EffectorKind } from '../../../core/robot/schema/types';
 
 export interface ToolWeight {
@@ -13,7 +14,7 @@ export interface ToolWeight {
 }
 
 const NOTHING: ToolWeight = { kg: 0, length: 0 };
-/** Tools are drawn to the size of the flange, so one of each kind says it for every arm: building one takes some 20 ms. */
+/** A tool is the same in every size, so one of each kind says it for every arm: building one takes some 20 ms. */
 const DRAWN = 0.1;
 const drawn = new Map<EffectorKind, ToolWeight>();
 
@@ -34,6 +35,6 @@ function drawnWeight(kind: EffectorKind): ToolWeight {
 
 export function toolWeight(arm: string, kind: EffectorKind | null): ToolWeight {
   if (!kind || !takesTool(arm)) return NOTHING;
-  const { kg, length } = drawnWeight(kind), scale = armFit(arm)!.size / DRAWN;
+  const { kg, length } = drawnWeight(kind), scale = sizeOn(kind, armFit(arm)!) / DRAWN;
   return { kg: kg * scale ** 3, length: length * scale };
 }

@@ -7,13 +7,13 @@ import { buildRig, toolBody } from '@/cad/assembly/mjcf/tool';
 import { MaterialSet } from '@/cad/materials/library';
 import { armPart } from '@/core/build/parts/table';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
-import { toolProduct } from '@/core/robot/effectors/products';
+import { sizeOn, toolProduct } from '@/core/robot/effectors/products';
 
 it('scales one tool of each kind to the weight and length it is compiled with', () => {
   for (const arm of ['ur5e', 'armor-kawasaki-bxp210l']) {
-    const { size, mounts } = armFit(arm)!;
+    const fit = armFit(arm)!, { mounts } = fit;
     for (const { kind } of EFFECTOR_LIST.filter((e) => e.kind !== 'flange')) {
-      const rig = buildRig(kind, size, new MaterialSet());
+      const rig = buildRig(kind, sizeOn(kind, fit), new MaterialSet());
       const compiled = Number(/mass="([\d.]+)"/.exec(toolBody('tool', mounts[0], rig))![1]);
       const listed = toolWeight(arm, kind);
       expect(listed.kg / compiled, `${kind} on ${arm}`).toBeCloseTo(1, 3);
