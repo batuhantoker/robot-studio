@@ -40,9 +40,9 @@ export class GoodsView {
   pose(plant: Plant): void {
     for (const [id, { object }] of this.shown) if (!plant.goods.has(id)) this.remove(id, object);
     for (const good of plant.goods.values()) {
+      const look = lookOf(good), was = this.shown.get(good.id), rides = was?.object.parent && was.object.parent !== this.group;
       // It rides on the tool that has it, unless that is at work here.
-      if (good.by && !plant.team.holds(good)) continue;
-      const look = lookOf(good), was = this.shown.get(good.id);
+      if (good.by && (rides || !plant.team.holds(good))) continue;
       if (was && was.look !== look) this.remove(good.id, was.object);
       let object = this.shown.get(good.id)?.object;
       if (!object) {

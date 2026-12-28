@@ -1,6 +1,7 @@
 /** A prosthesis in the Live tab: one slider per motor, each moving its joints through the hand's linkage, and its grips. */
 import { jog } from '../../app/collision/jog';
 import type { RobotSession } from '../../app/robots/session';
+import { takes } from '../../app/site/work/duty';
 import { byHand, othersPlay } from '../../app/stage/others/parked';
 import type { Snapshot } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
@@ -15,6 +16,7 @@ const motorText = (m: ProsthesisMotor, v: number) => (m.unit === 'fraction' ? `$
 export function motorRows(session: RobotSession, map: MotorMap, store: Store<StudioState>) {
   let blocked = -1;
   const move = (motors: number[], i: number) => {
+    takes(store);
     const { q, contact } = jog(session, store.state.q, jointsFor(map, motors, store.state.q));
     blocked = contact ? i : -1;
     store.set({ q, contact, mode: byHand(store.state.mode), playing: othersPlay(store.state) });

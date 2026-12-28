@@ -6,6 +6,7 @@ import type { PlanProblem, TaskClip } from '../../../core/task/types';
 import type { Spot } from '../../../scene/overlays/handles/task-pads';
 import type { Prop } from '../../../scene/stage/environment';
 import type { RobotSession } from '../../robots/session';
+import { acting } from '../../stage/others/parked';
 import type { Snapshot } from '../../state/live/bus';
 import type { Studio } from '../../studio/studio';
 import { toolLimb } from './limb';
@@ -37,16 +38,16 @@ export class TaskController {
   constructor(private readonly studio: Studio) {
     const { store, viewport } = studio;
     this.scene = new TaskScene(viewport, studio.overlays.effectors.group, () => this.setup, (spot, p, done) => this.move(spot, p, done));
-    bindFloorClicks(viewport.stage, () => (store.state.mode === 'task' && this.laidOut && !this.scene.overGizmo ? this.setup : null),
+    bindFloorClicks(viewport.stage, () => (acting(store.state) === 'task' && this.laidOut && !this.scene.overGizmo ? this.setup : null),
       () => viewport.robotBodies(), (ray) => viewport.sceneryHit(ray), (p) => this.move(store.state.task.moving, p, true));
     // The viewport fits the setting to a new robot after this event; spots are chosen against that. A frame may come first, with no cycle for it yet.
     store.on(['sessionVersion'], () => ((this.clip = null), (this.laidOut = false), setTimeout(() => this.load(), 0)));
     // On a multi-limb robot the focused arm is the one that works.
     store.on(['focus'], () => this.setup?.limb !== undefined && studio.session && toolLimb(studio.session, store.state.focus) !== this.setup.limb && this.load());
     store.on(['task'], () => (this.refresh(), this.schedule()));
-    store.on(['mode', 'playing'], () => (this.layOut(), this.refresh()));
+    store.on(['mode', 'duty', 'playing'], () => (this.layOut(), this.refresh()));
     // What was built since the last visit may stand on a spot.
-    store.on(['mode'], (s) => s.mode === 'task' && this.laidOut && viewport.site.visible && this.reseat());
+    store.on(['mode', 'duty'], (s) => acting(s) === 'task' && this.laidOut && viewport.site.visible && this.reseat());
     // The viewport rebuilds the setting in its own listener; measure what stands under the spots after it.
     store.on(['surroundings'], () => setTimeout(() => (this.reseat(), this.refresh()), 0));
     studio.bus.on((snap) => this.sync(snap), 1000);
@@ -59,6 +60,7 @@ export class TaskController {
   object = () => this.setup?.object.label ?? null;
   onChange = (fn: () => void) => void this.listeners.push(fn);
   status(): { text: string; bad: boolean; busy?: boolean } {
+    if (this.studio.store.state.duty === 'on') return { text: 'Play has it work between two spots of your own', bad: false };
     if (this.setup && !this.laidOut) return { text: `Finding spots for the ${this.setup.object.label.toLowerCase()}…`, bad: false, busy: true };
     if (this.problem) return { text: this.problem.message, bad: true };
     if (this.noLayout) return { text: this.noLayout, bad: true };
@@ -86,7 +88,7 @@ export class TaskController {
   /** Starts the search for spots once the user is in Pick & place. */
   private layOut(): void {
     const t = this.setup, s = this.studio.session;
-    if (!t || !s || this.laidOut || this.cancelLayout || this.studio.store.state.mode !== 'task') return;
+    if (!t || !s || this.laidOut || this.cancelLayout || acting(this.studio.store.state) !== 'task') return;
     this.cancelLayout = layoutJob(t, (p) => this.clear(p, t), () => this.studio.session === s, (found) => this.settle(found));
     this.listeners.forEach((fn) => fn());
   }
@@ -181,7 +183,7 @@ export class TaskController {
 
   private sync(snap: Snapshot): void {
     const t = this.setup, clip = this.clip;
-    if (this.studio.store.state.mode !== 'task' || !t || !clip || snap.session !== this.studio.session) return;
+    if (acting(this.studio.store.state) !== 'task' || !t || !clip || snap.session !== this.studio.session) return;
     this.scene.play(t, clip, snap);
   }
 }

@@ -2,8 +2,9 @@
 import type { Transform } from '../../../core/math/linear/transform';
 import { Finisher } from '../../../core/site/robots/cover/finisher';
 import type { RobotSession } from '../../robots/session';
-import type { RobotBase } from '../../state/types';
+import type { Mode, RobotBase } from '../../state/types';
 import type { Studio } from '../../studio/studio';
+import { viewCell } from '../place';
 import { type Hand, handOf } from './hand';
 import { Running } from './running';
 import { wearsBy } from './wears';
@@ -21,6 +22,9 @@ interface AtWork {
   q: number[];
 }
 
+/** Modes that have a thing of their own for its hand. */
+const EMPTY: readonly Mode[] = ['task', 'physics'];
+
 /** So far apart is another place (m, rad). */
 const NEAR = 1e-6, LEVEL = 2e-3;
 
@@ -33,6 +37,8 @@ export class Shift {
   private readonly there = new Map<string, AtWork>();
   /** The time of the stage when it was last drawn (s). */
   private time = 0;
+  /** The robot whose place the camera was last set for, and the stage it was on. */
+  private seen: { session: RobotSession; on: string } | null = null;
 
   constructor(private readonly studio: Studio) {
     const { store, site: { plant: { team } } } = studio;
@@ -42,13 +48,13 @@ export class Shift {
     };
   }
 
-  /** Before anything moves: whoever has come gets to work, and who has gone, or is steered by hand, stops. */
+  /** Before anything moves: whoever has come gets to work, who has gone stops, and one that is steered by hand is led by it. */
   begins(): void {
     const { store: { state }, site: { plant: { team } }, viewport, crew, session } = this.studio;
     for (const key of this.there.keys()) if (!state.scene.some((r) => r.key === key)) this.ends(key);
     for (const { key, base } of state.scene) {
       const active = key === state.activeKey, robot = active ? session : crew.session(key), at = viewport.placeOf(key), was = this.there.get(key);
-      if (!robot || !at || !team.jobOf(key) || (active && state.mode !== 'stage')) {
+      if (!robot || !at || !team.jobOf(key)) {
         if (was) this.ends(key);
       } else if (was?.session !== robot || (was.hand && !team.worker(key))) {
         if (was) this.ends(key);
@@ -60,12 +66,30 @@ export class Shift {
         else team.seat(key, was.hand.arm);
       }
     }
+    this.leads();
+  }
+
+  /** The robot in control does its job in every mode, until somebody steers it by hand. Where another setting is shown it has none. */
+  private leads(): void {
+    const { store, bus: { latest }, session, viewport: { site: { visible } }, site: { plant: { team } } } = this.studio, { activeKey, duty, mode, q, site: { name: on } } = store.state;
+    for (const [key, { hand }] of this.there) {
+      const isLed = key === activeKey && (duty === 'off' || !visible);
+      if (isLed && (!visible || EMPTY.includes(mode))) team.empties(key);
+      if (hand) team.leads(key, isLed ? hand.own(latest?.session === session ? latest!.q : q) : null);
+    }
+    if (!session) return;
+    const hand = visible ? this.there.get(activeKey)?.hand : null;
+    store.set({ duty: hand ? duty ?? 'on' : undefined });
+    if (!hand || (this.seen?.session === session && this.seen.on === on)) return;
+    // For when the stage is left. In another mode the view is the user's, once there is one.
+    if (mode === 'stage' || !this.seen) viewCell(this.studio, hand.arm);
+    this.seen = { session, on };
   }
 
   /** Where a robot is in so many seconds of the stage; null when it isn't at work. */
   at(key: string, ahead: number): number[] | null {
     const on = this.there.get(key), worker = on?.hand && this.studio.site.plant.team.worker(key);
-    if (!on?.hand || !worker) return null;
+    if (!on?.hand || !worker || worker.isLed) return null;
     const arm = ahead > 0 && this.studio.viewport.site.visible ? worker.ahead(ahead) : worker.q;
     if (arm !== on.arm) Object.assign(on, { arm, q: on.hand.whole(arm) });
     return on.q;
@@ -73,12 +97,13 @@ export class Shift {
 
   /** Once the stage has gone on: their jaws are as far open as their work has them, and tools run that go over a part. */
   draws(): void {
-    const { plant: { team, time } } = this.studio.site, dt = Math.max(0, time - this.time);
+    const { site: { plant: { team, time } }, viewport: { site: { shelf } } } = this.studio, dt = Math.max(0, time - this.time);
     this.time = time;
     for (const [key, { hand, tool, arm }] of this.there) {
       const worker = team.worker(key);
       if (worker instanceof Finisher) tool?.goesOn(dt, worker, arm ?? worker.q);
-      else hand?.opens(worker?.gap);
+      // Steered by hand its jaws are the mode's, but for what they hold.
+      else if (!worker?.isLed || (worker.held && !shelf.lends(worker.held.good))) hand?.opens(worker?.gap);
     }
   }
 

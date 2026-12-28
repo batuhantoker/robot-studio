@@ -1,6 +1,7 @@
 /** Trajectory stop editing: selecting a stop parks the playhead on it, and edits keep it there. */
 import { type StopOpts, compile, isVia } from '../../../core/trajectory/plan';
 import { insertAt, midpoint, remap, reorder } from '../../../core/trajectory/stops';
+import { takes } from '../../site/work/duty';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
 import { planOf } from './playback';
@@ -10,13 +11,23 @@ type S = Store<StudioState>;
 /** Options aligned one-to-one with the stops (the list may lag behind waypoints set elsewhere). */
 const optsOf = (s: StudioState): StopOpts[] => s.waypoints.map((_, i) => s.stopOpts[i] ?? {});
 
-export const selectStop = (store: S, i: number | null): void => store.set({ selectedStop: i, playing: false, mode: 'trajectory' });
+export function selectStop(store: S, i: number | null): void {
+  if (i !== null) takes(store);
+  store.set({ selectedStop: i, playing: false, mode: 'trajectory' });
+}
+
+/** Hold the robot at a moment of its path. */
+export function scrubs(store: S, time: number): void {
+  takes(store);
+  store.set({ time, playing: false, selectedStop: null, mode: 'trajectory' });
+}
 
 /**
  * A new stop, selected so it can be moved straight away: after the selected stop (halfway to the
  * next one), else at the playhead's pose in trajectory mode, else the current pose before the last.
  */
 export function addStop(store: S, shown: number[] | null): void {
+  takes(store);
   const s = store.state, w = s.waypoints, n = w.length;
   if (n < 2) return;
   let at: number, q: number[];

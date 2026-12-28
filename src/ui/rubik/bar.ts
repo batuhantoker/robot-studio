@@ -25,7 +25,7 @@ export function mountRubikBar(el: HTMLElement, store: Store<StudioState>, view: 
     status.textContent = view.status();
     reach.textContent = view.reach();
   };
-  store.on(['mode', 'motion', 'sessionVersion'], render);
+  store.on(['mode', 'duty', 'motion', 'sessionVersion'], render);
   view.onChange(render);
   render();
 }

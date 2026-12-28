@@ -32,6 +32,14 @@ export class GoodsShelf implements PropShelf {
 
   has = (prop: Prop): boolean => this.held.has(prop);
 
+  /** Whether it was taken from here, and is drawn by whoever has it. */
+  lends = (good: Good): boolean => [...this.held.values()].some((h) => h.good === good);
+
+  inHand(): { prop: Prop | null; gap: number } | null {
+    const worker = this.plant?.team.worker(this.robot);
+    return worker ? { prop: worker.held && this.propOf(worker.held.good), gap: worker.gap } : null;
+  }
+
   all(): Prop[] {
     const { x, y } = this.frame.worldToLocal(new THREE.Vector3());
     return this.things?.within(x, y, FAR * this.size + ROOM).flatMap((g) => this.propOf(g) ?? []) ?? [];
@@ -57,7 +65,8 @@ export class GoodsShelf implements PropShelf {
     let laid = false;
     // After a new start it is another one that has its name.
     if (plant && good && was && plant.goods.get(good.id) === good) {
-      laid = letGo(plant, good, poseOf(prop.object, this.frame)) || letGo(plant, good, this.under(prop));
+      // A robot goes back to its work with what it came with.
+      laid = (anyway && plant.team.holds(good)) || letGo(plant, good, poseOf(prop.object, this.frame)) || letGo(plant, good, this.under(prop));
       if (!laid && !anyway) return false;
       laid ||= letGo(plant, good, was);
       if (laid) this.view.lay(prop.object, plant.poseOf(good));

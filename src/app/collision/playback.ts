@@ -1,5 +1,6 @@
 /** Playback halts just before a contact, like a controller's protective stop: for every robot on the stage at once. */
 import { probeSteps } from '../../core/collision/move';
+import type { Touch } from '../robots/session';
 import type { Stop } from '../state/types';
 import type { Placed, StageCheck } from './stage';
 import { closest } from './touched';
@@ -78,9 +79,9 @@ export interface Halt {
 
 /**
  * `stage(u)` is every robot at a fraction of this frame's step of `dt` seconds. `run` names what plays, so that a
- * path that starts in contact with itself may leave it; null while paused.
+ * path that starts in contact with itself may leave it; null while paused. `meets` is what one touches of the stage's things.
  */
-export function stageGuard(check: StageCheck, name: (key: string) => string) {
+export function stageGuard(check: StageCheck, name: (key: string) => string, meets: (robot: Placed) => Touch[] = () => []) {
   let pairs: Touches = new Map(), own: Touches = new Map();
   let last: Placed[] = [], running: string | null = null;
 
@@ -89,9 +90,11 @@ export function stageGuard(check: StageCheck, name: (key: string) => string) {
     return new Map(check.meetings(stage).map(({ a, b, contact, dist }) =>
       [[a, b].sort().join('|'), { robots: [a, b], contact, dist, ...(simulated.has(a) || simulated.has(b) ? { passes: true } : {}) }]));
   };
-  const alone = (stage: Placed[]): Touches => new Map(stage.flatMap(({ key, q, running, session }): [string, Stop][] => {
-    const contact = running ? session.collision?.hit(q) : null;
-    return contact ? [[key, { robots: [key], contact }]] : [];
+  const alone = (stage: Placed[]): Touches => new Map(stage.flatMap((robot): [string, Stop][] => {
+    const { key, q, running, simulated, session } = robot, contact = running ? session.collision?.hit(q) : null;
+    const things = running || simulated ? meets(robot) : [];
+    return [...(contact ? [[key, { robots: [key], contact }] as [string, Stop]] : []),
+      ...things.map(({ a, b, robot: thing }): [string, Stop] => [`${key}|${thing}`, { robots: [key], contact: { a, b }, thing }])];
   }));
   const touching = () => [...pairs.keys()].map((id) => id.split('|').map(name).join(' ↔ ')).join(', ') || null;
 
@@ -112,6 +115,6 @@ export function stageGuard(check: StageCheck, name: (key: string) => string) {
     own = step.touches;
     pairs = u < met.u ? meetings(last) : met.touches;
     const stop = step.stop ?? met.stop;
-    return { u, stop: stop && { robots: stop.robots, contact: stop.contact }, touching: touching(), still: false };
+    return { u, stop: stop && { robots: stop.robots, contact: stop.contact, ...(stop.thing && { thing: stop.thing }) }, touching: touching(), still: false };
   };
 }

@@ -10,11 +10,14 @@ const FIELDS: Record<keyof Parked, true> = {
 export const goesOn = (p: Pick<Parked, 'mode' | 'q'> | null): 'trajectory' | 'motion' | null =>
   (p?.q.length && (p.mode === 'trajectory' || p.mode === 'motion') ? p.mode : null);
 
-/** What the robot in control does: its mode, or what it goes on with while the stage is built. */
-export const acting = (s: Pick<StudioState, 'mode' | 'doing'>): Mode => (s.mode === 'stage' && s.doing ? s.doing : s.mode);
+/** What the robot in control does: its mode, or what it goes on with while the stage is built. One at its work does that in every mode. */
+export const acting = (s: Pick<StudioState, 'mode' | 'doing' | 'duty'>): Mode => (s.duty === 'on' ? 'stage' : s.mode === 'stage' && s.doing ? s.doing : s.mode);
 
 /** Modes with something to watch, which starts when they are entered. */
 export const starts = (mode: Mode): boolean => mode === 'trajectory' || mode === 'motion' || mode === 'task' || mode === 'physics';
+
+/** What is set to enter a mode. One at its work goes on with that. */
+export const entering = (s: StudioState, mode: Mode): Partial<StudioState> => ({ mode, playing: (s.duty !== 'on' && starts(mode)) || othersPlay(s) });
 
 /** The mode a robot is in once its joints are set by hand: these two show it whatever its pose. */
 export const byHand = (mode: Mode): Mode => (mode === 'workspace' || mode === 'stage' ? mode : 'pose');

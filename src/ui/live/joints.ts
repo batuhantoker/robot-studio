@@ -3,6 +3,7 @@ import { jog } from '../../app/collision/jog';
 import { setStopJoint } from '../../app/modes/trajectory/stops';
 import { limbLabel } from '../../app/robots/body';
 import type { RobotSession } from '../../app/robots/session';
+import { takes } from '../../app/site/work/duty';
 import { byHand, othersPlay } from '../../app/stage/others/parked';
 import type { Snapshot } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
@@ -32,6 +33,7 @@ export function jointRows(session: RobotSession, store: Store<StudioState>) {
     slider.addEventListener('input', () => {
       const { mode, selectedStop } = store.state;
       if (mode === 'trajectory' && selectedStop !== null) return setStopJoint(store, selectedStop, k, Number(slider.value));
+      takes(store);
       const to = [...store.state.q];
       to[k] = Number(slider.value);
       const { q, contact } = jog(session, store.state.q, to);

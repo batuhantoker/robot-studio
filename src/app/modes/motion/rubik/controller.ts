@@ -11,6 +11,7 @@ import { solvedPieces } from '../../../../core/rubik/pieces';
 import { type CubeAt, type SolveClip, solveClip } from '../../../../core/rubik/timeline';
 import { CubeMesh } from '../../../../scene/rubik/cube-mesh';
 import type { RobotSession } from '../../../robots/session';
+import { acting } from '../../../stage/others/parked';
 import type { Snapshot } from '../../../state/live/bus';
 import type { Studio } from '../../../studio/studio';
 import { type HandMotion, handMotion } from './fingers/motion';
@@ -49,7 +50,7 @@ export class RubikController {
     studio.viewport.onFrame((dt) => this.animate(dt));
     studio.bus.on((snap) => this.sync(snap), 1000);
     studio.bus.on(() => this.listeners.forEach((fn) => fn()), 8);
-    studio.store.on(['sessionVersion', 'mode', 'motion'], () => this.refresh());
+    studio.store.on(['sessionVersion', 'mode', 'duty', 'motion'], () => this.refresh());
   }
 
   onChange = (fn: () => void) => void this.listeners.push(fn);
@@ -57,7 +58,7 @@ export class RubikController {
   /** The preset is on screen. */
   active = (): boolean => {
     const s = this.studio.session, st = this.studio.store.state;
-    return !!s && st.mode === 'motion' && st.motion.preset === RUBIK_PRESET && !!this.rig(s);
+    return !!s && acting(st) === 'motion' && st.motion.preset === RUBIK_PRESET && !!this.rig(s);
   };
 
   /** How close this hand's fingertips come to their marks, over the beats solved so far. */

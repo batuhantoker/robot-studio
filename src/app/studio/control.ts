@@ -2,9 +2,8 @@
 import { rodrigues } from '../../core/math/linear/mat3';
 import { TOOL_MODES, isPendulum } from '../../core/robot/config/pendulum';
 import { misplacedJoint } from '../../core/robot/joints/placement';
-import { nameOf as thingName } from '../../core/site/building/parts/who';
 import { state } from '../../physics/runtime/arrays';
-import { scrapes } from '../collision/scenery';
+import { onTheStage } from '../collision/built';
 import { PhysicsMode } from '../modes/physics/mode';
 import { DEFAULT_DURATION, defaultPlan } from '../modes/trajectory/presets';
 import { groundingOf, stanceOf } from '../robots/body';
@@ -174,10 +173,9 @@ export class Control {
       const { x, y, yaw } = stageBase(viewport.placement, drive);
       me.at = { R: rodrigues([0, 0, 1], yaw), p: [x, y, me.at.p[2]] };
     }
-    const { site: { plant }, viewport: { site: { shelf, visible } } } = this.studio, things = visible ? shelf.things?.all() ?? [] : [];
     return [...check.meetings([me, ...check.placed(crew.poses())]).filter((m) => m.a === key || m.b === key).map((m) => {
       const { a, b } = m.contact, [mine, theirs, robot] = m.a === key ? [a, b, m.b] : [b, a, m.a];
       return { a: mine, b: `${nameOf(store.state, robot)} · ${theirs}`, robot, dist: m.dist };
-    }), ...scrapes([{ ...me, key: '' }], things).map(({ part, id }) => ({ a: part, b: store.state.scene.some((r) => r.key === id) ? 'stand' : thingName(plant.layout, id), robot: id, dist: -Infinity }))];
+    }), ...onTheStage(this.studio, me)];
   }
 }

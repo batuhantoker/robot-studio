@@ -19,8 +19,8 @@ function jaws(air: (gap: number) => number) {
     rig: { grip: { min: 0, max: 0.1, rest: 0.02, set: (g: number) => void (gap = g) } },
     s: { neighbours: () => (air(gap) < 0.002 ? [{ a: 'finger', b: 'G1 · hand', robot: 'r2', dist: air(gap) }] : []) },
   };
-  const g = new Gripper({} as Viewport, tool as unknown as ArmTool);
-  g.seat();
+  const g = new Gripper({ props: () => ({}) } as unknown as Viewport, tool as unknown as ArmTool);
+  g.seat([]);
   const run = (closed: boolean, seconds = 1) => {
     g.closed = closed;
     let held = null;

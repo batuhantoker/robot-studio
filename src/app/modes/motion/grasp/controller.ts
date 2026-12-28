@@ -10,6 +10,7 @@ import { openMotors, jointsFor, motorsOf } from '../../../../core/prosthesis/mot
 import { HeldObject } from '../../../../scene/grasp/held-object';
 import { StandMesh } from '../../../../scene/grasp/stand-mesh';
 import type { RobotSession } from '../../../robots/session';
+import { acting } from '../../../stage/others/parked';
 import type { Snapshot } from '../../../state/live/bus';
 import type { Studio } from '../../../studio/studio';
 import { handSurface } from './surface';
@@ -85,7 +86,7 @@ export class GraspController {
 
   private sync(snap: Snapshot): void {
     const st = this.studio.store.state, clip = this.studio.motion.clip;
-    const at = st.mode === 'motion' && snap.session === this.studio.session && st.explode < 0.001 && isGrasp(clip) ? clip.held(snap.time) : null;
+    const at = acting(st) === 'motion' && snap.session === this.studio.session && st.explode < 0.001 && isGrasp(clip) ? clip.held(snap.time) : null;
     this.object.group.visible = this.stand.group.visible = !!at;
     if (!at || !isGrasp(clip)) return this.object.set(null);
     this.object.set(clip.shape);

@@ -4,10 +4,8 @@
  */
 import * as THREE from 'three';
 import type { Vec3 } from '../../../core/math/linear/vec';
-import type { OverlaySet } from '../../../scene/overlays';
-import type { Viewport } from '../../../scene/viewport/viewport';
-import type { Store } from '../../state/store';
-import type { StudioState } from '../../state/types';
+import type { Studio } from '../studio';
+import { aims } from './targets';
 
 const SLOP = 3;
 
@@ -19,9 +17,14 @@ interface Press {
   drag: { plane: THREE.Plane; offset: THREE.Vector3 } | null;
 }
 
-export function bindLimbDrag(viewport: Viewport, overlays: OverlaySet, store: Store<StudioState>, move: (limb: number, p: Vec3) => void): void {
+export function bindLimbDrag({ viewport, overlays, store, analysis }: Studio): void {
   const canvas = viewport.stage.renderer.domElement;
   let press: Press | null = null;
+  const move = (limb: number, p: Vec3) => {
+    const { mode, selectedStop } = store.state;
+    if (mode === 'ik') aims(store, limb, p);
+    else if (selectedStop !== null) analysis.moveStop(selectedStop, p, 40);
+  };
   const hit = (x: number, y: number) => {
     const { mode } = store.state;
     return mode === 'ik' || mode === 'trajectory' ? overlays.effectors.hit(viewport.ray(x, y)) : null;

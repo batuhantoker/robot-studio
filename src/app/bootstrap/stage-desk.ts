@@ -2,6 +2,7 @@
 import type { Layout } from '../../ui/shell/layout';
 import { mountChosenBar } from '../../ui/site/chosen/bar';
 import type { Desk } from '../../ui/site/desk';
+import { mountDuty } from '../../ui/site/duty';
 import { mountOver } from '../../ui/site/over/over';
 import { mountSitePanel } from '../../ui/site/panel';
 import { actsOn } from '../../ui/site/picked/acts';
@@ -55,6 +56,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
   editing.say = note;
   mountSitePanel(tab, desk);
   mountChosenBar(stack, desk);
+  mountDuty(stack, desk);
   mountOver(layout.stage, desk);
   mountVoice(layout.stage, desk);
   mountProblems(layout.hudTop, desk, new Wrong(site, () => !!editing.now.doing, (last) => [...stopped(studio, last), ...touching.problems(last)]));

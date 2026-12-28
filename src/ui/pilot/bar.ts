@@ -61,12 +61,15 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     if (what !== armShown) replace(arms, ...(arm && rides ? armRow(arm, view) : []));
     armShown = what;
     if (!view.available() || !kind) {
-      replace(keys);
+      const works = view.available() && s.duty === 'on';
+      replace(keys, works ? key('W A S D', 'take it over') : null);
       replace(drives);
       replace(cams);
       replace(moves);
       replace(handsRow);
-      note.textContent = 'Pilot needs an arm to steer, legs or wheels to drive on, or rotors to fly.';
+      readout.textContent = '';
+      note.textContent = works ? 'With what it holds' : 'Pilot needs an arm to steer, legs or wheels to drive on, or rotors to fly.';
+      note.classList.remove('accent');
       return;
     }
     const flight = view.flightState?.() ?? null;
@@ -142,7 +145,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     tick();
   };
   const tick = () => {
-    if (store.state.mode !== 'pilot') return;
+    if (store.state.mode !== 'pilot' || !view.kind()) return;
     const flight = view.flightState?.() ?? null;
     if (flight) {
       const head = `${flight.speed.toFixed(1)} m/s · ${flight.height < 10 ? flight.height.toFixed(1) : flight.height.toFixed(0)} m`;
@@ -161,7 +164,7 @@ export function mountPilotBar(el: HTMLElement, store: Store<StudioState>, view: 
     note.textContent = stop ?? (arm ? armNote(arm, hint, drives) : hint);
     note.classList.toggle('accent', !!stop);
   };
-  store.on(['mode', 'sessionVersion'], render);
+  store.on(['mode', 'duty', 'sessionVersion'], render);
   view.onChange(render);
   bus.on(tick, 12);
   render();

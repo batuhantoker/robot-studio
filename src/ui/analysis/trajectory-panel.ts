@@ -1,6 +1,7 @@
 /** Trajectory stops (pick, move, add, reorder), playback, and the joint / speed / gravity-torque profiles of the path. */
 import { planOf } from '../../app/modes/trajectory/playback';
-import { addStop, removeStop, reorderStop, selectStop } from '../../app/modes/trajectory/stops';
+import { addStop, removeStop, reorderStop, scrubs, selectStop } from '../../app/modes/trajectory/stops';
+import { isPlaying, plays } from '../../app/site/work/duty';
 import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
@@ -23,7 +24,7 @@ export function trajectoryPanel(store: Store<StudioState>, bus: LiveBus, ctx: An
   const ticks = h('datalist', { id: 'stop-ticks' });
   const scrub = h('input.scrub', { type: 'range', min: '0', step: '0.01', title: 'Scrub the path' });
   scrub.setAttribute('list', ticks.id);
-  scrub.addEventListener('input', () => store.set({ time: Number(scrub.value), playing: false, selectedStop: null, mode: 'trajectory' }));
+  scrub.addEventListener('input', () => scrubs(store, Number(scrub.value)));
   const list = h('div.stops');
   const el = h('div.section', {}, h('header', {}, h('span.cap', {}, 'Trajectory'), summary),
     controls, scrub, ticks, list,
@@ -48,13 +49,13 @@ export function trajectoryPanel(store: Store<StudioState>, bus: LiveBus, ctx: An
 
   const render = (s: StudioState) => {
     const n = s.waypoints.length;
-    const playing = s.playing && s.mode === 'trajectory';
+    const playing = isPlaying(s) && s.mode === 'trajectory';
     const plan = planOf(s);
     const vias = s.waypoints.filter((_, i) => isVia(plan, i)).length;
     summary.textContent = n > 1 ? `${n - vias} stops${vias ? ` · ${vias} vias` : ''} · ${s.duration.toFixed(1)} s` : '';
     pace.set(s.pace);
     replace(controls,
-      h('button.tb', { class: playing ? 'on' : '', onclick: () => store.set({ playing: !playing, mode: 'trajectory' }) }, playing ? '❚❚ Pause' : '▶ Play'),
+      h('button.tb', { class: playing ? 'on' : '', onclick: () => plays(store, 'trajectory', !playing) }, playing ? '❚❚ Pause' : '▶ Play'),
       h('button.tb.primary', { title: 'After the selected stop, or at the paused pose', onclick: () => addStop(store, bus.latest?.q ?? null) }, '+ Add stop'),
       h('span.mu', {}, 'Duration s'),
       h('div', { style: 'width:70px' }, numberInput(s.duration, (duration) => duration > 0 && store.set({ duration }), { step: 0.5, digits: 2 })),
@@ -89,7 +90,7 @@ export function trajectoryPanel(store: Store<StudioState>, bus: LiveBus, ctx: An
     e.preventDefault();
   });
 
-  store.on(['waypoints', 'stopOpts', 'pace', 'duration', 'playing', 'activeId', 'draft', 'selectedStop', 'mode', 'focus'], render);
+  store.on(['waypoints', 'stopOpts', 'pace', 'duration', 'playing', 'duty', 'activeId', 'draft', 'selectedStop', 'mode', 'focus'], render);
   store.on(['time'], (s) => {
     if (document.activeElement !== scrub) scrub.value = String(s.time);
     if (el.offsetParent !== null) [qChart, speedChart, tauChart].forEach((c) => c.draw(s.time));

@@ -2,6 +2,8 @@
 import { moved, openStudio } from '../../../support/studio';
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { sendsBack, takes } from '@/app/site/work/duty';
+import type { StudioState } from '@/app/state/types';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { moved as put, without } from '@/core/site/edit/change';
 import { adjusted } from '@/core/site/edit/lines/adjust';
@@ -57,19 +59,83 @@ describe('a robot with a job', () => {
     expect(team.says('main')).toMatchObject({ state: expect.stringMatching(/works|waits/) });
   });
 
-  it('is off its work while it is steered by hand, and stays as it is', async () => {
-    const { store, play, team, lays, plant } = await shop();
+  it('goes on in every mode it is only looked at in', async () => {
+    const { store, lays, play } = await shop();
+    for (const mode of ['pose', 'ik', 'trajectory', 'motion', 'pilot', 'task', 'workspace'] as const) {
+      store.set({ mode });
+      play(1);
+      expect([mode, store.state.duty, lays(1) < 40]).toEqual([mode, 'on', true]);
+    }
+  });
+
+  it('stops as it is seen when somebody takes it over, with what it holds, and goes on from wherever that leaves it', async () => {
+    const { studio, store, play, team, lays, plant, drawn } = await shop(), robot = () => team.worker('main')!;
     lays(1);
-    for (let i = 0; i < 20 * SECOND && !team.worker('main')!.held; i++) play(1);
-    const { q } = team.worker('main')!;
     store.set({ mode: 'pose' });
+    for (let i = 0; i < 20 * SECOND && !robot().held; i++) play(1);
+    const was = drawn('main'), { good } = robot().held!, { q } = studio.bus.latest!;
+    takes(store);
     play(1);
-    expect([team.worker('main'), store.state.q]).toEqual([undefined, q]);
-    // What it held is back on a belt, not in the air.
-    expect([...plant.goods.values()].some((g) => g.by === 'main')).toBe(false);
+    expect(moved(was, drawn('main'))).toBeLessThan(1e-9);
+    expect([store.state.q, robot().isLed, robot().held!.good]).toEqual([q, true, good]);
+    // It rides along as the tool has it.
+    const tip = () => chainFrames(robot().arm.chain, robot().q).tip.p, off = () => { const [x, y, z] = tip(), { at } = good; return Math.hypot(at.x - x, at.y - y, at.z + 0.5 - z); }, far = off();
+    store.set({ q: q.map((v, i) => v + (i === 0 ? 0.4 : i === 3 ? 0.2 : 0)) });
     play(SECOND);
-    expect(store.state.q).toEqual(q);
+    expect([good.by, plant.goods.has(good.id)]).toEqual(['main', true]);
+    expect(moved(was, drawn('main'))).toBeGreaterThan(0.1);
+    expect(robot().q).toEqual(store.state.q);
+    expect(Math.abs(off() - far)).toBeLessThan(0.05);
+    sendsBack(store);
+    let most = 0;
+    for (let i = 0, last = [...robot().q]; i < 10 * SECOND; i++) {
+      play(1);
+      most = Math.max(most, ...robot().q.map((v, k) => Math.abs(v - last[k])));
+      last = [...robot().q];
+    }
+    expect(most).toBeLessThan(0.15);
+    expect(lays(2)).toBeLessThan(40);
+  });
+
+  it('gets back to work once the stage is entered again, and when another robot is taken', async () => {
+    const { studio, store, team, lays, play, settle } = await shop();
+    play(1);
+    store.set({ mode: 'pose' });
+    takes(store);
+    play(2);
+    expect(team.worker('main')!.isLed).toBe(true);
     store.set({ mode: 'stage' });
+    play(1);
+    expect([store.state.duty, team.worker('main')!.isLed]).toEqual(['on', false]);
+    expect(lays(1)).toBeLessThan(40);
+    takes(store);
+    studio.take('r2');
+    await settle();
+    play(2);
+    // That one has no job.
+    expect([store.state.duty, team.worker('main')!.isLed]).toEqual([undefined, false]);
+    expect(lays(1)).toBeLessThan(40);
+  });
+
+  it('is free where another setting is shown, and what it held is back on a belt', async () => {
+    const { studio, store, team, plant, play, lays } = await shop(), shows = (environment: StudioState['surroundings']['environment']) => {
+      store.set({ surroundings: { ...store.state.surroundings, environment } });
+      studio.viewport.setSurroundings(store.state.surroundings);
+    };
+    lays(1);
+    store.set({ mode: 'pose' });
+    for (let i = 0; i < 20 * SECOND && !team.worker('main')!.held; i++) play(1);
+    shows('cell');
+    play(1);
+    expect([store.state.duty, team.worker('main')!.held]).toEqual([undefined, null]);
+    expect([...plant.goods.values()].some((g) => g.by === 'main')).toBe(false);
+    const q = store.state.q.map((v) => v / 2);
+    store.set({ q });
+    play(2);
+    expect(studio.bus.latest!.q).toEqual(q);
+    shows('built');
+    play(2);
+    expect(store.state.duty).toBe('on');
     expect(lays(2)).toBeLessThan(40);
   });
 

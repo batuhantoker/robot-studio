@@ -19,6 +19,8 @@ const SURFACE = 0.003;
 const JAWS = 0.6;
 /** A part this near the tool, as a share of the arm's length, is the one it is turned for. */
 const OVER = 0.3;
+/** A part is in the hand that is this near to it (m). */
+const IN_HAND = 0.05;
 /** This far from where there was no room there may be some (m). */
 const ELSEWHERE = 0.03;
 
@@ -57,11 +59,19 @@ export class Gripper {
     this.viewport.overlay.parent!.add(this.grasp);
   }
 
-  /** Open, on the limb the tool was just seated on; one left behind stays open. */
-  seat(): void {
+  /** Open, on the limb the tool was just seated on, or closed on what that has from its work; one left behind stays open. */
+  seat(q: number[]): void {
+    const { grip, tool } = this;
     this.closed = false;
     this.fit = this.why = null;
-    for (const g of this.gaps.keys()) if (g !== this.grip) this.gaps.set(g, (g.set(g.max), g.max));
+    for (const g of this.gaps.keys()) if (g !== grip) this.gaps.set(g, (g.set(g.max), g.max));
+    const { prop = null, gap } = (grip && this.viewport.props().inHand?.()) ?? {};
+    if (!grip || gap === undefined) return;
+    if (!this.gaps.has(grip)) this.gaps.set(grip, gap);
+    if (!prop || new THREE.Box3().setFromObject(prop.object).distanceToPoint(tool.toWorld(tool.at(q).p)) > IN_HAND) return;
+    this.closed = true;
+    this.follow(q);
+    this.takes(prop, q);
   }
 
   exit(): void {
@@ -74,7 +84,7 @@ export class Gripper {
 
   /** Close on the loose part between the jaws, or let go where there is room for it; false where there is nothing to grip with. */
   toggle(q: number[]): boolean {
-    const { grip, tool: { s, limb } } = this;
+    const { grip } = this;
     if (!grip) return false;
     if (this.closed) {
       this.closed = !this.letGo();
@@ -87,11 +97,17 @@ export class Gripper {
       const part = grip.takes === 'top' ? touched(shelf.all(), this.tool, q)
         : grip.takes ? (over && holds(over, at, this.gap) ? over.part : null) : shelf.near(at, Math.max(0.015, 0.3 * grip.max));
       this.why = over && over.needs > grip.max ? 'That part is too wide for it' : null;
-      if (part) shelf.take(part, this.grasp);
-      this.part = part;
-      this.fit = part && fitPart(part.object, grip, this.tool.rig!.tool, this.gap, false, grip.swings ? drawnJaws(s!, limb, q) : undefined);
+      this.fit = null;
+      if (part) this.takes(part, q);
     }
     return true;
+  }
+
+  private takes(part: Prop, q: number[]): void {
+    const { tool: { s, limb, rig } } = this, grip = rig!.grip!;
+    this.viewport.props().take(part, this.grasp);
+    this.part = part;
+    this.fit = fitPart(part.object, grip, rig!.tool, this.gap, false, grip.swings ? drawnJaws(s!, limb, q) : undefined);
   }
 
   /** Which way the tool's side is to point for the part it is over: jaws close on its narrow sides, cups lie along it. Null where that is all the same. */

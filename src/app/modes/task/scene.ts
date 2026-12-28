@@ -10,6 +10,7 @@ import { TaskProp } from '../../../scene/task/prop';
 import { TaskStands } from '../../../scene/task/stands';
 import type { Viewport } from '../../../scene/viewport/viewport';
 import type { RobotSession } from '../../robots/session';
+import { acting } from '../../stage/others/parked';
 import type { Snapshot } from '../../state/live/bus';
 import type { StudioState } from '../../state/types';
 import type { TaskSetup } from './setup';
@@ -86,7 +87,7 @@ export class TaskScene {
 
   /** Everything as the studio has it now; `t` is null until the robot has its spots. */
   refresh(st: StudioState, t: TaskSetup | null, clip: TaskClip | null, problem: PlanProblem | null, rigs: RobotSession['rigs']): void {
-    const on = st.mode === 'task' && !!t;
+    const does = acting(st), on = does === 'task' && !!t;
     this.pads.selected = st.task.moving;
     this.pads.show(on);
     // The gizmo and reach dots are for placing spots; over a running cycle they read as debug marks.
@@ -99,7 +100,7 @@ export class TaskScene {
     // Limb markers grab a limb in IK and Trajectory; anywhere else they only read as holes in the robot.
     this.markers(st.mode === 'ik' || st.mode === 'trajectory');
     for (const rig of rigs) {
-      if (rig?.payload) rig.payload.visible = st.mode === 'physics';
+      if (rig?.payload) rig.payload.visible = does === 'physics';
       if (!on) rig?.grip?.set(rig.grip.rest);
     }
     if (!t) return;

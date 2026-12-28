@@ -1,4 +1,4 @@
-/** What has stopped the whole stage, as a problem: two robots that would have touched, or one that would have touched itself or the floor. */
+/** What has stopped the whole stage, as a problem: two robots that would have touched, or one that would have touched itself, the floor or a thing. */
 import { type Problem, pair } from '../../../core/site/check/problem';
 import { freed } from '../../../core/site/edit/copy';
 import { roomOf } from '../../collision/scenery';
@@ -10,7 +10,10 @@ export function stopped(studio: Studio, last: readonly string[] = []): Problem[]
   const { store: { state }, site } = studio, { stopped: stop, activeKey, scene } = state;
   if (!stop) return [];
   const [one, other] = stop.robots;
-  if (!other) return [{ id: `stop:${one}`, level: 'wrong', words: ['Stopped: ', { id: one }, stop.contact.b === 'floor' ? ' would touch the floor.' : ' would touch itself.'] }];
+  if (!other) {
+    const what = stop.thing ? [' would touch ', { id: stop.thing }, '.'] : [stop.contact.b === 'floor' ? ' would touch the floor.' : ' would touch itself.'];
+    return [{ id: `stop:${one}`, level: 'wrong', words: ['Stopped: ', { id: one }, ...what] }];
+  }
   const first = last.includes(one) !== last.includes(other) ? last.includes(one) : other === activeKey;
   const apart = (key: string) => () => freed(site.plant.layout, key, roomy(site.standings(), drawn(studio).flatMap((r) => {
     const base = scene.find((s) => s.key === r.key)?.base;

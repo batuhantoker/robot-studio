@@ -37,6 +37,7 @@ export function handover(s: StudioState, scene: SceneRobot[], key: string, outgo
   return {
     scene: scene.map((r) => (r.key === key ? { ...r, parked: null } : r.key === s.activeKey ? { ...r, parked: outgoing } : r)),
     activeKey: key,
+    duty: hasJob(incoming.set) ? 'on' : undefined,
     activeId: incoming.entryId,
     fieldsOf: incoming.parked?.q.length ? incoming.entryId : null,
     ...resumed(incoming.parked, s.mode),

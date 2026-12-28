@@ -84,7 +84,7 @@ describe('a tool fitted on an arm', () => {
   function bench(arm: object | null, set?: Settings) {
     const store = new Store({ library: [ur5e], activeId: ur5e.id, activeKey: 'main', scene: [{ key: 'main', entryId: ur5e.id, ...(set && { set }) }], q: [] } as unknown as StudioState);
     let loaded!: (arm: object | null) => void;
-    const activate = vi.fn(() => new Promise<object | null>((done) => (loaded = done))), studio = { store, session: arm, activate, goOn: () => false, syncBystanders() {} };
+    const activate = vi.fn(() => new Promise<object | null>((done) => (loaded = done))), studio = { store, session: arm, activate, goOn: () => false, syncBystanders() {}, bus: { on() {} } };
     wireStore(studio as unknown as Studio);
     wear('ur5e', null);
     /** Then `arm` is what was loaded, and `now` who is in control. */

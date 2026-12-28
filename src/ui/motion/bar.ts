@@ -1,7 +1,8 @@
 /** One-click motions for the loaded robot: preset chips, play/pause, speed, and size. */
-import type { MotionPreset } from '../../core/motion/types';
+import { isPlaying, plays, takes } from '../../app/site/work/duty';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
+import type { MotionPreset } from '../../core/motion/types';
 import { h, replace } from '../dom/h';
 
 function slider(label: string, min: number, max: number, onInput: (v: number) => void) {
@@ -22,7 +23,7 @@ export function mountMotionBar(el: HTMLElement, store: Store<StudioState>, prese
   el.prepend(bar);
   const chips = h('div.seg');
   const play = h('button.tb');
-  play.addEventListener('click', () => store.set({ playing: !store.state.playing, mode: 'motion' }));
+  play.addEventListener('click', () => plays(store, 'motion'));
   const speed = slider('Speed', 0.25, 2, (v) => store.set({ motion: { ...store.state.motion, speed: v } }));
   const size = slider('Size', 0.25, 1.75, (v) => store.set({ motion: { ...store.state.motion, size: v } }));
   const render = (s: StudioState) => {
@@ -31,15 +32,18 @@ export function mountMotionBar(el: HTMLElement, store: Store<StudioState>, prese
     replace(chips, ...list.map((p) => h('button.tb', {
       class: s.mode === 'motion' && s.motion.preset === p.id ? 'on' : '',
       title: p.hint,
-      onclick: () => store.set({ mode: 'motion', playing: true, time: 0, motion: { ...store.state.motion, preset: p.id } }),
+      onclick: () => {
+        takes(store);
+        store.set({ mode: 'motion', playing: true, time: 0, motion: { ...store.state.motion, preset: p.id } });
+      },
     }, p.label)));
     const active = s.mode === 'motion' && !!s.motion.preset;
-    play.textContent = active && s.playing ? '❚❚' : '▶';
+    play.textContent = active && isPlaying(s) ? '❚❚' : '▶';
     play.disabled = !active;
     speed.show(s.motion.speed);
     size.show(s.motion.size);
   };
   bar.append(h('span.cap', {}, 'Motion'), chips, play, h('div.row', {}, speed.el, size.el));
-  store.on(['sessionVersion', 'mode', 'motion', 'playing'], render);
+  store.on(['sessionVersion', 'mode', 'motion', 'playing', 'duty'], render);
   render(store.state);
 }

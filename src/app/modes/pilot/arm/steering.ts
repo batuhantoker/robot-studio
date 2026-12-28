@@ -81,7 +81,7 @@ export class ArmSteering {
     this.gripper.letGo(true);
     this.process.stop();
     this.tool.seat(s, armLimb(s, this.studio.store.state.focus), this.q, this.base);
-    this.gripper.seat();
+    this.gripper.seat(this.q);
     this.goal.still();
     [this.left, this.moving] = [null, false];
     this.ways.home.stop();

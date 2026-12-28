@@ -6,6 +6,7 @@ import type { Doing, SceneControls, Skill } from '../../ui/stage/scene-robots/co
 import type { RobotSession } from '../robots/session';
 import { toolAt } from '../robots/tools/fitted';
 import { coversOf } from '../site/work/covers';
+import { sendsBack } from '../site/work/duty';
 import type { Studio } from '../studio/studio';
 import { MAX_ROBOTS } from './loader';
 import { stageNames, stopText } from './names';
@@ -54,8 +55,9 @@ export function sceneControls(studio: Studio): SceneControls {
       return stopped && { contact: stopText(stopped, stageNames(scene, library)), pair: stopped.robots.length > 1 };
     },
     restart: () => {
+      sendsBack(store);
       studio.restartStage();
-      if (store.state.mode === 'physics') studio.analysis.restartPhysics();
+      if (acting(store.state) === 'physics') studio.analysis.restartPhysics();
     },
     cap: () => MAX_ROBOTS,
     add: (entryId) => studio.addRobot(entryId),
@@ -72,7 +74,7 @@ export function sceneControls(studio: Studio): SceneControls {
     onStatus: (fn) => {
       crew.onChange(fn);
       task.onChange(fn);
-      store.on(['mode', 'doing', 'motion', 'waypoints', 'sessionVersion', 'playing', 'stopped', 'touching', 'unchecked'], fn);
+      store.on(['mode', 'doing', 'motion', 'waypoints', 'sessionVersion', 'playing', 'stopped', 'touching', 'unchecked', 'duty'], fn);
     },
   };
 }

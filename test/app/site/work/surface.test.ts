@@ -2,6 +2,7 @@
 import { openStudio } from '../../../support/studio';
 import { Mesh, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
+import { takes } from '@/app/site/work/duty';
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import { matVec } from '@/core/math/linear/mat3';
 import { applyTransform } from '@/core/math/linear/transform';
@@ -25,7 +26,7 @@ async function bench(effector: EffectorKind) {
   return { ...all, plant, crew, until, part: () => plant.memory('holder-1') as Work, robot: () => plant.team.worker('main') as Finisher | undefined };
 }
 
-it('is known by its tool before it has come, sands with that running, and has it still again when it is off its work', async () => {
+it('is known by its tool before it has come, sands with that running, and has it still again once somebody takes it over', async () => {
   const { crew, studio, store, play, plant, part, robot, until } = await bench('sander');
   expect(crew).toEqual([{ does: 'sand', gets: true, through: 0 }]);
   const run = studio.session!.rigs[0]!.run!, set = vi.spyOn(run, 'set');
@@ -41,8 +42,11 @@ it('is known by its tool before it has come, sands with that running, and has it
   play(32);
   expect(set.mock.lastCall![1] - t).toBeCloseTo(0.5, 6);
   store.set({ mode: 'pose' });
-  play(1);
-  expect([robot(), set.mock.lastCall]).toEqual([undefined, [0, 0, Infinity]]);
+  play(32);
+  expect(set.mock.lastCall![0]).toBe(1);
+  takes(store);
+  play(32);
+  expect([robot()!.isLed, set.mock.lastCall![0]]).toEqual([true, 0]);
 });
 
 it('scans with its light on the part, turned as the tool is, and only while it is at it', async () => {
@@ -55,8 +59,8 @@ it('scans with its light on the part, turned as the tool is, and only while it i
   expect(lines[0].visible).toBe(true);
   const { arm, q } = robot()!, side = matVec(arm.base.R, matVec(chainFrames(arm.chain, q).tip.R, tool.side));
   expect(new Vector3(1, 0, 0).applyQuaternion(run!.glow!.quaternion).distanceTo(new Vector3(...side))).toBeLessThan(1e-9);
-  store.set({ mode: 'pose' });
-  play(1);
+  takes(store);
+  play(32);
   expect(lines[0].visible).toBe(false);
 });
 
@@ -70,7 +74,7 @@ it('paints from as far off as it should, its mist where the tip of the gun is', 
   expect(glow!.position.distanceTo(new Vector3(...tip))).toBeLessThan(1e-9);
   const ahead = new Vector3(0, 1, 0).applyQuaternion(glow!.quaternion);
   expect(ahead.dot(new Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2))).toBeGreaterThan(0.999);
-  store.set({ mode: 'pose' });
-  play(1);
+  takes(store);
+  play(32);
   expect(glow!.parent).toBeNull();
 });

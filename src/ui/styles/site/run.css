@@ -41,6 +41,12 @@
 .site-key .off::before { background: none; box-shadow: inset 0 0 0 1px var(--waits); }
 .site-key:not(.all) .off { display: none; }
 
+/* Who steers the robot, over the bar of the mode. */
+.site-duty { order: -1; flex-wrap: nowrap; }
+.site-duty[hidden], .site-duty [hidden] { display: none !important; }
+.site-duty p { width: 250px; margin: 0; overflow: hidden; color: var(--ink-2); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.site-duty b { margin-right: 4px; color: var(--ink); font-weight: 650; }
+
 /* The stage is narrow between both columns. */
 @media (max-width: 1290px) {
   .site-bar { gap: 5px; }

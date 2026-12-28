@@ -1,5 +1,7 @@
 /** Gives the robot in control to the pilot for its kind: on the ground, of an arm by its tool, or in flight. */
 import type { RobotSession } from '../../robots/session';
+import { takes } from '../../site/work/duty';
+import { acting } from '../../stage/others/parked';
 import type { Studio } from '../../studio/studio';
 import { drivesArm } from './arm/limb';
 import { ArmPilot } from './arm/pilot';
@@ -32,13 +34,18 @@ export class Pilots {
         if (a) this.ground.hands.play(a.id);
       },
       (code) => this.press(code),
+      () => store.state.mode === 'pilot' && takes(store),
     );
     this.camera = new DriveCamera(viewport);
     this.ground = new GroundPilot(studio, this.input, this.camera, changed);
     this.arm = new ArmPilot(studio, this.input, changed);
     this.flight = new FlightPilot(studio, this.input, changed);
-    store.on(['mode'], (s) => {
-      if (s.mode === 'pilot') return this.enter();
+    let isIn = false;
+    store.on(['mode', 'duty'], (s) => {
+      const was = isIn;
+      isIn = acting(s) === 'pilot';
+      if (isIn === was) return;
+      if (isIn) return this.enter();
       if (this.arm.active) this.keep(this.arm.exit());
       this.flight.exit();
       this.keep(this.exit());
@@ -50,6 +57,7 @@ export class Pilots {
       this.ground.prefer = 'wheels';
       if (s.mode !== 'pilot') return;
       if (!this.available()) return store.set({ mode: 'pose' });
+      if (acting(s) !== 'pilot') return;
       this.due = true;
       // The stage frames a new robot right after it has told of it, and that is the view to come back to.
       queueMicrotask(() => this.due && this.enter());

@@ -7,13 +7,13 @@ import type { MotionClip } from '../../core/motion/types';
 import type { TaskClip } from '../../core/task/types';
 import type { OverlaySet } from '../../scene/overlays';
 import { stageGuard } from '../collision/playback';
-import type { StageCheck } from '../collision/stage';
+import type { Placed, StageCheck } from '../collision/stage';
 import type { IkMode } from '../modes/ik';
 import type { PhysicsMode } from '../modes/physics/mode';
 import { lap, planOf, player } from '../modes/trajectory/playback';
 import { bodyFor } from '../robots/body';
 import { focusLimb, jointLimits } from '../robots/focus';
-import { type RobotSession, attainable, mujocoBias, pose } from '../robots/session';
+import { type RobotSession, type Touch, attainable, mujocoBias, pose } from '../robots/session';
 import { MAX_STEP, ahead, halted, paced, runs } from '../site/pace';
 import type { Crew } from '../stage/others/crew';
 import { acting, byHand, goesOn } from '../stage/others/parked';
@@ -42,6 +42,8 @@ export interface LoopDeps {
   crew: Crew;
   check: StageCheck;
   name: (key: string) => string;
+  /** What a robot runs into of the things on the stage. */
+  meets?: (robot: Placed) => Touch[];
   /** The stage that is built goes on, in a frame of `wall` seconds in which robots made `made`. */
   goesOn: (wall: number, made: number) => void;
 }
@@ -69,7 +71,7 @@ function leadOf(d: LoopDeps, s: RobotSession, st: StudioState, step: number, dt:
     goes: true,
   });
   const holds = (q: number[]): Lead => ({ at: () => ({ q: attainable(s, q), time: st.time }), simulating: false, goes: false });
-  const { crew, crew: { clock } } = d, job = st.mode === 'stage' && crew.works(st.activeKey, 0);
+  const { crew, crew: { clock } } = d, job = crew.works(st.activeKey, 0);
   // Once the stage has gone on this is where its work has it.
   if (job) return { at: (u) => ({ q: attainable(s, crew.works(st.activeKey, clock + u * dt - crew.clock) ?? job), time: st.time }), simulating: false, goes: true };
   const mode = acting(st);
@@ -110,6 +112,8 @@ function carryOn(d: LoopDeps): void {
     if (st.mode !== 'stage') return store.set({ doing: undefined });
     // The tour and the guide say it along with the mode they put back.
     if (st.doing !== undefined) return;
+    // It goes back to its job, from where it is seen.
+    if (st.duty) return store.set({ doing: null });
     const doing = goesOn({ q: st.q, mode: from });
     if (doing && (!s || leadOf(d, s, { ...st, doing }, 0, 0).goes)) return store.set({ doing });
     // Pilot has said by now where it leaves a robot; one that the simulation has moved goes back to its place, posed as before.
@@ -123,7 +127,7 @@ function carryOn(d: LoopDeps): void {
 
 export function frameLoop(d: LoopDeps): (wall: number) => void {
   const { store, crew } = d;
-  const guard = stageGuard(d.check, d.name);
+  const guard = stageGuard(d.check, d.name, d.meets);
   carryOn(d);
   let carrying = false;
   /** The robot in control and its time as the last frame left them. */
@@ -172,7 +176,7 @@ export function frameLoop(d: LoopDeps): (wall: number) => void {
       if (!l.chain.joints.length || parts[i]?.kind === 'wheel' || (s.category === 'aerial' && l.chain.joints.length === 1)) report.nearSingular = false;
       return report;
     });
-    const sim = st.mode === 'physics' ? d.physics()?.last ?? null : null;
+    const sim = does === 'physics' ? d.physics()?.last ?? null : null;
     const bias = mujocoBias(s);
     const snap = {
       session: s, q, focus: st.focus, posed, time, sim,
@@ -185,7 +189,7 @@ export function frameLoop(d: LoopDeps): (wall: number) => void {
       limbs,
     };
     d.overlays.update(snap, st.overlays, d.focusJoint(), st.mode);
-    if (st.mode === 'physics' && st.playing) d.overlays.trail.push(posed.frames.tip.p);
+    if (does === 'physics' && st.playing) d.overlays.trail.push(posed.frames.tip.p);
     updateIndicators(s.assembly.indicators, snap.torque, s.torqueLimits);
     d.bus.publish(snap);
   };

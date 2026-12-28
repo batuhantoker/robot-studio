@@ -8,6 +8,7 @@ import { type PathProfile, dragStop, planOf, profile, stopTips } from '../modes/
 import { type WorkspaceStudy, runStudy, studyKey } from '../modes/workspace';
 import { focusLimb, jointLimits } from '../robots/focus';
 import type { RobotSession } from '../robots/session';
+import { takes } from '../site/work/duty';
 import type { PendulumMotors, PendulumTask } from '../state/types';
 import type { Studio } from './studio';
 
@@ -133,6 +134,7 @@ export class StudioAnalysis implements AnalysisContext {
   }
 
   restartPhysics(): void {
+    takes(this.studio.store);
     const st = this.studio.store.state;
     this.studio.physics?.reset(planOf(st));
     this.studio.overlays.trail.clear();
@@ -147,6 +149,7 @@ export class StudioAnalysis implements AnalysisContext {
   }
 
   teach(method: Method): void {
+    takes(this.studio.store);
     this.studio.physics?.learn(method, planOf(this.studio.store.state));
     this.studio.store.set({ playing: true });
   }

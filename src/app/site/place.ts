@@ -1,6 +1,8 @@
 /** Looking at a stage that is being built: all of it, some things on it, straight down, and the spot in the middle of the view. */
 import { Box3, Vector3 } from 'three';
 import { solidBox } from '../../cad/common/lowest';
+import { lengthOf } from '../../core/site/robots/arm/ready';
+import type { Arm } from '../../core/site/robots/arm/types';
 import { hasJob } from '../../core/site/robots/fields';
 import { solidsNow } from '../../core/site/run/shape';
 import type { Spot } from '../../core/site/types';
@@ -11,6 +13,8 @@ import { underPixel } from './edit/under';
 
 /** Where a robot works it is about so far to each side of it, and so far up (m). */
 const CELL = { wide: 1.2, high: 1.8 };
+/** Most of what an arm does it does so far from its base, as a share of its length. */
+const WORK = 0.6;
 
 /** Where something new goes: what the view is about, turned to run to the right of the picture. */
 export const viewCentre = ({ viewport }: Pick<Studio, 'viewport'>): Spot => viewport.siteCamera.middle();
@@ -48,6 +52,13 @@ export function seeThings(studio: Seen, ids: readonly string[]): void {
 export function seeWork({ viewport: { siteCamera }, store }: Pick<Studio, 'viewport' | 'store'>): void {
   const cells = (store.state.site.robots ?? []).filter((r) => hasJob(r.set)).map(({ at: { x, y } }) => new Box3(new Vector3(x - CELL.wide, y - CELL.wide, 0), new Vector3(x + CELL.wide, y + CELL.wide, CELL.high)));
   siteCamera.all(cells.length ? cells.reduce((all, box) => all.union(box)) : undefined);
+}
+
+/** How the robot in control is seen once the stage is left: with the place round it that it works in. */
+export function viewCell({ viewport }: Pick<Studio, 'viewport'>, arm: Arm): void {
+  const [x, y, z] = arm.base.p, r = WORK * lengthOf(arm, arm.ready), { group } = viewport.site;
+  group.updateWorldMatrix(true, false);
+  viewport.fitBox(new Box3(new Vector3(x - r, y - r, Math.max(0, z - r)), new Vector3(x + r, y + r, z + r / 2)).applyMatrix4(group.matrixWorld));
 }
 
 /** What is new on the stage and picked glides into view if it is out of it. */

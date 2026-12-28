@@ -31,9 +31,11 @@ export class PilotInput {
   private touch: { id: number; x: number; y: number } | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly active: () => boolean, onCamera: () => void, private readonly pov: () => boolean,
-    onNumber: (n: number) => void = () => undefined, onPress: (code: string) => void = () => undefined) {
+    onNumber: (n: number) => void = () => undefined, onPress: (code: string) => void = () => undefined, wakes: () => void = () => undefined) {
     addEventListener('keydown', (e) => {
-      if (!this.active() || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (KEYS.has(e.code) || PRESSES.has(e.code)) wakes();
+      if (!this.active()) return;
       if (e.code === 'KeyC' && !e.repeat) onCamera();
       if (/^Digit[1-9]$/.test(e.code) && !e.repeat) onNumber(Number(e.code.slice(5)));
       if (PRESSES.has(e.code)) {

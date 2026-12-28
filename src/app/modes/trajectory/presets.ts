@@ -8,6 +8,7 @@ import { standingStops } from '../../../core/motion/stand-stops';
 import { bodyFor } from '../../robots/body';
 import { jointLimits } from '../../robots/focus';
 import type { RobotSession } from '../../robots/session';
+import { takes } from '../../site/work/duty';
 import type { Store } from '../../state/store';
 import type { StudioState } from '../../state/types';
 
@@ -36,6 +37,7 @@ export const presetsFor = (s: RobotSession, focus: number): TrajectoryPreset[] =
 
 /** Load preset `id` and play it; returns a note for the user (or null when it fit as designed). */
 export function loadPreset(store: Store<StudioState>, s: RobotSession, id: string): string | null {
+  takes(store);
   if (id === DEFAULT.id) {
     store.set({ ...defaultPlan(s), time: 0, selectedStop: null, contact: null, mode: 'trajectory', playing: true });
     return null;

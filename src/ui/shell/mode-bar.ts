@@ -1,4 +1,5 @@
 /** Dock bars for the modes whose tools live in the Analysis panel: the main action, and a way to the panel. */
+import { isPlaying, plays } from '../../app/site/work/duty';
 import type { Store } from '../../app/state/store';
 import type { PendulumMotors, PendulumStatus, PendulumTask, StudioState } from '../../app/state/types';
 import type { AnalysisContext } from '../analysis/context';
@@ -34,7 +35,7 @@ export function mountModeBar(stack: HTMLElement, store: Store<StudioState>, ctx:
   let shown = '';
   const render = (s: StudioState) => {
     const p = s.pendulum;
-    const key = s.mode === 'physics' ? `physics:${s.playing}:${p?.task}:${p?.motors}:${p?.phase}` : s.mode === 'ik' ? `ik:${s.targets.some(Boolean)}` : s.mode;
+    const key = s.mode === 'physics' ? `physics:${isPlaying(s)}:${p?.task}:${p?.motors}:${p?.phase}` : s.mode === 'ik' ? `ik:${s.targets.some(Boolean)}` : s.mode;
     if (key === shown) return;
     shown = key;
     bar.style.display = s.mode === 'ik' || s.mode === 'physics' || s.mode === 'workspace' ? '' : 'none';
@@ -45,7 +46,7 @@ export function mountModeBar(stack: HTMLElement, store: Store<StudioState>, ctx:
         panel('Targets'));
     } else if (s.mode === 'physics') {
       replace(bar, h('span.cap', {}, 'Physics'),
-        h('button.tb.primary', { onclick: () => store.set({ playing: !store.state.playing, mode: 'physics' }) }, s.playing ? '❚❚ Pause' : '▶ Simulate'),
+        h('button.tb.primary', { onclick: () => plays(store, 'physics') }, isPlaying(s) ? '❚❚ Pause' : '▶ Simulate'),
         h('button.tb', { onclick: () => ctx.restartPhysics() }, 'Restart'),
         ...(p ? pendulumRow(p) : [note('Tune it by hand, or teach it')]),
         !p || p.task === 'lab' ? panel('Control lab') : null);
@@ -56,7 +57,7 @@ export function mountModeBar(stack: HTMLElement, store: Store<StudioState>, ctx:
         panel('Results'));
     }
   };
-  store.on(['mode', 'playing', 'targets', 'pendulum'], render);
+  store.on(['mode', 'playing', 'duty', 'targets', 'pendulum'], render);
   render(store.state);
   // Entering Workspace turns its cloud on; leaving takes it away again, or it haunts every other mode.
   let last = store.state.mode;

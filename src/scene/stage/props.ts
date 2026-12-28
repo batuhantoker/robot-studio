@@ -20,6 +20,8 @@ export interface PropShelf {
   take(prop: Prop, holder: THREE.Object3D): void;
   /** Back into the setting, upright on whatever stands below it. False when there is no room for it, and it is kept; `anyway`, it is let go of all the same. */
   put(prop: Prop, anyway?: boolean): boolean;
+  /** What the robot in control has in its hand from its work, and how far that is open (m); null for one that has none. */
+  inHand?(): { prop: Prop | null; gap: number } | null;
   /** Make every part between these widths (m) across its narrower side, where it stands; null for as they come. */
   suit(widths: [number, number] | null): void;
 }
@@ -106,7 +108,7 @@ export function createShelf(group: THREE.Group, below: (x: number, y: number, z:
 export const eitherShelf = (built: PropShelf & { has(prop: Prop): boolean }, setting: PropShelf, onStage: () => boolean): PropShelf => {
   const now = () => (onStage() ? built : setting);
   return {
-    all: () => now().all(), near: (p, reach, only) => now().near(p, reach, only), take: (prop, holder) => now().take(prop, holder),
+    all: () => now().all(), near: (p, reach, only) => now().near(p, reach, only), take: (prop, holder) => now().take(prop, holder), inHand: () => now().inHand?.() ?? null,
     put: (prop, anyway) => (built.has(prop) ? built : setting).put(prop, anyway),
     // Kept for when it is stocked again.
     suit: (widths) => setting.suit(widths),

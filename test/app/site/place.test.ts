@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { Store } from '@/app/state/store';
-import { bindSiteViews, seeWork, viewSite } from '@/app/site/place';
+import { bindSiteViews, seeWork, viewCell, viewSite } from '@/app/site/place';
 import type { Studio } from '@/app/studio/studio';
 import { Plant } from '@/core/site/run/plant';
+import { armAt } from '../../support/site/arms';
 import { item, site } from '../../support/site/made';
 import { at } from '../../support/site/stages/shops';
 
@@ -88,4 +89,14 @@ it('brings what is new and picked into view, and leaves the view alone for what 
   store.set({ picked: ['bench-1'] });
   store.set({ picked: ['bench-3'] });
   expect(asked).toHaveLength(2);
+});
+
+it('shows a robot, once the stage is left, with the floor round it that it works over, wherever the stage is drawn', () => {
+  const group = new THREE.Group(), asked: THREE.Box3[] = [], viewport = { site: { group }, fitBox: (box: THREE.Box3) => asked.push(box) } as unknown as Studio['viewport'];
+  group.position.set(-3, 0, 0);
+  viewCell({ viewport }, armAt({ x: 3, y: 1, yaw: 0 }, { up: 0.5 }));
+  const [{ min, max }] = asked, middle = [min.x + max.x, min.y + max.y].map((v) => v / 2);
+  expect(middle[0]).toBeCloseTo(0, 9);
+  expect(middle[1]).toBeCloseTo(1, 9);
+  expect([max.x - min.x > 1, max.x - min.x < 2.5, min.z, max.z > 0.8]).toEqual([true, true, 0, true]);
 });

@@ -1,6 +1,7 @@
 /** The Live tab: end effectors, focused-limb dexterity, and every joint; rebuilt per robot. */
 import { randomFree } from '../../app/collision/jog';
 import type { RobotSession } from '../../app/robots/session';
+import { takes } from '../../app/site/work/duty';
 import { stageNames, stopText } from '../../app/stage/names';
 import { byHand, othersPlay } from '../../app/stage/others/parked';
 import type { LiveBus } from '../../app/state/live/bus';
@@ -30,9 +31,15 @@ export function mountLive(el: HTMLElement, store: Store<StudioState>, bus: LiveB
   const random = () => {
     const s = bus.latest?.session;
     if (!s) return;
+    takes(store);
     const draw = () => s.prosthesis ? randomMotors(s.prosthesis, store.state.q)
       : s.joints.map((j) => j.limits[0] + Math.random() * (j.limits[1] - j.limits[0]));
     store.set({ ...randomFree(s, store.state.q, draw), playing: othersPlay(store.state), mode: byHand(store.state.mode) });
+  };
+  const goHome = () => {
+    if (!bus.latest) return;
+    takes(store);
+    store.set({ q: [...bus.latest.session.home], contact: null, playing: othersPlay(store.state), mode: byHand(store.state.mode) });
   };
   const note = () => {
     const c = bus.latest?.session.collision;
@@ -50,7 +57,7 @@ export function mountLive(el: HTMLElement, store: Store<StudioState>, bus: LiveB
     h('div.section', {}, h('header', {}, readsCap), readsHost),
     h('div.section', {}, h('header', {}, jointsCap, jointsHint), contactNote, jointsHost),
     h('div.section', {}, h('div.row', {},
-      h('button.tb', { onclick: () => bus.latest && store.set({ q: [...bus.latest.session.home], contact: null, playing: othersPlay(store.state), mode: byHand(store.state.mode) }) }, 'Home'),
+      h('button.tb', { onclick: goHome }, 'Home'),
       h('button.tb', { onclick: random }, 'Random pose'))),
   );
   let current: RobotSession | null = null;

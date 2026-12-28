@@ -1,9 +1,10 @@
 /** Whole-body IK: a target per end effector; the gizmo drags the focused limb's, the markers pick a limb. */
 import { limbLabel } from '../../app/robots/body';
+import { takes } from '../../app/site/work/duty';
 import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
-import { withTarget } from '../../app/studio/input/targets';
+import { aims } from '../../app/studio/input/targets';
 import type { Vec3 } from '../../core/math/linear/vec';
 import { h, replace } from '../dom/h';
 import { vecInput } from '../widgets/fields';
@@ -19,7 +20,7 @@ export function ikPanel(store: Store<StudioState>, bus: LiveBus, ctx: AnalysisCo
   const render = (s: StudioState) => {
     const session = bus.latest?.session;
     const limbs = session?.limbs ?? [];
-    const set = (limb: number, p: Vec3 | null) => store.set({ targets: withTarget(store.state.targets, limb, p), mode: 'ik' });
+    const set = (limb: number, p: Vec3 | null) => aims(store, limb, p);
     replace(rows,
       ...limbs.map((l, i) => {
         const t = s.targets[i] ?? null;
@@ -28,7 +29,7 @@ export function ikPanel(store: Store<StudioState>, bus: LiveBus, ctx: AnalysisCo
           t ? vecInput(t, (v) => set(i, v as Vec3), { scale: 1000, step: 5, digits: 1 }) : null);
       }),
       limbs.length > 1 ? h('div.row', {},
-        h('button.tb', { onclick: () => store.set({ targets: limbs.map((_, i) => tipOf(i) ?? null), mode: 'ik' }) }, 'Target all'),
+        h('button.tb', { onclick: () => (takes(store), store.set({ targets: limbs.map((_, i) => tipOf(i) ?? null), mode: 'ik' })) }, 'Target all'),
         h('button.tb', { onclick: () => store.set({ targets: [] }) }, 'Clear')) : null);
     const r = ctx.ik();
     const blocked = ctx.ikBlocked();

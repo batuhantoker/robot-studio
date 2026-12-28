@@ -98,6 +98,8 @@ export interface StudioState {
   mode: Mode;
   /** What the robot in control goes on with while the stage is built: null when it holds its pose, undefined in every other mode. */
   doing?: 'trajectory' | 'motion' | null;
+  /** Whether it does its job on the stage that is built, in whatever mode, or is steered by hand; undefined where it has none. */
+  duty?: 'on' | 'off';
   tab: RightTab;
   cut: Cut;
   look: Look;
@@ -146,10 +148,11 @@ export interface StudioState {
   activeKey: string;
 }
 
-/** Who ran into what, by key: one robot into itself or the floor, or two into each other, each with its part. */
+/** Who ran into what, by key: one robot into itself, the floor or a `thing` on the stage, or two into each other, each with its part. */
 export interface Stop {
   robots: [string] | [string, string];
   contact: Contact;
+  thing?: string;
 }
 
 /** Where a robot stands on the stage: metres, and radians about the vertical. */

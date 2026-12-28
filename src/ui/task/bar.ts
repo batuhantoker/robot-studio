@@ -1,4 +1,5 @@
 /** Pick and place controls: which spot the gizmo moves, play, and what the plan says. */
+import { isPlaying, plays } from '../../app/site/work/duty';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
@@ -15,7 +16,7 @@ export function mountTaskBar(el: HTMLElement, store: Store<StudioState>, view: T
   const bar = h('div.toolbar.task-bar');
   el.prepend(bar);
   const spots = h('div.seg');
-  const play = h('button.tb', { onclick: () => store.set({ playing: !store.state.playing }) });
+  const play = h('button.tb', { onclick: () => plays(store) });
   const status = h('span.mu', { style: 'font-size:11px;max-width:420px' });
   bar.append(h('span.cap', {}, 'Pick & place'), spots, play, status);
   const render = () => {
@@ -28,12 +29,12 @@ export function mountTaskBar(el: HTMLElement, store: Store<StudioState>, view: T
       onclick: () => store.set({ task: { ...s.task, moving: k } }),
     }, k === 'pick' ? `Pick ${view.object()?.toLowerCase() ?? ''}` : 'Place')) : []));
     const st: ReturnType<TaskView['status']> = ready ? view.status() : { text: view.missing?.() ?? 'Needs a gripper: choose one under Build → End effector.', bad: true };
-    play.textContent = s.playing ? '❚❚' : '▶';
+    play.textContent = isPlaying(s) ? '❚❚' : '▶';
     play.disabled = !ready || st.bad || !!st.busy;
     status.textContent = st.text;
     status.classList.toggle('accent', st.bad);
   };
-  store.on(['mode', 'task', 'playing', 'sessionVersion'], render);
+  store.on(['mode', 'task', 'playing', 'duty', 'sessionVersion'], render);
   view.onChange(render);
   render();
 }

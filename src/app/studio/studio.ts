@@ -3,6 +3,7 @@ import type { TrajectoryPreset } from '../../core/trajectory/presets/build';
 import { OverlaySet } from '../../scene/overlays';
 import { Viewport } from '../../scene/viewport/viewport';
 import type { Raw } from '../../ui/builder/edit';
+import { inTheWay } from '../collision/built';
 import { StageCheck } from '../collision/stage';
 import type { Catalog } from '../library/catalog';
 import { Builds } from '../library/edit/builds';
@@ -22,6 +23,7 @@ import { SiteController } from '../site/controller';
 import { Editing } from '../site/edit/editing';
 import { bindSitePointer } from '../site/edit/pointer';
 import { drawnRobots } from '../site/robots';
+import { bindDuty } from '../site/work/duty';
 import { Shift } from '../site/work/shift';
 import { relativeBase } from '../stage/frame';
 import { MAX_ROBOTS, RobotLoader, type Status } from '../stage/loader';
@@ -37,7 +39,7 @@ import { Control } from './control';
 import { frameLoop } from './frame-loop';
 import { keepStopsInView } from './framing';
 import { bindLimbDrag } from './input/limb-drag';
-import { withTarget } from './input/targets';
+import { aims } from './input/targets';
 import { bindPicking } from './input/viewport';
 import { TrajectoryRecorder } from './render/recorder';
 import { wireTeardownHud } from './tour/wire';
@@ -67,8 +69,9 @@ export class Studio {
   private readonly drafts: Drafts;
 
   constructor(host: HTMLElement, readonly store: Store<StudioState>, catalog: () => Catalog | null, status: Status) {
+    bindDuty(this);
     this.viewport = new Viewport(host);
-    this.overlays = new OverlaySet(this.viewport.stage, (point) => store.set({ targets: withTarget(store.state.targets, store.state.focus, point) }));
+    this.overlays = new OverlaySet(this.viewport.stage, (point) => aims(store, store.state.focus, point));
     this.viewport.overlay.add(this.overlays.group);
     this.loader = new RobotLoader(catalog);
     this.loader.activeKey = store.state.activeKey;
@@ -96,7 +99,7 @@ export class Studio {
       body: (pose) => this.viewport.setBodyPose(pose),
       pilot: (s, dt) => this.pilot.step(s, dt),
       focusJoint: () => this.analysis.focusJoint(),
-      crew: this.crew, check: this.check, name: (key) => nameOf(store.state, key),
+      crew: this.crew, check: this.check, name: (key) => nameOf(store.state, key), meets: inTheWay(this),
       goesOn: (dt, made) => this.site.goesOn(dt, made),
     });
     const hud = wireTeardownHud(this, host);
@@ -114,11 +117,7 @@ export class Studio {
     this.editing = new Editing(this);
     bindSitePointer(this, this.editing);
     bindStopDrag(this.viewport, this.overlays, store, () => this.analysis.stopTips(), (i, p) => this.analysis.moveStop(i, p, 40));
-    bindLimbDrag(this.viewport, this.overlays, store, (limb, p) => {
-      const s = store.state;
-      if (s.mode === 'ik') store.set({ targets: withTarget(s.targets, limb, p) });
-      else if (s.selectedStop !== null) this.analysis.moveStop(s.selectedStop, p, 40);
-    });
+    bindLimbDrag(this);
   }
 
   /** The robot in control; null while it loads, though the one before it still stands there. */

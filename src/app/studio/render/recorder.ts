@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { solidBox } from '../../../cad/common/lowest';
 import { BACKDROPS } from '../../../scene/stage/surroundings';
 import { download, fileStem } from '../../../ui/dom/download';
+import { sendsBack, takes } from '../../site/work/duty';
 import { nameOf } from '../../stage/names';
 import type { StudioState } from '../../state/types';
 import type { Studio } from '../studio';
@@ -133,6 +134,8 @@ export class TrajectoryRecorder {
       this.listeners.forEach((fn) => fn(p));
     };
 
+    const { duty } = store.state;
+    takes(store);
     store.set({ mode: 'trajectory', rendering: true, playing: false, time: 0, selectedStop: null });
     const s0 = store.state;
     job.from = { activeId: s0.activeId, sessionVersion: s0.sessionVersion, waypoints: s0.waypoints, duration: s0.duration, stopOpts: s0.stopOpts, pace: s0.pace };
@@ -184,6 +187,7 @@ export class TrajectoryRecorder {
       controls.update();
       this.job = null;
       store.set({ rendering: false, ...(store.state.mode === 'trajectory' ? { playing: false } : {}) });
+      if (duty === 'on') sendsBack(store);
       // One with another base or arm in its place was framed as it came, which the view given back undid.
       if (store.state.activeKey === activeKey && this.studio.session && this.studio.session !== session) viewport.fit();
       this.listeners.forEach((fn) => fn(null));

@@ -16,7 +16,7 @@ export function missingTool(s: RobotSession | null, library: LibraryEntry[]): st
     const twin = library.find((e) => e.id === s.id)?.twin;
     return (twin && twinToolIssue(twin)) ?? 'Nothing on the flange. Choose a gripper under Build → End effector.';
   }
-  if (tool && !s!.grips) return `A ${tool.label.toLowerCase()} cannot hold anything. Choose a gripper under ${menu}.`;
+  if (tool && !s!.grips) return `${/^[aeiou]/i.test(tool.label) ? 'An' : 'A'} ${tool.label.toLowerCase()} cannot hold anything. Choose a gripper under ${menu}.`;
   if (s?.prosthesis) return 'A hand on its own has no arm to reach with.';
   const fixed = s && fixedTool(build?.arm ?? s.id);
   if (fixed) return `This arm carries a ${fixed}, which cannot hold anything.`;

@@ -1,6 +1,7 @@
 /** The trajectory editor on the viewport: presets, stop chips, play, add, scrub, and the selected stop. */
 import { planOf } from '../../app/modes/trajectory/playback';
-import { addStop, removeStop, reorderStop, selectStop, setStopOpts } from '../../app/modes/trajectory/stops';
+import { addStop, removeStop, reorderStop, scrubs, selectStop, setStopOpts } from '../../app/modes/trajectory/stops';
+import { isPlaying, plays } from '../../app/site/work/duty';
 import type { LiveBus } from '../../app/state/live/bus';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
@@ -20,7 +21,7 @@ export interface PresetSource {
 }
 
 export function mountTrajectoryBar(el: HTMLElement, store: Store<StudioState>, bus: LiveBus, ctx: AnalysisContext, presets: PresetSource): void {
-  const play = h('button.tb', { onclick: () => store.set({ playing: !store.state.playing, mode: 'trajectory' }) });
+  const play = h('button.tb', { onclick: () => plays(store, 'trajectory') });
   const picker = h('select.preset', { title: 'Load a preset trajectory for the focused limb' });
   const note = h('span.mu.preset-note');
   let noteTimer = 0;
@@ -40,7 +41,7 @@ export function mountTrajectoryBar(el: HTMLElement, store: Store<StudioState>, b
   const ticks = h('datalist', { id: 'bar-stop-ticks' });
   const scrub = h('input.scrub-mini', { type: 'range', min: '0', step: '0.01', title: 'Scrub the path' });
   scrub.setAttribute('list', ticks.id);
-  scrub.addEventListener('input', () => store.set({ time: Number(scrub.value), playing: false, selectedStop: null, mode: 'trajectory' }));
+  scrub.addEventListener('input', () => scrubs(store, Number(scrub.value)));
   const clock = h('span.mono.mu.clock');
   const total = h('div', { style: 'width:52px' });
   const stop = h('div.toolbar.stop-edit');
@@ -67,8 +68,8 @@ export function mountTrajectoryBar(el: HTMLElement, store: Store<StudioState>, b
     if (wrap.style.display) return;
     fillPicker();
     const n = s.waypoints.length, plan = planOf(s);
-    play.textContent = s.playing ? '❚❚' : '▶';
-    play.classList.toggle('on', s.playing);
+    play.textContent = isPlaying(s) ? '❚❚' : '▶';
+    play.classList.toggle('on', isPlaying(s));
     replace(chips, ...stopItems(s).map((it) => it.kind === 'vias'
       ? h('button.tb.via-run', {
         title: `Vias ${it.from + 1}–${it.to + 1}: the path flows through them. Click to edit one.`,
@@ -102,7 +103,7 @@ export function mountTrajectoryBar(el: HTMLElement, store: Store<StudioState>, b
     if (document.activeElement !== scrub) scrub.value = String(s.time);
     clock.textContent = `${s.time.toFixed(1)} / ${s.duration.toFixed(1)} s`;
   };
-  store.on(['waypoints', 'stopOpts', 'pace', 'duration', 'playing', 'selectedStop', 'mode', 'focus', 'sessionVersion'], render);
+  store.on(['waypoints', 'stopOpts', 'pace', 'duration', 'playing', 'duty', 'selectedStop', 'mode', 'focus', 'sessionVersion'], render);
   store.on(['time', 'duration'], tick);
   render(store.state);
   tick(store.state);
