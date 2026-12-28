@@ -2,7 +2,6 @@
 import { neatSpot } from '../edit/snap/grid';
 import { into as inside, out } from '../frames';
 import { kindOf, made } from '../kinds';
-import { WEARS } from '../robots/fields';
 import type { Item, Path, Placement, Settings, Spot } from '../types';
 
 export interface Ready {
@@ -24,7 +23,7 @@ export const thing = (id: string, x: number, y: number, degrees = 0, set: Settin
   ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path }) });
 
 /** An arm of the library with the tool it needs there. */
-export const arm = (id: string, tool: string, at: Spot, set: Settings): Omit<Placement, 'key'> => ({ entry: `cad:${id}${WEARS}${tool}`, at, set });
+export const arm = (id: string, tool: string, at: Spot, set: Settings): Omit<Placement, 'key'> => ({ entry: `cad:${id}`, at, set: { tool, ...set } });
 
 /** Where goods cross the edge of an item, on the stage. */
 function crossing(item: Item, id: string): Spot {

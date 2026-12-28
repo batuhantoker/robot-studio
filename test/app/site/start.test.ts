@@ -2,7 +2,6 @@
 import { moved, openStudio } from '../../support/studio';
 import { describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
-import { settleTool } from '@/app/library/edit/tools';
 import { buildEntries } from '@/app/library/entries';
 import { Touching } from '@/app/site/problems/touching';
 import { bindArrival, settled, startSite } from '@/app/site/start';
@@ -109,7 +108,6 @@ it.skipIf(!pack)('goes on to where there is something for its robot to do, when 
   const { studio, store, play } = await building('planar_3r'), { site: desk, site: { plant } } = studio, packing = siteOf(ready('packing'), 'again'), arm = 'armor-kuka-kr16';
   bindArrival(studio);
   store.set({ library: buildEntries({ robots } as Catalog, []), surroundings: { ...store.state.surroundings, motion: true } });
-  settleTool(store, arm, 'vacuum_pad');
   play(30);
   expect(plant.time).toBeLessThan(1);
   desk.open({ ...packing, robots: [{ ...packing.robots![0], entry: `cad:${arm}` }] });

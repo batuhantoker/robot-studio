@@ -8,9 +8,10 @@ import { PURPOSES } from '../../../core/purpose/table';
 import { armSuits, toolSuits } from '../../../core/purpose/work';
 import { EFFECTOR_KINDS, EFFECTOR_LIST } from '../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../core/robot/schema/types';
+import { takesTool } from '../../robots/tools/fitted';
 import type { Catalog } from '../catalog';
 import { cadTitle, shortTitle } from '../entries';
-import { takesTool, toolWeight } from './tool-weight';
+import { toolWeight } from './tool-weight';
 
 /** A part as a card shows it. The figures are empty where nobody states them. */
 export interface PartCard {

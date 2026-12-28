@@ -6,7 +6,7 @@ import { say } from '../../people/jobs/words';
 import type { Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
 import type { Pose, Spot } from '../../types';
-import { type JobSet, WEARS } from '../fields';
+import type { JobSet } from '../fields';
 import { type Task, alike, inTurn, tasks } from './errand';
 
 /** To get somewhere and take hold or let go there an arm takes so long, and so much more for every metre: one that works behind a fence, and one that is made to work beside people (s). */
@@ -50,7 +50,7 @@ export class StandIn {
   private readonly home: Pose;
 
   constructor(readonly plant: Plant, private readonly key: string, private readonly at: Spot, readonly set: JobSet, entry = '') {
-    const speeds = armPart(entry.split(WEARS)[0].slice(CAD.length))?.speeds;
+    const speeds = armPart(entry.slice(CAD.length))?.speeds;
     this.pace = speeds && !speeds.cobot ? QUICK : CAREFUL;
     this.here = this.home = { ...at, z: 1 };
   }

@@ -13,7 +13,7 @@ const arm = (id: string, title: string, payload: number | null = 10): Arm => ({ 
 const ARMS = [arm('armor-kuka-kr16', 'KUKA KR 16-2', 16), arm('armor-kuka-kr6', 'KUKA KR 6'), arm('armor-ur10e', 'UR10e', 12.5), arm('armor-par6', 'PAR6', null)];
 const robot = (key: string, entry: string, set: Placement['set'] = { from: 'belt-1', to: 'belt-2' }): Placement => ({ key, entry, at: { x: 0, y: 0, yaw: 0 }, set });
 const stage = (...robots: Placement[]): { site: Site; minutes: number } => ({ site: { ...site(...feed(8), ...away(2, 0.6, 0.5)), name: 'Line', robots }, minutes: 10 });
-const one = stage(robot('main', 'cad:armor-ur10e&tool=vacuum_pad')), why = (f: () => unknown) => { try { return f(); } catch (e) { return (e as Error).message; } };
+const PACKS = { tool: 'vacuum_pad', from: 'belt-1', to: 'belt-2' }, one = stage(robot('main', 'cad:armor-ur10e', PACKS)), why = (f: () => unknown) => { try { return f(); } catch (e) { return (e as Error).message; } };
 
 describe('the arms that are tried', () => {
   it('are all there are, or those that are named, each once', () => {
@@ -25,8 +25,9 @@ describe('the arms that are tried', () => {
   });
 
   it('have the tool and the job of the robot that is there', () => {
-    const tool = (entry: string) => attempts(stage(robot('main', entry)), ARMS, ['ur10e'])[0].tool;
-    expect(['cad:x&tool=magnet', 'cad:x', 'cad:x&tool=torch', 'build=floor.armor-ur10e.suction', 'build=floor.armor-ur10e.sander'].map(tool)).toEqual(['magnet', 'parallel', 'parallel', 'suction', 'parallel']);
+    const does = (entry: string, tool = '') => attempts(stage(robot('main', entry, { from: 'belt-1', tool })), ARMS, ['ur10e'])[0].tool;
+    expect(['magnet', '', 'torch'].map((tool) => does('cad:x', tool))).toEqual(['magnet', 'parallel', 'parallel']);
+    expect(['build=floor.armor-ur10e.suction', 'build=floor.armor-ur10e.sander'].map((entry) => does(entry))).toEqual(['suction', 'parallel']);
     const [{ key, needs, minutes }] = attempts(one, ARMS, []);
     expect([key, needs.length > 0, minutes]).toEqual(['main', true, 10]);
   });
@@ -74,7 +75,7 @@ describe('what it comes down to', () => {
 });
 
 it('tells of a part that is worked on all over how much of it gets done', () => {
-  const over = { site: { ...one.site, items: [item('holder-1', 0, 0)], robots: [robot('main', 'cad:armor-ur10e&tool=spray_gun', { on: 'holder-1' })] }, minutes: 10 }, [paints] = attempts(over, ARMS, ['ur10e']);
+  const over = { site: { ...one.site, items: [item('holder-1', 0, 0)], robots: [robot('main', 'cad:armor-ur10e', { tool: 'spray_gun', on: 'holder-1' })] }, minutes: 10 }, [paints] = attempts(over, ARMS, ['ur10e']);
   expect(paints).toMatchObject({ tool: 'spray_gun', needs: [] });
   const [title, , head, first, , , , , ...rest] = compareTold(paints, [{ ...able('armor-ur10e', 'UR10e', 8.53, 50000), gets: 0.973 }], ARMS).split('\n');
   expect([title, head, first]).toEqual(['Line: painting the part on Part holder, until a whole one is done', '       an hour  done    lifts  place            stand    costs', 'UR10e      8.5   97%  12.5 kg  [1.2, -0.5, 90]         $50,000']);
@@ -87,7 +88,7 @@ it('tells of a part that is worked on all over how much of it gets done', () => 
 it('writes places down as the file of a stage has them', () => {
   expect(written(job, UR)).toEqual({ ...UR, place: [1.2, -0.5, 90], stand: 0.6 });
   expect(written(job, NO)).toBe(NO);
-  expect(withBest(job, UR).robots).toEqual([{ key: 'main', entry: 'cad:armor-ur10e&tool=vacuum_pad', at: UR.place.at, set: { from: 'belt-1', to: 'belt-2', stand: 0.6 } }]);
+  expect(withBest(job, UR).robots).toEqual([{ key: 'main', entry: 'cad:armor-ur10e', at: UR.place.at, set: { ...PACKS, stand: 0.6 } }]);
 });
 
 it('tells what a part is for beside its price', () => {

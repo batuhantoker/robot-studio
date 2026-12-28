@@ -32,7 +32,7 @@ describe('a comparison of arms', () => {
     const { trials, ask } = begun();
     expect([trials.can('main'), trials.can('r2'), trials.armAt('main')]).toEqual([true, false, 'armor-ur10e']);
     trials.compare('main');
-    expect(ask.mock.calls[0]).toMatchObject(['job', { key: 'main', tool: 'vacuum_pad', site: { robots: [{ entry: 'cad:armor-ur10e&tool=vacuum_pad', set: JOB }] } }, { robots: catalog.robots, own: [] }]);
+    expect(ask.mock.calls[0]).toMatchObject(['job', { key: 'main', tool: 'vacuum_pad', site: { robots: [{ entry: 'cad:armor-ur10e', set: { ...JOB, tool: 'vacuum_pad' } }] } }, { robots: catalog.robots, own: [] }]);
   });
 
   it('begins with the arm that is there, also with one in a robot built from parts, which is another robot than that arm alone', async () => {
@@ -78,10 +78,12 @@ describe('a comparison of arms', () => {
     trials.compare('main');
     expect(trials.isThere(able('armor-ur10e'))).toBe(false);
     trials.put(able('armor-kuka-kr16'));
-    expect(robotOf(its)).toEqual({ key: 'main', entry: 'cad:armor-kuka-kr16', at: THERE.at, set: { ...JOB, stand: 0.3 } });
-    expect([fittedTool('armor-kuka-kr16'), trials.armAt('main'), trials.isThere(able('armor-kuka-kr16')), trials.isThere(able('armor-ur10e'))]).toEqual(['vacuum_pad', 'armor-kuka-kr16', true, false]);
+    expect(robotOf(its)).toEqual({ key: 'main', entry: 'cad:armor-kuka-kr16', at: THERE.at, set: { ...JOB, tool: 'vacuum_pad', stand: 0.3 } });
+    // Those like it elsewhere keep what they wear.
+    expect([fittedTool('armor-kuka-kr16'), trials.armAt('main'), trials.isThere(able('armor-kuka-kr16')), trials.isThere(able('armor-ur10e'))]).toEqual([null, 'armor-kuka-kr16', true, false]);
+    expect(trials.stale).toBe(false);
     site.undo();
-    expect(robotOf(its)).toMatchObject({ entry: 'cad:armor-ur10e', at: { x: 0, y: 0 }, set: JOB });
+    expect(robotOf(its)).toEqual({ key: 'main', entry: 'cad:armor-ur10e', at: { x: 0, y: 0, yaw: 0 }, set: JOB });
   });
 });
 

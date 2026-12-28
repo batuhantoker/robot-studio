@@ -2,7 +2,6 @@
 import type { Transform } from '../../../core/math/linear/transform';
 import { Finisher } from '../../../core/site/robots/cover/finisher';
 import type { RobotSession } from '../../robots/session';
-import { fittedTool } from '../../robots/tools/fitted';
 import type { RobotBase } from '../../state/types';
 import type { Studio } from '../../studio/studio';
 import { type Hand, handOf } from './hand';
@@ -38,8 +37,8 @@ export class Shift {
   constructor(private readonly studio: Studio) {
     const { store, site: { plant: { team } } } = studio;
     team.wears = (key) => {
-      const { site: { robots }, library } = store.state, entry = robots?.find((r) => r.key === key)?.entry;
-      return wearsBy(library.find((e) => e.id === entry), fittedTool);
+      const { site: { robots }, library } = store.state, { entry, set } = robots?.find((r) => r.key === key) ?? {};
+      return wearsBy(library.find((e) => e.id === entry), set);
     };
   }
 

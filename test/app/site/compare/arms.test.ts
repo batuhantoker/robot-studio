@@ -19,20 +19,21 @@ it.skipIf(!pack)('are those that take a tool, by name', () => {
 describe('they get the tool of the robot whose job it is', () => {
   it('whatever kind of robot that is', () => {
     const built = { id: 'mine:1', build: { base: 'armor-husky', arm: 'armor-ur5e', tool: 'vacuum_pad' } } as unknown as LibraryEntry;
-    expect(['cad:armor-ur10e&tool=suction', 'build=husky.ur5e.vacuum_pad', 'mine:1'].map((entry) => toolOf(entry, { from: 'belt-1' }, [built]))).toEqual(['suction', 'vacuum_pad', 'vacuum_pad']);
+    expect(['cad:armor-ur10e', 'build=husky.ur5e.vacuum_pad', 'mine:1'].map((entry) => toolOf(entry, { from: 'belt-1', tool: 'suction' }, [built]))).toEqual(['suction', 'vacuum_pad', 'vacuum_pad']);
   });
 
   it('or one that holds things, where it has none that does', () => {
-    expect(['cad:armor-ur10e', 'cad:armor-ur10e&tool=welder', 'cad:armor-ur10e&tool=hammer', 'mine:2'].map((entry) => toolOf(entry))).toEqual(['parallel', 'parallel', 'parallel', 'parallel']);
+    expect(['', 'none', 'torch', 'hammer'].map((tool) => toolOf('cad:armor-ur10e', { tool }))).toEqual(Array(4).fill('parallel'));
+    expect(['cad:armor-ur10e', 'mine:2'].map((entry) => toolOf(entry))).toEqual(['parallel', 'parallel']);
   });
 });
 
 describe('one that goes all over a part', () => {
   it('keeps the tool that does so, and else gets a sander', () => {
     const on = { on: 'holder-1' };
-    expect(['cad:x&tool=spray_gun', 'cad:x&tool=sander', 'cad:x&tool=parallel', 'cad:x'].map((entry) => toolOf(entry, on))).toEqual(['spray_gun', 'sander', 'sander', 'sander']);
+    expect(['spray_gun', 'sander', 'parallel', ''].map((tool) => toolOf('cad:x', { ...on, tool }))).toEqual(['spray_gun', 'sander', 'sander', 'sander']);
     // With both jobs set, its tool says which one it does.
-    expect(['cad:x&tool=spray_gun', 'cad:x&tool=magnet', 'cad:x'].map((entry) => toolOf(entry, { ...on, from: 'belt-1' }))).toEqual(['spray_gun', 'magnet', 'parallel']);
+    expect(['spray_gun', 'magnet', ''].map((tool) => toolOf('cad:x', { ...on, from: 'belt-1', tool }))).toEqual(['spray_gun', 'magnet', 'parallel']);
   });
 });
 

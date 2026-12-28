@@ -1,5 +1,4 @@
 /** A stage written down for people to read and change: metres and degrees, things and robots by their ids, and only what differs from how they come. */
-import { WEARS } from '../robots/fields';
 import type { Path, Site, Spot } from '../types';
 
 /** x and y, and how far it is turned to the left (m, °). */
@@ -46,8 +45,8 @@ export function fileOf({ name, items, robots = [] }: Site): SiteFile {
   const things = items.map(({ id, at, set, name: own, path }) => [id, { place: placeOf(at), ...(own && { name: own }), ...(path && { path: path.map(([x, y]) => [tidy(x), tidy(y)]) }), ...set }]);
   const team = robots.flatMap(({ key, entry, at, set }) => {
     if (!entry) return [];
-    const [robot, tool] = isBuilt(entry) ? [entry] : entry.split(WEARS);
-    return [[key, { robot: robot.startsWith(CAD) ? robot.slice(CAD.length) : robot, ...(tool && { tool }), place: placeOf(at), ...set }]];
+    const { tool, ...job } = set ?? {};
+    return [[key, { robot: entry.startsWith(CAD) ? entry.slice(CAD.length) : entry, ...(tool && { tool }), place: placeOf(at), ...job }]];
   });
   return { name, things: Object.fromEntries(things), ...(team.length && { robots: Object.fromEntries(team) }) };
 }

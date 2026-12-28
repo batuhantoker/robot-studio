@@ -9,7 +9,7 @@ import { raise } from '../../robots/stand';
 import type { Store } from '../../state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '../../state/types';
 import type { RobotLoader, Status } from '../loader';
-import { SPACING, setBase, setEntry, standOf, switchTo } from '../scene';
+import { SPACING, entryOf, setBase, setEntry, standOf, switchTo } from '../scene';
 import type { Crew } from './crew';
 import { programOf } from './program';
 
@@ -87,7 +87,7 @@ export class Bystanders {
     for (const key of this.loading.keys()) if (!s.scene.some((r) => r.key === key)) this.loading.delete(key);
     let moved = false;
     for (const r of others) {
-      const entry = s.library.find((e) => e.id === r.entryId);
+      const entry = entryOf(s, r);
       if (!entry || r.key === this.viewport.activeKey) continue;
       if (!this.loader.has(r.key, entry)) {
         void this.loadBystander(r.key, entry);

@@ -1,6 +1,7 @@
 /** A tool weighs in the lists what it weighs in the model, and suits the arm that wears it. */
 import { expect, it } from 'vitest';
-import { takesTool, toolWeight } from '@/app/library/builder/tool-weight';
+import { toolWeight } from '@/app/library/builder/tool-weight';
+import { takesTool } from '@/app/robots/tools/fitted';
 import { armFit } from '@/cad/assembly/mjcf/mounts';
 import arms from '@/cad/assembly/mjcf/mounts.json';
 import { buildRig, toolBody } from '@/cad/assembly/mjcf/tool';

@@ -4,6 +4,7 @@ import { freshRobot } from '@/app/stage/others/parked';
 import { addToScene, removeFromScene, setBase, switchTo } from '@/app/stage/scene';
 import type { Store } from '@/app/state/store';
 import type { StudioState } from '@/app/state/types';
+import type { Settings } from '@/core/site/types';
 import { enterMode } from '@/ui/shell/modes';
 import { library, loaded, memory, studio } from '../../support/scene-store';
 
@@ -23,6 +24,16 @@ describe('scene state', () => {
     expect(store.state).toMatchObject({ activeKey: 'main', activeId: 'cad:ur5e', ...own });
     expect(placement(store, key).parked!.q).toEqual([5, 5, 5]);
     expect(placement(store, 'main').parked).toBeNull();
+  });
+
+  it('leaves its job to another robot that is picked in its place, with the tool for it, but no tool without a job', () => {
+    const store = studio(), put = (set: Settings) => store.set({ activeId: 'cad:ur5e', scene: [{ ...placement(store, 'main'), entryId: 'cad:ur5e', set }] }), next = () => { store.set({ activeId: 'cad:panda' }); return store.state.scene; };
+    put({ tool: 'sander', on: 'holder-1', stand: 0.4 });
+    expect(next()).toMatchObject([{ entryId: 'cad:panda', set: { tool: 'sander', on: 'holder-1', stand: 0.4 } }]);
+    put({ tool: 'sander', stand: 0.4 });
+    expect(next()[0].set).toEqual({ stand: 0.4 });
+    put({ tool: 'sander' });
+    expect('set' in next()[0]).toBe(false);
   });
 
   it('restores the fields in the same update that changes the active robot', () => {

@@ -19,7 +19,7 @@ export function wireStore(studio: Studio): void {
     if (switched || !studio.goOn()) void studio.activate(fresh, fresh && !switched, true).then(() => changeTool(studio));
   });
   store.on(['scene', 'library'], () => studio.syncBystanders());
-  store.on(['library'], () => changeTool(studio));
+  store.on(['scene', 'library'], () => changeTool(studio));
   store.on(['focus'], (s) => {
     analysis.refreshProfile();
     pinLimbs(store, studio.session, s, false);
@@ -53,8 +53,8 @@ export function wireStore(studio: Studio): void {
 
 /** A fitted tool is compiled into the model, so it arrives as a new session, never a swap inside the live one. */
 function changeTool(studio: Studio): void {
-  const { store, session } = studio, { library, activeId } = store.state, id = library.find((e) => e.id === activeId)?.catalogId;
-  if (!id || session?.id !== id || session.fitted === fittedTool(id)) return;
+  const { store, session } = studio, { library, activeId, scene, activeKey } = store.state, id = library.find((e) => e.id === activeId)?.catalogId;
+  if (!id || session?.id !== id || session.fitted === fittedTool(id, scene.find((r) => r.key === activeKey)?.set)) return;
   // An arm whose home moves with its tool restarts from it: the old pose would leave the tool buried.
   void studio.activate(!!armFit(id)?.home, false).then((arm) => arm?.id === id && settleTool(store, id, arm.fitted));
 }

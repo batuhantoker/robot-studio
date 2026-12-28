@@ -10,7 +10,7 @@ function linkOf(s: StudioState): [string, string][] | null {
   const entry = s.library.find((e) => e.id === s.activeId);
   if (!entry || s.scene.length !== 1) return null;
   if (entry.build) return linkParams({ ...entry, build: entry.build }, catalog());
-  const kind = entry.catalogId ? fittedTool(entry.catalogId) : null;
+  const kind = entry.catalogId ? fittedTool(entry.catalogId, s.scene[0].set) : null;
   return kind && [['robot', entry.id], ['tool', kind]];
 }
 

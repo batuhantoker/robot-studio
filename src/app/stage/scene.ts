@@ -1,6 +1,10 @@
 /** Robots on the stage: add, remove and move them, and switch which one the studio drives. */
+import type { EffectorKind } from '../../core/robot/schema/types';
+import { placed } from '../../core/site/edit/change';
+import { BARE, hasJob } from '../../core/site/robots/fields';
+import { equipped } from '../robots/tools/fitted';
 import type { Store } from '../state/store';
-import type { Parked, RobotBase, SceneRobot, StudioState } from '../state/types';
+import type { LibraryEntry, Parked, RobotBase, SceneRobot, StudioState } from '../state/types';
 import { park, resumed } from './others/parked';
 import { saveScene } from './storage';
 
@@ -10,6 +14,12 @@ export const SPACING = 1.2;
 
 /** How high the stand is that a robot has here (m). */
 export const standOf = ({ set }: Pick<SceneRobot, 'set'>): number => Number(set?.stand ?? 0);
+
+/** What the robot at a placement is loaded from. */
+export function entryOf({ library }: Pick<StudioState, 'library'>, { entryId, set }: Pick<SceneRobot, 'entryId' | 'set'>): LibraryEntry | undefined {
+  const entry = library.find((e) => e.id === entryId);
+  return entry && equipped(entry, set);
+}
 
 export function nextKey(scene: readonly { key: string }[]): string {
   for (let n = 2; ; n++) if (!scene.some((r) => r.key === `r${n}`)) return `r${n}`;
@@ -64,12 +74,20 @@ export function setBase(store: S, key: string, base: RobotBase): void {
   store.set({ scene: store.state.scene.map((r) => (r.key === key ? { ...r, base } : r)) });
 }
 
+/** The tool of a placement, whatever arms like the one there wear; null for none. */
+export function setTool(store: S, key: string, kind: EffectorKind | null): void {
+  store.set({ scene: store.state.scene.map((r) => (r.key === key ? placed(r, { ...r.set, tool: kind ?? BARE }) : r)) });
+}
+
+/** As the one before it was placed, with the job of that and the tool for it. A tool without a job goes with the robot. */
+const inPlaceOf = (r: SceneRobot, entryId: string): SceneRobot => ({ ...(hasJob(r.set) ? r : placed(r, { ...r.set, tool: '' })), entryId });
+
 /** Keep the stage in step with the library, and save it. */
 export function bindScene(store: S): void {
   // Picking a robot in the library swaps the one at the active placement.
   store.on(['activeId'], (s) => {
     if (s.scene.some((r) => r.key === s.activeKey && r.entryId !== s.activeId)) {
-      store.set({ scene: s.scene.map((r) => (r.key === s.activeKey ? { ...r, entryId: s.activeId } : r)) });
+      store.set({ scene: s.scene.map((r) => (r.key === s.activeKey ? inPlaceOf(r, s.activeId) : r)) });
     }
   });
   store.on(['library'], (s) => {

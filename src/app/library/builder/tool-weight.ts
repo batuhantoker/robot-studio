@@ -1,11 +1,11 @@
 /** What a studio tool weighs on an arm, and how far its working end is past the flange, read off the tool as it is compiled in. */
 import * as THREE from 'three';
 import { armFit } from '../../../cad/assembly/mjcf/mounts';
-import { fixedTool, ownTool } from '../../../cad/assembly/mjcf/own-tools';
 import { buildRig, toolBody } from '../../../cad/assembly/mjcf/tool';
 import { MaterialSet } from '../../../cad/materials/library';
 import { sizeOn } from '../../../core/robot/effectors/products';
 import type { EffectorKind } from '../../../core/robot/schema/types';
+import { takesTool } from '../../robots/tools/fitted';
 
 export interface ToolWeight {
   kg: number;
@@ -17,9 +17,6 @@ const NOTHING: ToolWeight = { kg: 0, length: 0 };
 /** A tool is the same in every size, so one of each kind says it for every arm: building one takes some 20 ms. */
 const DRAWN = 0.1;
 const drawn = new Map<EffectorKind, ToolWeight>();
-
-/** Whether the arm's flange is free for one of the studio's tools. */
-export const takesTool = (arm: string): boolean => !ownTool(arm) && !fixedTool(arm) && !!armFit(arm);
 
 function drawnWeight(kind: EffectorKind): ToolWeight {
   const seen = drawn.get(kind);

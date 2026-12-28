@@ -1,7 +1,6 @@
 /** Robots that go all over parts, for tests that load none: at one in a holder at the origin, or those of a ready-made stage. */
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
 import type { Finisher } from '@/core/site/robots/cover/finisher';
-import { WEARS } from '@/core/site/robots/fields';
 import type { Plant } from '@/core/site/run/plant';
 import type { Covers } from '@/core/site/surface/finishes';
 import { countOf } from '@/core/site/surface/patch';
@@ -14,7 +13,7 @@ export const SAND: Covers = { does: 'sand', wide: 0.067 }, PAINT: Covers = { doe
 
 const BY: Readonly<Record<string, Covers>> = { sander: SAND, spray_gun: PAINT, scanner: SCAN };
 /** What the arms of a ready-made stage go over parts with, by the tools they come with. */
-export const wornOn = ({ robots = [] }: Site) => (key: string): Covers | null => BY[robots.find((r) => r.key === key)?.entry?.split(WEARS)[1] ?? ''] ?? null;
+export const wornOn = ({ robots = [] }: Site) => (key: string): Covers | null => BY[robots.find((r) => r.key === key)?.set?.tool as string] ?? null;
 
 /** Before the part, facing it, so far to the side and so far off. */
 export const at = (y = 0, x = 0.7) => ({ x, y, yaw: Math.PI });

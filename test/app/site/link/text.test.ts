@@ -40,7 +40,7 @@ function anySite(seed: number): Site {
     items.push({ id, kind: kind.id, at: at(), set: Object.fromEntries(set), name: r() < 0.3 ? one(NAMES) : '', path: Array.from({ length: 2 + upTo(6) }, () => [at(3).x, at(3).y]) });
     ids.push(id);
   }
-  const job = () => ({ ...(r() < 0.8 && { from: one(['belt-1', ...ids]) }), ...(r() < 0.4 && { at: 'press-1' }), ...(r() < 0.8 && { to: one(['pallet-1', ...ids]) }), ...(r() < 0.6 && { stand: one([0.4, 0.05 + 0.05 * upTo(20), 1.2]) }) });
+  const job = () => ({ ...(r() < 0.5 && { tool: one(['none', 'sander']) }), ...(r() < 0.8 && { from: one(['belt-1', ...ids]) }), ...(r() < 0.4 && { at: 'press-1' }), ...(r() < 0.8 && { to: one(['pallet-1', ...ids]) }), ...(r() < 0.6 && { stand: one([0.4, 0.05 + 0.05 * upTo(20), 1.2]) }) });
   const robots = Array.from({ length: upTo(5) }, (_, i) => ({ key: i ? `r${i + 1}` : 'main', at: at(), ...(r() < 0.8 && { entry: one(['cad:ur5e', 'build=cart.arm&name=Träger 部品', 'preset:x']) }), ...(r() < 0.5 && { set: job() }) }));
   return readSite({ id: `s${seed}`, name: one(NAMES), items, robots })!;
 }

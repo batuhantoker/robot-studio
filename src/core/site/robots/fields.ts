@@ -1,8 +1,11 @@
-/** What can be said of a robot's place on the stage: how high it stands, and its job, as people have theirs. */
+/** What can be said of a robot's place on the stage: its tool, how high it stands, and its job, as people have theirs. */
+import { EFFECTOR_LIST } from '../../robot/effectors/kinds';
 import type { ItemField, Kind } from '../kind';
 import type { Settings } from '../types';
 
 export interface JobSet extends Record<string, number | string> {
+  /** '' where it wears what arms like it do. */
+  tool: string;
   from: string;
   at: string;
   to: string;
@@ -15,9 +18,13 @@ export interface JobSet extends Record<string, number | string> {
 const reaches = ({ id, group, stands, nests }: Kind): boolean => id !== 'lathe' && !!stands && (group !== 'machines' || !!nests);
 const place = (label: string, takes = reaches): ItemField => ({ type: 'item', label, start: '', takes });
 
+/** A bare flange, whatever arms like it wear. */
+export const BARE = 'none';
+
 /** Read as the settings of an item are. */
 export const PLACE = {
   fields: {
+    tool: { type: 'choice', label: 'Tool', hint: 'What it can do here hangs on that', options: [[BARE, 'None'], ...EFFECTOR_LIST.map(({ kind, label }) => [kind, label] as const)], start: '' },
     from: place('Takes from'),
     at: place('Loads', (kind) => kind.group === 'machines' && reaches(kind)),
     to: place('Puts on'),
@@ -27,7 +34,7 @@ export const PLACE = {
   },
 } as const satisfies Pick<Kind<JobSet>, 'fields'>;
 
-/** Between a robot and the tool it wears, in a stage from elsewhere: a stage of the user's own doesn't know tools, their arms do. */
+/** Between a robot and the tool it wears, in links from before that was a setting of its place. */
 export const WEARS = '&tool=';
 
 /** Whether it has anything to do. */

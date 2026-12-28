@@ -1,25 +1,34 @@
-/** Which tool each catalog arm wears: as it was left, unless the address says otherwise with `?robot=…&tool=…`. */
+/** Which tool a catalog arm wears: that of its place on the stage, else as its kind was left. */
 import { armFit } from '../../../cad/assembly/mjcf/mounts';
 import { fixedTool, ownTool } from '../../../cad/assembly/mjcf/own-tools';
 import { isEffectorKind } from '../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../core/robot/schema/types';
+import { BARE } from '../../../core/site/robots/fields';
+import type { Settings } from '../../../core/site/types';
 import { loadTools, saveTools } from '../../library/storage';
-import type { TwinRef } from '../../state/types';
+import type { LibraryEntry, TwinRef } from '../../state/types';
 
 const tools = loadTools();
 
-function applyLink(): void {
-  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
-  const id = q?.get('robot')?.replace(/^cad:/, '');
-  const kind = q?.get('tool');
-  if (!id || !kind) return;
-  if (isEffectorKind(kind)) tools[id] = kind;
-  else if (kind === 'none') delete tools[id];
-}
-applyLink();
+/** Whether the flange of an arm is free for one of the studio's tools. */
+export const takesTool = (catalogId: string): boolean => !ownTool(catalogId) && !fixedTool(catalogId) && !!armFit(catalogId);
 
-/** An arm that carries its own tool, or that no mount is known for, takes none. */
-export const fittedTool = (catalogId: string): EffectorKind | null => (ownTool(catalogId) || !armFit(catalogId) ? null : tools[catalogId] ?? null);
+/** `set` are the settings of its place. */
+export function fittedTool(catalogId: string, { tool }: Settings = {}): EffectorKind | null {
+  if (!takesTool(catalogId) || tool === BARE) return null;
+  return isEffectorKind(tool) ? tool : tools[catalogId] ?? null;
+}
+
+const variants = new WeakMap<LibraryEntry, Map<string, LibraryEntry>>();
+
+/** What to load for a robot at a place with these settings: the same object each time, and another one for another tool. */
+export function equipped(entry: LibraryEntry, set?: Settings): LibraryEntry {
+  const { catalogId } = entry, kind = catalogId ? fittedTool(catalogId, set) : null;
+  if (!catalogId || kind === fittedTool(catalogId)) return entry;
+  const all = variants.get(entry) ?? new Map<string, LibraryEntry>(), its = all.get(String(kind)) ?? { ...entry, wears: kind };
+  variants.set(entry, all.set(String(kind), its));
+  return its;
+}
 
 export function wear(catalogId: string, kind: EffectorKind | null): void {
   if (kind) tools[catalogId] = kind;

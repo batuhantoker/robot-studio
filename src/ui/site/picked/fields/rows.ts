@@ -34,6 +34,8 @@ interface Settable {
 
 /** Whether a setting is of use to a robot: that hangs on its tool. A job that it was given stays in sight, so that it can be taken off it. */
 export function suits(key: string, { does, stands }: Skill, { from, at, to, on }: Settings): boolean {
+  // Shown by a row of its own.
+  if (key === 'tool') return false;
   if (key === 'stand') return stands;
   if (key === 'speed') return !!on;
   return key === 'on' ? does === 'covers' || !!on : does === 'holds' || !!(from || at || to);

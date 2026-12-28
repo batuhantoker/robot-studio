@@ -25,14 +25,14 @@ const wrong = (what: string, minutes?: number) => ask(what, minutes).then(() => 
 /** What becomes of a robot by this name on the packing line. */
 async function named(name: string): Promise<string | readonly string[]> {
   write('named.json', { stage: 'packing', robots: { main: { robot: name } } });
-  return ask('named.json').then((s) => s.site.robots![0].entry!, (e: Wrong) => e.all);
+  return ask('named.json').then(({ site: { robots: [its] = [] } }) => [its.entry, its.set!.tool].filter(Boolean).join(' with '), (e: Wrong) => e.all);
 }
 
 describe('the stage somebody asks for', () => {
   it('is a ready-made one, with the robot that the library has for it', async () => {
     const [first, second] = [await ask('packing'), await stageFor('packing', dir, async () => ({ robots: [robot('armor-kawasaki-rs025n', 'Kawasaki RS025N')] }) as Catalog)];
-    expect([first.site.name, first.minutes, first.site.robots!.map((r) => r.entry)]).toEqual(['Packing line', 10, ['cad:armor-kuka-kr16&tool=vacuum_pad']]);
-    expect(second.site.robots!.map((r) => r.entry)).toEqual(['cad:armor-kawasaki-rs025n&tool=vacuum_pad']);
+    const who = ({ site }: typeof first) => site.robots!.map((r) => [r.entry, r.set!.tool]);
+    expect([first.site.name, first.minutes, who(first), who(second)]).toEqual(['Packing line', 10, [['cad:armor-kuka-kr16', 'vacuum_pad']], [['cad:armor-kawasaki-rs025n', 'vacuum_pad']]]);
   });
 
   it('is what a link of the studio has in it', async () => {
@@ -79,11 +79,11 @@ describe('a robot', () => {
   it.each([
     ['armor-ur10e', 'armor-ur10e'], ['cad:armor-ur10e', 'armor-ur10e'], ['UR15', 'armor-ur-series'], ['kuka kr 16', 'armor-kuka-kr16'], ['ur5e', 'ur5e'],
   ])('goes by its id or by a name that only one has: %s', async (name, id) => {
-    expect(await named(name)).toBe(`cad:${id}&tool=vacuum_pad`);
+    expect(await named(name)).toBe(`cad:${id} with vacuum_pad`);
   });
 
   it('can be one of the presets, which every library has', async () => {
-    expect(await named('preset:iiwa14')).toBe('preset:iiwa14&tool=vacuum_pad');
+    expect(await named('preset:iiwa14')).toBe('preset:iiwa14 with vacuum_pad');
   });
 
   it('is asked for once more when its name could be several, or is a little off', async () => {

@@ -13,7 +13,7 @@ import { item, site } from '../../../support/site/made';
 const ARMS = ['armor-dobot-cr5', 'armor-ur10e', 'armor-kuka-kr16', 'armor-kawasaki-rs080n', 'armor-par6'];
 const MORE = [...ARMS, 'armor-ur15', 'armor-ur16e', 'armor-doosan-m1013', 'armor-fanuc-crx10ia', 'armor-kuka-kr3', 'armor-kuka-kr6', 'armor-kawasaki-rs025n', 'armor-kawasaki-rs013n', 'armor-abb-irb120', 'armor-staubli-rx160'];
 const shelf = (ids = ARMS) => ({ robots: ids.map((id, i) => ({ id, title: id.replace('armor-', ''), size_mb: i + 1 })) }) as unknown as Shelf;
-const stage: Site = { ...site(...feed(8), ...away(2, 0.6, 0.5)), robots: [{ key: 'main', entry: 'cad:armor-ur10e&tool=vacuum_pad', at: { x: 0, y: 0, yaw: 0 }, set: { from: 'belt-1', to: 'belt-2' } }] };
+const stage: Site = { ...site(...feed(8), ...away(2, 0.6, 0.5)), robots: [{ key: 'main', entry: 'cad:armor-ur10e', at: { x: 0, y: 0, yaw: 0 }, set: { tool: 'vacuum_pad', from: 'belt-1', to: 'belt-2' } }] };
 const NEEDS = [{}] as Need[], settled = () => new Promise<void>((r) => setTimeout(r));
 
 /** Answers when it is told to. */
@@ -61,7 +61,7 @@ describe('a comparison', () => {
   });
 
   it('also begins where nothing has to be brought, as with a part that is worked on all over', async () => {
-    const { all, asked } = begun(), over: Site = { ...stage, items: [item('holder-1', 0, 0)], robots: [{ ...stage.robots![0], entry: 'cad:armor-ur10e&tool=spray_gun', set: { on: 'holder-1' } }] };
+    const { all, asked } = begun(), over: Site = { ...stage, items: [item('holder-1', 0, 0)], robots: [{ ...stage.robots![0], set: { tool: 'spray_gun', on: 'holder-1' } }] };
     void all.start(over, shelf(), 'main', null);
     expect([all.now!.tool, all.now!.does]).toEqual(['spray_gun', 'painting the part on Part holder']);
     await asked[1].says({ needs: [], out: { 'armor-dobot-cr5': 'Gets to no more than 80% of the part' } });

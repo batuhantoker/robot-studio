@@ -1,11 +1,13 @@
 /** A stage that isn't shown, at the moment its robots begin: in the middle of its work, as a ready-made one opens in the app. */
 import { Plant } from '../../../core/site/run/plant';
+import { BARE } from '../../../core/site/robots/fields';
 import type { Covers } from '../../../core/site/surface/finishes';
 import type { Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { buildEntries } from '../../library/entries';
 import { sessionFromEntry } from '../../robots/load/from-entry';
 import type { RobotSession } from '../../robots/session';
+import { equipped } from '../../robots/tools/fitted';
 import { stageNames } from '../../stage/names';
 import type { LibraryEntry } from '../../state/types';
 import { type Received, received } from '../link/sharing';
@@ -33,21 +35,18 @@ export function manned(site: Site, shelf: Shelf | null): Received {
   return { ...came, site: { ...came.site, robots: (came.site.robots ?? []).filter(({ entry }) => entry && there.has(entry)) } };
 }
 
-/** One after the other: two robots that load at once may not fit into the memory. */
-export async function loaded({ site: { robots = [] }, library, tools }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
+/** One after the other: two robots that load at once may not fit into the memory. An arm wears what the stage says, whatever this browser has given it. */
+export async function loaded({ site: { robots = [] }, library }: Received, catalog: Catalog | null): Promise<Map<string, RobotSession>> {
   const all = new Map<string, RobotSession>();
-  for (const { key, entry } of robots) {
-    const its = library.find((e) => e.id === entry)!;
-    all.set(key, await sessionFromEntry(its, catalog, undefined, tools.get(its.catalogId ?? '') ?? null));
-  }
+  for (const { key, entry, set } of robots) all.set(key, await sessionFromEntry(equipped(library.find((e) => e.id === entry)!, { tool: BARE, ...set }), catalog));
   return all;
 }
 
 /** What its robots go over parts with, by their places. */
-export function wornIn({ site: { robots = [] }, library, tools }: Received): (key: string) => Covers | null {
-  const entries = new Map(robots.map(({ key, entry }) => [key, library.find((e) => e.id === entry)]));
-  return (key) => wearsBy(entries.get(key), (id) => tools.get(id));
-}
+export const wornIn = ({ site: { robots = [] }, library }: Received) => (key: string): Covers | null => {
+  const { entry, set } = robots.find((r) => r.key === key) ?? {};
+  return wearsBy(library.find((e) => e.id === entry), { tool: BARE, ...set });
+};
 
 export interface Opening {
   /** Another one gives the stage other luck. */

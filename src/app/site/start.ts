@@ -6,8 +6,6 @@ import { type Thing, Things } from '../../core/site/run/things';
 import type { Placement, Site, Spot } from '../../core/site/types';
 import { scrapes } from '../collision/scenery';
 import type { Placed } from '../collision/stage';
-import { fitTool } from '../library/edit/tools';
-import { fittedTool } from '../robots/tools/fitted';
 import type { Studio } from '../studio/studio';
 import { received } from './link/sharing';
 import { drawn } from './problems/touching';
@@ -42,12 +40,10 @@ export function settled(robots: readonly Placement[], there: readonly Placed[], 
 }
 
 export function startSite(studio: Studio, site: Site): void {
-  const { site: desk, store } = studio, { surroundings, library } = store.state, { site: own, tools, missing } = received(site, library, null);
+  const { site: desk, store } = studio, { surroundings, library } = store.state, { site: own, missing } = received(site, library, null);
   const robots = own.robots ?? [], work = robots.filter((r) => r.entry), places = robots.filter((r) => !r.entry);
-  if (work.length && !missing) {
-    for (const [arm, tool] of tools) if (fittedTool(arm) !== tool) fitTool(store, store.state.library.find((e) => e.catalogId === arm)!, tool);
-    desk.open({ ...own, robots: work });
-  } else {
+  if (work.length && !missing) desk.open({ ...own, robots: work });
+  else {
     desk.open({ ...own, robots: places });
     const { site: now } = store.state;
     desk.open({ ...now, robots: settled(now.robots ?? [], drawn(studio), places.map((r) => r.at), new Things(desk.plant).all()) });

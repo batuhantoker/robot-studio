@@ -18,7 +18,7 @@ import type { Bystanders } from '../stage/others/bystanders';
 import type { Crew } from '../stage/others/crew';
 import { acting, byHand } from '../stage/others/parked';
 import { programOf } from '../stage/others/program';
-import { standOf } from '../stage/scene';
+import { entryOf, standOf } from '../stage/scene';
 import type { LibraryEntry, RobotBase } from '../state/types';
 import { pinLimbs } from './input/targets';
 import type { Studio } from './studio';
@@ -41,8 +41,8 @@ export class Control {
   }
 
   private get named(): LibraryEntry | undefined {
-    const { library, activeId } = this.studio.store.state;
-    return library.find((e) => e.id === activeId);
+    const { state } = this.studio.store;
+    return entryOf(state, { ...state.scene.find((r) => r.key === state.activeKey), entryId: state.activeId });
   }
 
   /** The robot in control goes on when it is picked again before another has loaded in its place; false when it isn't the one picked. */

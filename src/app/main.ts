@@ -37,7 +37,6 @@ import { mountMobileDock } from '@/ui/shell/mobile/dock';
 import { initialState } from './bootstrap/initial-state';
 import { mountPanels } from './bootstrap/mount-panels';
 import { catalog, loadCatalog } from './library/catalog';
-import { settleTool } from './library/edit/tools';
 import { bindAddress } from './library/link/address';
 import { openStage, showArrival, takeStage } from './site/link/arrival';
 import { bindScene } from './stage/scene';
@@ -57,7 +56,6 @@ const store = new Store(initialState(list, sent)), { draft } = store.state;
 if (draft) void preloadBake(draft);
 bindScene(store);
 bindAddress(store);
-for (const [arm, tool] of sent?.tools ?? []) settleTool(store, arm, tool);
 // What the robot in control does changes every frame, so it is saved on the way out.
 document.addEventListener('visibilitychange', () => document.hidden && saveScene(store.state));
 const layout = createLayout(document.getElementById('app')!);

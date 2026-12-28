@@ -14,7 +14,7 @@ const AT = { x: 0, y: 0, yaw: 0 }, busy = (): Plant => {
 describe('a robot', () => {
   it('has the job its place gives it, and none without', () => {
     const { team } = staffed([...feed()], { at: AT, set: { from: 'belt-1' } }, { at: AT, set: { stand: 0.4 } });
-    expect(team.jobOf('main')).toEqual({ from: 'belt-1', at: '', on: '', to: '', speed: 100, stand: 0 });
+    expect(team.jobOf('main')).toEqual({ tool: '', from: 'belt-1', at: '', on: '', to: '', speed: 100, stand: 0 });
     expect([team.jobOf('r2'), team.jobOf('r3'), team.worker('r2'), team.says('r2')]).toEqual([null, null, undefined, null]);
   });
 

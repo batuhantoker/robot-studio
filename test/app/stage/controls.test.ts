@@ -1,6 +1,6 @@
 /** What the panel says of the robots on the stage and of what stopped them, and its Restart. */
 import { describe, expect, it, vi } from 'vitest';
-import { fittedTool, wear } from '@/app/robots/tools/fitted';
+import { wear } from '@/app/robots/tools/fitted';
 import { sceneControls } from '@/app/stage/controls';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '@/app/state/types';
@@ -98,14 +98,13 @@ describe('what a robot can work with', () => {
     expect(skill({ id: 'x', source: 'cad' })).toEqual({ does: null, stands: true });
   });
 
-  it('is changed for the entry it stands there as', () => {
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
-    vi.stubGlobal('location', { search: '', pathname: '/', hash: '' });
-    vi.stubGlobal('history', { replaceState() {} });
-    const all = [{ id: 'cad:armor-ur10e', title: 'UR10e', catalogId: 'armor-ur10e' }, ...library] as LibraryEntry[], { store, controls } = stage({ library: all, scene: standing('cad:armor-ur10e', 'ur5e') });
-    controls.equip('r1', 'vacuum_pad');
-    expect(store.state.library.map((e, i) => e === all[i])).toEqual([false, true, true]);
-    expect(fittedTool('armor-ur10e')).toBe('vacuum_pad');
+  it('is that of its place where that has one, and is changed there', () => {
+    const [first, ...others] = standing('cad:armor-ur10e', 'cad:armor-ur10e'), scene = [{ ...first, set: { tool: 'sander' } }, ...others], edit = vi.fn();
+    const all = { id: 'armor-ur10e', base: 'fixed', rigs: [null], limbs: [{}] }, { controls } = stage({ scene }, { session: all, crew: { doing: () => null, session: () => all, onChange: () => {} }, site: { edit } });
+    expect(['r1', 'r2'].map((key) => controls.skill(key)!.tool)).toEqual(['sander', null]);
+    controls.equip('r2', 'vacuum_pad');
+    controls.equip('r1', null);
+    expect(edit.mock.calls).toEqual([['r2', { set: { tool: 'vacuum_pad' } }], ['r1', { set: { tool: 'none' } }]]);
   });
 });
 

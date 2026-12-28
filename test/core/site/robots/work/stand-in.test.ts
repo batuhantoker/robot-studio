@@ -8,7 +8,7 @@ import { item, site } from '../../../../support/site/made';
 const AT = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
 const empty = (items: Item[], set: Settings, entry?: string): Plant => new Plant({ ...site(...items), robots: [{ key: 'main', at: AT, set, entry }] });
 /** Arms of the library, one that is fast and one that is made to work beside people. */
-const QUICK = 'cad:armor-staubli-rx160&tool=parallel', CAREFUL = 'cad:armor-ur10e&tool=parallel';
+const QUICK = 'cad:armor-staubli-rx160', CAREFUL = 'cad:armor-ur10e';
 const held = ({ goods }: Plant) => [...goods.values()].filter((g) => g.by);
 const press = item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 }), LOADS = { from: 'belt-1', at: 'press-1', to: 'belt-2' };
 

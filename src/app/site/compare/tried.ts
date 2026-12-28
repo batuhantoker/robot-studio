@@ -2,9 +2,9 @@
 import { partsOf, totalOf } from '../../../core/cost/robot';
 import type { Part, Total } from '../../../core/cost/types';
 import type { EffectorKind } from '../../../core/robot/schema/types';
+import { placed } from '../../../core/site/edit/change';
 import { CAD } from '../../../core/site/file/write';
 import { layout } from '../../../core/site/layout';
-import { WEARS } from '../../../core/site/robots/fields';
 import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Place } from '../../../core/site/robots/spot/look';
 import type { Site } from '../../../core/site/types';
@@ -57,7 +57,7 @@ export const isAble = (t: Tried): t is Able => !('why' in t);
 
 /** The same stage with another arm there. */
 export const withArm = (site: Site, key: string, arm: string, tool: EffectorKind): Site =>
-  ({ ...site, robots: site.robots!.map((r) => (r.key === key ? { ...r, entry: `${CAD}${arm}${WEARS}${tool}` } : r)) });
+  ({ ...site, robots: site.robots!.map((r) => (r.key === key ? placed({ ...r, entry: `${CAD}${arm}` }, { ...r.set, tool }) : r)) });
 
 /** What keeps the robot from its job although there was a place for it. */
 export function trouble({ robots, touches }: Pick<Result, 'robots' | 'touches'>, key: string): string | null {

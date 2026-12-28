@@ -18,7 +18,7 @@ import { linkCard } from './link-card';
 const NONE = 'none';
 
 /** A CAD arm's tool: what it already carries, or a picker that compiles the choice into its model. */
-function toolSection(store: Store<StudioState>, entry: LibraryEntry | undefined, error: string | null): HTMLElement | null {
+function toolSection(store: Store<StudioState>, entry: LibraryEntry | undefined, { draftError: error, scene, activeKey }: StudioState): HTMLElement | null {
   const id = entry?.catalogId;
   const own = id ? ownTool(id) : null;
   const head = h('header', {}, h('span.cap', {}, 'End effector'));
@@ -26,9 +26,9 @@ function toolSection(store: Store<StudioState>, entry: LibraryEntry | undefined,
   if (own) return h('div.section', {}, head, h('p.note', {}, `Carries its own ${own.name}. Pick & place opens and closes its jaws.`));
   if (fixed) return h('div.section', {}, head, h('p.note', {}, `Carries its own ${fixed}, which cannot hold anything, so no Pick & place.`));
   if (!id || !armFit(id)) return null;
-  const kind = fittedTool(id);
+  const kind = fittedTool(id, scene.find((r) => r.key === activeKey)?.set);
   const pick = select<string>([[NONE, 'None, bare flange'], ...EFFECTOR_LIST.map((e): [string, string] => [e.kind, e.label])], kind ?? NONE,
-    (v) => fitTool(store, entry!, isEffectorKind(v) ? v : null));
+    (v) => fitTool(store, isEffectorKind(v) ? v : null));
   const dual = armFit(id)!.mounts.length > 1;
   const says = flangeNote(kind ?? 'flange');
   const failed = error && (/memory/.test(error) ? 'Not enough memory to compile this tool in. Remove a robot from the stage and try again.' : error);
@@ -66,7 +66,7 @@ export function mountBuilder(el: HTMLElement, store: Store<StudioState>, commit:
     if (!s.draft) {
       const entry = s.library.find((e) => e.id === s.activeId);
       body.hidden = !!entry?.build;
-      replace(body, toolSection(store, entry, s.draftError), h('div.section', {}, h('header', {}, h('span.cap', {}, 'Builder')), ...builderNotes(entry)));
+      replace(body, toolSection(store, entry, s), h('div.section', {}, h('header', {}, h('span.cap', {}, 'Builder')), ...builderNotes(entry)));
       return;
     }
     body.hidden = false;
@@ -105,5 +105,7 @@ export function mountBuilder(el: HTMLElement, store: Store<StudioState>, commit:
     );
   };
   store.on(['draft', 'draftError', 'activeId', 'library'], render);
+  // On a stage the tool is a part of it. Links and joints are left alone, as they may be being typed in.
+  store.on(['scene', 'activeKey'], (s) => !s.draft && render(s));
   render(store.state);
 }

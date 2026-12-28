@@ -1,18 +1,15 @@
 /** The robots of a stage that is sent: what goes along, and what they are where they arrive. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
+import { wear } from '@/app/robots/tools/fitted';
 import type { LibraryEntry } from '@/app/state/types';
 import type { ArmPart, BasePart } from '@/core/build/parts/types';
-import type { EffectorKind } from '@/core/robot/schema/types';
-import type { Placement, Site } from '@/core/site/types';
+import type { Placement, Settings, Site } from '@/core/site/types';
 import { ARM, CART } from '../../../core/build/checks/parts';
 
 vi.mock('@/core/build/parts/table', () => ({
   basePart: (id: string): BasePart | null => (id === 'cart' ? CART : null), armPart: (id: string): ArmPart | null => (id === 'arm' ? ARM : null),
 }));
-/** What the arms wear in the browser the stage leaves. */
-const worn: Record<string, EffectorKind> = {};
-vi.mock('@/app/robots/tools/fitted', () => ({ fittedTool: (id: string) => worn[id] ?? null }));
 const { linkTo, received, sendable } = await import('@/app/site/link/sharing');
 const { unpacked } = await import('@/app/site/link/text');
 const { partsEntry } = await import('@/app/library/entries');
@@ -24,12 +21,15 @@ const at = { x: 1, y: -0.30000000000000004, yaw: Math.PI / 2 };
 const stage = (...entries: (string | undefined)[]): Site =>
   ({ id: 's', name: 'Hall', items: [{ id: 'bench-1', kind: 'bench', at, set: {} }], robots: entries.map((e, i): Placement => ({ key: i ? `r${i + 1}` : 'main', ...(e && { entry: e }), at })) });
 const entriesOf = (s: Site) => s.robots?.map((r) => r.entry);
+/** The same with these settings for each robot. */
+const given = (s: Site, ...sets: (Settings | undefined)[]): Site => ({ ...s, robots: s.robots!.map((r, i) => ({ ...r, ...(sets[i] && { set: sets[i] }) })) });
 /** In sixty characters of a script that takes nine for each in an address. */
 const LONG_NAME = '部'.repeat(60);
 
 describe('a stage that is sent', () => {
   let mine: LibraryEntry[], theirs: LibraryEntry[];
   beforeEach(() => {
+    wear('ur5e', null);
     mine = [built('mine:1', 'Porter'), built('mine:2', 'Cart + Arm', 5), built('mine:3', LONG_NAME, 2), entry('mine:4', 'My arm', 'mine'), entry('cad:ur5e', 'UR5e', 'cad')];
     theirs = [entry('cad:ur5e', 'UR5e', 'cad'), entry('preset:x', 'X', 'preset')];
     vi.stubGlobal('location', { origin: 'https://studio.example', pathname: '/', search: '?robot=cad:ur5e' });
@@ -66,29 +66,32 @@ describe('a stage that is sent', () => {
     expect(new Set(entriesOf(twice.site)).size).toBe(1);
   });
 
-  it('brings the tool an arm wears', async () => {
-    worn.ur5e = 'suction';
-    const got = await sent(stage('cad:ur5e', 'preset:x'), theirs), junk = received(stage('cad:ur5e&tool=laser', 'preset:x&tool=suction', 'cad:gone&tool=suction'), theirs, catalog);
-    delete worn.ur5e;
-    expect(got).toMatchObject({ missing: 0, site: stage('cad:ur5e', 'preset:x'), tools: new Map([['ur5e', 'suction']]) });
-    expect([junk.tools.size, junk.missing, entriesOf(junk.site)]).toEqual([0, 1, ['cad:ur5e', 'preset:x', 'cad:gone']]);
+  it('brings the tool of each arm: that of its place, else what arms like it wear in this browser, also if that is none', async () => {
+    const arms = stage('cad:ur5e', 'cad:ur5e', 'cad:ur5e'), own = given(arms, undefined, { tool: 'sander' }, { tool: 'none' });
+    expect((await sent(own, theirs)).site).toEqual(given(arms, { tool: 'none' }, { tool: 'sander' }, { tool: 'none' }));
+    wear('ur5e', 'suction');
+    expect((await sent(own, theirs)).site).toEqual(given(arms, { tool: 'suction' }, { tool: 'sander' }, { tool: 'none' }));
+  });
+
+  it('says nothing of a tool where the robot has its own, and leaves that of one it doesn’t know as it is', async () => {
+    const all = stage('mine:1', 'preset:x', 'cad:gone'), got = await sent(given(all, { tool: 'sander', stand: 0.4 }, { tool: 'sander' }, { tool: 'sander' }), [...theirs, ...mine]);
+    expect([got.missing, got.site.robots!.map((r) => r.set)]).toEqual([1, [{ stand: 0.4 }, { tool: 'sander' }, { tool: 'sander' }]]);
+    mine.push(entry('preset:x', 'X', 'preset'));
+    expect((await sent(given(stage('preset:x'), { tool: 'sander' }), theirs)).site).toEqual(stage('preset:x'));
   });
 
   it('leaves out a robot that is only in this browser, but not its place', async () => {
     const site = stage('mine:4', 'cad:ur5e');
-    expect(sendable(site, mine, catalog)).toEqual({ site: stage(undefined, 'cad:ur5e'), without: ['My arm'] });
+    const left = given(stage(undefined, 'cad:ur5e'), undefined, { tool: 'none' });
+    expect(sendable(site, mine, catalog)).toEqual({ site: left, without: ['My arm'] });
     expect(entriesOf(site)).toEqual(['mine:4', 'cad:ur5e']);
-    expect(await sent(site, theirs)).toEqual({ site: stage(undefined, 'cad:ur5e'), library: theirs, tools: new Map(), missing: 0, without: ['My arm'] });
+    expect(await sent(site, theirs)).toEqual({ site: left, library: theirs, missing: 0, without: ['My arm'] });
   });
 
   it('brings the job of a robot and its stand, and leaves them with its place when it can’t come itself', async () => {
-    const set = { from: 'bench-1', stand: 0.4 }, given = (...entries: (string | undefined)[]): Site => { const s = stage(...entries); return { ...s, robots: s.robots!.map((r) => ({ ...r, set })) }; };
-    const { site: got, missing, without } = await sent(given('cad:ur5e', 'mine:4'), theirs);
-    expect([got.robots, missing, without]).toEqual([given('cad:ur5e', undefined).robots, 0, ['My arm']]);
-    worn.ur5e = 'suction';
-    const wearing = await sent(given('cad:ur5e'), theirs);
-    delete worn.ur5e;
-    expect([wearing.site.robots, [...wearing.tools]]).toEqual([given('cad:ur5e').robots, [['ur5e', 'suction']]]);
+    const set = { tool: 'suction', from: 'bench-1', stand: 0.4 }, { tool: _, ...job } = set;
+    const { site: got, missing, without } = await sent(given(stage('cad:ur5e', 'mine:4'), set, set), theirs);
+    expect([got, missing, without]).toEqual([given(stage('cad:ur5e', undefined), set, job), 0, ['My arm']]);
   });
 
   it('counts the robots that aren’t there where it arrives', async () => {
@@ -99,6 +102,6 @@ describe('a stage that is sent', () => {
 
   it('is as it was without robots', async () => {
     const { robots: _, ...bare } = stage();
-    expect(await sent(bare, theirs)).toEqual({ site: bare, library: theirs, tools: new Map(), missing: 0, without: [] });
+    expect(await sent(bare, theirs)).toEqual({ site: bare, library: theirs, missing: 0, without: [] });
   });
 });

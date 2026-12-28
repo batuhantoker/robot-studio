@@ -7,6 +7,7 @@ export const SHORT: readonly string[] = [
   'bays levels layers filled stocked type opens open stands walls floor door style color rails on wide low hatched guard',
   'gap load boxes cartons totes trays panel lamp vice stand high swap',
   'holder part lean',
+  'tool',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

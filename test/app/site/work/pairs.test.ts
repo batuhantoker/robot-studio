@@ -16,7 +16,7 @@ const DEG = Math.PI / 180;
 function beside(id: string, at: Spot, set: Settings) {
   fetchFromPack();
   const site = siteOf(READY.find((r) => r.id === id)!, 'x'), [first] = site.robots!;
-  return opened({ ...site, robots: [first, { ...first, key: 'r2', at, set }] }, { robots } as Catalog);
+  return opened({ ...site, robots: [first, { ...first, key: 'r2', at, set: { ...set, tool: first.set!.tool } }] }, { robots } as Catalog);
 }
 
 /** What each of them has laid in so many seconds, and what of them touched. */

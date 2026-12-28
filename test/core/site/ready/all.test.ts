@@ -61,6 +61,11 @@ it('is still itself as an earlier version has saved it, with what reckoning leav
   expect([items.filter((i, n) => i !== site.items[n]).length, isUntouched({ ...site, items })]).toEqual([1, true]);
 });
 
+it('is another one once a robot there has another tool, but not as it was saved before robots had tools by their place', () => {
+  const site = siteOf(READY[0], 'mine'), wearing = (tool: string): Site => ({ ...site, robots: site.robots!.map((r) => (r.set ? { ...r, set: { ...r.set, tool } } : r)) });
+  expect(['parallel', 'magnet', 'none', ''].map((tool) => isUntouched(readSite(wearing(tool))!))).toEqual([true, false, false, true]);
+});
+
 it('has another robot for the same job where the library lacks one', () => {
   for (const ready of READY.filter((r) => r.robots)) {
     const [first, second, half] = [() => true, () => false, (robot: string) => !ready.robots![0].entry!.startsWith(robot)].map((has) => siteOf(ready, 'mine', 'Mine', has)), jobOf = ({ robots }: Site) => { const { stand: _, ...job } = robots![0].set!; return job; };

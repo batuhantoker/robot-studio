@@ -42,6 +42,14 @@ describe('a saved site', () => {
     expect([set({ stand: 0, from: '' }), set(7), set(['belt-1'])]).toEqual([undefined, undefined, undefined]);
   });
 
+  it('has the tool of a robot by its place, also where a link from before names it with the robot', () => {
+    const robot = (its: object) => readSite({ items: [], robots: [{ key: 'main', at, ...its }] })!.robots![0], arm = { key: 'main', entry: 'cad:ur5e', at };
+    expect(robot({ entry: 'cad:ur5e&tool=suction', set: { stand: 0.4 } })).toEqual({ ...arm, set: { tool: 'suction', stand: 0.4 } });
+    expect([robot({ entry: 'cad:ur5e', set: { tool: 'none' } }), robot({ entry: 'cad:ur5e&tool=laser' })]).toEqual([{ ...arm, set: { tool: 'none' } }, arm]);
+    // One built from parts has its tool among them, and can be called anything.
+    expect(robot({ entry: 'build=cart.arm&name=A&tool=suction' })).toEqual({ ...arm, entry: 'build=cart.arm&name=A&tool=suction' });
+  });
+
   it('names only items that are there and that the setting takes', () => {
     const goes = (to: unknown, ...others: unknown[]) => readSite({ items: [{ id: 'walker-1', kind: 'walker', at, set: { to } }, ...others] })!.items[0].set;
     const bench = { id: 'bench-4', kind: 'bench', at }, belt = { id: 'belt-2', kind: 'belt', at };

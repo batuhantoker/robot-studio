@@ -34,9 +34,9 @@ export function added(site: Site, kind: Kind, at: Spot, set: Settings = {}, path
 }
 
 /** A robot's place with these settings and no others. */
-export function placed({ set: _, ...robot }: Placement, set: Settings): Placement {
+export function placed<T extends Pick<Placement, 'set'>>({ set: _, ...robot }: T, set: Settings): T {
   const now = differing(PLACE, set);
-  return { ...robot, ...(Object.keys(now).length && { set: now }) };
+  return { ...robot, ...(Object.keys(now).length && { set: now }) } as T;
 }
 
 /** An item by its id or a robot by its key. `set` names only the settings that change; an empty name takes the item's own away. */

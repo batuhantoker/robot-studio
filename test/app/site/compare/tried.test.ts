@@ -10,13 +10,13 @@ import { away, feed } from '../../../support/site/arms';
 import { item, site } from '../../../support/site/made';
 
 const catalog = { robots } as Catalog;
-const stage = (to: Site['items'], goal: string): Site => ({ ...site(...feed(8), ...to), robots: [{ key: 'main', entry: 'cad:armor-ur10e&tool=parallel', at: { x: 3, y: -3, yaw: 0 }, set: { from: 'belt-1', to: goal } }] });
+const stage = (to: Site['items'], goal: string): Site => ({ ...site(...feed(8), ...to), robots: [{ key: 'main', entry: 'cad:armor-ur10e', at: { x: 3, y: -3, yaw: 0 }, set: { tool: 'parallel', from: 'belt-1', to: goal } }] });
 const PALLET = stage([item('pallet-1', 1.1, 0.6, 0, { load: 'none', swap: true })], 'pallet-1');
 const attempt = (its: Site, arm: string): Attempt => ({ site: its, key: 'main', arm, tool: 'parallel', needs: jobOn(its, 'main'), minutes: 10 });
 
 it('has the job and the tool, and everybody else stays who they are', () => {
   const its = stage([], 'belt-2'), two: Site = { ...its, robots: [...its.robots!, { key: 'r2', entry: 'cad:x', at: { x: 1, y: 2, yaw: 3 } }] };
-  expect(withArm(two, 'main', 'armor-kuka-kr16', 'vacuum_pad').robots).toEqual([{ ...two.robots![0], entry: 'cad:armor-kuka-kr16&tool=vacuum_pad' }, two.robots![1]]);
+  expect(withArm(two, 'main', 'armor-kuka-kr16', 'vacuum_pad').robots).toEqual([{ ...two.robots![0], entry: 'cad:armor-kuka-kr16', set: { tool: 'vacuum_pad', from: 'belt-1', to: 'belt-2' } }, two.robots![1]]);
 });
 
 describe('what keeps it from the job', () => {
@@ -46,7 +46,7 @@ describe.skipIf(!pack)('an arm of the library', () => {
 
   it('sands a whole part, and is counted by how long that takes', async () => {
     fetchFromPack();
-    const over = (set: Site['items'][0]['set']): Site => ({ ...site(item('holder-1', 4, 0, 0, { part: 'panel', lean: 60, low: 0.6, every: 5, ...set })), robots: [{ key: 'main', entry: 'cad:armor-ur10e&tool=sander', at: { x: 7, y: -3, yaw: 0 }, set: { on: 'holder-1' } }] });
+    const over = (set: Site['items'][0]['set']): Site => ({ ...site(item('holder-1', 4, 0, 0, { part: 'panel', lean: 60, low: 0.6, every: 5, ...set })), robots: [{ key: 'main', entry: 'cad:armor-ur10e', at: { x: 7, y: -3, yaw: 0 }, set: { tool: 'sander', on: 'holder-1' } }] });
     const sands = (set: Site['items'][0]['set'], arm: string) => tried({ ...attempt(over(set), arm), tool: 'sander' }, catalog), small = { length: 0.6, width: 0.4 };
     const [able, short, weak] = await Promise.all([sands(small, 'armor-ur10e'), sands({ length: 1.2, width: 0.8 }, 'armor-jaka-pro'), sands(small, 'armor-par6')]);
     expect(able).toMatchObject({ title: 'Universal Robots UR10e', gets: expect.closeTo(1, 1), verdict: expect.stringMatching(/^Part holder takes /) });

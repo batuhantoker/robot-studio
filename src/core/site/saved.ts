@@ -1,8 +1,9 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
 import { differing, newId, placed } from './edit/change';
+import { isBuilt } from './file/write';
 import type { Kind } from './kind';
 import { kindOf } from './kinds';
-import { PLACE } from './robots/fields';
+import { PLACE, WEARS } from './robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
@@ -34,7 +35,8 @@ function robotsOf(raw: unknown, items: readonly Item[]): Placement[] {
   const all = (Array.isArray(raw) ? raw : []).slice(0, LIMITS.robots).flatMap((r): Placement[] => {
     const at = isObject(r) ? spotOf(r.at) : null;
     if (!at || !isObject(r) || typeof r.key !== 'string' || !/^[a-z]{1,8}\d{0,3}$/.test(r.key)) return [];
-    return [placed({ key: r.key, ...(typeof r.entry === 'string' && r.entry.length < 300 && { entry: r.entry }), at }, isObject(r.set) ? known(items, PLACE, differing(PLACE, r.set)) : {})];
+    const name = typeof r.entry === 'string' && r.entry.length < 300 ? r.entry : '', [entry, tool] = isBuilt(name) ? [name] : name.split(WEARS);
+    return [placed<Placement>({ key: r.key, ...(entry && { entry }), at }, known(items, PLACE, differing(PLACE, { ...(tool && { tool }), ...(isObject(r.set) && r.set) })))];
   });
   return all.filter((r, i) => all.findIndex((o) => o.key === r.key) === i);
 }

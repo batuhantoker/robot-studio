@@ -13,12 +13,12 @@ import { item, site } from '../../../support/site/made';
 
 const catalog = { robots } as Catalog, FAR = { x: 3, y: -3, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
 /** Metal blocks go from one belt to the other, and the robot stands far off. */
-const across = (robot: string, tool = 'parallel', more: Partial<Site> = {}): Site => ({ ...site(...feed(8), ...away(2, 0.6, 0.5)), robots: [{ key: 'main', entry: `cad:armor-${robot}&tool=${tool}`, at: FAR, set: ACROSS }], ...more });
+const across = (robot: string, tool = 'parallel', more: Partial<Site> = {}): Site => ({ ...site(...feed(8), ...away(2, 0.6, 0.5)), robots: [{ key: 'main', entry: `cad:armor-${robot}`, at: FAR, set: { tool, ...ACROSS } }], ...more });
 
 describe('a robot at another place', () => {
   it('has its job there, on its stand, and everybody else stays where they are', () => {
     const two: Site = { ...across('ur10e'), robots: [...across('ur10e').robots!, { key: 'r2', entry: 'cad:x', at: { x: 1, y: 2, yaw: 3 } }] }, to = { at: { x: 0.1, y: 0.2, yaw: 0.3 }, stand: 0.7 };
-    expect(movedTo(two, 'main', to)).toEqual({ ...two, robots: [{ ...two.robots![0], at: to.at, set: { ...ACROSS, stand: 0.7 } }, two.robots![1]] });
+    expect(movedTo(two, 'main', to)).toEqual({ ...two, robots: [{ ...two.robots![0], at: to.at, set: { ...two.robots![0].set, stand: 0.7 } }, two.robots![1]] });
   });
 
   it('is asked for the same, whoever it is and wherever it stands', () => {
@@ -57,7 +57,7 @@ describe.skipIf(!pack)('the best place for a robot of the library', () => {
 
   it('is one where it gets to all of a part that it sands or paints, alone and beside another robot', async () => {
     fetchFromPack();
-    const on = { on: 'holder-1' }, alone: Site = { ...site(item('holder-1', 0, 0, 0, { length: 1, width: 0.6 })), robots: [{ key: 'main', entry: 'cad:armor-doosan-m1013&tool=sander', at: FAR, set: on }] };
+    const on = { on: 'holder-1' }, alone: Site = { ...site(item('holder-1', 0, 0, 0, { length: 1, width: 0.6 })), robots: [{ key: 'main', entry: 'cad:armor-doosan-m1013', at: FAR, set: { tool: 'sander', ...on } }] };
     /** Its best place, and what a run gives there. */
     const best = async (stage: Site, key: string) => {
       const place = await spotFor(stage, key, catalog);
@@ -66,11 +66,11 @@ describe.skipIf(!pack)('the best place for a robot of the library', () => {
       dispose();
       return { there, done: done as Done };
     };
-    const first = await best(alone, 'main'), two = await best({ ...first.there, robots: [...first.there.robots!, { key: 'r2', entry: 'cad:armor-ur10e&tool=spray_gun', at: { x: 3, y: 3, yaw: 0 }, set: on }] }, 'r2');
+    const first = await best(alone, 'main'), two = await best({ ...first.there, robots: [...first.there.robots!, { key: 'r2', entry: 'cad:armor-ur10e', at: { x: 3, y: 3, yaw: 0 }, set: { tool: 'spray_gun', ...on } }] }, 'r2');
     expect(first.done.share).toBeGreaterThan(0.98);
     expect(two.done.share).toBeGreaterThan(0.6);
     expect(two.there.robots![0]).toEqual(first.there.robots![0]);
-    const far = { ...alone, items: [item('holder-1', 0, 0, 0, { lean: 0, low: 1.2 })], robots: [{ ...alone.robots![0], entry: 'cad:armor-ur5e&tool=parallel' }] };
+    const far = { ...alone, items: [item('holder-1', 0, 0, 0, { lean: 0, low: 1.2 })], robots: [{ ...alone.robots![0], entry: 'cad:armor-ur5e', set: { tool: 'parallel', ...on } }] };
     expect(await spotFor(far, 'main', catalog)).toBe('Has nothing to do there');
   });
 

@@ -43,7 +43,7 @@ describe('a stage that somebody wrote', () => {
 
   it('hears of all mistakes at once', () => {
     expect(siteFrom({ things: { 'hall-1': here, 'hall-2': { ...here, lenght: 1 } }, robots: { main: { ...here, robot: 'ur5e', tool: 'hand' } } }).wrong).toEqual([
-      'hall-1: a stage has one hall at most.', 'hall-2: a stage has one hall at most.', expect.stringMatching(/^hall-2 has no setting “lenght”/), expect.stringMatching(/^main: there is no tool called “hand”. There are parallel, .* and flange\.$/),
+      'hall-1: a stage has one hall at most.', 'hall-2: a stage has one hall at most.', expect.stringMatching(/^hall-2 has no setting “lenght”/), expect.stringMatching(/^main: tool is none, parallel, .* or flange, not “hand”\.$/),
     ]);
   });
 
@@ -51,7 +51,7 @@ describe('a stage that somebody wrote', () => {
     const { site, wrong } = siteFrom({ name: 'Mine', things: { 'curve-1': { place: [1, 2], angle: 90 }, 'curve-2': { place: [1, 5, -90], angle: '45' } }, robots: { main: { place: [0, 0], robot: 'ur5e', tool: 'suction', from: '' } } });
     expect(wrong).toEqual([]);
     expect([site.name, site.items.map(({ id, at, set }) => [id, at.yaw, set.angle ?? '90'])]).toEqual(['Mine', [['curve-1', 0, '90'], ['curve-2', -Math.PI / 2, '45']]]);
-    expect(site.robots).toEqual([{ key: 'main', entry: 'cad:ur5e&tool=suction', at: { x: 0, y: 0, yaw: 0 } }]);
+    expect(site.robots).toEqual([{ key: 'main', entry: 'cad:ur5e', at: { x: 0, y: 0, yaw: 0 }, set: { tool: 'suction' } }]);
   });
 });
 

@@ -31,7 +31,7 @@ describe('a stage as a file', () => {
 
   it('names a robot by its plain id and its tool, one built from parts by its address, and leaves out places that are only kept', () => {
     const at = spot(1, 2, 90), robots = [
-      { key: 'main', entry: 'cad:armor-ur10e&tool=suction', at, set: { stand: 0.5 } }, { key: 'r2', at }, { key: 'r3', entry: 'preset:scara', at }, { key: 'r4', entry: 'build=armor-husky.ur5e.suction&for=pick&name=A & B', at },
+      { key: 'main', entry: 'cad:armor-ur10e', at, set: { tool: 'suction', stand: 0.5 } }, { key: 'r2', at }, { key: 'r3', entry: 'preset:scara', at }, { key: 'r4', entry: 'build=armor-husky.ur5e.suction&for=pick&name=A & B', at },
     ], file = fileOf({ ...site(), robots });
     expect(file.robots).toEqual({
       main: { robot: 'armor-ur10e', tool: 'suction', place: [1, 2, 90], stand: 0.5 }, r3: { robot: 'preset:scara', place: [1, 2, 90] }, r4: { robot: 'build=armor-husky.ur5e.suction&for=pick&name=A & B', place: [1, 2, 90] },
@@ -41,6 +41,6 @@ describe('a stage as a file', () => {
 
   it('has room for the settings of every kind beside what is its own', () => {
     const all = [PLACE, ...GROUPS.flatMap((g) => g.kinds)].flatMap((k) => Object.keys(k.fields));
-    expect(['place', 'name', 'path', 'robot', 'tool'].filter((k) => all.includes(k))).toEqual([]);
+    expect(['place', 'name', 'path', 'robot'].filter((k) => all.includes(k))).toEqual([]);
   });
 });

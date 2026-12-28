@@ -2,7 +2,7 @@
 import type { Kept } from '../../core/build/checks/measured';
 import type { RobotBuild } from '../../core/build/recipe';
 import type { Contact } from '../../core/collision/hull';
-import type { RobotSpec } from '../../core/robot/schema/types';
+import type { EffectorKind, RobotSpec } from '../../core/robot/schema/types';
 import type { Settings, Site } from '../../core/site/types';
 import type { Vec3 } from '../../core/math/linear/vec';
 import type { Pace, StopOpts } from '../../core/trajectory/plan';
@@ -49,6 +49,8 @@ export interface LibraryEntry {
   twin?: TwinRef;
   /** Put together from a base, an arm and a tool of the library. */
   build?: RobotBuild;
+  /** Only for the robot of one place on the stage: the tool it wears there, or null for none. */
+  wears?: EffectorKind | null;
 }
 
 export interface TwinRef {

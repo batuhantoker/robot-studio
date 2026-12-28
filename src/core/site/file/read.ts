@@ -1,8 +1,7 @@
 /** Reads a stage that somebody wrote down. Unlike a saved one nothing in it is passed over: what can't be is told, in words. */
-import { EFFECTOR_LIST, isEffectorKind } from '../../robot/effectors/kinds';
 import type { Field, Kind } from '../kind';
 import { fitting, kindOf } from '../kinds';
-import { PLACE, WEARS } from '../robots/fields';
+import { PLACE } from '../robots/fields';
 import { LIMITS, readSite } from '../saved';
 import type { Site, Spot } from '../types';
 import { CAD, type SiteFile, type Written, isBuilt } from './write';
@@ -98,9 +97,7 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
       return [];
     }
     if (tool !== undefined && built) wrong.push(`${key}: a robot built from parts has its tool in "robot", so it takes no "tool".`);
-    else if (tool !== undefined && !isEffectorKind(tool)) wrong.push(`${key}: there is no tool called ${quoted(tool)}. There are ${listed(EFFECTOR_LIST.map((e) => e.kind))}.`);
-    const entry = `${built || robot.includes(':') ? '' : CAD}${robot}${tool && !built ? `${WEARS}${tool}` : ''}`;
-    return [{ key, entry, at: spotOf(key, its), set: settings(key, PLACE, its, ['robot', 'tool', 'place']) }];
+    return [{ key, entry: `${built || robot.includes(':') ? '' : CAD}${robot}`, at: spotOf(key, its), set: settings(key, PLACE, its, ['robot', 'place']) }];
   });
   if (robots.length > LIMITS.robots) wrong.push(`A stage holds up to ${LIMITS.robots} robots, not ${robots.length}.`);
 

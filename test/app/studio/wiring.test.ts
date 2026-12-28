@@ -1,11 +1,12 @@
 /** What follows from a change in the store: stops, modes, the robot picked and the tool fitted. */
 import { describe, expect, it, vi } from 'vitest';
 import { fitTool } from '@/app/library/edit/tools';
-import { fittedTool } from '@/app/robots/tools/fitted';
+import { fittedTool, wear } from '@/app/robots/tools/fitted';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, StudioState } from '@/app/state/types';
 import type { Studio } from '@/app/studio/studio';
 import { wireStore } from '@/app/studio/wiring';
+import type { Settings } from '@/core/site/types';
 import { rawOf } from '@/ui/builder/edit';
 import { openStudio } from '../../support/studio';
 
@@ -79,16 +80,16 @@ describe('the robot in control', () => {
 describe('a tool fitted on an arm', () => {
   const ur5e = { id: 'cad:ur5e', catalogId: 'ur5e' } as LibraryEntry;
 
-  /** A stage of two arms, with a UR5e loading as soon as its tool changes; `arm` is the one in control so far. */
-  function bench(arm: object | null) {
-    const store = new Store({ library: [ur5e], activeId: ur5e.id, activeKey: 'main', scene: [{}, {}], q: [] } as unknown as StudioState);
+  /** A UR5e, loading as soon as its tool changes; `arm` is the one in control so far, at a place with these settings. */
+  function bench(arm: object | null, set?: Settings) {
+    const store = new Store({ library: [ur5e], activeId: ur5e.id, activeKey: 'main', scene: [{ key: 'main', entryId: ur5e.id, ...(set && { set }) }], q: [] } as unknown as StudioState);
     let loaded!: (arm: object | null) => void;
     const activate = vi.fn(() => new Promise<object | null>((done) => (loaded = done))), studio = { store, session: arm, activate, goOn: () => false, syncBystanders() {} };
     wireStore(studio as unknown as Studio);
-    fitTool(store, ur5e, null);
+    wear('ur5e', null);
     /** Then `arm` is what was loaded, and `now` who is in control. */
     const arrive = async (arm: object | null, now = arm) => (Object.assign(studio, { session: now }), loaded(arm), await new Promise((done) => queueMicrotask(() => done(null))));
-    return { store, activate, arrive, fit: () => fitTool(store, store.state.library[0], 'parallel') };
+    return { store, activate, arrive, fit: () => fitTool(store, 'parallel') };
   }
 
   it('stays its own when another robot is taken before it has loaded', async () => {
@@ -104,6 +105,14 @@ describe('a tool fitted on an arm', () => {
     fit();
     await arrive({ id: 'ur5e', fitted: null });
     expect(fittedTool('ur5e')).toBeNull();
+  });
+
+  it('goes on the arm of its place alone where that has a job, and is given up there', async () => {
+    const { store, activate, arrive, fit } = bench({ id: 'ur5e', fitted: null }, { from: 'belt-1' }), its = () => store.state.scene[0].set;
+    fit();
+    expect([activate.mock.calls.length, its(), fittedTool('ur5e')]).toEqual([1, { tool: 'parallel', from: 'belt-1' }, null]);
+    await arrive({ id: 'ur5e', fitted: null });
+    expect([activate.mock.calls.length, its()]).toEqual([1, { tool: 'none', from: 'belt-1' }]);
   });
 
   it('is put on once the arm has arrived, when that was still loading', async () => {
