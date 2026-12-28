@@ -35,6 +35,7 @@ export function needsOf(plant: Plant, key: string, seconds = LONG): Need[] {
     const beside = [from, to].filter((item) => !isBelt(item)).flatMap((item) => plant.on(item)).filter((g) => g !== good).map((g): Good => ({ ...g, on: null, at: plant.poseOf(g) }));
     all.set(id, { good: { ...good }, from, lies, to, places, any: isBelt(to), beside, times: 1 });
   });
-  plant.goods.clear();
+  // What still rides on a belt would be in the way there.
+  for (const good of [...plant.goods.values()]) plant.drop(good);
   return [...all.values()].map((need) => (need.any ? { ...need, places: plant.places(need.good, need.to) } : need));
 }

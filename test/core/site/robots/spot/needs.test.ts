@@ -23,13 +23,13 @@ describe('what a job asks for', () => {
   });
 
   it('is one place after the other of a machine and of a belt, where any will do', () => {
-    const press = item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 }), set = { from: 'belt-1', at: 'press-1', to: 'belt-2' }, plant = empty([...feed(), ...away(2, 0.4, 0.5), press], set), all = needsOf(plant, 'main', 200);
+    const items = [...feed(), ...away(2, 0.4, 0.5), item('press-1', 0, -0.85, Math.PI / 2, { cycle: 17 })], set = { from: 'belt-1', at: 'press-1', to: 'belt-2' }, all = needsOf(empty(items, set), 'main', 200);
     expect(all.map(({ from, to, any }) => [from, to, any])).toEqual([['belt-1', 'press-1', false], ['press-1', 'belt-2', true]]);
     expect(all[0].times).toBeGreaterThan(3);
     // All along the belt, whatever rode on it at the time.
-    const xs = all[1].places.map((p) => p.x);
-    expect(Math.min(...xs)).toBeLessThan(0.6);
-    expect(Math.max(...xs)).toBeGreaterThan(1.2);
+    const free = empty(items, set).places(all[1].good, 'belt-2'), xs = free.map((p) => p.x);
+    expect([Math.min(...xs) < 0.6, Math.max(...xs) > 1.2]).toEqual([true, true]);
+    for (let seconds = 200; seconds < 232; seconds += 2) expect(needsOf(empty(items, set), 'main', seconds)[1].places).toEqual(free);
   });
 
   it('is nothing for somebody without a job, or where nothing comes', () => {
