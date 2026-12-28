@@ -72,6 +72,20 @@ account, and runs in any modern browser with WebGL.
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <img src="docs/media/finishing.gif" alt="A FANUC P-350iA behind a fence paints a hood blue row by row, then an ABB GoFa scans another one, the part turning green where it has been measured">
+      <b>Sand, paint and scan.</b> A robot goes all over a part in its holder, row by row, and
+      you see how much of it gets done. Every place has its own tool, so two arms of a kind
+      can do different work. Shown at twice the speed.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/media/compare.jpg" alt="Compare arms for a scanning job: nine arms with the parts an hour and the price of each, and which one to take">
+      <b>Find the arm for the job.</b> Compare arms lets others try what a robot does, each
+      where it does that best. You see how much they get done, what they cost with their tool
+      and stand, and which one to take.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <img src="docs/media/hero.jpg" alt="A PUMA 560 posed in the studio with live joint torques and dexterity">
       <b>Pose and inspect.</b> Every joint shows its angle and its torque against the motor
       limit. Dexterity and the tool pose update live, and FK is checked against MuJoCo.
@@ -158,7 +172,7 @@ Nine modes along the top, each with its controls under the robot:
 | **Trajectory** | Quintic paths through your stops, with joint, speed and torque profiles. Export CSV or JSON, or render a 16:9 MP4 up to 4K. |
 | **Physics** | MuJoCo under torque control on every robot. Tune the gains by hand, or let policy gradient or cross-entropy learn them from the score. The Double Pendulum swings up and balances on both motors, the shoulder alone or the elbow alone. |
 | **Workspace** | Sample the reachable shell, coloured by dexterity, torque, limit margin or reach. |
-| **Stage** | Build the place the robots work in, from 32 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, shelves, racks and pallets, halls, gates, fences and light curtains, and people who load machines and carry parts. Give a robot its job there: what it takes from where, the machine it loads, where it puts things. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made, with a robot at work. |
+| **Stage** | Build the place the robots work in, from 33 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, holders for parts that get sanded, painted or scanned, shelves, racks and pallets, halls, gates, fences and light curtains, and people who load machines and carry parts. Give a robot its job there: what it takes from where, the machine it loads, where it puts things, or the part it works on. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made, with robots at work. |
 
 And around them:
 
@@ -166,7 +180,8 @@ And around them:
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
 - **Robots at work.** Any arm with a tool that holds things can have a job on your stage: from belt to pallet, from a pallet to a belt, in and out of a machine. It plans its ways round everything that stands there, picks a grip that fits, waits for people and for its turn, and says so when something is out of reach or in the way. Two can share a belt or a pallet where there is room for both.
-- **Which arm to take.** Pick a robot at work and press **Compare arms**: other arms try its job, each where it does it best, and you see what they make an hour and what they cost, with a source for every price. **Best place** finds the best spot for the robot you have.
+- **Sand, paint and scan.** With a sander, a spray gun or a scanner a robot goes all over a part, in rows set by the width of the tool, square to the surface and at a pace that suits the job. It says early on how much of the part it will get to, and the part shows what has been done. Others can share the part, or sand it before it gets painted.
+- **Which arm to take.** Pick a robot at work and press **Compare arms**: other arms try its job, each where it does it best, and you see what they make an hour, how much of a part they get done and what they cost, with a source for every price. **Best place** finds the best spot for the robot you have.
 - **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
 - **Several robots.** Up to four at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
@@ -209,7 +224,7 @@ kawasaki: CNC mill and Lathe set the pace: 20 s a part.
 ```
 
 - **From the studio and back.** Paste a link from **Share** in quotes to run that stage, or add `--save my.json` to write it down as a file you can change. `--link` gives the address that opens a file in your local studio.
-- **What a file can say.** `--kinds` lists the things a stage can have, `--kinds lathe` the settings of one, and `--robots` the arms. A robot goes by its name, its id, or the address of one you built. `null` takes a thing away.
+- **What a file can say.** `--kinds` lists the things a stage can have, `--kinds lathe` the settings of one, and `--robots` the arms. A robot goes by its name, its id, or the address of one you built. Its `tool` is what it wears there, `none` for a bare flange. `null` takes a thing away.
 - **When something is wrong.** Every mistake in a file is named. What a robot can't lift or reach, and what it runs into, stands below the numbers.
 - **How sure the numbers are.** Chance has a part in it, such as which parts the inspection turns down. Ten minutes are good to about 5%, an hour to about 2%.
 
@@ -250,6 +265,39 @@ Stand                      $900 to 5,800  0.7 m high.
 
 In the studio, pick a robot that has a job: **Compare arms** does the same there, and
 **Best place** only moves the robot to where it does its job best.
+
+### Sand, paint or scan a part
+
+A part stands in a holder, and a robot with a `sander`, a `spray_gun` or a `scanner` works
+`on` it. This is `hood.json`:
+
+```json
+{
+  "name": "Scan a hood",
+  "things": { "holder-1": { "place": [0, 0], "part": "hood", "length": 1.4, "width": 1 } },
+  "robots": { "main": { "robot": "ur5e", "tool": "scanner", "place": [1, 0, 180], "on": "holder-1", "stand": 0.6 } }
+}
+```
+
+`npm run stage -- hood.json` runs it, and says that the UR5e can't get to all of it: "Only 68%
+of a part on Part holder gets scanned. Another place or a larger arm may get to more." So let
+it look for one:
+
+```bash
+npm run stage -- hood.json --compare ur10e m1013 "kr 16"
+```
+
+```
+                         an hour  done    lifts  place            stand                costs
+Universal Robots UR10e        81  100%  12.5 kg  [1.3, 0, 180]    1.2 m  $155,500 to 168,500  estimate
+KUKA KR 16-2                  80  100%    16 kg  [1.3, 0.1, 180]  0.9 m  $163,900 to 227,600  estimate
+Doosan Robotics M1013         78  100%    10 kg  [1.2, 0.1, 180]  1.2 m  $152,900 to 158,100  estimate
+
+Take the Doosan Robotics M1013: of the 3 that make the most, it costs the least.
+```
+
+- **How fast.** A sander goes 0.1 m/s, a scanner 0.3 and a spray gun 0.6, which lies inside the ranges that makers and guides publish. `speed` sets it to anything from 10 to 300% of that.
+- **What it leaves open.** A scanner measures only where its camera system sees it too, and that isn't checked here. How thick the paint gets isn't told. Where paint mist could catch fire, the arm has to be explosion-proof, and most aren't.
 
 ## Robot library
 
@@ -513,8 +561,8 @@ src/core/      math with no DOM: math/, robot/ (schema, joint kinds), chain/, dh
                solvers/, analysis/, trajectory/, motion/, mjcf/, legacy/, build/ (bases,
                arms and tools, and what they can carry), purpose/ (jobs, and the robots
                that suit them) and site/ (the stage: its things, how they join, run,
-               are counted and checked, robots/, those that work on it, and file/, a
-               stage written down)
+               are counted and checked, robots/, those that work on it, surface/, what
+               they do to a part all over, and file/, a stage written down)
 src/physics/   MuJoCo WASM runtime, model extraction, tracking control
 src/cad/       materials, parts (actuators per joint kind, links, effectors, base),
                registry, assemblies (procedural, imported, hybrid twin)
