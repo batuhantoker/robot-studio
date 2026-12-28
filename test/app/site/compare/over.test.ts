@@ -27,7 +27,7 @@ describe('what rules an arm out', () => {
   it('is that the part is too large for it from any one place, however it lies', () => {
     const large = { length: 2.4, width: 1.4 };
     expect([why('ur5e'), why('armor-ur10e', 'sander', large)]).toEqual(['', '']);
-    for (const lean of [0, 60, 90]) expect(why('ur5e', 'sander', { ...large, lean }), `${lean}`).toMatch(/^Gets to no more than [789]0% of the part$/);
+    for (const lean of [0, 60, 90]) expect(why('ur5e', 'sander', { ...large, lean }), `${lean}`).toMatch(/^Gets to no more than [789][05]% of the part$/);
   });
 });
 

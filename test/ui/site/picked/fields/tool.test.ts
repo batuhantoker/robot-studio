@@ -10,7 +10,7 @@ const HOLDS: Skill = { does: 'holds', tool: 'vacuum_pad', stands: true }, SANDS:
 describe('the tools', () => {
   it('are those that hold things or work on parts all over, and none', () => {
     const kinds = offered(null).map(([kind]) => kind);
-    expect(kinds).toEqual(expect.arrayContaining(['none', 'parallel', 'vacuum_pad', 'sander', 'spray_gun']));
+    expect(kinds).toEqual(expect.arrayContaining(['none', 'parallel', 'vacuum_pad', 'sander', 'spray_gun', 'scanner']));
     for (const kind of ['torch', 'spindle', 'screwdriver', 'flange']) expect(kinds).not.toContain(kind);
     expect(offered('sander')).toEqual(offered(null));
   });
@@ -21,7 +21,7 @@ describe('the tools', () => {
 
   it('are asked for where a robot can’t work without', () => {
     expect([HOLDS, SANDS, { does: null, stands: false } as Skill].map(asks)).toEqual(['', '', '']);
-    expect(asks(BARE)).toBe('With a tool that holds things, sands or paints it can work here.');
+    expect(asks(BARE)).toBe('With a tool that holds things, sands, paints or scans it can work here.');
     expect(asks({ does: null, lacks: true, stands: true })).toMatch(/under Build\.$/);
   });
 });

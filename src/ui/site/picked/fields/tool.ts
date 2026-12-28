@@ -19,7 +19,7 @@ export const offered = (wears: EffectorKind | null): Options => (!wears || USEFU
 /** What to do about a robot that can't work here as it is. */
 export function asks({ does, tool, lacks }: Skill): string {
   if (does || (tool === undefined && !lacks)) return '';
-  return tool === undefined ? 'To work here it needs a tool that holds things, sands or paints. You can choose one under Build.' : 'With a tool that holds things, sands or paints it can work here.';
+  return tool === undefined ? 'To work here it needs a tool that holds things, sands, paints or scans. You can choose one under Build.' : 'With a tool that holds things, sands, paints or scans it can work here.';
 }
 
 export function toolRow({ robots }: Pick<Desk, 'robots'>): Part {

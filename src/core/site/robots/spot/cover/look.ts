@@ -3,6 +3,7 @@ import { chainFrames } from '../../../../chain/kinematics/frames';
 import { rodrigues } from '../../../../math/linear/mat3';
 import { applyTransform } from '../../../../math/linear/transform';
 import { type Vec3, add, dot, norm, scale, sub } from '../../../../math/linear/vec';
+import type { Finish } from '../../../surface/finishes';
 import type { Patch } from '../../../surface/patch';
 import type { Spot } from '../../../types';
 import { lengthOf } from '../../arm/ready';
@@ -15,6 +16,13 @@ const STEPS = [4, 2, 1], BEST = 4;
 /** These places on a part show which way it is and how far it goes. */
 const ENDS = [0, 0.5, 1];
 
+/** What is gone over, where it is held, and how far from it the tool is (m). */
+interface Held {
+  patch: Patch;
+  at: Spot;
+  finish: Pick<Finish, 'off'>;
+}
+
 interface Seen extends Place {
   /** In steps of the grid: where its first joint is. */
   is: readonly [x: number, y: number, stand: number];
@@ -22,8 +30,8 @@ interface Seen extends Place {
 }
 
 /** The best first. `worth` says how good it is where it has just been put, 0 where it gets to nothing. Where there are none, `shut` is whether it would get to something at a place that isn't free. */
-export function placesOver({ arm, foot, up, bolted }: Seeker, patch: Patch, held: Spot, floor: Floor, goes: (to: Place) => void, worth: () => number): { places: Place[]; shut: boolean } {
-  const long = lengthOf(arm, arm.ready), reach = new Reach(arm, long), { origins } = chainFrames(arm.chain, arm.ready), high = up + origins[Math.min(1, origins.length - 1)][2];
+export function placesOver({ arm, foot, up, bolted }: Seeker, { patch, at: held, finish }: Held, floor: Floor, goes: (to: Place) => void, worth: () => number): { places: Place[]; shut: boolean } {
+  const its = lengthOf(arm, arm.ready), long = its + finish.off, reach = new Reach(arm, its), { origins } = chainFrames(arm.chain, arm.ready), high = up + origins[Math.min(1, origins.length - 1)][2];
   const to = { R: rodrigues([0, 0, 1], held.yaw), p: [held.x, held.y, 0] as Vec3 }, all = ENDS.flatMap((v) => ENDS.map((u) => patch.at(u, v))), points = all.map(({ p }) => applyTransform(to, p));
   const middle = scale(points.reduce(add), 1 / points.length), faces = applyTransform({ ...to, p: [0, 0, 0] }, all.map(({ n }) => n).reduce(add));
   const seen = new Map<string, Seen | null>(), taken: Place[] = [];

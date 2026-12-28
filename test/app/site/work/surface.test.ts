@@ -1,9 +1,11 @@
 /** A robot that goes over a part on the stage of the real studio, with its tool running. */
 import { openStudio } from '../../../support/studio';
-import { Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
-import type { EffectorKind } from '@/core/robot/schema/types';
+import { chainFrames } from '@/core/chain/kinematics/frames';
+import { matVec } from '@/core/math/linear/mat3';
 import { applyTransform } from '@/core/math/linear/transform';
+import type { EffectorKind } from '@/core/robot/schema/types';
 import { pointsAt } from '@/core/site/robots/arm/aim';
 import type { Finisher } from '@/core/site/robots/cover/finisher';
 import type { Work } from '@/core/site/surface/work';
@@ -41,6 +43,22 @@ it('is known by its tool before it has come, sands with that running, and has it
   store.set({ mode: 'pose' });
   play(1);
   expect([robot(), set.mock.lastCall]).toEqual([undefined, [0, 0, Infinity]]);
+});
+
+it('scans with its light on the part, turned as the tool is, and only while it is at it', async () => {
+  const { studio, store, play, robot, until } = await bench('scanner'), { run, tool } = studio.session!.rigs[0]!, set = vi.spyOn(run!, 'set'), lines: Mesh[] = [];
+  studio.viewport.site.seeThrough.traverse((o) => { if (o instanceof Mesh && o.name === 'scan lines') lines.push(o); });
+  expect(lines.map((o) => o.visible)).toEqual([false]);
+  expect(until(() => !!robot()?.hits)).toBe(true);
+  play(25);
+  // The part shows itself where light falls on it.
+  expect(set).toHaveBeenLastCalledWith(1, expect.any(Number), Infinity);
+  expect(lines[0].visible).toBe(true);
+  const { arm, q } = robot()!, side = matVec(arm.base.R, matVec(chainFrames(arm.chain, q).tip.R, tool.side));
+  expect(new Vector3(1, 0, 0).applyQuaternion(run!.glow!.quaternion).distanceTo(new Vector3(...side))).toBeLessThan(1e-9);
+  store.set({ mode: 'pose' });
+  play(1);
+  expect(lines[0].visible).toBe(false);
 });
 
 it('paints from as far off as it should, its mist where the tip of the gun is', async () => {

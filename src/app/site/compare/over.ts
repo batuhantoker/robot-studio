@@ -25,7 +25,7 @@ export function overOf(site: Site, key: string, tool: EffectorKind): OverJob | n
 }
 
 /** What it has to manage beside its tool (kg): the least push that a sander does anything with, or hoses. */
-const LEAST: Readonly<Record<Does, number>> = { sand: PURPOSES.sand.load.is![0]!, paint: PURPOSES.paint.load.is![1]!, scan: 0 };
+const LEAST: Readonly<Record<Does, number>> = { sand: PURPOSES.sand.load.is![0]!, paint: PURPOSES.paint.load.is![1]!, scan: PURPOSES.check.load.is![1]! };
 const WEAK: Readonly<Record<Does, string>> = { sand: 'Too weak to press a sander onto the part', paint: 'Too weak for a spray gun and its hoses', scan: 'Too weak for a scanner' };
 /** So many places along a part and across it stand for all of it. The shoulder is put to places so far apart (m), none of them further than that from any other. */
 const PLACES = 12, STEP = 0.1, OFF_BY = 0.09;
@@ -51,7 +51,7 @@ export function ruledOver(arm: string, tool: EffectorKind, its: OverJob): string
   const part = armPart(arm), payload = part?.rating?.payload ?? null, { kg, length } = toolWeight(arm, tool);
   if (payload && payload < kg + LEAST[its.does]) return WEAK[its.does];
   const most = part ? mostOf(part, length, its) : 1;
-  return most < ENOUGH ? `Gets to no more than ${10 * Math.ceil(10 * most)}% of the part` : '';
+  return most < ENOUGH ? `Gets to no more than ${5 * Math.ceil(20 * most)}% of the part` : '';
 }
 
 /** Parts an hour, and the share of one that gets done; a text where that is too little. */

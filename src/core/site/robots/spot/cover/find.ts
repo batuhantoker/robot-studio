@@ -80,14 +80,14 @@ const timeOf = (over: Over, others: readonly Over[], here: Stop): number =>
 
 /** `name` is what the part is held by. At the end, why there was none; `goes` puts it at a place, on a stage where nothing else moves. */
 export function* findOver(plant: Plant, seeker: Seeker, part: Part, floor: Floor, given: Place, name: string, goes: (to: Place) => void): Generator<Fit, string> {
-  const { arm, foot } = seeker, { patch, at, finish, mates } = part, tried: Fit[] = [], room = mates.map((m) => yieldsOf(plant, m.arm, part, m.finish)), rough = new Map([finish, ...mates.flatMap((m) => m.finish ?? [])].map((f) => [f, few(patch, f)]));
+  const { arm, foot } = seeker, { patch, finish, mates } = part, tried: Fit[] = [], room = mates.map((m) => yieldsOf(plant, m.arm, part, m.finish)), rough = new Map([finish, ...mates.flatMap((m) => m.finish ?? [])].map((f) => [f, few(patch, f)]));
   /** Everybody at it with this one where it is now: those that do the same together, and itself first. */
   const crew = (rows?: ReadonlyMap<Finish, Rows>): Over[][] => {
     const own = mates.some((m) => m.finish) ? [yieldsOf(plant, arm, part, finish)] : [], all = [workedOut(plant, arm, finish, part, room, rows?.get(finish)), ...mates.flatMap((m, i) => (m.finish ? [workedOut(plant, m.arm, m.finish, part, [...own, ...room.filter((_, k) => k !== i)], rows?.get(m.finish))] : []))];
     return [...new Set(all.map((o) => o.course.finish.does))].map((does) => all.filter((o) => o.course.finish.does === does));
   };
   const share = (all: readonly Over[][]) => all.reduce((sum, some) => sum + reached(some), 0) / all.length;
-  const { places, shut } = placesOver(seeker, patch, at, floor, goes, () => {
+  const { places, shut } = placesOver(seeker, part, floor, goes, () => {
     const all = crew(rough), [[own]] = all;
     return own.course.gets ? share(all) + SHARED * reached([own]) - JUMPS * jumps(own) : 0;
   });

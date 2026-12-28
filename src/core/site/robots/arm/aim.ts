@@ -12,10 +12,10 @@ const PULL = 0.1;
 /** Where a joint turns further than this from one pose to the next, the tool isn't on the line between them any more (rad); and where one still does over so little of the way it jumps. */
 const BENDS = 0.08, SHORTEST = 1 / 64;
 
-/** The working end, and which way it points; in the arm's own frame. */
-export function pointsAt({ chain, tool }: Pick<Arm, 'chain' | 'tool'>, q: readonly number[]): { p: Vec3; way: Vec3 } {
+/** The working end, which way it points, and which way its side is; in the arm's own frame. */
+export function pointsAt({ chain, tool }: Pick<Arm, 'chain' | 'tool'>, q: readonly number[]): { p: Vec3; way: Vec3; side: Vec3 } {
   const { tip } = chainFrames(chain, q), way = normalize(matVec(tip.R, tool.approach));
-  return { p: add(tip.p, scale(way, tool.beyond)), way };
+  return { p: add(tip.p, scale(way, tool.beyond)), way, side: matVec(tip.R, tool.side) };
 }
 
 /** With its working end `off` before `p`, pointing along `way`; null where it can't. `from` is near, and `rest` where it works best. */

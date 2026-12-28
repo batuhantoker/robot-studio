@@ -10,8 +10,8 @@ import { coversBy } from '@/core/site/surface/tools';
 
 const mats = new MaterialSet(), measured = (kind: EffectorKind, size: number) => coversOf(buildRig(kind, size, mats));
 
-it('are the sander and the spray gun', () => {
-  expect(EFFECTOR_LIST.filter(({ kind }) => measured(kind, 0.05)).map(({ kind }) => kind)).toEqual(['sander', 'spray_gun']);
+it('are the sander, the spray gun and the scanner', () => {
+  expect(EFFECTOR_LIST.filter(({ kind }) => measured(kind, 0.05)).map(({ kind }) => kind)).toEqual(['sander', 'spray_gun', 'scanner']);
 });
 
 it('do as much at a time as is said of one that nobody has at hand yet, on small arms and big ones', () => {

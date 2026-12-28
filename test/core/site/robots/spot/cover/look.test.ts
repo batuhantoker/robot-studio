@@ -15,10 +15,10 @@ import { item, site } from '../../../../../support/site/made';
 
 const ORIGIN = { x: 0, y: 0, yaw: 0 }, arm = armAt(ORIGIN), long = lengthOf(arm, arm.ready), HOLDER = item('holder-1', 1, 2, 0.4, { part: 'panel', length: 1, width: 0.6, lean: 60 });
 
-/** `worth` of a place, by how far it is from one that is the best of all. */
-function look(items: Item[] = [HOLDER], worth = (to: Place): number => 1 / (1 + Math.hypot(to.at.x - 1.6, to.at.y - 2.4, to.stand - 0.6)), bolted = true) {
+/** `worth` of a place, by how far it is from one that is the best of all; `off` is how far from the part its tool is. */
+function look(items: Item[] = [HOLDER], worth = (to: Place): number => 1 / (1 + Math.hypot(to.at.x - 1.6, to.at.y - 2.4, to.stand - 0.6)), bolted = true, off = 0) {
   const stage = layout(site(...items)), { patch, at } = partOn(stage, 'holder-1')!, seen: Place[] = [];
-  const found = placesOver({ arm, foot: { x: 0, y: 0, wide: 0.2 }, up: 0, bolted }, patch, at, new Floor(stage, new Map(), ORIGIN, new Set(['holder-1'])), (to) => seen.push(to), () => worth(seen.at(-1)!));
+  const found = placesOver({ arm, foot: { x: 0, y: 0, wide: 0.2 }, up: 0, bolted }, { patch, at, finish: { off } }, new Floor(stage, new Map(), ORIGIN, new Set(['holder-1'])), (to) => seen.push(to), () => worth(seen.at(-1)!));
   return { ...found, seen, patch, to: { R: rodrigues([0, 0, 1], at.yaw), p: [at.x, at.y, 0] as [number, number, number] } };
 }
 
@@ -41,6 +41,13 @@ describe('places before a part', () => {
       expect(stand).toBeLessThanOrEqual(1.2);
     }
     expect(new Set(seen.map((s) => [s.at.x, s.at.y, s.stand].map((v) => v.toFixed(3)).join())).size).toBe(seen.length);
+  });
+
+  it('are further away for a tool that keeps off it', () => {
+    const middle = applyTransform(to, patch.at(0.5, 0.5).p), furthest = (off: number) => Math.max(...look([HOLDER], () => 1, true, off).seen.map(({ at, stand }) => Math.hypot(...sub([at.x, at.y, stand + 0.36], middle))));
+    expect(furthest(0)).toBeLessThan(long + 0.01);
+    expect(furthest(0.3)).toBeGreaterThan(long + 0.2);
+    expect(furthest(0.3)).toBeLessThan(long + 0.31);
   });
 
   it('are on the floor for one that isn’t bolted down, and none where it gets to nothing', () => {
