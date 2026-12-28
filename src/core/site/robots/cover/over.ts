@@ -1,5 +1,6 @@
 /** One arm and the part it works on, held as it is: its poses all over that, how it gets on and off it and from row to row, and where it has been. */
 import { norm, sub } from '../../../math/linear/vec';
+import { coatOf } from '../../surface/coat';
 import type { Finish } from '../../surface/finishes';
 import type { Patch } from '../../surface/patch';
 import { type Rows, STEP, type Stretch, placeAt } from '../../surface/rows';
@@ -34,6 +35,7 @@ export class Over {
   /** Whether it got to any row of it, and whether there was one that it didn't. */
   did = false;
   misses = false;
+  private all: readonly number[] | null = null;
   private readonly stops = new Map<number, Stop | null>();
   private readonly rows = new Map<string, Leg>();
   private readonly places = new WeakMap<Stop, number>();
@@ -68,8 +70,15 @@ export class Over {
     return this.lost[at] ? Infinity : this.course.far(at);
   }
 
+  /** What each dot of the part gets from the arm, by all that it gets to. */
+  get coat(): readonly number[] {
+    const { course, lost } = this;
+    return (this.all ??= coatOf(this.patch, this.finish, course.rows, (at) => !!course.pose(at) && !lost[at]));
+  }
+
   /** The arm has been from one place to the other, or found that it can't. */
   marks({ from, to }: Row, isLost = false): void {
+    if (isLost) this.all = null;
     this.did ||= !isLost;
     this.misses ||= isLost;
     for (const all of isLost ? [this.went, this.lost] : [this.went]) all.fill(1, Math.min(from, to), Math.max(from, to) + 1);

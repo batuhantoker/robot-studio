@@ -18,7 +18,7 @@ export interface Watched extends Pick<Desk, 'store' | 'site' | 'robots'> {
   addOperator(at: string): void;
 }
 
-const HINT = 'Put Parts in at one end of a belt and Parts out at the other, and this counts what comes through.';
+const HINT = 'Put Parts in at one end of a belt and Parts out at the other, or have a robot work on a Part holder, and this counts what gets done.';
 
 /** The counts under the rate. Nothing is turned down on most stages, so that row comes with the first. */
 function counts(): { el: HTMLElement; show(tally: Tally): void } {

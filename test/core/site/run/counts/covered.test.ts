@@ -1,5 +1,6 @@
 /** What is said of stages where robots go all over parts, alone and beside a line. */
 import { describe, expect, it } from 'vitest';
+import type { Finisher } from '@/core/site/robots/cover/finisher';
 import { Plant } from '@/core/site/run/plant';
 import { lastOn } from '@/core/site/run/counts/covered';
 import { duration } from '@/core/site/run/counts/duration';
@@ -47,11 +48,30 @@ describe('a stage where robots go all over parts', () => {
   it('says first who can’t get there, and what is left out of a part', () => {
     const at = (x: number) => ({ at: { x, y: 0, yaw: Math.PI }, set: { on: 'holder-1' }, arm: { covers: TOOLS.paints } }), wide = item('holder-1', 0, 0, 0, { ...SMALL, length: 2, every: 5 });
     expect(said(runs(staffed([wide], at(4)), 5))).toBe('[main] can’t reach Part holder.');
-    const plant = staffed([wide], at(0.8));
+    const plant = staffed([wide], at(0.8)), LEFT = / of a part on \[Part holder\] gets painted\. Another place or a larger arm may get to more\.$/;
+    expect(said(plant)).toBe('The first part is being worked on.');
+    runs(plant, 4);
+    const [{ share: soon }] = plant.team.gets('holder-1');
+    expect(said(plant)).toMatch(LEFT);
+    expect(said(plant)).toContain(`Only about ${Math.floor(100 * soon)}%`);
     for (let i = 0; i < 90 && !plant.tally.went; i++) runs(plant, 1);
     const { share } = (plant.memory('holder-1') as Work).last!.past[0];
     expect(share).toBeLessThan(0.9);
-    expect(said(plant)).toBe(`Only ${Math.floor(100 * share)}% of a part on [Part holder] gets painted.`);
+    expect(Math.abs(share - soon)).toBeLessThan(0.08);
+    expect(said(plant)).toMatch(LEFT);
+    expect(said(plant)).toContain(`Only ${Math.floor(100 * share)}%`);
+  });
+
+  it('says anew what is left out as soon as the robot stands somewhere else', () => {
+    const wide = item('holder-1', 0, 0, 0, { ...SMALL, length: 1.4, every: 5 }), plant = staffed([wide], { at: { x: 0.7, y: 1.1, yaw: Math.PI }, set: { on: 'holder-1' }, arm: { covers: TOOLS.paints } }), robot = plant.team.worker('main') as Finisher;
+    for (let i = 0; i < 90 && !plant.tally.went; i++) runs(plant, 1);
+    const was = said(plant), [before] = plant.team.gets('holder-1');
+    expect(was).toMatch(/^Only \d+% /);
+    robot.moved({ ...robot.arm, base: { ...robot.arm.base, p: [0.75, 0, robot.arm.base.p[2]] } });
+    expect(plant.team.gets('holder-1')).toEqual([]);
+    runs(plant, 4);
+    expect(plant.team.gets('holder-1')[0].share).toBeGreaterThan(before.share + 0.1);
+    expect(said(plant)).not.toBe(was);
   });
 
   it('has a line as well, whose pace is only its own then', () => {

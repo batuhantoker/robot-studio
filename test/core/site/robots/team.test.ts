@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Plant } from '@/core/site/run/plant';
 import { armAt, away, feed, runs, staffed } from '../../../support/site/arms';
+import { PAINT, PART, SAND, bench, by, robot, until } from '../../../support/site/holder';
+import { item } from '../../../support/site/made';
 
 const AT = { x: 0, y: 0, yaw: 0 }, busy = (): Plant => {
   const plant = staffed([...feed(), ...away(2, 0.35, 0)], { at: AT, set: { from: 'belt-1', to: 'belt-2' } });
@@ -66,4 +68,23 @@ describe('all of them', () => {
     runs(plant, 20);
     expect(plant.tally.of('main').parts).toBeGreaterThan(0);
   });
+});
+
+it('knows how much of a part gets done from where robots stand, by one alone and by all together', () => {
+  const wide = item('holder-1', 0, 0, 0, { ...PART, length: 1.6 }), known = (plant: Plant) => (until(plant, () => plant.team.gets('holder-1').length > 0, 10), plant.team.gets('holder-1'));
+  const [left, right, both] = [[0.4], [-0.4], [0.4, -0.4]].map((sides) => known(staffed([wide], ...sides.map((y) => by(SAND, y))))).map(([only]) => only.share);
+  expect([left, right].every((share) => share > 0.3 && share < 0.8)).toBe(true);
+  expect(both).toBeGreaterThan(Math.max(left, right) + 0.1);
+  expect(both).toBeLessThanOrEqual(left + right);
+  const each = known(staffed([wide], by(PAINT, 0.4), by(SAND, -0.4)));
+  expect(each.map(({ does }) => does)).toEqual(['sand', 'paint']);
+  expect(each[0].share).toBeCloseTo(right, 9);
+});
+
+it('doesn’t say how much that is until it is known of everyone who works there', () => {
+  const plant = bench(by(SAND), by(PAINT, 0.5));
+  expect([plant.team.gets('holder-1'), plant.team.gets('gone')]).toEqual([[], []]);
+  until(plant, () => !!robot(plant).coat, 10);
+  plant.team.dismiss('r2', 'Has no tool to work with');
+  expect(plant.team.gets('holder-1')).toEqual([]);
 });

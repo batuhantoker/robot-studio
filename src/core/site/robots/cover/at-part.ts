@@ -25,6 +25,11 @@ export abstract class AtPart extends Passer {
     super.moved(arm);
   }
 
+  /** What each dot of the part gets from it; null until that is known. */
+  get coat(): readonly number[] | null {
+    return this.over?.course.isReady ? this.over.coat : null;
+  }
+
   /** What holds the part it is to work on, and that. */
   protected get job() {
     const there = this.plant.layout.items.get(this.set.on);

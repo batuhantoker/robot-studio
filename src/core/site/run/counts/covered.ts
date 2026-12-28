@@ -1,12 +1,13 @@
 /** What to say about parts that robots go all over: nobody does, too much of them is left out, or what takes the time. */
-import { DONE } from '../../surface/finishes';
+import { DONE, type Does } from '../../surface/finishes';
 import type { Work } from '../../surface/work';
 import type { Plant } from '../plant';
 import { duration } from './duration';
 import type { Verdict } from './verdict';
 
-/** Less of a part than this is too little. */
+/** Less of a part than this is too little; and before one has been through, when it is known only so well. */
 export const ENOUGH = 0.95;
+const ABOUT = 0.9, UNSURE = 0.08;
 
 /** The things that hold such parts. */
 export const holders = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] => [...items].filter(([, p]) => p.kind.surface).map(([id]) => id);
@@ -19,12 +20,19 @@ export const lastOn = (plant: Plant, id: string): Work['last'] => (plant.layout.
 
 const lastOf = (plant: Plant) => holders(plant).flatMap((id) => { const last = lastOn(plant, id); return last ? [{ id, ...last }] : []; });
 
+/** Where too little of a part gets done: as it was with the last one, or as it will be from where the robots stand now. */
+function short(plant: Plant, id: string): { id: string; does: Does; share: number; about: string }[] {
+  const past = lastOn(plant, id)?.past ?? [], next = plant.team.gets(id), isNow = past.every((d) => next.every((n) => n.does !== d.does || Math.abs(n.share - d.share) < UNSURE));
+  const [all, least, about] = past.length && isNow ? [past, ENOUGH, ''] : [next, ABOUT, 'about '];
+  return all.filter(({ share }) => share < least).map(({ does, share }) => ({ id, does, share, about }));
+}
+
 /** One where nobody works, or whose parts go before they are done. */
 export function lacking(plant: Plant): Verdict | null {
   const { robots = [] } = plant.layout.site, idle = holders(plant).find((id) => !robots.some((r) => r.set?.on === id));
   if (idle) return { words: ['Nobody works on ', { thing: idle }, '. Pick a robot and set what it works on.'] };
-  const [worst] = lastOf(plant).flatMap(({ id, past }) => past.map((d) => ({ id, ...d }))).filter(({ share }) => share < ENOUGH).sort((a, b) => a.share - b.share);
-  return worst ? { words: [`Only ${Math.floor(100 * worst.share)}% of a part on `, { thing: worst.id }, ` gets ${DONE[worst.does][1]}.`] } : null;
+  const [worst] = holders(plant).flatMap((id) => short(plant, id)).sort((a, b) => a.share - b.share);
+  return worst ? { words: [`Only ${worst.about}${Math.floor(100 * worst.share)}% of a part on `, { thing: worst.id }, ` gets ${DONE[worst.does][1]}. Another place or a larger arm may get to more.`] } : null;
 }
 
 /** Where the time goes, on the slowest of them. */
