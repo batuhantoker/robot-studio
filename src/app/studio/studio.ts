@@ -88,6 +88,7 @@ export class Studio {
     this.recorder = new TrajectoryRecorder(this);
     const shift = new Shift(this);
     this.crew.works = (key, ahead) => shift.at(key, ahead);
+    this.crew.onChange(() => this.site.mark());
     const tick = frameLoop({
       store, bus: this.bus, overlays: this.overlays, ik: this.ik,
       session: () => this.session, physics: () => this.physics, motion: () => this.motion.clip, task: () => this.task.clip,
@@ -166,6 +167,7 @@ export class Studio {
   /** Bring the robots that aren't driven in line with the scene: load, stand, move and remove them. */
   syncBystanders(): void {
     this.bystanders.syncBystanders();
+    this.site.mark();
   }
 
   /** Move a robot live while it is dragged; the scene's setBase saves it. */

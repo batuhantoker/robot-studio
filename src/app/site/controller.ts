@@ -183,8 +183,8 @@ export class SiteController {
     this.keep(now);
   }
 
-  /** Mark what is picked; what is gone isn't any more. */
-  private mark(): void {
+  /** Mark what is picked, as it stands now; what is gone isn't any more. */
+  mark(): void {
     const { picked } = this.store.state, there = picked.map((id) => this.standing(id));
     if (there.includes(null)) this.pick(...picked.filter((_, i) => there[i]));
     else this.view.pick(there.filter((t) => t !== null));

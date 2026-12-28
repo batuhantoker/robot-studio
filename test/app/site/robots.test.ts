@@ -1,5 +1,5 @@
 /** Robots as a part of the stage: moved, taken off and brought back with it. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { placements, standAs } from '@/app/site/robots';
 import { setBase } from '@/app/stage/scene';
 import type { StudioState } from '@/app/state/types';
@@ -74,6 +74,29 @@ describe('robots on the stage that is built', () => {
     for (let i = 0; i < 3; i++) site.undo();
     expect(high()).toEqual([low, other]);
     drawn('main', 'r2').forEach((v, i) => expect(v).toBeCloseTo(was[i], 9));
+  });
+
+  it('are marked by the foot of the stand they are on now, whoever has moved them, and once they have come', async () => {
+    const { studio, store, settle, hold } = await openStudio('puma560', 'stanford_arm'), { site, viewport } = studio, pick = vi.spyOn(viewport.site, 'pick');
+    const marked = () => pick.mock.lastCall![0].map(({ solids: [s] }) => s && s.size.slice(0, 2).map((v) => Math.round(100 * v) / 100));
+    const stands = (key: string, stand: number) => site.change(changed(moved(store.state.site, { [key]: at(3, key === 'r2' ? 5 : 1) }), key, { set: { stand } }));
+    store.set({ mode: 'stage', picked: ['main', 'r2'] });
+    const [one, other] = marked();
+    stands('main', 0.6);
+    const [plate] = marked();
+    expect([plate[0] === plate[1], one[0] === one[1], marked()[1]]).toEqual([true, false, other]);
+    stands('r2', 0.6);
+    const [, its] = marked();
+    expect([marked()[0], its]).not.toEqual([plate, other]);
+    site.undo();
+    expect(marked()).toEqual([plate, other]);
+    const comes = hold('anthropomorphic_rrr');
+    site.change({ ...store.state.site, robots: store.state.site.robots!.map((r) => (r.key === 'r2' ? { ...r, entry: 'preset:anthropomorphic_rrr', set: { stand: 0.6 } } : r)) });
+    const before = pick.mock.calls.length;
+    await comes.arrive();
+    await settle();
+    expect(pick.mock.calls.length).toBeGreaterThan(before);
+    expect(marked()[1]![0]).toBe(marked()[1]![1]);
   });
 
   it('are taken off and brought back, the one in control too', async () => {
