@@ -10,10 +10,12 @@ import { type JobSet, WEARS } from '../fields';
 import { type Task, alike, inTurn, tasks } from './errand';
 
 /** To get somewhere and take hold or let go there an arm takes so long, and so much more for every metre: one that works behind a fence, and one that is made to work beside people (s). */
-const QUICK = [1.2, 0.5], CAREFUL = [2.4, 0.8];
+const QUICK = [0.9, 1.1], CAREFUL = [0.6, 1.9];
 /** It looks for the next one so often (s). */
 const LOOKS = 0.5;
 const IDLE = say('waits', 'Looks for something to do');
+
+const apart = (a: Pose, b: Pose): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 /** A good, where it lies, and all places where it could go, the best first. */
 export interface Next {
@@ -34,13 +36,14 @@ export class StandIn {
   /** The goods it saw at its last look, and where. */
   private seen: ReadonlyMap<Good, Pose> = new Map();
   private readonly pace: readonly number[];
-  /** Where its hand is. */
+  /** Where its hand is, and where that goes back to while it waits. */
   private here: Pose;
+  private readonly home: Pose;
 
   constructor(readonly plant: Plant, private readonly key: string, private readonly at: Spot, readonly set: JobSet, entry = '') {
     const speeds = armPart(entry.split(WEARS)[0].slice(CAD.length))?.speeds;
     this.pace = speeds && !speeds.cobot ? QUICK : CAREFUL;
-    this.here = { ...at, z: 1 };
+    this.here = this.home = { ...at, z: 1 };
   }
 
   step(dt: number): void {
@@ -52,6 +55,7 @@ export class StandIn {
     this.now = this.next();
     [this.says, this.pause] = this.now ? [say('works', this.now.task.text(this.now.good)), 0] : [IDLE, LOOKS];
     if (this.now) this.goes(this.now.lies);
+    else this.returns();
   }
 
   /** The end of its work: what is in its hands is there at once, or back where it was. */
@@ -76,9 +80,14 @@ export class StandIn {
   }
 
   private goes(to: Pose): void {
-    const { here, pace: [starts, metre] } = this;
-    this.pause = starts + metre * Math.hypot(here.x - to.x, here.y - to.y, here.z - to.z);
+    const [starts, metre] = this.pace;
+    this.pause = starts + metre * apart(this.here, to);
     this.here = to;
+  }
+
+  private returns(): void {
+    const { here, home, pace: [, metre] } = this, k = Math.min(1, LOOKS / metre / (apart(here, home) || 1)), to = (a: number, b: number) => a + k * (b - a);
+    this.here = { ...home, x: to(here.x, home.x), y: to(here.y, home.y), z: to(here.z, home.z) };
   }
 
   /** False when it isn't there any more. */

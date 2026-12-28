@@ -39,10 +39,32 @@ describe('somebody stands in for a robot', () => {
     expect(did.length).toBe(plant.tally.of('main').parts);
   });
 
-  it('for as long as an arm of that kind takes, which is less behind a fence than beside people', () => {
-    const brings = (entry?: string) => ahead(empty([...feed(1), ...away(2, 0.35, 0)], ACROSS, entry), 120).tally.of('main').parts, [quick, careful] = [brings(QUICK), brings(CAREFUL)];
-    expect(quick).toBeGreaterThan(1.3 * careful);
-    expect(brings()).toBe(careful);
+  it('for as long as an arm of that kind takes: the further the longer, and less behind a fence than beside people', () => {
+    const brings = (x: number, entry?: string) => ahead(empty([...feed(1), ...away(2, x, 0)], ACROSS, entry), 240).tally.of('main').parts, [near, far] = [0.35, 2].map((x) => [QUICK, CAREFUL].map((entry) => brings(x, entry)));
+    expect(near[0]).toBeGreaterThan(1.1 * near[1]);
+    expect(far[0]).toBeGreaterThan(1.3 * far[1]);
+    expect([near[0] > 1.3 * far[0], near[1] > 1.3 * far[1]]).toEqual([true, true]);
+    expect(brings(0.35)).toBe(near[1]);
+  });
+
+  it('and goes back while it waits', () => {
+    /** So long it takes until it has the next one in its hands, which comes so long after it has brought one. */
+    const takes = (waits: number) => {
+      const plant = empty([item('bench-1', 0, 0.8), item('bench-2', 2.5, 0.8)], { from: 'bench-1', to: 'bench-2' }), comes = () => plant.make('box', 'bench-1', { x: 0, y: 0, z: 0.9, yaw: 0 });
+      let took = 0;
+      plant.team.standsIn(() => {
+        comes();
+        for (let i = 0; i < 2000 && !plant.on('bench-2').length; i++) plant.advance(0.01);
+        runs(plant, waits);
+        comes();
+        for (; took < 20 && !held(plant).length; took += 0.01) plant.advance(0.01);
+      });
+      return took;
+    };
+    const [atOnce, soon, later, late] = [0, 1, 10, 30].map(takes);
+    expect(atOnce).toBeGreaterThan(soon + 0.5);
+    expect(soon).toBeGreaterThan(later + 1);
+    expect(Math.abs(later - late)).toBeLessThan(0.6);
   });
 
   it('but takes only what lies still, one at a time', () => {
