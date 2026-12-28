@@ -32,17 +32,15 @@ function counts(): { el: HTMLElement; show(tally: Tally): void } {
   };
 }
 
-/** A titled list of rows, which stay in place while the same ones are in it. */
+/** A titled list of rows, which stay in place while the same ones are in it. Every one of them is asked for each time. */
 function list(aside = ''): { el: HTMLElement; show(title: string, ids: readonly string[], of: (id: string) => Row): void } {
   const title = h('span.cap'), rows = h('div'), el = h('div.section', {}, h('header', {}, title, aside ? h('span.cap.mu', {}, aside) : null), rows);
-  let was = '';
   return {
     el,
     show(text, ids, of) {
-      const now = ids.join();
+      const now = ids.map((id) => of(id).el);
       say(title, text);
-      if (now !== was) replace(rows, ...ids.map((id) => of(id).el));
-      was = now;
+      if (now.length !== rows.childElementCount || now.some((r, i) => r !== rows.children[i])) replace(rows, ...now);
     },
   };
 }

@@ -15,6 +15,7 @@ import { type Drawn, alike, gathered, lacking, standAs } from './robots';
 import { bindOwnStage } from './setting';
 import { itemNow } from './standing';
 import { saveSite } from './storage';
+import { Watching } from './watching';
 
 export class SiteController {
   readonly plant: Plant;
@@ -25,7 +26,7 @@ export class SiteController {
   private away: Placement[];
   /** The last step was made outside the builder, as when Pilot drove a robot off. */
   private elsewhere = false;
-  private readonly watching: { fn: () => void; every: number; since: number }[] = [];
+  private readonly watching = new Watching();
 
   constructor(private readonly store: Store<StudioState>, private readonly view: Pick<SiteView, 'visible' | 'show' | 'pose' | 'pick'>, private readonly robots: Drawn) {
     this.away = lacking(store.state.site.robots, store.state.library);
@@ -58,17 +59,12 @@ export class SiteController {
     this.view.pose(this.plant, this.store.state.activeKey);
     // Whoever is picked may be walking.
     if (this.store.state.picked.some((id) => this.plant.layout.items.get(id)?.kind.group === 'people')) this.mark();
-    for (const w of this.watching) {
-      w.since += dt;
-      if (w.since < w.every) continue;
-      w.since = 0;
-      w.fn();
-    }
+    this.watching.tell(dt);
   }
 
   /** Tell a panel how the stage is doing, at most `hz` times a second while it is shown. */
   watch(fn: () => void, hz = 5): void {
-    this.watching.push({ fn, every: 1 / hz, since: 0 });
+    this.watching.add(fn, hz);
   }
 
   /** Open another stage. The robots it came with come along; without any it takes those that are there. Returns how many the library doesn't have. */

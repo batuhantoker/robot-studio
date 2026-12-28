@@ -9,7 +9,7 @@ import { DRILL } from '@/core/site/machines/lathe/turning';
 import { drawLathe } from '@/scene/site/machines/lathe';
 import { ROOM } from '@/scene/site/machines/lathe/inside';
 import { leftAt } from '@/scene/site/machines/lathe/stock';
-import { canvasStub } from '../../../support/canvas';
+import { canvasStub } from '../../../support/page/canvas';
 
 canvasStub();
 

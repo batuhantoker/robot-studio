@@ -7,7 +7,7 @@ import { TOOLS } from '@/core/site/machines/mill/milling';
 import { IDLE, type Tended } from '@/core/site/machines/cnc/tended';
 import { type MillSet, axesOf, mill, programOf, sizeOf } from '@/core/site/machines/mill';
 import { drawMill } from '@/scene/site/machines/mill';
-import { canvasStub } from '../../../support/canvas';
+import { canvasStub } from '../../../support/page/canvas';
 
 canvasStub();
 
