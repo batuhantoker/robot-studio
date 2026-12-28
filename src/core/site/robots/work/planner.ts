@@ -179,7 +179,7 @@ export class Planner {
   }
 
   /** Whether nothing is touched on the way, neither by the arm nor by what it holds. */
-  private isClear(poses: Poses, { held, gap, at = [] }: Load): boolean {
+  isClear(poses: Poses, { held, gap, at = [] }: Load): boolean {
     const { arm } = this, solids = this.around.without([...at, held?.good]);
     return poses.every((q, i) => {
       if (i % LOOKS && i < poses.length - 1) return true;

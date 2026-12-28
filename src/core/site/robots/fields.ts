@@ -6,6 +6,8 @@ export interface JobSet extends Record<string, number | string> {
   from: string;
   at: string;
   to: string;
+  on: string;
+  speed: number;
   stand: number;
 }
 
@@ -19,6 +21,8 @@ export const PLACE = {
     from: place('Takes from'),
     at: place('Loads', (kind) => kind.group === 'machines' && reaches(kind)),
     to: place('Puts on'),
+    on: place('Works on', ({ surface }) => !!surface),
+    speed: { type: 'number', label: 'Tool speed', hint: '100% is 0.1 m/s to sand, 0.6 to paint, 0.3 to scan', min: 10, max: 300, step: 10, start: 100, unit: '%' },
     stand: { type: 'number', label: 'Stand', hint: 'Lifts an arm up to belts and machines', min: 0, max: 1.2, step: 0.05, start: 0, unit: 'm' },
   },
 } as const satisfies Pick<Kind<JobSet>, 'fields'>;
@@ -27,4 +31,4 @@ export const PLACE = {
 export const WEARS = '&tool=';
 
 /** Whether it has anything to do. */
-export const hasJob = ({ from, at, to }: Settings = {}): boolean => !!(from || at || to);
+export const hasJob = ({ from, at, to, on }: Settings = {}): boolean => !!(from || at || to || on);

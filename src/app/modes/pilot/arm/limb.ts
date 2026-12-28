@@ -2,7 +2,7 @@
 import { isPendulum } from '../../../../core/robot/config/pendulum';
 import { bodyFor } from '../../../robots/body';
 import type { RobotSession } from '../../../robots/session';
-import { toolLimb } from '../../task/setup';
+import { toolLimb } from '../../task/limb';
 
 /** The limb Pilot drives: the focused arm's gripper, else the focused arm, else the first arm. */
 export function armLimb(s: RobotSession, focus: number): number {

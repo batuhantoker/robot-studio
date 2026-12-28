@@ -1,9 +1,10 @@
 /** All that can be set on a thing, in the order of its kind, or for a robot on its place: its job, and how high it stands. */
 import type { Field, Kind } from '../../../../core/site/kind';
 import { made } from '../../../../core/site/kinds';
-import { PLACE, hasJob } from '../../../../core/site/robots/fields';
+import { PLACE } from '../../../../core/site/robots/fields';
 import type { Settings } from '../../../../core/site/types';
 import { h, replace } from '../../../dom/h';
+import type { Skill } from '../../../stage/scene-robots/controls';
 import type { Desk } from '../../desk';
 import type { Pointing } from '../choosing';
 import type { Part, Picked } from '../picked';
@@ -31,12 +32,19 @@ interface Settable {
   lacks(key: string): boolean;
 }
 
+/** Whether a setting is of use to a robot: that hangs on its tool. A job that it was given stays in sight, so that it can be taken off it. */
+export function suits(key: string, { does, stands }: Skill, { from, at, to, on }: Settings): boolean {
+  if (key === 'stand') return stands;
+  if (key === 'speed') return !!on;
+  return key === 'on' ? does === 'covers' || !!on : does === 'holds' || !!(from || at || to);
+}
+
 function settable({ site, robots }: Pick<Desk, 'site' | 'robots'>, { thing, robot }: Pick<Picked, 'thing' | 'robot'>): Settable | null {
   if (thing) return { id: thing.item.id, kind: thing.kind, set: thing.it.set, lacks: () => false };
   const place = robot && site.plant.layout.site.robots?.find((r) => r.key === robot.key), skill = robot && robots.skill(robot.key);
   if (!place || !skill) return null;
-  const works = skill.tool === 'has' || hasJob(place.set);
-  return { id: place.key, kind: PLACE, set: made(PLACE, { set: place.set ?? {} }).set, lacks: (key) => (key === 'stand' ? !skill.stands : !works) };
+  const { set } = made(PLACE, { set: place.set ?? {} });
+  return { id: place.key, kind: PLACE, set, lacks: (key) => !suits(key, skill, set) };
 }
 
 export function fieldRows(desk: Desk & Pointing, pull: Pull): Part {

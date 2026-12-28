@@ -40,7 +40,6 @@
 .site-num input { width: 100%; min-width: 0; padding: 0; border: none; background: none; color: var(--ink); font-size: 12px; font-weight: 600; text-align: right; }
 .site-num input:focus { outline: none; }
 .site-hint { grid-column: 1 / -1; margin: 5px 0 6px; color: var(--mute); font-size: 11px; line-height: 1.4; }
-.site-tool { margin-bottom: 12px; }
 
 /* Side by side, each as wide as the other, or as its word where that is longer. */
 .site-row .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }

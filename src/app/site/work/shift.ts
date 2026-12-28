@@ -1,14 +1,19 @@
 /** The robots that have a job on the stage that is built: each gets to work once it has loaded, and is drawn where that has it. */
 import type { Transform } from '../../../core/math/linear/transform';
+import { Finisher } from '../../../core/site/robots/cover/finisher';
 import type { RobotSession } from '../../robots/session';
+import { fittedTool } from '../../robots/tools/fitted';
 import type { RobotBase } from '../../state/types';
 import type { Studio } from '../../studio/studio';
 import { type Hand, handOf } from './hand';
+import { Running } from './running';
+import { wearsBy } from './wears';
 
 interface AtWork {
   session: RobotSession;
   /** Null for one that can't work. */
   hand: Hand | null;
+  tool: Running | null;
   at: Transform;
   /** It is dragged about, and not where the stage has it. */
   up?: boolean;
@@ -27,8 +32,16 @@ const alike = (a: Transform, b: Transform): boolean => isAt(a, { x: b.p[0], y: b
 
 export class Shift {
   private readonly there = new Map<string, AtWork>();
+  /** The time of the stage when it was last drawn (s). */
+  private time = 0;
 
-  constructor(private readonly studio: Studio) {}
+  constructor(private readonly studio: Studio) {
+    const { store, site: { plant: { team } } } = studio;
+    team.wears = (key) => {
+      const { site: { robots }, library } = store.state, entry = robots?.find((r) => r.key === key)?.entry;
+      return wearsBy(library.find((e) => e.id === entry), fittedTool);
+    };
+  }
 
   /** Before anything moves: whoever has come gets to work, and who has gone, or is steered by hand, stops. */
   begins(): void {
@@ -59,14 +72,20 @@ export class Shift {
     return on.q;
   }
 
-  /** Once the stage has gone on: their jaws are as far open as their work has them. */
+  /** Once the stage has gone on: their jaws are as far open as their work has them, and tools run that go over a part. */
   draws(): void {
-    for (const [key, { hand }] of this.there) hand?.rig.grip!.set(this.studio.site.plant.team.worker(key)?.gap ?? hand.rig.grip!.rest);
+    const { plant: { team, time } } = this.studio.site, dt = Math.max(0, time - this.time);
+    this.time = time;
+    for (const [key, { hand, tool, arm }] of this.there) {
+      const worker = team.worker(key);
+      if (worker instanceof Finisher) tool?.goesOn(dt, worker, arm ?? worker.q);
+      else hand?.opens(worker?.gap);
+    }
   }
 
   private comes(key: string, session: RobotSession, at: Transform, q: number[]): void {
     const { team } = this.studio.site.plant, hand = handOf(session, at), fit = typeof hand !== 'string';
-    this.there.set(key, { session, hand: fit ? hand : null, at, arm: null, q });
+    this.there.set(key, { session, hand: fit ? hand : null, tool: fit && hand.arm.covers ? new Running(hand, this.studio.viewport.site.seeThrough) : null, at, arm: null, q });
     if (fit) team.seat(key, hand.arm, hand.own(q));
     else team.dismiss(key, hand);
   }
@@ -76,7 +95,8 @@ export class Shift {
     const { store, session, site: { plant: { team } } } = this.studio, on = this.there.get(key)!, q = on.hand && this.at(key, 0);
     this.there.delete(key);
     team.dismiss(key);
-    on.hand?.rig.grip!.set(on.hand.rig.grip!.rest);
+    on.hand?.opens();
+    on.tool?.stops();
     if (q && key === store.state.activeKey && session === on.session) store.set({ q: [...q] });
   }
 }

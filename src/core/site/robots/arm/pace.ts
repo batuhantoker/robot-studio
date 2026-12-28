@@ -22,18 +22,18 @@ export const mostOf = ({ chain, fast, cobot }: Pick<Paced, 'chain' | 'fast' | 'c
 /** Where its joints and its tool's working end are. */
 const places = (arm: Paced, q: readonly number[]): Vec3[] => [...chainFrames(arm.chain, q).origins, endOf(arm, q).p];
 
-/** `stops` are poses it comes to rest at on the way, by their place in the list. */
-export function paced(arm: Paced, poses: Poses, stops: readonly number[] = []): Leg {
+/** `stops` are poses it comes to rest at on the way, by their place in the list; its tool goes no faster than `pace` (m/s). */
+export function paced(arm: Paced, poses: Poses, stops: readonly number[] = [], pace?: number): Leg {
   const n = poses.length, last = n - 1, { joints, parts } = mostOf(arm), most = joints.map((fast) => ({ fast, hard: fast / RISES }));
   if (poses.every((q) => q.every((v, k) => Math.abs(v - poses[0][k]) < STAYS))) return { time: 0, at: () => [...poses[0]] };
   // It has to get going in between.
-  if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]]);
+  if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]], [], pace);
   const are = poses.map((q) => places(arm, q)), far = (a: number, b: number) => Math.max(...are[a].map((p, j) => norm(sub(are[b][j], p))), 1e-9), rests = new Set([0, last, ...stops]);
   // The square of how many poses a second it passes, at the most here, and by how much that may change up to the next.
   const caps = poses.map((q, i) => {
     if (rests.has(i)) return 0;
-    const [a, b] = [poses[i - 1], poses[i + 1]];
-    return Math.min((2 * parts / far(i - 1, i + 1)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / 2, 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(b[k] - 2 * v + a[k]), 1e-9)]));
+    const [a, b] = [poses[i - 1], poses[i + 1]], tool = pace ? (2 * pace) / Math.max(norm(sub(are[i + 1].at(-1)!, are[i - 1].at(-1)!)), 1e-9) : Infinity;
+    return Math.min(tool ** 2, (2 * parts / far(i - 1, i + 1)) ** 2, ...q.flatMap((v, k) => [(most[k].fast / Math.max(Math.abs(b[k] - a[k]) / 2, 1e-9)) ** 2, (BENDS * most[k].hard) / Math.max(Math.abs(b[k] - 2 * v + a[k]), 1e-9)]));
   });
   const gains = poses.slice(1).map((q, i) => 2 * (1 - BENDS / 2) * Math.min(PUSH / far(i, i + 1), ...q.map((v, k) => most[k].hard / Math.max(Math.abs(v - poses[i][k]), 1e-9))));
   const fast = [...caps];
@@ -42,7 +42,7 @@ export function paced(arm: Paced, poses: Poses, stops: readonly number[] = []): 
   const speeds = fast.map(Math.sqrt), when = [0];
   for (let i = 0; i < last; i++) when.push(when[i] + 2 / Math.max(speeds[i] + speeds[i + 1], 1e-6));
   return {
-    time: when[last],
+    time: when[last], pace,
     at(t) {
       if (t >= when[last]) return [...poses[last]];
       let lo = 0, hi = last;

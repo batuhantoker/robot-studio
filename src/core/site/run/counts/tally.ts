@@ -3,15 +3,16 @@ import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
 import { hasJob } from '../../robots/fields';
 import type { Plant } from '../plant';
+import { Journeys } from './journeys';
 import { isPerson } from './leads';
 import { KEPT, type Lately, MARK, Past } from './past';
 
-/** How long a good takes is the mean of so many, the last that went out. */
-const LATEST = 10;
 /** The time between fewer parts says little yet. */
 export const FEW = 3;
 /** The next one is overdue after so many times the usual wait. */
 const OVERDUE = 1.5;
+/** Of a part that stays where it is worked on, before the id of what holds it. */
+const ON = 'on ';
 
 const isBad = ({ done }: Good): boolean => done.includes('rejected');
 
@@ -23,18 +24,14 @@ export const isEnd = (p?: Placed): boolean => !!p && (takesOut(p) || (p.ports.le
 const goesOn = ({ kind }: Placed): boolean => !!kind.runs && kind.group !== 'building' && kind.group !== 'storage';
 
 export class Tally {
-  /** Goods that came in, went out and were turned down since the start. */
-  came = 0;
-  went = 0;
+  /** Goods that were turned down since the start. */
   turned = 0;
   /** Whether anything there runs, and the seconds since the start for which something did: an empty site has nothing to count. */
   runs = false;
   time = 0;
   private readonly things = new Map<string, Past>();
-  /** Goods on their way: what brought them in, and when. */
-  private readonly way = new Map<string, { by: string; at: number }>();
-  /** How long the last ones took. */
-  private readonly took: number[] = [];
+  /** Goods on their way. */
+  private readonly way = new Journeys();
   /** Things a robot without a job has taken goods from, or set them down on: nothing else tells that it leads there. */
   private readonly robots = new Set<string>();
   /** Goods that count as out, and still lie on what will take them away. */
@@ -48,19 +45,28 @@ export class Tally {
 
   constructor(private readonly plant: Pick<Plant, 'time' | 'layout' | 'says' | 'on'>) {}
 
-  /** Goods that came in and are neither out nor turned down, the first to come in first. */
+  /** Goods that came in and went out since the start. */
+  get came(): number {
+    return this.way.came;
+  }
+
+  get went(): number {
+    return this.way.went;
+  }
+
+  /** Those that are neither out nor turned down, the first to come in first. */
   get onTheWay(): string[] {
-    return [...this.way.keys()];
+    return this.way.ids;
   }
 
   /** Seconds from in to out; null before one has gone out. */
   get takes(): number | null {
-    return this.took.length ? this.took.reduce((a, b) => a + b) / this.took.length : null;
+    return this.way.takes;
   }
 
   /** Parts an hour, over all the places where they go out; those that were turned down don't count. */
   get rate(): number {
-    const ends = [...this.plant.layout.items].filter(([, p]) => isEnd(p)).map(([id]) => ({ id, parts: this.of(id).parts }));
+    const ends = [...this.plant.layout.items].filter(([, p]) => isEnd(p) || p.kind.surface).map(([id]) => ({ id, parts: this.of(id).parts }));
     return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
   }
 
@@ -98,14 +104,14 @@ export class Tally {
   refit(): void {
     const { items, site } = this.plant.layout, there = new Set([...items.keys(), ...(site.robots ?? []).filter((r) => hasJob(r.set)).map((r) => r.key)]);
     for (const kept of [this.things, this.robots, this.strict, this.fine]) for (const id of [...kept.keys()]) if (!there.has(id)) kept.delete(id);
+    for (const id of this.way.ids) if (id.startsWith(ON) && !there.has(id.slice(ON.length))) this.way.drops(id);
     for (const id of there) if (!this.things.has(id)) this.things.set(id, new Past());
     this.runs = there.size > items.size || [...items.values()].some(goesOn);
   }
 
   clear(): void {
-    [this.came, this.went, this.turned, this.time, this.k] = [0, 0, 0, 0, 0];
+    [this.turned, this.time, this.k] = [0, 0, 0];
     for (const kept of [this.things, this.way, this.robots, this.out, this.strict, this.fine]) kept.clear();
-    this.took.length = 0;
     this.down = new Past();
   }
 
@@ -128,6 +134,22 @@ export class Tally {
     if (good.on) this.comes(good, good.on);
   }
 
+  /** A part has come to what holds it while it is worked on; and is done with there. */
+  begun(id: string): void {
+    this.way.begins(ON + id, id, this.plant.time);
+  }
+
+  finished(id: string): void {
+    this.fine.set(id, (this.fine.get(id) ?? 0) + 1);
+    this.did(id);
+    this.way.ends(ON + id, this.plant.time);
+  }
+
+  /** A robot is through with such a part, or it leaves. */
+  did(id: string): void {
+    this.things.get(id)?.pass(this.plant.time);
+  }
+
   /** A good goes into other hands: to an item, or to the robot `by` that key. */
   passes(good: Good, on: string | null, by: string | null): void {
     const at = by ? good.on : good.by && on, robot = by ?? good.by;
@@ -138,21 +160,21 @@ export class Tally {
     this.out.delete(good.id);
     if (!on || !takesOut(this.plant.layout.items.get(on))) return;
     this.passed(good, on);
-    this.ends(good);
+    this.way.ends(good.id, this.plant.time);
     this.out.add(good.id);
   }
 
   private leaves(good: Good): void {
-    const { id, on } = good, since = this.way.get(id), bad = isBad(good);
+    const { id, on } = good, by = this.way.by(id), bad = isBad(good);
     if (!on) return;
     // It lay there from the start.
-    if (!since && !bad) return this.comes(good, on);
-    if (since?.by !== on) this.passed(good, on);
-    if (since && bad) {
+    if (!by && !bad) return this.comes(good, on);
+    if (by !== on) this.passed(good, on);
+    if (by && bad) {
       this.turned++;
       this.strict.add(on);
       this.down.pass(this.plant.time, good, this.plant.layout.items.get(on)!);
-      this.way.delete(id);
+      this.way.drops(id);
     }
   }
 
@@ -160,23 +182,12 @@ export class Tally {
   gone(good: Good, runs: boolean): void {
     if (this.out.delete(good.id)) return;
     if (runs) this.leaves(good);
-    if (runs && good.on && isEnd(this.plant.layout.items.get(good.on))) this.ends(good);
-    this.way.delete(good.id);
-  }
-
-  /** One that came in is out. */
-  private ends(good: Good): void {
-    const since = this.way.get(good.id);
-    if (!since) return;
-    this.way.delete(good.id);
-    this.went++;
-    this.took.push(this.plant.time - since.at);
-    if (this.took.length > LATEST) this.took.shift();
+    if (runs && good.on && isEnd(this.plant.layout.items.get(good.on))) this.way.ends(good.id, this.plant.time);
+    this.way.drops(good.id);
   }
 
   private comes(good: Good, by: string): void {
-    this.came++;
-    this.way.set(good.id, { by, at: this.plant.time });
+    this.way.begins(good.id, by, this.plant.time);
     this.passed(good, by);
   }
 

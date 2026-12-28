@@ -4,6 +4,8 @@ import type { Doing, SceneControls, Skill } from '../../ui/stage/scene-robots/co
 import { takesTool } from '../library/builder/tool-weight';
 import { fitTool } from '../library/edit/tools';
 import type { RobotSession } from '../robots/session';
+import { fittedTool } from '../robots/tools/fitted';
+import { coversOf } from '../site/work/covers';
 import type { Studio } from '../studio/studio';
 import { MAX_ROBOTS } from './loader';
 import { stageNames, stopText } from './names';
@@ -13,7 +15,8 @@ import { removeFromScene, setBase } from './scene';
 /** One arm of several, a hand by itself and what walks or flies have no use for a tool from here. */
 function skillOf({ id, source, recipe, base, rigs, limbs, prosthesis }: RobotSession): Skill {
   const stands = base === 'fixed' && !prosthesis, own = !!recipe || (source === 'spec' && stands && limbs.length === 1);
-  return { tool: rigs.some((r) => r?.grip) ? 'has' : takesTool(id) ? 'fits' : own ? 'lacks' : null, stands };
+  const does = rigs.some((r) => r?.grip) ? 'holds' : rigs.some((r) => r && coversOf(r)) ? 'covers' : null;
+  return { does, stands, ...(takesTool(id) ? { tool: fittedTool(id) } : own && !does && { lacks: true }) };
 }
 
 export function sceneControls(studio: Studio): SceneControls {

@@ -12,7 +12,7 @@ const solid = new WeakMap<THREE.Mesh, Solid>();
 const shownAt = new WeakMap<THREE.Object3D, number>();
 
 const thin = (m: THREE.Material, step: number): THREE.Material =>
-  once(`${m.uuid} ${step}`, () => Object.assign(m.clone(), { transparent: true, opacity: (m.opacity * step) / STEPS }));
+  once(`${m.uuid} ${step}`, () => Object.assign(m.clone(), { transparent: true, opacity: (m.opacity * step) / STEPS, onBeforeCompile: m.onBeforeCompile }));
 
 /** Show `part` of it, from 0 to 1; all of it without one. */
 export function fade(object: THREE.Object3D, part = 1): void {

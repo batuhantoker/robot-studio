@@ -2,6 +2,7 @@
 import { stuck } from '../../check/stuck';
 import { waysOn } from '../../edit/lines/joined';
 import type { Plant } from '../plant';
+import { finishers, holders, lacking, taking } from './covered';
 import { duration } from './duration';
 import { APART, HELD, type Holdup, blocked, gathers, holdup } from './holdup';
 import { type Leads, isPerson, isSomeone, isStorage, isTended, jobOf, leads, reached } from './leads';
@@ -78,7 +79,7 @@ function shut(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | 
 
 /** Who can't get on, or what won't take the parts that stand before it, as the list of problems says it. */
 function trouble(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | null {
-  const all = new Set(sources.flatMap((s) => reached(ways, s.id)));
+  const all = new Set([...sources.flatMap((s) => reached(ways, s.id)), ...finishers(plant)]);
   const found = stuck(plant).find(({ words: [who] }) => typeof who === 'object' && all.has(who.id) && plant.tally.of(who.id, SOON).blocked > 0.5);
   return found ? { words: found.words.map((w) => (typeof w === 'string' ? w : { thing: w.id })) } : null;
 }
@@ -146,7 +147,7 @@ function pace(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | 
   if (!by.length) return { words: ['The line is full. ', ...(late ? [{ thing: late.waits }, ' waits for room.'] : [])] };
   const names = by.flatMap((thing, i): Word[] => [...(i ? [i < by.length - 1 ? ', ' : ' and '] : []), { thing }]), many = by.length > 1, who = many || isPerson(items.get(by[0]));
   // Parts that never come there go out as well, at another pace.
-  const fed = fedBy(ways), ends = outlets(plant), alone = [...items.keys()].filter((id) => !fed.has(id) && tally.of(id).left).map((id) => reached(ways, id)).every((way) => way.some((x) => by.includes(x)) || !way.some((x) => ends.includes(x)));
+  const fed = fedBy(ways), ends = outlets(plant), alone = !holders(plant).length && [...items.keys()].filter((id) => !fed.has(id) && tally.of(id).left).map((id) => reached(ways, id)).every((way) => way.some((x) => by.includes(x)) || !way.some((x) => ends.includes(x)));
   const waiting = found === here && !found.yet ? lates.filter(({ id, waits }) => !by.includes(waits) && reached(ways, id).some((x) => by.includes(x))).map(({ waits }) => waits) : [];
   return { words: [...names, ` ${many ? 'set' : 'sets'} the pace${alone ? '' : ` of ${who ? 'their' : 'its'} line${many ? 's' : ''}`}: `, `${duration(every!)} a part.`, ...waitFor(waiting, who ? 'them' : 'it')] };
 }
@@ -165,9 +166,10 @@ function flows(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict {
 }
 
 export function verdict(plant: Plant): Verdict {
-  const { layout, tally } = plant, ways = leads(layout), sources = sourcesOf(plant, ways), things = [...layout.items];
-  if (!sources.length) return { words: [`Nothing comes in ${tally.came ? 'any more' : 'yet'}. Put `, IN, ' at the start of a belt.'] };
+  const { layout, tally } = plant, ways = leads(layout), sources = sourcesOf(plant, ways), things = [...layout.items], held = holders(plant).length > 0;
+  if (!sources.length && !held) return { words: [`Nothing comes in ${tally.came ? 'any more' : 'yet'}. Put `, IN, ' at the start of a belt.'] };
   const loaded = new Set([...ways.values()].flat().map(({ to }) => to)), empty = things.find(([id, p]) => isTended(p) && !loaded.has(id) && !tally.hasRobot(id))?.[0];
   if (empty) return { words: ['Nobody loads ', { thing: empty }, '.'], ...(![...ways.keys()].some((id) => jobOf(layout, id).at === empty) && { operator: empty }) };
-  return shut(plant, ways, sources) ?? trouble(plant, ways, sources) ?? first(plant) ?? pace(plant, ways, sources) ?? flows(plant, ways, sources);
+  const wrong = shut(plant, ways, sources) ?? trouble(plant, ways, sources) ?? lacking(plant);
+  return wrong ?? (sources.length ? first(plant) ?? pace(plant, ways, sources) ?? flows(plant, ways, sources) : taking(plant));
 }

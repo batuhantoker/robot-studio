@@ -3,8 +3,9 @@ import { into, out, turned } from '../frames';
 import { type Good, type GoodId, lengthAlong } from '../goods';
 import type { Made, Solid } from '../kind';
 import { type Placed, end, solidsOn } from '../layout';
+import type { Stroke } from '../surface/coat';
 import type { Pose, Spot } from '../types';
-import type { Around, Behaviour, Body, Now, Say } from './behaviour';
+import type { Around, Behaviour, Body, Mate, Now, Say } from './behaviour';
 import { SLIP, layAgain, layFlat, rows } from './lay';
 import { solidsNow } from './shape';
 import type { Plant } from './plant';
@@ -119,6 +120,23 @@ export class Turn implements Now, Around {
 
   tell(item: string, order: string): void {
     this.plant.tell(item, order);
+  }
+
+  crew(item: string): Mate[] {
+    return this.plant.team.crew(item);
+  }
+
+  comes(item: string): void {
+    this.plant.tally.begun(item);
+  }
+
+  goes(item: string): void {
+    this.plant.tally.finished(item);
+  }
+
+  /** A tool goes over what it holds, on the stage; false when that does nothing to it. */
+  gets(stroke: Stroke): boolean {
+    return this.runs?.stroke?.(this, stroke) ?? false;
   }
 
   frees(good: Good): boolean {

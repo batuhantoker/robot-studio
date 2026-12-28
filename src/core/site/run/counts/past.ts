@@ -46,10 +46,10 @@ export class Past {
   }
 
   /** A good leaves the thing, which is `placed` like this now, or the hand of a robot. */
-  pass(time: number, good: Good, placed: Pick<Placed, 'ports'> = { ports: [] }): void {
+  pass(time: number, good?: Good, placed: Pick<Placed, 'ports'> = { ports: [] }): void {
     if (!this.now[LEFT]++) this.now[FIRST] = time;
     this.now[LAST] = time;
-    this.now[LONG] += along(good, placed);
+    if (good) this.now[LONG] += along(good, placed);
   }
 
   mark(k: number): void {

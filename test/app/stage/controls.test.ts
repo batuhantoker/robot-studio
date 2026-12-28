@@ -1,6 +1,6 @@
 /** What the panel says of the robots on the stage and of what stopped them, and its Restart. */
 import { describe, expect, it, vi } from 'vitest';
-import { fittedTool } from '@/app/robots/tools/fitted';
+import { fittedTool, wear } from '@/app/robots/tools/fitted';
 import { sceneControls } from '@/app/stage/controls';
 import { Store } from '@/app/state/store';
 import type { LibraryEntry, SceneRobot, StudioState } from '@/app/state/types';
@@ -77,22 +77,25 @@ describe('what a robot can work with', () => {
   /** As the one in control, or as another. */
   const skill = (robot: object, key = 'r2') => stage({}, { session: { base: 'fixed', rigs: [null], limbs: [{}], ...robot }, crew: { doing: () => null, session: () => ({ base: 'fixed', rigs: [{ grip: {} }], limbs: [{}], id: 'other', ...robot }), onChange: () => {} } }).controls.skill(key);
 
-  it('is the tool it has, or one that fits it', () => {
-    expect(skill({ id: 'armor-ur10e' })).toEqual({ tool: 'fits', stands: true });
-    expect(skill({ id: 'armor-ur10e', rigs: [{ grip: {} }] })).toEqual({ tool: 'has', stands: true });
-    expect(skill({}, 'r1')).toEqual({ tool: 'has', stands: true });
+  it('hangs on the tool it has, which can be changed where any fits', () => {
+    expect(skill({ id: 'armor-ur10e' })).toEqual({ does: null, tool: null, stands: true });
+    wear('armor-ur10e', 'sander');
+    expect(skill({ id: 'armor-ur10e', rigs: [{ run: { foot: 0.07 } }] })).toEqual({ does: 'covers', tool: 'sander', stands: true });
+    expect(skill({ id: 'armor-ur10e', rigs: [{ grip: {} }] })).toMatchObject({ does: 'holds' });
+    expect(skill({}, 'r1')).toEqual({ does: 'holds', stands: true });
+    wear('armor-ur10e', null);
   });
 
   it('is to be chosen elsewhere for an arm of the studio’s own, and for a robot built from two', () => {
-    expect(skill({ id: 'preset:iiwa14', source: 'spec' })).toEqual({ tool: 'lacks', stands: true });
-    expect(skill({ id: 'mine:1', source: 'cad', recipe: { arm: 'armor-ur10e' }, base: 'mobile' })).toEqual({ tool: 'lacks', stands: false });
+    expect(skill({ id: 'preset:iiwa14', source: 'spec' })).toEqual({ does: null, lacks: true, stands: true });
+    expect(skill({ id: 'mine:1', source: 'cad', recipe: { arm: 'armor-ur10e' }, base: 'mobile' })).toEqual({ does: null, lacks: true, stands: false });
   });
 
   it('is none for a hand, for what has two arms, walks or drives, and for an arm whose tool is a part of it', () => {
-    expect(skill({ id: 'x', prosthesis: {} })).toEqual({ tool: null, stands: false });
-    expect(skill({ id: 'preset:x', source: 'spec', limbs: [{}, {}] })).toEqual({ tool: null, stands: true });
-    for (const base of ['floating', 'mobile']) expect(skill({ id: 'x', source: 'cad', base })).toEqual({ tool: null, stands: false });
-    expect(skill({ id: 'x', source: 'cad' })).toEqual({ tool: null, stands: true });
+    expect(skill({ id: 'x', prosthesis: {} })).toEqual({ does: null, stands: false });
+    expect(skill({ id: 'preset:x', source: 'spec', limbs: [{}, {}] })).toEqual({ does: null, stands: true });
+    for (const base of ['floating', 'mobile']) expect(skill({ id: 'x', source: 'cad', base })).toEqual({ does: null, stands: false });
+    expect(skill({ id: 'x', source: 'cad' })).toEqual({ does: null, stands: true });
   });
 
   it('is changed for the entry it stands there as', () => {

@@ -113,7 +113,7 @@ it('says why a robot can’t do its job', async () => {
   const { gives, team, play } = await shop();
   gives('r2', { from: 'belt-1', to: 'belt-2' });
   play(2);
-  expect(team.says('r2')).toEqual({ state: 'blocked', text: 'Has no tool to hold things with' });
+  expect(team.says('r2')).toEqual({ state: 'blocked', text: 'Has no tool to work with' });
   gives('r2', { from: '', to: '' });
   play(2);
   expect(team.says('r2')).toBeNull();

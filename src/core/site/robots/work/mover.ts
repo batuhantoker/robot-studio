@@ -67,9 +67,15 @@ export abstract class Mover {
 
   /** Put down somewhere else, with what it holds. */
   moved(arm: Arm): void {
-    Object.assign(this, { arm, leg: null, pause: 0, jaws: null, isUp: false, then: () => this.comes() });
+    Object.assign(this, { arm, isUp: false });
     this.planner = new Planner(this.plant, arm);
+    this.halts();
     this.carries();
+  }
+
+  /** Whatever it was about, it begins from where it is. */
+  protected halts(): void {
+    Object.assign(this, { leg: null, goal: null, pause: 0, jaws: null, then: () => this.comes() });
   }
 
   step(dt: number): void {

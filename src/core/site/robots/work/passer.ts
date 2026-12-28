@@ -23,6 +23,8 @@ interface Wish {
   then: () => void;
   way: Room[];
   since: number;
+  /** Where it goes from there, which has to be free as well. */
+  next?: Leg;
   /** Another way there that fits, and how many of them it has looked at. */
   other?: Other;
   looked: number;
@@ -37,7 +39,9 @@ export abstract class Passer extends Mover {
   /** The lower the sooner it goes, from when it wants to do something until that is done; 0 for one that wants nothing. */
   private turn = 0;
   private readonly past = new WeakMap<Leg, { ok: boolean; time: number }>();
-  private readonly rooms = new WeakMap<Stop, Room>();
+  private readonly asides = new WeakMap<Stop, Room>();
+  /** The way that comes after the one it is on. */
+  private next: Leg | null = null;
 
   /** `mates` are the others that work on the stage. */
   constructor(plant: Plant, key: string, arm: Arm, private readonly mates: () => readonly Passer[], q: readonly number[]) {
@@ -61,13 +65,13 @@ export abstract class Passer extends Mover {
   protected abstract putsBack(): boolean;
 
   override moved(arm: Arm): void {
-    this.wish = null;
+    this.wish = this.next = null;
     super.moved(arm);
   }
 
   /** What is different within its reach may be in its way: it looks for new ones. */
   protected looks(planner: Planner): void {
-    [this.planner, this.wish] = [planner, null];
+    [this.planner, this.wish, this.next] = [planner, null, null];
   }
 
   /** It has done what it wanted, or there is nothing to do: the others come first now. */
@@ -75,15 +79,15 @@ export abstract class Passer extends Mover {
     this.turn = 0;
   }
 
-  /** False for one that can't go now. It `asks` the others to make room and waits until it can, or goes one of the `other` ways. */
-  protected starting(leg: Leg, goal: Stop, then: () => void, { asks = true, other }: { asks?: boolean; other?: Other } = {}): boolean {
+  /** False for one that can't go now. It `asks` the others to make room and waits until it can, or goes one of the `other` ways; and it keeps the `next` one free from now on. */
+  protected starting(leg: Leg, goal: Stop, then: () => void, { asks = true, other, next }: { asks?: boolean; other?: Other; next?: Leg } = {}): boolean {
     if (asks) this.turn ||= ++turns;
-    return this.tries({ leg, goal, then, way: this.others().length ? wayOf(this.arm, leg, this.held) : [], since: this.plant.time, other, looked: 0 }, asks);
+    return this.tries({ leg, goal, then, way: this.others().length ? this.rooms(leg, next) : [], since: this.plant.time, next, other, looked: 0 }, asks);
   }
 
   protected override goesOn(): void {
     if (this.wish && !this.isLate()) return void this.tries(this.wish);
-    if (this.wish) this.wish = null;
+    if (this.wish) this.wish = this.next = null;
     super.goesOn();
   }
 
@@ -93,6 +97,17 @@ export abstract class Passer extends Mover {
 
   protected isIn(): boolean {
     return this.others().some((o) => reachesIn(this.room, o.room));
+  }
+
+  /** Whether nobody is in the way now, nor will be. */
+  protected isOpen(leg: Leg): boolean {
+    return !this.others().length || !this.meeting(this.rooms(leg), true);
+  }
+
+  /** All the room it takes up on a way, or as it stands without one, and on the way after that. */
+  private rooms(leg: Leg | null, next?: Leg | null, t = 0): Room[] {
+    const { arm, held } = this;
+    return [...(leg ? wayOf(arm, leg, held, t) : [this.room]), ...(next ? wayOf(arm, next, held) : [])];
   }
 
   /** Whether the others could make room for all of a way, wherever they are now. */
@@ -105,8 +120,8 @@ export abstract class Passer extends Mover {
   }
 
   private roomIn(stop: Stop): Room {
-    const { arm, held, rooms } = this, room = held ? roomAt(arm, stop.out[0], held) : (rooms.get(stop) ?? roomAt(arm, stop.out[0], null));
-    if (!held) rooms.set(stop, room);
+    const { arm, held, asides } = this, room = held ? roomAt(arm, stop.out[0], held) : (asides.get(stop) ?? roomAt(arm, stop.out[0], null));
+    if (!held) asides.set(stop, room);
     return room;
   }
 
@@ -117,7 +132,10 @@ export abstract class Passer extends Mover {
   private tries(wish: Wish, asks = true): boolean {
     const { goal, then, way } = wish, by = this.meeting(way, true), leg = by ? this.another(wish) : wish.leg;
     this.wish = !leg && asks ? wish : null;
-    if (leg) this.sets(leg, goal, then);
+    if (leg) {
+      this.next = wish.next ?? null;
+      this.sets(leg, goal, then);
+    }
     else if (asks) {
       this.pause = LOOKS;
       by!.clears(this, way);
@@ -128,7 +146,7 @@ export abstract class Passer extends Mover {
   /** As long as somebody is in its way it looks whether another one is free, one at a time. */
   private another(wish: Wish): Leg | null | undefined {
     let n = 0;
-    const { arm, held } = this, leg = wish.other?.((l) => l !== wish.leg && n++ === wish.looked && !this.meeting(wayOf(arm, l, held), true));
+    const leg = wish.other?.((l) => l !== wish.leg && n++ === wish.looked && !this.meeting(this.rooms(l, wish.next), true));
     if (leg === null) wish.looked = n > wish.looked ? wish.looked + 1 : 0;
     return leg;
   }
@@ -142,8 +160,8 @@ export abstract class Passer extends Mover {
   /** Whoever is in the way now or will be, also on the one they want to go when it is their turn before that. */
   private meeting(way: readonly Room[], inTurn = false): Passer | undefined {
     return this.others().find((o) => {
-      const { arm, held, leg, wish, t, room } = o, first = wish && inTurn && o.isBefore(this) ? wish.way : [];
-      return meets(way, [...(leg ? wayOf(arm, leg, held, t) : [room]), ...first], airOf(this.room, room));
+      const { leg, next, wish, t, room } = o, first = wish && inTurn && o.isBefore(this) ? wish.way : [];
+      return meets(way, [...o.rooms(leg, next, t), ...first], airOf(this.room, room));
     });
   }
 
@@ -156,7 +174,7 @@ export abstract class Passer extends Mover {
       const leg = planner.trip(here, goal, load, { swings: !held, fits: (l) => !this.meeting(wayOf(arm, l, held)) });
       if (leg === undefined) return;
       if (!leg) continue;
-      this.wish = null;
+      this.wish = this.next = null;
       return this.sets(leg, goal, () => this.thinks());
     }
     // It can't: maybe with its hand empty, or the other one can.

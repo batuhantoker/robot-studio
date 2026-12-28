@@ -10,6 +10,7 @@ import type { LibraryEntry } from '../../state/types';
 import { type Received, received } from '../link/sharing';
 import { bodyOf } from '../robots';
 import { BEHIND } from '../start';
+import { wearsBy } from '../work/wears';
 import { type Member, crewOn } from './crew';
 
 /** The robots there are: those of the library, and the user's own that a stage has on it. */
@@ -53,6 +54,7 @@ export interface Opening {
 export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
   const came = manned(sent, shelf), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
+  plant.team.wears = (key) => wearsBy(came.library.find((e) => e.id === robots.find((r) => r.key === key)?.entry), (id) => came.tools.get(id));
   plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
   if (behind) plant.team.findsWork();
   const sessions = there ?? await loaded(came, shelf);

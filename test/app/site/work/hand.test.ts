@@ -38,7 +38,7 @@ it('doesn’t take what it holds through itself, but may touch it with its tool'
 });
 
 it('is none without a tool that holds, and none that can’t point it straight down', async () => {
-  expect(handOf(await robot('planar_3r'), at)).toBe('Has no tool to hold things with');
+  expect(handOf(await robot('planar_3r'), at)).toBe('Has no tool to work with');
   const s = await robot('scara');
   expect(handOf({ ...s, collision: { ...s.collision, hit: () => ({ a: 'x', b: 'y' }) } } as unknown as typeof s, at)).toBe('Can’t point its tool straight down');
 });

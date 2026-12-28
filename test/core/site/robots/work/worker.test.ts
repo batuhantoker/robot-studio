@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { applyTransform } from '@/core/math/linear/transform';
 import { endOf } from '@/core/site/robots/arm/upright';
 import { Planner } from '@/core/site/robots/work/planner';
+import type { Worker as Carrier } from '@/core/site/robots/work/worker';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item, Settings } from '@/core/site/types';
 import { type Worker, armAt, away, feed, runs, staffed } from '../../../../support/site/arms';
@@ -10,7 +11,7 @@ import { chain, item } from '../../../../support/site/made';
 
 const HERE = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
 const one = (items: Item[], set: Settings, arm?: Worker['arm']): Plant => staffed(items, { at: HERE, set, arm });
-const robot = (plant: Plant) => plant.team.worker('main')!;
+const robot = (plant: Plant) => plant.team.worker('main') as Carrier;
 
 /** All that one says in so long, one after the other. */
 function talk(plant: Plant, seconds: number, key = 'main'): string[] {

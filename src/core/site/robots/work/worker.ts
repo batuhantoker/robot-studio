@@ -34,8 +34,9 @@ export class Worker extends Passer {
   private idle = 0;
   private readonly lain = new Map<string, { at: Pose; time: number }>();
 
-  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], q: readonly number[] = arm.ready) {
-    super(plant, key, arm, team, q);
+  /** `team` are the others that carry things, `mates` all others that work on the stage. */
+  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
+    super(plant, key, arm, mates, q);
   }
 
   /** The stage has changed: it goes on, and looks for new ways if something is different within its reach. */

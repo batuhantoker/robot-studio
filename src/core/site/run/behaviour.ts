@@ -2,6 +2,8 @@
 import type { Good, GoodId } from '../goods';
 import type { Made, Solid } from '../kind';
 import type { Layout } from '../layout';
+import type { Stroke } from '../surface/coat';
+import type { Does } from '../surface/finishes';
 import type { Pose, Settings, Spot } from '../types';
 
 /** `waits` for something to come, `blocked` when what it has can't go on. */
@@ -46,6 +48,8 @@ export interface Behaviour<S = Settings, M = unknown> {
   laid?(now: Now<S, M>, good: Good): void;
   /** Whether a good can be taken away now, which it can without this. */
   frees?(now: Now<S, M>, good: Good): boolean;
+  /** A tool goes over what it holds, for the step that is being made; false when that does nothing to it. */
+  stroke?(now: Now<S, M>, stroke: Stroke): boolean;
   /** What it can be told to do as it is now. */
   orders?(m: M, it: Made<S>): Order[];
   told?(now: Now<S, M>, order: string): void;
@@ -109,6 +113,18 @@ export interface Around {
   /** Set a good it carries down on another item, at one of its `places`; false when it can't lie there any more. */
   put(good: Good, item: string, at: Pose): boolean;
   tell(item: string, order: string): void;
+  /** The robots that go all over what an item holds. */
+  crew(item: string): readonly Mate[];
+  /** A part that is worked on all over has come there, or is done with. */
+  comes(item: string): void;
+  goes(item: string): void;
+}
+
+/** One of those that work on the same part: what it does to it, whether it gets to any of it, and the number of the last one it has done all it can to. */
+export interface Mate {
+  does: Does;
+  gets: boolean;
+  through: number;
 }
 
 /** The longest step (s): anything longer is split, so that nothing jumps past what it should meet. */

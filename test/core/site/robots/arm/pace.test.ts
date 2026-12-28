@@ -52,3 +52,11 @@ it('takes no time where it is already, and gets there between two poses', () => 
   expect(leg.time).toBeGreaterThan(1);
   expect(leg.at(leg.time)[0]).toBeCloseTo(arm.ready[0] + 1.8, 9);
 });
+
+it('has its tool go no faster than it is told to, all the way but for its ends', () => {
+  const tip = (leg: Leg, t: number) => endOf(arm, leg.at(t)).p, goes = (leg: Leg) => Array.from({ length: Math.floor(leg.time / 0.02) }, (_, i) => Math.hypot(...tip(leg, (i + 1) * 0.02).map((v, k) => v - tip(leg, i * 0.02)[k])) / 0.02);
+  const slow = paced(arm, poses(90), [], 0.1), all = goes(slow);
+  expect(Math.max(...all)).toBeLessThan(0.102);
+  expect(all.filter((v) => v > 0.095).length / all.length).toBeGreaterThan(0.9);
+  expect([slow.pace, paced(arm, poses(90), [], 50).time]).toEqual([0.1, paced(arm, poses(90)).time]);
+});

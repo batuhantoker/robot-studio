@@ -2,6 +2,7 @@
 import type { Vec3 } from '../math/linear/vec';
 import type { Good, GoodId } from './goods';
 import type { Behaviour } from './run/behaviour';
+import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';
 
 export type GroupId = 'belts' | 'machines' | 'people' | 'storage' | 'building';
@@ -128,6 +129,8 @@ export interface Kind<S extends Settings = any, M = any> {
   takesOut?(it: Made<S>): boolean;
   /** What it can work on, for a machine that can't work on everything; the usual one first. */
   takes?: readonly GoodId[];
+  /** What robots go all over with a tool, for a thing that holds a part for that; what it remembers is a `Work` then. */
+  surface?(it: Made<S>): Patch;
   /** Goods that lie on it when the site starts. Each is `laid`, after `start`. */
   stock?(it: Made<S>): { what: GoodId; at: Pose }[];
   /** Without it the item only stands there. */

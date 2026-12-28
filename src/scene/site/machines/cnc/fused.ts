@@ -75,8 +75,10 @@ export interface Skin {
   place: THREE.BufferAttribute;
   normal: THREE.BufferAttribute;
   paint(corner: number, m: THREE.MeshStandardMaterial): void;
-  /** Its corners have changed. */
-  changed(): void;
+  /** The same by numbers from 0 to 1: red, green and blue as light adds up, how rough and how metallic. */
+  tint(corner: number, look: readonly number[]): void;
+  /** Its corners have changed: their paint, and unless it is said that they haven't `moved` where they are. */
+  changed(moved?: boolean): void;
 }
 
 export function skin(corners: number, index: number[], normals: number[], round = false): Skin {
@@ -97,6 +99,10 @@ export function skin(corners: number, index: number[], normals: number[], round 
       color.array.set(p.color, corner * 3);
       finish.array.set(p.finish, corner * 3);
     },
-    changed: () => all.forEach((a) => (a.needsUpdate = true)),
+    tint(corner, [r, g, b, rough, metal]) {
+      color.setXYZ(corner, r, g, b);
+      finish.setXYZ(corner, rough, metal, 0);
+    },
+    changed: (moved = true) => (moved ? all : [color, finish]).forEach((a) => (a.needsUpdate = true)),
   };
 }

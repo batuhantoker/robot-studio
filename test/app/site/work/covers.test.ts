@@ -1,0 +1,23 @@
+/** Which tools go over a part, and how much of it at a time. */
+import { expect, it } from 'vitest';
+import { coversOf } from '@/app/site/work/covers';
+import { buildRig } from '@/cad/assembly/mjcf/tool';
+import { MaterialSet } from '@/cad/materials/library';
+import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
+import type { EffectorKind } from '@/core/robot/schema/types';
+import { coversBy } from '@/core/site/surface/tools';
+
+const mats = new MaterialSet(), measured = (kind: EffectorKind, size: number) => coversOf(buildRig(kind, size, mats));
+
+it('are the sander and the spray gun', () => {
+  expect(EFFECTOR_LIST.filter(({ kind }) => measured(kind, 0.05)).map(({ kind }) => kind)).toEqual(['sander', 'spray_gun']);
+});
+
+it('do as much at a time as is said of one that nobody has at hand yet, on small arms and big ones', () => {
+  for (const { kind } of EFFECTOR_LIST) for (const size of [0.02, 0.041, 0.128]) {
+    const is = measured(kind, size), said = coversBy(kind, size);
+    expect(said?.does, kind).toBe(is?.does);
+    if (is) expect(said!.wide, kind).toBeCloseTo(is.wide, 9);
+  }
+  expect([coversBy(null), coversBy('flange'), coversBy('sander')!.wide]).toEqual([null, null, expect.closeTo(0.067, 3)]);
+});

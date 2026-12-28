@@ -21,8 +21,12 @@ export interface Doing {
 
 /** What a robot could do on the stage that is built. */
 export interface Skill {
-  /** Whether it holds things: it has a tool for that, one fits its flange, or it lacks one and can't be given it just like that. Null for a robot that has no use for one. */
-  tool: 'has' | 'fits' | 'lacks' | null;
+  /** What its tool is good for there: to hold things, or to work on parts all over. */
+  does: 'holds' | 'covers' | null;
+  /** What is on its flange, null when that is bare; left out where none of the studio's tools goes on it just like that. */
+  tool?: EffectorKind | null;
+  /** It could do with one, which has to be chosen elsewhere. */
+  lacks?: boolean;
   /** It is bolted down, so it can be on a stand as well. */
   stands: boolean;
 }
@@ -34,8 +38,8 @@ export interface SceneControls {
   doing(key: string): Doing | null;
   /** Null while it isn't loaded. */
   skill(key: string): Skill | null;
-  /** Fit another tool to an arm of the library. */
-  equip(key: string, kind: EffectorKind): void;
+  /** Fit another tool to an arm of the library, or none. */
+  equip(key: string, kind: EffectorKind | null): void;
   /** The contact that stopped playback, robots named, for as long as it holds; `pair` when two of them met. */
   stopped(): { contact: string; pair: boolean } | null;
   /** Everyone back to the beginning. */

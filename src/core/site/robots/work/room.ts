@@ -9,6 +9,8 @@ export type Room = readonly Bar[];
 
 /** A way is looked at every so often (s), and so much air stays between two arms, as either gets on in between, and less of it by a foot (m); those that are nearer to each other already get no nearer. */
 const EVERY = 0.1, AIR = 0.1, FOOT = 0.03, NEARER = 0.005;
+/** Of a slow way it is enough to look every so far (m). */
+const SLOWLY = 0.05;
 /** So far in each other are two that touch, as bars are wider than what they stand for (m). */
 const IN = 0.03;
 
@@ -27,8 +29,10 @@ function barOf(arm: Arm, q: readonly number[], { good: { size: [l, w, h] }, hold
 export const roomAt = (arm: Arm, q: readonly number[], held: Held | null): Room => (held ? [...arm.bars(q), barOf(arm, q, held)] : arm.bars(q));
 
 /** What is left of a way from that moment on. */
-export const wayOf = (arm: Arm, leg: Leg, held: Held | null, t = 0): Room[] =>
-  Array.from({ length: Math.ceil(Math.max(leg.time - t, 0) / EVERY) + 1 }, (_, i) => roomAt(arm, leg.at(Math.min(t + i * EVERY, leg.time)), held));
+export function wayOf(arm: Arm, leg: Leg, held: Held | null, t = 0): Room[] {
+  const every = Math.max(EVERY, leg.pace ? SLOWLY / leg.pace : 0);
+  return Array.from({ length: Math.ceil(Math.max(leg.time - t, 0) / every) + 1 }, (_, i) => roomAt(arm, leg.at(Math.min(t + i * every, leg.time)), held));
+}
 
 const airBetween = (m: Bar, n: Bar): number => between(m.from, m.to, n.from, n.to) - m.wide - n.wide;
 const finely = (m: Bar): readonly Bar[] => m.fine?.() ?? [m];

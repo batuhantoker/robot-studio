@@ -111,7 +111,7 @@ export function unreached({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>
 /** Why it waits, when there is nothing it could take. */
 function idle({ plant, set }: Chooser): Say {
   const around = seen(plant), { layout, layout: { items } } = plant, { from, at, to } = set, name = (id: string) => nameOf(layout, id);
-  if (!items.has(from) && !items.has(at)) return say('blocked', 'Has nowhere to take things from');
+  if (!items.has(from) && !items.has(at)) return say('blocked', items.has(set.on) ? 'Its tool can’t sand, paint or scan' : 'Has nowhere to take things from');
   if (!items.has(to) && !items.has(at)) return say('blocked', 'Has nowhere to put things');
   const lying = items.has(from) ? around.offers(from) : [], no = refusal({ around }, items.has(at) ? at : to, lying);
   if (no) return say('blocked', no);

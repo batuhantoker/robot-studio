@@ -75,4 +75,14 @@ export const MACHINES: Record<string, string> = {
     <path d="M26.5 6.2L32.7 7.9L36.1 5.1L29.9 3.5Z" fill="#5a6672"/>
     <path d="M26.5 13.3L32.7 14.9L32.7 7.9L26.5 6.2Z" fill="#46515d"/>
     <path d="M32.7 14.9L36.1 12.2L36.1 5.1L32.7 7.9Z" fill="#37424d"/>`,
+  holder: `
+    <path d="M9.7 36.2L42.9 45.2L53.5 36.6L20.3 27.6Z" fill="#1d354d" stroke="none" opacity=".12"/>
+    <path d="M17.6 38.1L27.2 30.3"/>
+    <path d="M23.5 33.3L23.5 19.8" stroke-width="2.6"/>
+    <path d="M35.5 42.9L45.1 35.1"/>
+    <path d="M41.4 38.1L41.4 24.7" stroke-width="2.6"/>
+    <path d="M42.9 34.3L44 34.4L49.2 12.8L48.1 12.8Z" fill="#c5ced8"/>
+    <path d="M14.8 3.7L48.1 12.8L49.2 12.8L16 3.8Z" fill="#ffffff"/>
+    <path d="M9.7 25.3L42.9 34.3L48.1 12.8L14.8 3.7Z" fill="#e5eaf0"/>
+    <path d="M11.5 17.6L30.7 22.8L32.4 15.9L46.4 19.7L48.1 12.8L14.8 3.7Z" fill="#4aa6cf"/>`,
 };

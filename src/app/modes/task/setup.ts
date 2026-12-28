@@ -2,12 +2,10 @@
 import type { EffectorRig } from '../../../cad/assembly/types';
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../core/chain/limbs/types';
-import type { Chain, ChainFrames } from '../../../core/chain/model/types';
+import type { ChainFrames } from '../../../core/chain/model/types';
 import { contactText } from '../../../core/collision/hull';
 import { type Vec3, sub } from '../../../core/math/linear/vec';
 import { workStance } from '../../../core/motion/body';
-import { nameSide } from '../../../core/motion/part-names';
-import { easeOffLimits } from '../../../core/motion/ready';
 import { reachEstimate } from '../../../core/robot/config/pose';
 import { taskObject } from '../../../core/task/objects';
 import { isClip } from '../../../core/task/plan/check';
@@ -15,8 +13,8 @@ import type { PlanContext } from '../../../core/task/plan/poses';
 import { workingEnd } from '../../../core/task/plan/poses';
 import type { TaskClip, TaskObject } from '../../../core/task/types';
 import { bodyFor } from '../../robots/body';
-import { raised } from '../../robots/home/start';
 import type { RobotSession } from '../../robots/session';
+import { limbOf, toolLimb } from './limb';
 import { type Mount, mountOf } from './mount';
 import { planBetween, towards } from './plan';
 import { defaultSpots } from './spots/part-pick';
@@ -50,21 +48,6 @@ export interface TaskSetup {
   label?: string;
 }
 
-/** The limb with a gripper that works: the focused arm's, else the right one's, else the only one. */
-export function toolLimb(s: RobotSession, focus: number): number | null {
-  const held = s.rigs.flatMap((r, i) => (r?.grip ? [i] : []));
-  const part = bodyFor(s).partOf[focus];
-  return held.find((l) => part?.limbs.includes(l)) ?? held.find((l) => nameSide(s.limbs[l].name) === 'right') ?? held[0] ?? null;
-}
-
-/** One limb's chain for planning: a waist shared with another gripping arm may turn, but a pitched or rolled torso reads as the robot toppling, so those hold. */
-function armChain(s: RobotSession, limb: number, home: number[]): Chain {
-  const l = s.limbs[limb], body = bodyFor(s);
-  const f = chainFrames(l.chain, home);
-  const others = new Set(body.parts.filter((p) => p.limbs.some((i) => s.rigs[i]) && !p.limbs.includes(limb)).flatMap((p) => s.limbs[p.limb].index));
-  return { ...l.chain, joints: l.chain.joints.map((j, k) => (others.has(l.index[k]) && Math.abs(f.axes[k][2]) < 0.9 ? { ...j, limits: [home[k], home[k]] as [number, number] } : j)) };
-}
-
 /** With a second arm beside it, an arm works on its own side: turned this far (rad) away from the other. */
 function outward(s: RobotSession, limb: number, f: ChainFrames, tip: Vec3): number {
   const other = s.rigs.findIndex((r, i) => r && i !== limb);
@@ -79,20 +62,12 @@ function gripperSetup(s: RobotSession, limb: number): TaskSetup | null {
   const rig = s.rigs[limb]!;
   const object = taskObject(rig.kind, rig.size, rig.grip!);
   if (!object) return null;
-  const l = s.limbs[limb];
-  const home = s.spec ? s.home : limbQ(l, easeOffLimits(s, raised(s), l.index, 0.05, 0.08));
-  const f = chainFrames(l.chain, home);
-  const chain = s.spec ? l.chain : armChain(s, limb, home);
+  const { chain, home, expand } = limbOf(s, limb), f = chainFrames(s.limbs[limb].chain, home);
   const body = bodyFor(s), part = body.partOf[limb];
   // A robot with a body reaches from the shoulder; its chain may start at the waist.
   const standing = s.category !== 'arm' && !!part?.shoulder;
   const radius = s.spec ? reachEstimate(s.spec) : standing ? 1.05 * part.reach! : [...f.origins, f.tip.p].slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, f.origins[i])), 0);
   const base = s.spec ? s.spec.base : standing ? part.shoulder! : f.origins[0];
-  const expand = s.spec ? undefined : (qc: number[]) => {
-    const q = [...s.home];
-    l.index.forEach((i, k) => (q[i] = qc[k]));
-    return q;
-  };
   const probe = (q: number[]) => {
     const hit = s.collision?.hit(expand ? expand(q) : q);
     return hit ? contactText(hit) : null;

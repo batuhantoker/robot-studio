@@ -13,6 +13,7 @@ import type { Arm, Grip } from '@/core/site/robots/arm/types';
 import { endOf } from '@/core/site/robots/arm/upright';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
+import type { Covers } from '@/core/site/surface/finishes';
 import type { Item, Settings, Spot } from '@/core/site/types';
 import { chain, site } from './made';
 
@@ -26,14 +27,16 @@ interface Built {
   grip?: Grip;
   lifts?: number | null;
   preset?: string;
+  /** For a tool that works on surfaces. */
+  covers?: Covers;
 }
 
-export function armAt({ x, y, yaw }: Spot, { up = 0, grip = JAWS, lifts = null, preset = 'iiwa14' }: Built = {}): Arm {
+export function armAt({ x, y, yaw }: Spot, { up = 0, covers, grip = covers ? { min: 0, max: 0 } : JAWS, lifts = null, preset = 'iiwa14' }: Built = {}): Arm {
   const spec = parseRobot(JSON.parse(readFileSync(`presets/studio/${preset}.json`, 'utf8'))), chain = chainFromSpec(spec);
   const approach = normalize(chain.joints.at(-1)!.axis), side = normalize(cross(approach, Math.abs(approach[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   const joints = (q: readonly number[]): Vec3[] => [...chainFrames(chain, q).origins.slice(1), endOf(arm, q).p].map((p) => applyTransform(arm.base, p));
   const arm: Arm = {
-    chain, tool: { approach, side, beyond: 0.1 }, grip, lifts, base: { R: rodrigues([0, 0, 1], yaw), p: [x, y, up] }, ready: [],
+    chain, tool: { approach, side, beyond: 0.1 }, grip, covers, lifts, base: { R: rodrigues([0, 0, 1], yaw), p: [x, y, up] }, ready: [],
     touches: (q, solids) => joints(q).map(([bx, by, bz], i, { length }): Solid => ({ part: 'arm', shape: 'box', at: { x: bx, y: by, z: bz + (i === length - 1 ? ABOVE : -WIDE / 2), yaw: 0 }, size: [WIDE, WIDE, WIDE] }))
       .some((b) => b.at.z < 0 || solids.some((s) => overlap(s, b) > 0)),
     bars: (q) => joints(q).map((to, i, all) => ({ from: i ? all[i - 1] : [x, y, up], to, wide: WIDE })),

@@ -4,6 +4,7 @@ import type { Transform } from '../../../math/linear/transform';
 import type { Vec3 } from '../../../math/linear/vec';
 import type { ToolGeometry } from '../../../task/types';
 import type { Solid } from '../../kind';
+import type { Covers } from '../../surface/finishes';
 
 /** What the tool takes hold of a good with. */
 export interface Grip {
@@ -35,6 +36,8 @@ export interface Arm {
   chain: Chain;
   tool: ToolGeometry;
   grip: Grip;
+  /** For a tool that works on surfaces, and holds nothing. */
+  covers?: Covers;
   /** Its own frame on the stage. */
   base: Transform;
   /** Bent over its work: it begins here, and looks for the way to every spot from here. */
@@ -76,4 +79,6 @@ export interface Stop {
 export interface Leg {
   time: number;
   at(t: number): number[];
+  /** Its tool goes no faster than that (m/s), where it is at work on the way. */
+  pace?: number;
 }
