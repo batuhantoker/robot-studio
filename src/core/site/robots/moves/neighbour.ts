@@ -20,7 +20,7 @@ export abstract class Neighbour extends Led {
   private yields: { of: readonly Stop[]; held: Held | null; all: Yields } | null = null;
 
   /** `mates` are the others that work on the stage. */
-  constructor(plant: Plant, key: string, arm: Arm, private readonly mates: () => readonly Neighbour[], q: readonly number[]) {
+  constructor(plant: Plant, key: string, arm: Arm, private readonly mates: () => readonly Neighbour[], q?: readonly number[]) {
     super(plant, key, arm, q);
   }
 

@@ -8,7 +8,7 @@ import { Finisher } from '@/core/site/robots/cover/finisher';
 import { doesAt } from '@/core/site/robots/roles';
 import { Worker } from '@/core/site/robots/work/worker';
 import type { Settings } from '@/core/site/types';
-import { type Worker as One, staffed } from '../../../support/site/arms';
+import { type Worker as One, armAt, staffed } from '../../../support/site/arms';
 import { SAND } from '../../../support/site/holder';
 import { item, site } from '../../../support/site/made';
 
@@ -37,6 +37,14 @@ describe('a robot', () => {
     expect([plant.team.crew('carline-1'), plant.team.has('main')]).toEqual([[], true]);
     plant.refit(adjusted(plant.layout, 'main', { on: 'holder-1' }));
     expect(plant.team.worker('main')).toBeInstanceOf(Finisher);
+  });
+
+  it('stays where it stands when only its job is another one', () => {
+    const plant = staffed(THINGS, at(0, { on: 'carline-1' }, { covers: SAND })), { team } = plant, arm = armAt({ x: 0.9, y: 0, yaw: Math.PI }, { covers: SAND }), stood = arm.ready.map((v) => v + 0.2);
+    team.seat('main', arm, stood, true);
+    expect(team.worker('main')).toBeUndefined();
+    plant.refit(adjusted(plant.layout, 'main', { on: 'holder-1' }));
+    expect(team.worker('main')!.q).toEqual(stood);
   });
 
   it('says what it lacks where panels come from, or are to go', () => {

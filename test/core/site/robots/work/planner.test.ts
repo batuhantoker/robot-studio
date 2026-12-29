@@ -18,17 +18,19 @@ it('goes back the way it came where no other way is any good', () => {
   expect(asks(stop(-0.5), stop(0.5))).toBeNull();
 });
 
-it('looks all the way with a tool that works on parts, and at every other pose with one that holds things', () => {
+it('looks all the way with a tool that works on parts and on long ways, and else at every other pose', () => {
   const arm = armAt({ x: 0, y: 0, yaw: 0 }), at = (first: number): Stop => ({ out: [[first, ...arm.ready.slice(1)]], lean: 0 });
-  const looks = (covers?: Covers): [from: number, to?: number][] => {
+  const looks = (covers?: Covers, long = false): [from: number, to?: number][] => {
     const all: [number, number?][] = [], planner = new Planner(new Plant(site()), { ...arm, covers, touches: (q, _solids, _gap, _held, to) => { all.push([q[0], to?.[0]]); return false; } });
     planner.begins();
-    expect(planner.trip(at(-0.5), at(0.5), { gap: 0.1 }, { swings: true })).toBeTruthy();
+    expect(planner.trip(at(-0.5), at(0.5), { gap: 0.1 }, { swings: true, long })).toBeTruthy();
     return all;
   };
   const [works, holds] = [looks({ does: 'sand', wide: 0.067 }), looks()];
-  expect(works.slice(1).map(([from]) => from)).toEqual(works.slice(0, -1).map(([, to]) => to));
-  expect([works[0][0], works.at(-1)![0]]).toEqual([-0.5, 0.5]);
+  for (const all of [works, looks(undefined, true)]) {
+    expect(all.slice(1).map(([from]) => from)).toEqual(all.slice(0, -1).map(([, to]) => to));
+    expect([all[0][0], all.at(-1)![0]]).toEqual([-0.5, 0.5]);
+  }
   expect(holds.every(([, to]) => to === undefined)).toBe(true);
   expect(Math.abs(works.length - 2 * holds.length)).toBeLessThan(3);
 });

@@ -9,17 +9,22 @@ const joint = { type: 'hinge', limits: [-10, 10] }, slide = { type: 'slide', axi
 const arm = { ready: [0, 0, 0], others: [[0, 3, 0]], chain: { base: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, tip: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, joints: [slide, joint, joint].map((j) => ({ axis: [0, 0, 1], fixed: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, q0: 0, ...j })) } } as unknown as Arm;
 
 type Holds = (i: number, turn: number, from: readonly number[]) => number[] | null;
-function all(holds: Holds, some = [4, 5, 6, 7, 8], turns = 1) {
-  const holding = { turns, at: () => [1, 0, 0], holds: (i: number, _: number, turn: number, from: readonly number[]) => { const q = holds(i, turn, from); return q && [q]; } } as unknown as Holding;
+function all(holds: Holds, some = [4, 5, 6, 7, 8], turns = 1, passes = () => {}) {
+  const holding = { turns, once: 4, at: () => [1, 0, 0], holds: (i: number, _: number, turn: number, from: readonly number[]) => { const q = holds(i, turn, from); return q && [q]; } } as unknown as Holding;
   let moments = 0;
   const work = runsOf(arm, holding, some, 0);
-  for (let is = work.next(); ; is = work.next(), moments++) if (is.done) return { moments, runs: is.value.map((run) => run.map((h) => h.i)), poses: is.value.map((run) => run[0].poses[0]) };
+  for (let is = work.next(); ; moments++, passes(), is = work.next()) if (is.done) return { moments, runs: is.value.map((run) => run.map((h) => h.i)), poses: is.value.map((run) => run[0].poses[0]) };
 }
 
 describe('the runs of an arm', () => {
   it('are all of a seam where nothing stops it, and only once for each way of standing', () => {
-    const { runs, moments } = all((i) => [0.1 * i, 0.5, 0]);
-    expect([runs, moments]).toEqual([[[4, 5, 6, 7, 8]], 2]);
+    expect(all((i) => [0.1 * i, 0.5, 0]).runs).toEqual([[4, 5, 6, 7, 8]]);
+  });
+
+  it('take a moment for every few things that are looked at', () => {
+    let looks = 0, most = 0;
+    const long = Array.from({ length: 40 }, (_, i) => i), { runs, moments } = all(() => { looks++; return [0, 0.5, 0]; }, long, 1, () => { most = Math.max(most, looks); looks = 0; });
+    expect([runs, most, moments]).toEqual([[long], 4, 19]);
   });
 
   it('are cut where it doesn’t get to something, or would have to stand another way', () => {

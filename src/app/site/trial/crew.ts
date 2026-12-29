@@ -42,7 +42,7 @@ export function crewOn(plant: Plant, sessions: ReadonlyMap<string, RobotSession>
   if (far.length) plant.team.goesWithout(far);
   return all.filter(({ key }) => !far.includes(key)).map(({ key, session, at, hand }) => {
     if (typeof hand === 'string') plant.team.dismiss(key, hand);
-    else if (hand) plant.team.seat(key, hand.arm, hand.own(session.home));
+    else if (hand) plant.team.seat(key, hand.arm);
     return { key, session, at, hand: typeof hand === 'string' ? null : hand };
   });
 }

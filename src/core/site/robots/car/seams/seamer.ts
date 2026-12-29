@@ -26,7 +26,7 @@ export abstract class Seamer extends AtCar<Plan> {
   protected thinks(): void {
     const { plant: { layout }, here, set: { on }, craft } = this, plan = this.plans();
     if (!plan) return this.idles(say('blocked', on ? 'Has no car line to work at' : 'Its tool can’t hold things'));
-    if (!plan.isReady) return plan.goesOn();
+    if (!plan.isReady) return;
     if (!plan.rest) return this.idles(plan.share ? lost(`Can’t reach ${nameOf(layout, on)}`) : say('waits', 'Others do all of it'));
     this.rest = plan.rest;
     const { stands } = this;

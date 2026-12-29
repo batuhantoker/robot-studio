@@ -139,7 +139,7 @@ export class Planner {
       if (!leg || (fits && !fits(leg))) continue;
       if (known) return leg;
       this.done++;
-      if (this.isClear(poses, load, !!arm.covers)) return (way.clear = time), leg;
+      if (this.isClear(poses, load, long || !!arm.covers)) return (way.clear = time), leg;
       way.shut = time;
     }
     return null;

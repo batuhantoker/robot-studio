@@ -13,6 +13,8 @@ export interface Held {
 export interface Holding {
   /** So many ways to turn the tool there are, the best first. */
   readonly turns: number;
+  /** So many of them are looked at in one moment. */
+  readonly once: number;
   /** How fast the tool goes while it is at work, where that matters (m/s). */
   readonly pace?: number;
   /** Where that is, in the arm's own frame. */

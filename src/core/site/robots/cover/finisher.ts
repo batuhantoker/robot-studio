@@ -43,7 +43,7 @@ export class Finisher extends AtPart {
   /** The ways on which its tool is at work. */
   private readonly works = new WeakSet<Leg>();
 
-  constructor(plant: Plant, key: string, set: JobSet, arm: Arm, private readonly team: () => readonly Finisher[], mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
+  constructor(plant: Plant, key: string, set: JobSet, arm: Arm, private readonly team: () => readonly Finisher[], mates: () => readonly Passer[], q?: readonly number[]) {
     super(plant, key, set, arm, mates, q);
   }
 

@@ -6,7 +6,7 @@ import type { Mate, Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import type { Wears } from '../surface/tools';
 import type { Arm } from './arm/types';
-import type { Feet } from './car/at-car';
+import type { AtCar, Feet } from './car/at-car';
 import type { Brush } from './cover/brush';
 import { type JobSet, PLACE, hasJob } from './fields';
 import { type Gets, getsOf } from './gets';
@@ -15,13 +15,15 @@ import { type Brought, StandIn } from './work/stand-in';
 
 /** The stage goes on for so long at the most until there is something to do, and is looked at so often (s). */
 const SOON = 120, LOOKS = 0.1;
+/** So many thoughts they have together in a moment about what they can do: as long as somebody can't begin yet, and later. */
+const FIRST = 6, LATER = 3;
 
 export class Team {
   /** What a robot that hasn't come yet will do to parts that stand still; whoever knows says so. */
   wears: (key: string) => Wears | null = () => null;
   private readonly workers = new Map<string, AtWork>();
   /** Why a robot can't do its job, whatever stands on the stage; with its arm for one that might do another. */
-  private readonly unfit = new Map<string, { says: Say; arm?: Arm }>();
+  private readonly unfit = new Map<string, { says: Say; arm?: Arm; q?: readonly number[] }>();
   private standIns: ReadonlyMap<string, Hand> = new Map();
 
   constructor(private readonly plant: Plant) {}
@@ -66,12 +68,12 @@ export class Team {
     return !!good.by && this.workers.get(good.by)?.held?.good === good;
   }
 
-  /** A robot has come to its place, its joints at `q`, or to another place. */
-  seat(key: string, arm: Arm, q?: readonly number[]): void {
+  /** A robot has come to its place, or to another place. Its joints are at `q`, but one that `isNew` there simply is where it begins. */
+  seat(key: string, arm: Arm, q?: readonly number[], isNew = !q): void {
     const there = this.workers.get(key), job = this.jobOf(key);
     this.unfit.delete(key);
     if (there && job && isStill(there, this.plant.layout, job, arm)) there.moved(arm);
-    else if (job) this.employs(key, job, arm, q);
+    else if (job) this.employs(key, job, arm, q, isNew);
   }
 
   /** `runs` the stage ahead, with somebody standing in for each robot that hasn't come yet; `sees` is told what they bring. */
@@ -131,9 +133,9 @@ export class Team {
   }
 
   refit(): void {
-    for (const [key, { arm }] of [...this.unfit]) {
+    for (const [key, { arm, q }] of [...this.unfit]) {
       const job = this.jobOf(key);
-      if (arm && job) this.employs(key, job, arm);
+      if (arm && job) this.employs(key, job, arm, q);
     }
     for (const [key, worker] of [...this.workers]) {
       const job = this.jobOf(key);
@@ -158,13 +160,23 @@ export class Team {
 
   step(dt: number): void {
     for (const one of [...this.workers.values(), ...this.standIns.values()]) one.step(dt);
+    this.thinks();
   }
 
-  private employs(key: string, job: JobSet, arm: Arm, q?: readonly number[]): void {
-    const one = employed(this.plant, key, job, arm, () => [...this.workers.values()].filter((w) => w.key !== key), this.feet(key), q);
+  /** One after the other, or all of them would begin as late as the last one: first those that can't begin yet, then those that have nothing to do. */
+  private thinks(): void {
+    for (let n = 0; n < FIRST; n++) {
+      const all = [...this.workers.values()].filter((w): w is AtCar => 'isThinking' in w && w.isThinking), one = all.find((w) => !w.canBegin) ?? (n < LATER ? all.find((w) => w.says.state !== 'works') ?? all[0] : undefined);
+      if (!one) return;
+      one.thinksOn();
+    }
+  }
+
+  private employs(key: string, job: JobSet, arm: Arm, q?: readonly number[], isNew = !q): void {
+    const one = employed(this.plant, key, job, arm, () => [...this.workers.values()].filter((w) => w.key !== key), this.feet(key), isNew ? undefined : q);
     this.unfit.delete(key);
     if (typeof one !== 'string') return void this.workers.set(key, one);
     this.workers.delete(key);
-    this.unfit.set(key, { says: say('blocked', one), arm });
+    this.unfit.set(key, { says: say('blocked', one), arm, q });
   }
 }

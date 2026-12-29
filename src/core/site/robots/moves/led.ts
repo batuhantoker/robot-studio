@@ -2,6 +2,7 @@
 import type { Transform } from '../../../math/linear/transform';
 import { say } from '../../people/jobs/words';
 import type { Say } from '../../run/behaviour';
+import type { Plant } from '../../run/plant';
 import type { Arm, Leg, Stop } from '../arm/types';
 import { fixedTo, ridesAt } from './held';
 import { Mover } from './mover';
@@ -16,15 +17,21 @@ export abstract class Led extends Mover {
   /** How what it holds is fixed to it, and the way it has gone, from when it is led until it is back at its work. */
   private fixed: Transform | null = null;
   private trail: Trail | null = null;
-  /** Until it has first begun it simply is there. */
-  private isNew = true;
+  /** Whoever has only just come simply is where it begins. */
+  private isNew: boolean;
+
+  /** Without `q` it wasn't there before. */
+  constructor(plant: Plant, key: string, arm: Arm, q?: readonly number[]) {
+    super(plant, key, arm, q ?? arm.ready);
+    this.isNew = !q;
+  }
 
   /** Its joints are at `q`; it does nothing by itself until it is let go. */
   led(q: readonly number[]): void {
     const { arm, key, here, leg, t } = this, trail = (this.trail ??= new Trail(here));
     if (leg) trail.along(leg, t);
     if (!this.isLed) this.moved(arm);
-    [this.isLed, this.trail] = [true, trail];
+    [this.isLed, this.isNew, this.trail] = [true, false, trail];
     // Whoever steers it may have let go of that.
     if (this.held?.good.by !== key) this.held = null;
     if (this.held) this.fixed ??= fixedTo(arm, this.q, this.held.good.at);
@@ -58,24 +65,34 @@ export abstract class Led extends Mover {
     else super.carries();
   }
 
+  /** Where it begins its work, when it has only just come. */
+  protected enters(): Stop {
+    return this.planner.begin(this.load, (stop) => this.hasRoom(stop));
+  }
+
   protected comes(): void {
     const { q, load, planner, trail } = this;
-    this.seeks([{ out: [q], lean: 0 }, ...(trail?.stops ?? [])], planner.begin(load, (stop) => this.hasRoom(stop)));
+    if (!this.isNew) return this.seeks([{ out: [q], lean: 0 }, ...(trail?.stops ?? [])], planner.begin(load, (stop) => this.hasRoom(stop)));
+    this.isAt(this.enters());
+  }
+
+  private isAt(stop: Stop): void {
+    [this.rest, this.here, this.q] = [stop, stop, [...stop.out[0]]];
+    this.settles();
   }
 
   /** By a way from where it is, or else from the next place back on the way it was led; without any it just is there. */
   private seeks(from: readonly Stop[], rest: Stop, i = 0): void {
-    const { q, arm, load, planner, trail, isNew } = this, [begins] = rest.out, isIn = this.isIn(), isOff = q.some((v, k) => Math.abs(v - begins[k]) > THERE);
+    const { q, arm, load, planner, trail } = this, [begins] = rest.out, isIn = this.isIn(), isOff = q.some((v, k) => Math.abs(v - begins[k]) > THERE);
     const leg = isOff && !(isIn && !i) ? planner.trip(from[i], rest, load, { swings: true, fits: (l) => this.mayGo(l) }) : null, isLast = i === from.length - 1;
     const on = () => (leg ? this.starting(leg, rest, () => this.begins()) : this.begins());
     const back = (way: Leg, to: Stop) => (isIn ? this.sets(way, to, on) : this.starting(way, to, on));
     [this.rest, this.here] = [rest, from[0]];
-    if (leg === undefined && !isNew) return void (this.then = () => this.seeks(from, rest, i));
+    if (leg === undefined) return void (this.then = () => this.seeks(from, rest, i));
     if (leg && !i) return on();
     if (isOff && !leg && !isLast) return void (this.then = () => this.seeks(from, rest, i + 1));
     if (isOff && trail) return back(trail.back(arm, q, from[i]), from[i]);
-    [this.here, this.q] = [rest, [...begins]];
-    this.settles();
+    this.isAt(rest);
   }
 
   private begins(): void {

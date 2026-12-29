@@ -76,8 +76,18 @@ export class Fits implements Task {
 
   constructor(private readonly set: Setting) {}
 
+  /** Once it knows them all it looks for quicker ways. */
   goesOn(): void {
-    this.isReady = !!this.work.next().done;
+    if (this.isReady) this.set.ways.goesOn();
+    else this.isReady = !!this.work.next().done;
+  }
+
+  get canBegin(): boolean {
+    return this.isReady || this.all.length > 0;
+  }
+
+  get isDone(): boolean {
+    return this.isReady && !this.set.ways.isOpen;
   }
 
   get share(): number {
@@ -92,6 +102,17 @@ export class Fits implements Task {
     const { fails, set: { nozzle, arm: { grip: { bolts = false } } } } = this;
     if (!nozzle && fails.some(({ why }) => why === 'glue')) return 'nozzle';
     return fails.some(({ what }) => isWheel(what) !== bolts) ? (bolts ? 'cups' : 'bolts') : undefined;
+  }
+
+  /** Before the hanger of the first of them, by the first way to hold that. */
+  near(): Stop | null {
+    const { set, set: { arm, hung, share: [first] } } = this, what = first && PIECES[first.i];
+    if (!what) return null;
+    for (const grasp of graspsOf(arm.grip, what)) for (const q of standsAt(arm, hung.get(what)!, grasp)) {
+      const [taken] = takes(set, hung.get(what)!, grasp, q, newGood(what));
+      if (taken) return stopAt([taken.on.at(-1)!], taken.onFurther);
+    }
+    return null;
   }
 
   private *goes(): Generator<undefined, void> {

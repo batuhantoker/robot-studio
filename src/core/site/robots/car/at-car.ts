@@ -24,7 +24,10 @@ export type Feet = () => { all: readonly Spot[]; from: readonly string[]; me: nu
 
 /** What a robot does to each car. */
 export interface Task {
+  /** It knows all that it can do; enough to begin with; and there is nothing more to find out. */
   isReady: boolean;
+  readonly canBegin: boolean;
+  readonly isDone: boolean;
   /** Another moment to think. */
   goesOn(): void;
   /** So many of the things that fall to it, and so many it gets to. */
@@ -59,7 +62,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   private made = '';
   private free: { of: readonly Stop[]; all: readonly Stop[] } | null = null;
 
-  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, protected readonly feet: Feet, mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
+  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, protected readonly feet: Feet, mates: () => readonly Passer[], q?: readonly number[]) {
     super(plant, key, arm, mates, q);
   }
 
@@ -89,12 +92,27 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
     this.halts();
   }
 
+  /** Whether there is more to find out about what falls to it here; it thinks about that on its way somewhere, too. */
+  get isThinking(): boolean {
+    return !this.task?.isDone && !this.isLed && !this.isUp && !!this.berth;
+  }
+
+  get canBegin(): boolean {
+    return !!this.task?.canBegin;
+  }
+
+  /** One more thought about it. */
+  thinksOn(): void {
+    this.planner.begins();
+    this.plans()?.goesOn();
+  }
+
   /** It is taken off its work. */
   ends(): void {}
 
   /** Whether it stays out of the way of cars where it is. */
   protected abstract get isOut(): boolean;
-  protected abstract planned(berth: Berth): T | null;
+  protected abstract planned(berth: Berth): T;
 
   protected arrives(): void {}
 

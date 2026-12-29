@@ -165,6 +165,18 @@ describe('a robot with a job', () => {
     expect(lays(1)).toBeLessThan(40);
   });
 
+  it('is where it begins as soon as it has come, but goes there from where it stood without a job', async () => {
+    /** How far off it is in the picture after it was given one, for a robot that has been given that before it came and for others. */
+    const off = async (job: Settings, again = false) => {
+      const { store, gives, team, play } = await shop('planar_3r', job), was = [...store.state.q];
+      play(2);
+      if (again) { gives('main', { from: '', to: '' }); play(2); store.set({ q: was }); }
+      if (again || job !== JOB) { gives('main', JOB); play(1); }
+      return Math.max(...team.worker('main')!.q.map((v, k) => Math.abs(v - was[k])));
+    };
+    expect([await off(JOB) > 0.3, await off({}) < 0.1, await off(JOB, true) < 0.1]).toEqual([true, true, true]);
+  });
+
   it('is gone with its robot', async () => {
     const { studio: { site: desk }, store, team, lays, play, settle } = await shop();
     lays(1);

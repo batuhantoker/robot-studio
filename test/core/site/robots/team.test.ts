@@ -1,5 +1,6 @@
 /** The robots that work on a stage. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { AtCar } from '@/core/site/robots/car/at-car';
 import type { Plant } from '@/core/site/run/plant';
 import { armAt, away, feed, runs, staffed } from '../../../support/site/arms';
 import { PAINT, PART, SAND, bench, by, robot, until } from '../../../support/site/holder';
@@ -81,6 +82,20 @@ describe('all of them', () => {
     runs(plant, 20);
     expect(plant.tally.of('main').parts).toBeGreaterThan(0);
   });
+});
+
+it('think one after the other, for the first of them to begin soon, and not as much once all of them can', () => {
+  const LINE = chain({ x: 0, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), { x } = LINE.find(({ id }) => id === 'carline-1')!.at, on = { on: 'carline-1' };
+  const plant = staffed([...LINE, item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings: 'left' })], ...[1, -1].map((side) => ({ at: { x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }, set: on, arm: { big: true, up: 0.6 } })), { at: { x: x + 1.8, y: 2.2, yaw: -Math.PI / 2 }, set: { ...on, from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+  const { thinksOn } = AtCar.prototype, log: { key: string; can: boolean }[][] = [], thinks = vi.spyOn(AtCar.prototype, 'thinksOn').mockImplementation(function (this: AtCar) { thinksOn.call(this); log.at(-1)!.push({ key: this.key, can: ['main', 'r2', 'r3'].every((key) => (plant.team.worker(key) as AtCar).canBegin) }); });
+  try {
+    for (let i = 0; i < 600; i++) { log.push([]); plant.advance(1 / 60); }
+  } finally {
+    thinks.mockRestore();
+  }
+  const all = log.flat(), first = (key: string) => all.findIndex((t) => t.key === key), last = (key: string) => all.map((t) => t.key).lastIndexOf(key), begun = log.findIndex((some) => some.at(-1)?.can);
+  expect([first('main'), last('main') < first('r2'), last('r2') < first('r3')]).toEqual([0, true, true]);
+  expect([log.slice(0, begun), log.slice(begun + 1)].map((some) => Math.max(...some.map((l) => l.length)))).toEqual([6, 3]);
 });
 
 it('knows how much of a part gets done from where robots stand, by one alone and by all together', () => {

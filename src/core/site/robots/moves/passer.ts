@@ -54,7 +54,7 @@ export abstract class Passer extends Neighbour {
   /** For whom it has made room. */
   private aside: Passer | null = null;
 
-  constructor(plant: Plant, key: string, arm: Arm, mates: () => readonly Passer[], q: readonly number[]) {
+  constructor(plant: Plant, key: string, arm: Arm, mates: () => readonly Passer[], q?: readonly number[]) {
     super(plant, key, arm, mates, q);
   }
 

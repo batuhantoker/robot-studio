@@ -36,7 +36,7 @@ export class Worker extends Passer {
   private readonly lain = new Map<string, { at: Pose; time: number }>();
 
   /** `team` are the others that carry things, `mates` all others that work on the stage. */
-  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], mates: () => readonly Passer[], q: readonly number[] = arm.ready) {
+  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, private readonly team: () => readonly Worker[], mates: () => readonly Passer[], q?: readonly number[]) {
     super(plant, key, arm, mates, q);
   }
 

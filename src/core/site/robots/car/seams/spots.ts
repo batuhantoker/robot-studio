@@ -29,6 +29,7 @@ const between = (a: Vec3, b: Vec3, u: number): Vec3 => add(scale(a, 1 - u), scal
 
 export class Spots implements Holding {
   readonly turns = TURNS.length;
+  readonly once = 16;
 
   /** `isGood` says whether the arm can stand like that with a car at that stop. */
   constructor(private readonly arm: Arm, private readonly berth: Berth, private readonly isGood: (q: readonly number[], stop: number) => boolean) {}

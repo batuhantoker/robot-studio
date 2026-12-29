@@ -38,6 +38,8 @@ const alike = (a: Transform, b: Transform): boolean => isAt(a, { x: b.p[0], y: b
 
 export class Shift {
   private readonly there = new Map<string, AtWork>();
+  /** Those that have been seen standing there without a job: whoever else gets to work has only just come. */
+  private readonly stood = new WeakSet<RobotSession>();
   /** The time of the stage when it was last drawn (s). */
   private time = 0;
   /** The robot whose place the camera was last set for, and the stage it was on. */
@@ -59,6 +61,7 @@ export class Shift {
       const active = key === state.activeKey, robot = active ? session : crew.session(key), at = viewport.placeOf(key), was = this.there.get(key);
       if (!robot || !at || !team.jobOf(key)) {
         if (was) this.ends(key);
+        if (robot) this.stood.add(robot);
       } else if (was?.session !== robot || (was.hand && !team.has(key))) {
         if (was) this.ends(key);
         this.comes(key, robot, at, active ? state.q : robot.home);
@@ -116,7 +119,7 @@ export class Shift {
   private comes(key: string, session: RobotSession, at: Transform, q: number[]): void {
     const { site: { plant: { team } }, viewport: { site: { seeThrough } } } = this.studio, hand = handOf(session, at), fit = typeof hand !== 'string', Tool = !fit ? null : hand.arm.covers ? Running : hand.arm.welds ? Gun : null;
     this.there.set(key, { session, hand: fit ? hand : null, tool: fit && Tool ? new Tool(hand, seeThrough) : null, at, arm: null, q });
-    if (fit) team.seat(key, hand.arm, hand.own(q));
+    if (fit) team.seat(key, hand.arm, hand.own(q), !this.stood.has(session));
     else team.dismiss(key, hand);
   }
 

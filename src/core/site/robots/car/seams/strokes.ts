@@ -22,6 +22,7 @@ const between = (a: Place, b: Place, u: number): Place => ({ p: add(scale(a.p, 1
 
 export class Strokes implements Holding {
   readonly turns = LEANS.length;
+  readonly once = 4;
   readonly pace: number;
   private readonly known = new Map<string, Place[]>();
   private readonly shoulder: Vec3;

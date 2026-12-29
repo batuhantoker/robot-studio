@@ -34,6 +34,37 @@ function jumps(plant: Plant, seconds: number) {
   return most;
 }
 
+describe('as it comes', () => {
+  const comes = (isNew: boolean) => {
+    const plant = shop(), { arm } = robot(plant), stood = arm.ready.map((v, k) => v + (k === 0 ? 1 : 0));
+    plant.team.dismiss('main');
+    plant.team.seat('main', arm, stood, isNew);
+    return { plant, arm, stood };
+  };
+
+  it('simply is where it begins its work', () => {
+    const { plant, arm } = comes(true), aside = arm.ready.map((v, k) => v + (k === 0 ? 0.7 : 0)), begin = vi.spyOn(Planner.prototype, 'begin').mockReturnValue({ out: [aside], lean: 0 });
+    plant.advance(1 / 60);
+    begin.mockRestore();
+    expect(robot(plant).q).toEqual(aside);
+    expect(jumps(plant, 20)).toBeLessThan(0.12);
+    expect(plant.tally.of('main').parts).toBeGreaterThan(1);
+  });
+
+  it('goes there from where it has stood before, however long it thinks about the way', () => {
+    const { plant, stood } = comes(false), { trip } = Planner.prototype;
+    let n = 0;
+    const thinks = vi.spyOn(Planner.prototype, 'trip').mockImplementation(function (this: Planner, ...asked) { return n++ < 20 ? undefined : trip.apply(this, asked); });
+    try {
+      runs(plant, 0.2, () => expect(robot(plant).q).toEqual(stood));
+      expect(jumps(plant, 20)).toBeLessThan(0.12);
+    } finally {
+      thinks.mockRestore();
+    }
+    expect(plant.tally.of('main').parts).toBeGreaterThan(1);
+  });
+});
+
 describe('while it is steered', () => {
   it('does nothing by itself, and has its good where the tool goes', () => {
     const plant = shop(), good = holding(plant), { arm, q } = robot(plant), at = () => applyTransform(arm.base, endOf(arm, robot(plant).q).p), off = () => { const p = at(); return Math.hypot(good.at.x - p[0], good.at.y - p[1], good.at.z - p[2]); };

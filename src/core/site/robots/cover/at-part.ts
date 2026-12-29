@@ -15,7 +15,7 @@ export abstract class AtPart extends Passer {
   /** Where it can make room, but for what is behind the part. */
   private before: { of: readonly Stop[]; side: Side; all: readonly Stop[] } | null = null;
 
-  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, mates: () => readonly Passer[], q: readonly number[]) {
+  constructor(plant: Plant, key: string, public set: JobSet, arm: Arm, mates: () => readonly Passer[], q?: readonly number[]) {
     super(plant, key, arm, mates, q);
     this.finish = finishOf(arm.covers!, set.speed / 100);
   }

@@ -47,6 +47,14 @@ export class Plan {
     this.isReady = !!this.work.next().done;
   }
 
+  get canBegin(): boolean {
+    return this.isReady;
+  }
+
+  get isDone(): boolean {
+    return this.isReady;
+  }
+
   /** So many of the things that fall to it, and so many it gets to. */
   get share(): number {
     return this.set.share.flat(2).length;

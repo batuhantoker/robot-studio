@@ -117,8 +117,8 @@ it.skipIf(!pack)('goes on to where there is something for its robot to do, when 
   // The first carton has to be packed, sealed and brought along.
   expect(plant.time - time).toBeGreaterThan(40);
   const then = plant.time;
-  play(300);
-  expect([plant.team.says('main')!.text, plant.time - then < 6]).toEqual(['Brings a carton to Pallet', true]);
+  play(180);
+  expect([plant.team.says('main')!.text, plant.time - then < 4]).toEqual(['Brings a carton to Pallet', true]);
   desk.plant.restart();
   play(30);
   expect(plant.time).toBeLessThan(1);
