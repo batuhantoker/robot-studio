@@ -25,7 +25,7 @@ const PLAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export function mountSiteBar(stack: HTMLElement, { store, site, robots, camera }: Runs): void {
   const { tally } = site.plant, sign = h('i'), word = h('span'), count = h('b');
   const run = h('button.tb.site-run', { onclick: () => store.set({ surroundings: { ...store.state.surroundings, motion: !store.state.surroundings.motion } }) }, sign, word);
-  const again = h('button.tb', { title: 'Take all parts off and count from zero', onclick: () => (site.plant.restart(), robots.restart()) }, 'Start over');
+  const again = h('button.tb', { title: 'Begin again and count from zero', onclick: () => (site.plant.restart(), robots.restart()) }, 'Start over');
   const pace = segmented(PACES.map(([v]): [string, string] => [v, `${v}×`]), '1', (v) => store.set({ sitePace: Number(v) }));
   const above = h('button.tb.site-above', { title: 'Look straight down  ( T )', 'aria-label': 'From above', onclick: () => camera.lookDown() }, icon(PLAN), h('span', {}, 'From above'));
   const rate = h('button.tb.ghost.site-rate', { title: 'Show how it runs', onclick: () => reveal('analysis') }, count, 'an hour ›'), idle = h('span.mu.bar-note', {}, 'Nothing to run yet.');
