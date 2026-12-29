@@ -3,7 +3,7 @@ import { CRAFTS } from '../car/crafts/all';
 import type { Layout } from '../layout';
 import type { Mate } from '../run/behaviour';
 import type { Plant } from '../run/plant';
-import { FITS, WELDS, type Wears } from '../surface/tools';
+import { BOLTS, FITS, WELDS, type Wears } from '../surface/tools';
 import type { Spot } from '../types';
 import type { Arm } from './arm/types';
 import type { AtCar, Feet } from './car/at-car';
@@ -27,7 +27,7 @@ export type Hand = StandIn | Brush | ByCar | ByFit;
 type OfCars = new (plant: Plant, key: string, set: JobSet, arm: Arm, feet: Feet, mates: () => readonly AtWork[], q?: readonly number[]) => AtCar;
 const AT_CARS: Readonly<Partial<Record<Mate['does'], OfCars>>> = { weld: Welder, paint: Sprayer, fit: Fitter };
 
-export const wornBy = ({ covers, welds, grip }: Arm): Wears | null => covers ?? (welds ? WELDS : grip.takes === 'top' ? FITS : null);
+export const wornBy = ({ covers, welds, grip }: Arm): Wears | null => covers ?? (welds ? WELDS : grip.bolts ? BOLTS : grip.takes === 'top' ? FITS : null);
 
 /** What somebody who wears that does to what stands still at an item; null where one has no use for the other. */
 export function doesAt({ items }: Layout, on: unknown, wears: Wears | null): Mate['does'] | null {
@@ -67,7 +67,7 @@ export function employed(plant: Plant, key: string, job: JobSet, arm: Arm, other
 /** Somebody who stands in for it; `brushes` are those who go all over parts as well. */
 export function standIn(plant: Plant, key: string, { at, entry }: { at: Spot; entry?: string }, job: JobSet, wears: Wears | null, feet: Feet, brushes: Brush[]): Hand {
   const does = doesAt(plant.layout, job.on, wears);
-  if (does === 'fit') return new ByFit(plant, key, job, feet);
+  if (does === 'fit') return new ByFit(plant, key, job, feet, wears === BOLTS);
   if (does && plant.layout.items.get(job.on)!.kind.cars) return new ByCar(plant, key, job, CRAFTS[does]!, feet);
   if (!does || !wears || !('wide' in wears)) return new StandIn(plant, key, at, isForCars(plant.layout, job) ? { ...job, from: '' } : job, entry);
   const brush: Brush = new Brush(plant, key, at, job, wears, () => brushes.filter((b) => b !== brush));

@@ -10,8 +10,8 @@ export const STEPS = [
   'floor', 'side-left', 'side-right', 'roof', 'welded',
   'door-front-left', 'door-rear-left', 'bonnet', 'door-front-right', 'door-rear-right', 'tailgate',
   'primed', 'painted',
-  'windscreen', 'window-rear',
-  'wheel-front-left', 'wheel-front-right', 'bumper-front', 'windows-right', 'wheel-rear-left', 'wheel-rear-right', 'windows-left', 'bumper-rear',
+  'windscreen', 'window-rear', 'windows-left', 'windows-right', 'bumper-front', 'bumper-rear',
+  'wheel-front-left', 'wheel-front-right', 'wheel-rear-left', 'wheel-rear-right',
   'checked',
 ] as const satisfies readonly (PanelId | 'welded' | 'primed' | 'painted' | 'checked')[];
 export type Step = (typeof STEPS)[number];

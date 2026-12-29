@@ -12,6 +12,7 @@ import { beam, even, folds, pressed, turned } from '../sheet/forms';
 import { straight } from '../sheet/net';
 import { Sheet } from '../sheet/sheet';
 import { UNDER, UP } from './side';
+import { hub } from './wheel';
 
 /** From the cowl down the firewall, along the floor, up under the rear seat, and up at the tail: x and z of the middle, and how far out it goes. */
 const LINE = [
@@ -47,9 +48,9 @@ const across = (...from: number[]) => from.flatMap((v) => (v ? [0.5 - v / 2, 0.5
 /** Its underside is cut at the same places round the tunnel, so that neither sheet comes through the other. */
 const VS = across(0, 0.13, 0.22, 0.34, 0.5, 0.64, 0.8, 1), BELOW = across(0, 0.13, 0.22, 0.34, 1);
 
-/** `below` is what its underside and the wheel houses are coated with against stones. */
-export function floor(m: THREE.Material, below: THREE.Material): THREE.Mesh[] {
-  const s = new Sheet(), b = new Sheet(), seen = (sign: number) => (u: number): Vec3 => [sign * (px(u) > 0.6 ? -0.7 : px(u) < -1.8 ? 0.7 : 0), 0, sign * 0.7];
+/** `below` is what its underside and the wheel houses are coated with against stones, and `bare` what no paint goes on. */
+export function floor(m: THREE.Material, below: THREE.Material, bare: THREE.Material): THREE.Mesh[] {
+  const s = new Sheet(), b = new Sheet(), h = new Sheet(), seen = (sign: number) => (u: number): Vec3 => [sign * (px(u) > 0.6 ? -0.7 : px(u) < -1.8 ? 0.7 : 0), 0, sign * 0.7];
   pressed(s, pan, US, VS, seen(1), 0.92);
   pressed(b, pan, US, BELOW, seen(-1), 0.5);
   // The cowl: from the firewall up to the flange under the windscreen, and forward as a gutter.
@@ -57,15 +58,15 @@ export function floor(m: THREE.Material, below: THREE.Material): THREE.Mesh[] {
   const lines = [cowl(-end, 0.08), cowl(-end, deep), cowl(-0.002, deep), cowl(0.004, 0.06), cowl(0.066, 0.06), cowl(0.066, 0.1)];
   folds(s, lines, [1, 0, 9], [0.6, 0.85, 0.5, 0.6, 0.5], true);
   for (const [k, y] of [[0, 9], [12, -9]]) folds(s, [[lines[2][k], cowl(0.066, 0.034)[k]], [lines[3][k], lines[4][k]]], [0, y, 0], 0.5, true);
-  for (const side of [1, -1]) half(s, b, side);
+  for (const side of [1, -1]) half(s, b, h, side);
   // Across the front: a beam for the bumper, and a frame over it for lamps and lock.
   beam(s, [-0.6, -0.42, 0, 0.42, 0.6].map((y): Vec3 => [1.84 - 0.12 * (y / 0.6) ** 2, y, 0.33]), 0.045, 0.11, 0.85);
   beam(s, [-0.62, -0.36, 0, 0.36, 0.62].map((y): Vec3 => [1.79 - 0.09 * (y / 0.6) ** 2, y, 0.565]), 0.05, 0.03, 0.85);
-  return [s.mesh(m), b.mesh(below)];
+  return [s.mesh(m), b.mesh(below), h.mesh(bare)];
 }
 
 /** What is there once on each side. */
-function half(s: Sheet, b: Sheet, side: number): void {
+function half(s: Sheet, b: Sheet, h: Sheet, side: number): void {
   const at = (points: readonly Vec3[]) => points.map(([x, y, z]): Vec3 => [x, side * y, z]), to = (line: Stretch, n: number, a = 0, b = 1) => at(even(n).map((t) => line(a + (b - a) * t)));
   const eye = ([x, y, z]: Vec3): Vec3 => [x, side * y, z], lines = LINES;
   beam(s, at([[0.6, 0.43, 0.045], [0.78, 0.43, 0.09], [0.95, 0.425, 0.235], [1.12, 0.42, 0.31], [1.3, 0.42, 0.33], [1.83, 0.42, 0.33]]), 0.075, [0.05, 0.08, 0.11, 0.115, 0.115, 0.11], 0.85);
@@ -85,13 +86,7 @@ function half(s: Sheet, b: Sheet, side: number): void {
   folds(s, [corner, [...[0, 0.15, 0.35, 0.6, 0.92].map(tail), off(lines.floor, -0.001, 0.0605)(0.05)]].map(at), eye([-1, 0, 0.9]), 0.7, true);
   house(s, b, side, WHEEL.front, 0.47, [-13, ...even(17).map((t) => 202 * t)]);
   house(s, b, side, WHEEL.rear, 0.5, [...even(17).map((t) => 202 * t - 22), 190]);
-  const axis: Vec3 = [0, side, 0];
-  for (const x of [WHEEL.front, WHEEL.rear]) {
-    // The hub with its brake disc.
-    const hub = [[0.135, 0.685, 0.8], [0.135, 0.707, 0.8], [0.075, 0.707, 0.7], [0.07, 0.732, 0.8], [0.03, 0.732, 0.9], [0.03, 0.744, 0.9], [0, 0.744, 0.9]] as const;
-    turned(s, { line: hub, at: [x, 0, WHEEL.z], axis, sides: 16, sharp: true });
-    turned(s, { line: [[0.05, 0.47, 0.5], [0.05, 0.685, 0.6], [0.135, 0.685, 0.6]], at: [x, 0, WHEEL.z], axis, sides: 9, sharp: true });
-  }
+  for (const x of [WHEEL.front, WHEEL.rear]) hub(h, x, side);
   turned(s, { line: [[0, 0.668], [0.045, 0.668], [0.05, 0.655], [0.088, 0.655], [0.102, 0.64], [0.128, 0.505]], at: [WHEEL.front - 0.02, side * 0.545, 0], axis: [0, 0, 1], sides: 14 });
 }
 

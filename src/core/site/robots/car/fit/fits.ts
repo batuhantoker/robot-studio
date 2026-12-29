@@ -2,7 +2,7 @@
 import { type Transform, compose, identityTransform } from '../../../../math/linear/transform';
 import { PIECES } from '../../../car/crafts/fit';
 import { isPane } from '../../../car/joints/glue';
-import { PANELS, type PanelId } from '../../../car/panels';
+import { PANELS, type PanelId, isWheel } from '../../../car/panels';
 import { type Good, newGood } from '../../../goods';
 import { mostOf, paced } from '../../arm/pace';
 import type { Leg, Poses, Stop } from '../../arm/types';
@@ -89,7 +89,9 @@ export class Fits implements Task {
   }
 
   get lacks(): Task['lacks'] {
-    return !this.set.nozzle && this.fails.some(({ why }) => why === 'glue') ? 'nozzle' : undefined;
+    const { fails, set: { nozzle, arm: { grip: { bolts = false } } } } = this;
+    if (!nozzle && fails.some(({ why }) => why === 'glue')) return 'nozzle';
+    return fails.some(({ what }) => isWheel(what) !== bolts) ? (bolts ? 'cups' : 'bolts') : undefined;
   }
 
   private *goes(): Generator<undefined, void> {

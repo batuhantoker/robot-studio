@@ -12,8 +12,8 @@ export interface Craft {
   /** Whether it can be done to a car as that is now, and hasn't been yet. */
   wants(car: Good, i: number): boolean;
   did(car: Good, i: number): void;
-  /** Why cars like this one want none of it. */
-  lacks(car: Good): string;
+  /** Why cars like this one want nothing of what an arm gets to. */
+  lacks(car: Good, own: readonly number[]): string;
   /** About how long an arm takes for it, with the way there (s), where it is set to go `speed` times as fast as usual. */
   time(i: number, speed: number): number;
 }

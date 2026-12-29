@@ -32,7 +32,9 @@ interface Short {
   lacks?: Lack;
 }
 
-const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = { nozzle: 'Glass needs a glue nozzle near the robot.' };
+const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = {
+  nozzle: 'Glass needs a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'Panels need a robot with a panel gripper.',
+};
 
 const percent = (share: number): string => `${Math.floor(100 * share)}%`;
 
@@ -46,7 +48,7 @@ function short(plant: Plant, id: string): Short[] {
 /** On a car every spot, stroke and panel counts. */
 function shortOnCars(plant: Plant, id: string): Short[] {
   return plant.team.gets(id).filter(({ share }) => share < 1).map(({ does, share, of, lacks }) => ({
-    share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} panels get onto a car on `, { thing: id }, '.'] : [`Only ${percent(share)} of a car on `, { thing: id }, ` gets ${DONE[does][1]}.`],
+    share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} pieces get onto a car on `, { thing: id }, '.'] : [`Only ${percent(share)} of a car on `, { thing: id }, ` gets ${DONE[does][1]}.`],
   }));
 }
 

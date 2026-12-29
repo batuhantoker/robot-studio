@@ -51,11 +51,11 @@ export async function watched({ x, ...at }: ReturnType<typeof line>, seconds: nu
     each(plant, m.rides.flatMap((r) => plant.goods.get(r.good) ?? []), workers);
     touches.look();
     for (const { key, arm, q, held, says } of workers) {
-      const panel = held?.fixed && heldBar(arm, q, held, held.fixed), isPutOn = says.text.startsWith('Puts the');
+      const panel = held?.fixed && heldBar(arm, q, held, held.fixed), isPutOn = /^(Puts|Bolts) the/.test(says.text);
       for (const bar of [...arm.bars(q), ...(panel ? [{ ...panel, tool: true }] : [])]) for (const { from, to, wide } of bar.fine?.() ?? [bar]) for (const u of [0, 0.25, 0.5, 0.75, 1]) {
         const p = from.map((v, k) => v + u * (to[k] - v)) as [number, number, number], [px, py, pz] = p;
         if (isMoving && Math.abs(py) - wide < 0.95 && pz - wide < 2.1) wrong.add(`${key} is in the way`);
-        // A gun that welds reaches round the sheets, and a panel is put onto it.
+        // A gun that welds reaches round the sheets, a panel is put onto it, and a wheel into its arch.
         if (ride && !(bar.tool && (arm.welds || isPutOn)) && outside([px - x - stops[ride.stop], py, pz - RIDES]) < wide) wrong.add(`${key} touches the car: ${says.text}`);
         if (!bar.tool) for (const s of beside) if (offFrom(s, p) < wide) wrong.add(`${key} touches ${s.part}: ${says.text}`);
       }

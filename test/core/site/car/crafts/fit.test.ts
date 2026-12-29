@@ -51,8 +51,11 @@ describe('putting panels on', () => {
   });
 
   it('says why cars want none of them', () => {
-    const why = (...done: string[]) => FIT.lacks(car(done));
-    expect([why(...upTo('roof')), why(...upTo('tailgate')), why(...upTo('primed')), why(...upTo('painted'))])
+    const why = (own: PanelId[], ...done: string[]) => FIT.lacks(car(done), own.map((what) => PIECES.indexOf(what))), doors: PanelId[] = ['door-front-left', 'bonnet'], bare = upTo('welded');
+    expect([why(doors, ...upTo('roof')), why(doors, ...upTo('tailgate')), why(doors, ...bare, 'primed'), why(doors, ...bare, 'painted-red')])
       .toEqual(['Cars aren’t welded yet', 'Cars have their panels already', 'Cars are primed already', 'Cars are painted already']);
+    // What goes on after the paint isn't too late then.
+    expect([why(['wheel-rear-left'], ...upTo('checked')), why(['windows-left'], ...bare, 'painted-red'), why(['roof'], 'floor'), why(['side-left'])])
+      .toEqual(['Cars have their wheels already', 'Cars have no doors yet', 'Cars have no sides yet', 'Cars have no floor yet']);
   });
 });

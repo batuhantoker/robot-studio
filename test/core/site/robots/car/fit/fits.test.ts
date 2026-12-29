@@ -15,7 +15,7 @@ import { Ways } from '@/core/site/robots/car/ways';
 import { carriedTo, frameOf } from '@/core/site/robots/moves/held';
 import { Planner } from '@/core/site/robots/work/planner';
 import { Plant } from '@/core/site/run/plant';
-import { CUPS, bigArm } from '../../../../../support/site/car/big';
+import { CUPS, JAWS, bigArm } from '../../../../../support/site/car/big';
 import { item, site } from '../../../../../support/site/made';
 
 const FOOT = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, LEFT: PanelId[] = ['door-front-left', 'door-rear-left', 'bonnet'];
@@ -76,9 +76,14 @@ describe('a panel that it can’t put on', () => {
   it.each<[string, PanelId, Parameters<typeof fits>[1]]>([
     ['holds', 'wheel-front-left', {}], ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, { ...CUPS, gives: 1e-4 }) }],
     ['heavy', 'door-front-left', { arm: { ...bigArm(FOOT, 0.6, undefined, CUPS), lifts: 16 } }],
-    ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['car', 'door-rear-right', {}],
+    ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, JAWS) }], ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['car', 'door-rear-right', {}],
   ])('is told by why: %s (%s)', (why, what, set) => {
     const { plan } = fits([what], set);
     expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what, why }]]);
+  });
+
+  it('is told by what it lacks where that is another tool', () => {
+    const jaws = { arm: bigArm(FOOT, 0.6, undefined, JAWS) }, lacks = (what: PanelId, set = {}) => fits([what], set).plan.lacks;
+    expect([lacks('wheel-front-left'), lacks('door-front-left', jaws), lacks('windscreen'), lacks('door-rear-right')]).toEqual(['bolts', 'cups', 'nozzle', undefined]);
   });
 });

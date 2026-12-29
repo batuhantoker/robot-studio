@@ -4,7 +4,7 @@ import { type Stretch, off, piece } from '@/core/site/car/body/path';
 import { WHEEL } from '@/core/site/car/body/surface';
 import { ACROSS, WINDOWS } from '@/core/site/car/lines/across';
 import { CORNERS, LINES, arch } from '@/core/site/car/lines/side';
-import { PANELS, type PanelId } from '@/core/site/car/panels';
+import { PANELS, type PanelId, isWheel } from '@/core/site/car/panels';
 import { drawCar } from '@/scene/site/goods/car/draw';
 import { straight } from '@/scene/site/goods/car/sheet/net';
 import { Sheets } from '../../../../support/site/sheets';
@@ -50,10 +50,13 @@ it('lays the roof on the sides in a channel, without a gap to look through', () 
 /** Those that are welded or bolted lie on each other. */
 const JOINED = new Set(['floor side-left', 'floor side-right', 'roof side-left', 'roof side-right', 'door-front-left windows-left', 'door-front-right windows-right']);
 
+/** The five studs of a hub reach into its wheel. */
+const isStud = (a: PanelId, b: PanelId, { x, z }: THREE.Vector3) => a === 'floor' && isWheel(b) && [WHEEL.front, WHEEL.rear].some((at) => Math.hypot(x - at, z - WHEEL.z) < WHEEL.nuts + 0.01);
+
 it('lets no panel run through another', () => {
   const ids = Object.keys(PANELS) as PanelId[], crossed: string[] = [];
   for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) {
-    const deep = JOINED.has([a, b].sort().join(' ')) ? 0.0025 : 0.001, places = [...sheets(a).through(sheets(b), deep), ...sheets(b).through(sheets(a), deep)];
+    const deep = JOINED.has([a, b].sort().join(' ')) ? 0.0025 : 0.001, places = [...sheets(a).through(sheets(b), deep), ...sheets(b).through(sheets(a), deep)].filter((p) => !isStud(a, b, p));
     if (places.length) crossed.push(`${a} and ${b} at ${places[0].toArray().map((v) => v.toFixed(3)).join(' ')}`);
   }
   expect(crossed).toEqual([]);

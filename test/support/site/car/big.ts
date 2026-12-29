@@ -16,6 +16,8 @@ const I = identityTransform(), DEG = Math.PI / 180;
 const WIDE = 0.12, OPEN = 0.06;
 /** Six cups on springs, as on the panel gripper of such an arm. */
 export const CUPS: Grip = { min: 0, max: 0.12, takes: 'top', cups: [-1, 1].flatMap((j) => [-1, 0, 1].map((i): [number, number, number] => [0.324 * i, 0.12 * j, 0.048])), gives: 0.054 };
+/** Three jaws with nut runners between them, for wheels. */
+export const JAWS: Grip = { min: 0.62, max: 0.636, takes: 'three', deep: 0.105, bolts: true };
 
 /** Where each joint is from the one before (m), what it turns about, and how far (degrees). */
 const JOINTS: [at: Vec3, axis: Vec3, least: number, most: number][] = [

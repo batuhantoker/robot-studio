@@ -48,6 +48,6 @@ describe('painting a body', () => {
   });
 
   it('says why cars want none of it', () => {
-    expect([car('welded'), car('painted')].map(PAINT.lacks)).toEqual(['Cars aren’t primed yet', 'Cars are painted already']);
+    expect([car('welded'), car('painted')].map((c) => PAINT.lacks(c, []))).toEqual(['Cars aren’t primed yet', 'Cars are painted already']);
   });
 });

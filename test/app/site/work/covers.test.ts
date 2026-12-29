@@ -28,4 +28,5 @@ it('are others than the gun that takes sheets from both sides', () => {
   expect(EFFECTOR_LIST.filter(({ kind }) => opens(kind)).map(({ kind }) => kind)).toEqual(['weld_gun']);
   expect(opens('weld_gun')).toBeCloseTo(0.06, 2);
   expect([wearsOf('weld_gun'), wearsOf('sander')?.does, wearsOf('torch'), wearsOf(null)]).toEqual([{ does: 'weld' }, 'sand', null, null]);
+  expect([wearsOf('panel_gripper'), wearsOf('wheel_gripper')]).toEqual([{ does: 'fit' }, { does: 'fit', wheels: true }]);
 });

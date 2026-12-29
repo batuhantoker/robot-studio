@@ -31,7 +31,7 @@ export interface Task {
   readonly share: number;
   readonly gets: number;
   /** What it would take to get to more, unless that is another place or a larger arm. */
-  readonly lacks?: 'nozzle';
+  readonly lacks?: 'nozzle' | 'bolts' | 'cups';
 }
 
 /** A car that stands there, at which stop, and which stand of all that is. */
@@ -109,7 +109,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
     const { craft } = this, isDone = this.worked === car.id, isIdle = !isDone && !own.some(({ i }) => craft.wants(car, i));
     this.through = n;
     if (!isLast) return;
-    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(car)] : [0, ''];
+    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(car, own.map(({ i }) => i))] : [0, ''];
     if (isDone) this.plant.tally.did(this.key);
   }
 

@@ -1,6 +1,7 @@
 /** Puts panels on cars for a robot that hasn't come yet while a stage is run ahead. It takes one off its hanger and has it on the car in the same moment, so that nothing is on the way when the robot comes. */
 import { FIT, PIECES } from '../../../car/crafts/fit';
 import { isPane } from '../../../car/joints/glue';
+import { isWheel } from '../../../car/panels';
 import { type Cars, standing } from '../../../car/places/cars';
 import type { Good } from '../../../goods';
 import { say } from '../../../people/jobs/words';
@@ -26,7 +27,8 @@ export class ByFit {
   /** What it is at. */
   private now: { car: Good; i: number } | null = null;
 
-  constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly feet: Feet) {}
+  /** `bolts` for one that puts wheels on, and nothing else. */
+  constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly feet: Feet, private readonly bolts = false) {}
 
   get mate(): Mate {
     return { does: 'fit', gets: this.pieces.length > 0, through: this.through, clear: true };
@@ -60,10 +62,10 @@ export class ByFit {
   ends(): void {}
 
   private get pieces(): { i: number; stop: number }[] {
-    const { plant: { layout }, key, set: { on, from }, feet } = this, { all, me } = feet(), at = all[me];
+    const { plant: { layout }, key, set: { on, from }, feet, bolts } = this, { all, me } = feet(), at = all[me];
     if (!at || isShared(layout, from, key)) return [];
     const hasGlue = !!nozzleBy(layout, [at.x, at.y, 0], FAR);
-    return piecesOf(layout, on, feet).filter(({ i }) => hasGlue || !isPane(PIECES[i]));
+    return piecesOf(layout, on, feet).filter(({ i }) => isWheel(PIECES[i]) === bolts && (hasGlue || !isPane(PIECES[i])));
   }
 
   /** The car that stands there, what it wants of this one, and whether nothing of that falls to a later stop. */

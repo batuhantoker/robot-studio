@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Cars } from '@/core/site/car/places/cars';
 import type { Fitter } from '@/core/site/robots/car/fit/fitter';
 import { Plant } from '@/core/site/run/plant';
+import { BOLTS, type Wears } from '@/core/site/surface/tools';
 import type { Item, Settings, Site } from '@/core/site/types';
 import { staffed } from '../../../../../support/site/arms';
 import { chain, item, site } from '../../../../../support/site/made';
@@ -56,6 +57,20 @@ describe('somebody who stands in for a robot that puts panels on', () => {
     };
     expect([done(30, nozzle), done(60, nozzle), done(30)]).toEqual([[], ['windscreen'], []]);
     expect(done(60, { ...nozzle, at: { ...nozzle.at, y: nozzle.at.y + 3 } })).toEqual([]);
+  });
+
+  it('puts wheels on with the tool for them, and with that nothing else', () => {
+    const done = (tool: Wears, brings: string) => {
+      const hung = { ...THINGS.at(-1)!, set: { brings } }, plant = new Plant({ ...site(...LINE, hung), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site);
+      plant.team.wears = () => tool;
+      let gets = false;
+      plant.team.standsIn(() => {
+        for (let t = 0; t < 60; t += 1 / 30) plant.advance(1 / 30);
+        [{ gets }] = plant.team.crew('carline-1');
+      });
+      return [gets, plant.tally.of('main').parts > 0];
+    };
+    expect([done(BOLTS, 'wheels-left'), done({ does: 'fit' }, 'wheels-left'), done(BOLTS, 'left')]).toEqual([[true, true], [false, false], [false, false]]);
   });
 
   it('has each panel on its hanger or on the car whenever it is done, for the robot to go on', () => {

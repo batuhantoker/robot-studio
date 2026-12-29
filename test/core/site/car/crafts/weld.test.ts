@@ -41,6 +41,6 @@ describe('welding a body', () => {
   it('says why cars want none of it', () => {
     const shut = car('roof');
     shut.done.push('door-front-left');
-    expect([car('floor'), shut, car('welded')].map(WELD.lacks)).toEqual(['Cars have no roof yet', 'Cars have their doors on already', 'Cars are welded already']);
+    expect([car('floor'), shut, car('welded')].map((c) => WELD.lacks(c, []))).toEqual(['Cars have no roof yet', 'Cars have their doors on already', 'Cars are welded already']);
   });
 });

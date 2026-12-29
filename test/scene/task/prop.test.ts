@@ -10,12 +10,12 @@ beforeAll(() => {
   (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => noop }) };
 });
 
-const KINDS: TaskObjectKind[] = ['block', 'can', 'carton', 'plate', 'tomato', 'pumpkin'];
+const KINDS: TaskObjectKind[] = ['block', 'can', 'carton', 'plate', 'tomato', 'pumpkin', 'wheel'];
 
 describe('an object to pick up', () => {
   it('fills the size it is planned with, and no more', () => {
     for (const kind of KINDS) {
-      const size: [number, number, number] = kind === 'plate' ? [0.12, 0.09, 0.014] : kind === 'carton' ? [0.14, 0.11, 0.09] : [0.08, 0.08, 0.066];
+      const size: [number, number, number] = kind === 'plate' ? [0.12, 0.09, 0.014] : kind === 'carton' ? [0.14, 0.11, 0.09] : kind === 'wheel' ? [0.62, 0.62, 0.2] : [0.08, 0.08, 0.066];
       const prop = new TaskProp();
       prop.set({ kind, label: kind, size, hold: 0.08, open: 0.1, graspZ: 0.02 });
       const drawn = new THREE.Box3().setFromObject(prop.group, true).getSize(new THREE.Vector3());

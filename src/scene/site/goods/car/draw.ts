@@ -5,7 +5,7 @@ import { PANELS, type PanelId } from '../../../../core/site/car/panels';
 import { inOrder, panelsOn } from '../../../../core/site/car/steps';
 import { merged } from '../../shapes';
 import { bead, spots } from './joints';
-import { BLACK, BURNT, GLOSS, GLUEY, RIM, TYRE, belowOf, glazing, light, skinOf } from './looks';
+import { BLACK, BURNT, GLOSS, GLUEY, HUB, RIM, TYRE, belowOf, glazing, light, skinOf } from './looks';
 import { doorFront, doorRear } from './panels/doors';
 import { floor } from './panels/floor';
 import { windowRear, windows, windscreen } from './panels/glass';
@@ -71,7 +71,7 @@ const LEFT = {
 } satisfies Record<string, Draw>;
 
 const DRAWN: Record<PanelId, Draw> = {
-  floor: laid((done) => floor(skinOf(done), belowOf(done))),
+  floor: laid((done) => floor(skinOf(done), belowOf(done), HUB())),
   'side-left': LEFT.side,
   'side-right': flipped(LEFT.side),
   roof: laid((done) => roof(skinOf(done))),

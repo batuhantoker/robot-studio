@@ -1,7 +1,7 @@
 /** A panel as bars that lie on its sheet: the room of its box that it really takes up, however it is bent. */
 import type { Vec3 } from '../../math/linear/vec';
 import { outside } from './body/surface';
-import { PANELS, type PanelId } from './panels';
+import { PANELS, type PanelId, isWheel } from './panels';
 
 /** In the panel's own frame, with round ends, and half as thick as that (m). */
 interface Rod {
@@ -27,7 +27,7 @@ const known = new Map<PanelId, Bars>();
 function isIn(what: PanelId, [x, y, z]: Vec3, far: number): boolean {
   const { at, size } = PANELS[what];
   if (what === 'floor') return true;
-  if (what.startsWith('wheel')) return Math.hypot(x, z - size[2] / 2) < size[0] / 2;
+  if (isWheel(what)) return Math.hypot(x, z - size[2] / 2) < size[0] / 2;
   const out = outside([x + at[0], y + at[1], z + at[2]]);
   return out < far && out > -far - (what.startsWith('win') ? GLASS : DEEP);
 }

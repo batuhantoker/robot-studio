@@ -98,11 +98,11 @@ describe('a stage where robots work on cars', () => {
     expect(after(20, welder(1), welder(-1))).toBe('The first car is on its way.');
   });
 
-  it('says how many panels get onto it', () => {
+  it('says how many pieces get onto it', () => {
     const panels = item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings: 'left' }), at = { x: x + 2, y: 2.2, yaw: -Math.PI / 2 };
     const plant = staffed([...LINE, panels], { at, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
     runs(plant, 40);
     expect(plant.team.gets('carline-1')).toEqual([{ does: 'fit', share: expect.any(Number), of: 3 }]);
-    expect(said(plant)).toMatch(/^Only [12] of 3 panels get onto a car on \[Car line\]\. Another place/);
+    expect(said(plant)).toMatch(/^Only [12] of 3 pieces get onto a car on \[Car line\]\. Another place/);
   });
 });

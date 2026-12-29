@@ -99,8 +99,8 @@ describe('where cars want something else', () => {
   it('leaves cars alone that want nothing of it, which go on, and says why once that isn’t just one', () => {
     const plant = one({ what: 'painted' }), heard = new Set<string>();
     runs(plant, 80, () => void heard.add(says(plant)));
-    expect([robot(plant).held, says(plant), plant.on('hangers-1').some((g) => g.by), plant.tally.of('main').parts]).toEqual([null, 'Cars are painted already', false, 0]);
-    expect([...heard].slice(-2)).toEqual(['Waits for the next car', 'Cars are painted already']);
+    expect([robot(plant).held, says(plant), plant.on('hangers-1').some((g) => g.by), plant.tally.of('main').parts]).toEqual([null, 'Cars have their panels already', false, 0]);
+    expect([...heard].slice(-2)).toEqual(['Waits for the next car', 'Cars have their panels already']);
     expect(place(plant).n).toBeGreaterThan(3);
   });
 });

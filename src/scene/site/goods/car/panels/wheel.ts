@@ -1,4 +1,4 @@
-/** A wheel: tyre, rim with ten spokes in pairs, and its nuts. Its outer side looks along +y, its middle is at 0. */
+/** A wheel: tyre, rim with ten spokes in pairs, and its nuts. Its outer side looks along +y, its middle is at 0. And the hub that it is bolted to. */
 import type * as THREE from 'three';
 import type { Vec3 } from '../../../../../core/math/linear/vec';
 import { WHEEL } from '../../../../../core/site/car/body/surface';
@@ -26,4 +26,15 @@ export function wheel(tyre: THREE.Material, rim: THREE.Material, black: THREE.Ma
   turned(r, { line: [[0, H - 0.06, 0.35], [0.062, H - 0.06, 0.4], [0.062, H - 0.036], [0.05, H - 0.03], [0.03, H - 0.028], [0.028, H - 0.024], [0, H - 0.024]], at, axis, sides: 16 });
   for (const u of even(5).slice(1)) turned(b, { line: [[0.008, H - 0.034], [0.008, H - 0.026], [0, H - 0.026]], at: [WHEEL.nuts * Math.cos(2 * Math.PI * u), 0, WHEEL.nuts * Math.sin(2 * Math.PI * u)], axis, sides: 6, sharp: true });
   return [t.mesh(tyre), r.mesh(rim), b.mesh(black)];
+}
+
+/** A brake disc with the axle behind it and five studs before it, which reach into the wheel. */
+export function hub(s: Sheet, x: number, side: number): void {
+  const at: Vec3 = [x, 0, WHEEL.z], axis: Vec3 = [0, side, 0];
+  turned(s, { line: [[0.05, 0.47, 0.5], [0.05, 0.685, 0.6]], at, axis, sides: 12 });
+  turned(s, { line: [[0.05, 0.685, 0.6], [0.135, 0.685, 0.6], [0.135, 0.707, 0.8], [0.075, 0.707, 0.7], [0.07, 0.732, 0.8], [0, 0.732, 0.9]], at, axis, sides: 28, sharp: true });
+  for (const u of even(5).slice(1)) {
+    const [far, high] = [Math.cos(2 * Math.PI * u), Math.sin(2 * Math.PI * u)].map((v) => WHEEL.nuts * v);
+    turned(s, { line: [[0.007, 0.732, 0.6], [0.007, 0.785, 0.9], [0, 0.787, 0.9]], at: [x + far, 0, WHEEL.z + high], axis, sides: 5 });
+  }
 }

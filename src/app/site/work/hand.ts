@@ -46,7 +46,7 @@ function atWork(s: RobotSession): (Limb & { rig: EffectorRig; limb?: number }) |
 export function handOf(session: RobotSession, at: Transform): Hand | string {
   const on = atWork(session), { collision } = session;
   if (!on) return session.rigs.some((r) => r && r.kind !== 'flange') ? 'Its tool can’t do that' : 'Has no tool to work with';
-  const { chain, home, rig, limb, expand } = on, { grip, run } = rig, wide = weldsOf(rig), covers = coversOf(rig) ?? undefined, isFine = !!(covers || wide), stands = isFine || grip?.takes === 'top', whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
+  const { chain, home, rig, limb, expand } = on, { grip, run } = rig, wide = weldsOf(rig), covers = coversOf(rig) ?? undefined, isFine = !!(covers || wide), stands = isFine || grip?.takes === 'top' || !!grip?.bolts, whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
   const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
   if (!ready) return 'Can’t point its tool straight down';

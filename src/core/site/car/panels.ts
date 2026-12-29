@@ -55,3 +55,6 @@ export const PANELS = {
 } satisfies Record<string, Panel>;
 
 export type PanelId = keyof typeof PANELS;
+
+/** These are bolted on, and cups don't hold them. */
+export const isWheel = (what: string): boolean => what.startsWith('wheel-');

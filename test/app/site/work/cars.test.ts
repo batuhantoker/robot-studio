@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
 import { PANELS, type PanelId } from '@/core/site/car/panels';
 import { RIDES } from '@/core/site/car/places/size';
-import { colourOf } from '@/core/site/car/steps';
+import { colourOf, upTo } from '@/core/site/car/steps';
 import type { Good } from '@/core/site/goods';
 import type { AtCar } from '@/core/site/robots/car/at-car';
 import { carriedTo } from '@/core/site/robots/moves/held';
@@ -42,7 +42,7 @@ describe.skipIf(!pack)('two robots at a car', () => {
   function placed() {
     const off: number[] = [], last = new Map<string, Vec3>();
     const look = (plant: Plant, cars: readonly Good[], crew: readonly AtCar[]) => {
-      for (const { key, arm, q, held, says } of crew) if (held?.fixed && says.text.startsWith('Puts the')) {
+      for (const { key, arm, q, held, says } of crew) if (held?.fixed && /^(Puts|Bolts) the/.test(says.text)) {
         const { p, R } = carriedTo(arm, q, held.fixed), { at } = PANELS[held.good.what as PanelId], far = cars.map((car) => plant.poseOf(car)).map(({ x, y }) => norm(sub(p, [x + at[0], y + at[1], RIDES + at[2]])));
         if (norm(sub(p, last.get(key) ?? [0, 0, 0])) < 1e-9) off.push(Math.min(...far), norm(sub([R[0], R[4], R[8]], [1, 1, 1])));
         last.set(key, p);
@@ -79,6 +79,23 @@ describe.skipIf(!pack)('two robots at a car', () => {
     expect(whole.size).toBe(2);
     expect([...whole.values()][0]).toBeLessThan(115);
     expect(off.length).toBeGreaterThan(300);
+    expect(Math.max(...off)).toBeLessThan(1e-3);
+  });
+
+  it('bolt its wheels on, the front one and the rear one of each side from one stop', async () => {
+    const whole = new Map<string, number>(), { off, look } = placed(), said = new Set<string>();
+    const feet = ['left', 'right'].map((side): Foot => ({ entry, at: [-0.05, side === 'left' ? 2.4 : -2.4], set: { tool: 'wheel_gripper' }, brings: { what: `wheels-${side}`, at: [-2.2, 1.8] } }));
+    const { wrong, workers } = await watched(line('bumper-rear', {}, feet), 200, (plant, cars, crew) => {
+      for (const { id, done } of cars) if (upTo('wheel-rear-right').every((what) => done.includes(what) || what === 'painted') && !whole.has(id)) whole.set(id, plant.time);
+      for (const { says } of crew) said.add(says.text);
+      look(plant, cars, crew);
+    });
+    expect(wrong).toEqual([]);
+    expect(workers.map((w) => w.gets)).toEqual([{ all: 2, some: 2 }, { all: 2, some: 2 }]);
+    expect([...said]).toEqual(expect.arrayContaining(['Takes the front left wheel', 'Bolts the rear right wheel on']));
+    expect(whole.size).toBe(3);
+    expect([...whole.values()][0]).toBeLessThan(70);
+    expect(off.length).toBeGreaterThan(1000);
     expect(Math.max(...off)).toBeLessThan(1e-3);
   });
 });

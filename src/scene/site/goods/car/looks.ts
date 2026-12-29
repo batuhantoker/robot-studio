@@ -19,6 +19,8 @@ export const BLACK = () => paint('#17191c', 0.62);
 export const GLOSS = () => paint('#0d0f12', 0.12, 0.1);
 export const TYRE = () => paint('#1b1c1e', 0.88);
 export const RIM = () => paint('#b9bec5', 0.3, 0.8);
+/** Turned steel that has to stay clean. */
+export const HUB = () => paint('#90969d', 0.36, 0.8);
 /** Where a spot has been welded: burnt a little darker. */
 export const BURNT = () => paint('#4b4e55', 0.5, 0.4);
 export const GLUEY = () => paint('#0b0c0d', 0.35);

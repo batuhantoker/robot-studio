@@ -2,6 +2,7 @@
 import { FIT } from '../../../car/crafts/fit';
 import type { Hangers } from '../../../car/hangers/conveyor';
 import { isGlued, isPane, lays } from '../../../car/joints/glue';
+import { isWheel } from '../../../car/panels';
 import { out } from '../../../frames';
 import type { Good } from '../../../goods';
 import { nameOf, say } from '../../../people/jobs/words';
@@ -14,9 +15,9 @@ import { type Nozzle, nozzleBy } from './glued';
 import { Handler, OPENS, wordOf } from './handler';
 import { broughtBy, isShared, piecesOf } from './shares';
 
-/** It holds a panel in its place until that is fixed (s). */
-const HOLDS = 3;
-const NEEDS = { nozzle: 'Needs a glue nozzle near it' };
+/** It holds a panel in its place until that is fixed, and a wheel until all its nuts are tight (s). */
+const HOLDS = 3, BOLTS = 6;
+const NEEDS = { nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for panels' };
 
 export class Fitter extends Handler {
   readonly craft = FIT;
@@ -116,7 +117,7 @@ export class Fitter extends Handler {
     if (fit && wanted.length && this.hangsBack(fit, good)) return;
     // With that in its hand there is nothing it can do for this one.
     if (stands && wanted.length) this.through = stands.n;
-    const why = () => (lacks && isPane(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get the ${wordOf(good)} to ${nameOf(layout, on)}`));
+    const why = () => (lacks === 'nozzle' && isPane(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get the ${wordOf(good)} to ${nameOf(layout, on)}`));
     this.idles(fit ? this.waiting : why(), fit?.off);
   }
 
@@ -125,10 +126,14 @@ export class Fitter extends Handler {
     [this.isBringing, this.onto, this.says] = [false, { car, i: fit.i }, say('works', `Puts the ${wordOf(good)} on`)];
     // The hanger that it came from isn't needed any more, if it is still there.
     if (!plant.on(from).some((g) => plant.free(g))) plant.tell(from, 'next');
-    this.sets(fit.in, fit.there, () => this.waits(HOLDS, () => {
-      this.isOn();
-      this.waits(OPENS, () => void this.starting(fit.out, fit.before, () => this.thinks()), max);
-    }));
+    this.sets(fit.in, fit.there, () => {
+      const bolts = isWheel(good.what);
+      if (bolts) this.says = say('works', `Bolts the ${wordOf(good)} on`);
+      this.waits(bolts ? BOLTS : HOLDS, () => {
+        this.isOn();
+        this.waits(OPENS, () => void this.starting(fit.out, fit.before, () => this.thinks()), max);
+      });
+    });
   }
 
   /** The car has it now. */

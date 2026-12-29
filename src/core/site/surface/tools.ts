@@ -11,9 +11,10 @@ const TOOLS: Partial<Record<EffectorKind, Covers>> = { sander: by('sander', 'san
 /** Null for a tool that does nothing to a part all over. */
 export const coversBy = (kind: EffectorKind | null | undefined): Covers | null => (kind && TOOLS[kind]) || null;
 
-/** What a tool does to what stands still before it: all over, spot by spot, or by putting panels on. */
-export type Wears = Covers | Readonly<{ does: 'weld' | 'fit' }>;
+/** What a tool does to what stands still before it: all over, spot by spot, or by putting panels on, or wheels. */
+export type Wears = Covers | Readonly<{ does: 'weld' | 'fit'; wheels?: true }>;
 export const FITS: Wears = { does: 'fit' };
+export const BOLTS: Wears = { does: 'fit', wheels: true };
 export const WELDS: Wears = { does: 'weld' };
-const ONTO: Partial<Record<EffectorKind, Wears>> = { weld_gun: WELDS, suction: FITS, vacuum_pad: FITS, panel_gripper: FITS, magnet: FITS };
+const ONTO: Partial<Record<EffectorKind, Wears>> = { weld_gun: WELDS, suction: FITS, vacuum_pad: FITS, panel_gripper: FITS, magnet: FITS, wheel_gripper: BOLTS };
 export const wearsOf = (kind: EffectorKind | null | undefined): Wears | null => coversBy(kind) ?? ((kind && ONTO[kind]) || null);
