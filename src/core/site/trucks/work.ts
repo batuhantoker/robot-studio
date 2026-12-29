@@ -107,11 +107,13 @@ function takes(now: Trucker): void {
     m.asks = '';
     return void (m.say = makesWay(now, now.it.set.pace) ? waysFor(now) : docks.length ? TAKEN : NO_DOCK);
   }
-  const got = heads(now, free.includes(m.dock) ? [m.dock] : free, m.load ? 'Takes it to the lorry' : 'Gets the next pallet');
+  const own = free.includes(m.dock) ? m.dock : '', got = heads(now, own && m.stuck < PATIENT ? [own] : free, m.load ? 'Takes it to the lorry' : 'Gets the next pallet');
   // The one it can get to is another truck's just now.
   if (got === 'none' && free.length < docks.length) m.say = TAKEN;
-  m.dock = m.way?.to ?? (got === 'there' ? m.in : '');
-  if (m.way && leftOf(m.way) < OPENS) around.tell(m.dock, 'open');
+  const { way } = m, isShut = mates(now).some(([id, o]) => id === m.asks && o.stays === now.id);
+  // It stays its own while it waits or makes way for somebody: it would go from one to the other for ever.
+  m.dock = way?.to || (got === 'there' ? m.in : got === 'none' || isShut || m.t > LEFT ? '' : own);
+  if (way?.to && leftOf(way) < OPENS) around.tell(way.to, 'open');
   if (got === 'there') does(now, 'changes');
 }
 
@@ -177,7 +179,7 @@ const WORK: Record<Does, (now: Trucker) => void> = {
 
 /** The door is held open until it is out; then the next truck may come. */
 function leaves({ m, around }: Trucker): void {
-  const { way } = m, isOut = way ? way.from?.of !== m.dock || way.leg > 0 || way.s > way.comes + LEAVES : !m.berth;
+  const { way } = m, isOut = way ? way.from?.of !== m.dock || way.leg > 0 || way.s > way.comes + LEAVES : m.berth?.of !== m.dock;
   around.tell(m.dock, isOut ? 'shut' : 'open');
   if (isOut) m.dock = '';
 }

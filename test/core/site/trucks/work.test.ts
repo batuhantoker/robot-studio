@@ -93,6 +93,37 @@ describe('a truck', () => {
     expect([[...told], ...watch.wrong]).toEqual([[`${DOCK} `, 'out ', 'out truck-2']]);
   });
 
+  it('keeps the dock it has set off for while it makes way for somebody', () => {
+    const far = item('dock-2', -12, 0, Math.PI), second = item('pallet-2', -7, 3, 0, OUT), { plant, watch, m } = on(item(P, -3, -1.5, 0.3, OUT), second, ...DOCKED, far, item('truck-2', -7, -6, 0)), other = memoryOf(plant, 'truck-2'), had = new Set<string>(), made = new Set<string>();
+    fill(plant, P, 'carton');
+    let since = Infinity;
+    watch.run(100, () => {
+      if (m.does !== 'takes' || !m.load) return;
+      if (since === Infinity && m.dock) since = plant.time;
+      if (m.yields) made.add(m.yields);
+      if (plant.time > since) had.add(m.dock);
+      // As if the other one wanted to go through where it is just now.
+      if (plant.time > since + 6 && plant.time < since + 12) Object.assign(other, { asks: TRUCK, wants: [{ ...placeOf(plant, TRUCK), r: 0.4 }] });
+      if (plant.time > since + 6 && !made.size) [m.speed, m.stuck] = [0, 1];
+    });
+    expect([[...made], [...had], watch.changed, ...watch.wrong]).toEqual([['truck-2'], [DOCK], 1]);
+  });
+
+  it.each([['is held up on the way there', 30], ['finds one that can’t make way for it parked in the only way', 13]])('goes to another dock if it %s', (_, x) => {
+    // The near one is at the end of a passage in which no truck can turn.
+    const wall = { height: '2', door: 'none' }, fences = [1, -1].map((s) => item(`fence-${s > 0 ? 1 : 2}`, 0, 0, 0, wall, [[0, s * 0.9], [20.4, s * 0.9], [20.4, s * 9], [0, s * 9], [0, s * 0.9]]));
+    const { plant, watch, m } = on(item(P, -3, 0, 0, OUT), item(TRUCK, -3, -4, 0), item('truck-2', x, 0, 0), ...fences, item(DOCK, 21, 0), item('dock-2', -30, 0, Math.PI)), other = memoryOf(plant, 'truck-2'), docks: string[] = [];
+    fill(plant, P, 'carton');
+    watch.run(160, () => {
+      if (m.does !== 'takes' || !m.load) return;
+      // Either another one comes to stand before it, or parked there while it made way for somebody.
+      if (x > 20 && placeOf(plant, TRUCK).x > 1) Object.assign(other, { at: { x: 13 - x, y: 0, yaw: 0 }, way: null, speed: 0 });
+      if (x < 20 && !docks.length) m.dock = DOCK;
+      if (m.dock && docks.at(-1) !== m.dock) docks.push(m.dock);
+    });
+    expect([docks, watch.changed]).toEqual([[DOCK, 'dock-2'], 1]);
+  });
+
   it('says so where there is no dock, or no way to one', () => {
     const [, truck] = DOCKED, wall = item('fence-1', 0, 0, 0, { height: '2', door: 'none' }, [[1, -6], [1, 6], [9, 6], [9, -6], [1, -6]]);
     const none = on(item(P, -3, -1.5, 0, OUT), truck, item(DOCK, 40, 0)), shut = on(item(P, -3, -1.5, 0, OUT), { ...truck, at: { x: -5, y: 2, yaw: 0 } }, DOCKED[0], wall);

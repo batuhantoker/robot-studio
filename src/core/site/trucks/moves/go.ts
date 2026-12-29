@@ -10,7 +10,7 @@ import { isOpen, routeTo } from '../ways/route';
 import { letsPass, makesWay } from './aside';
 import { type Driver, HOME, type Way, drives } from './drive';
 import { hereOf } from './here';
-import { type Going, HELD, SOMEBODY, STILL, crosses, restOf, roomOf, thereFor } from './mates';
+import { type Goer, type Going, HELD, SOMEBODY, STILL, crosses, leftOf, restOf, roomOf, thereFor } from './mates';
 
 /** 'looks' while it isn't its turn to look for a way yet, 'aside' while it makes way for another. */
 export type Arrival = 'goes' | 'there' | 'none' | 'waits' | 'looks' | 'aside';
@@ -50,6 +50,20 @@ function mayLook({ time, around: { layout } }: Going): boolean {
   if (looked.get(layout) === time) return false;
   looked.set(layout, time);
   return true;
+}
+
+/** Whether who is in its way won't get on before it does: somebody on foot, or another truck that stands there or waits for it. */
+function isHeld(now: Going): boolean {
+  if (!isTruck(now, now.m.met)) return true;
+  const { way, met } = now.around.memory(now.m.met) as Goer;
+  return now.m.stuck > HELD && (!way || met === now.id);
+}
+
+/** Whether another truck is on its way out of the way of this one. */
+function getsOut(now: Going, id: string): boolean {
+  if (!isTruck(now, id)) return false;
+  const { yields, way } = now.around.memory(id) as Goer;
+  return yields === now.id && !!way;
 }
 
 /** Asks the first one that stands on a line to make way for it, or whoever is in its way where it is. */
@@ -103,9 +117,16 @@ export function goes(now: Going, items: readonly string[], pace: number, on?: re
     drives(now, 0);
     return 'looks';
   }
+  // It doesn't move up while the other one gets out of its way.
+  if (leads && getsOut(now, m.asks)) {
+    m.after = m.asks;
+    drives(now, 0);
+    return 'waits';
+  }
   if (!leads || (m.stuck > HELD && time >= m.lost)) {
     const { met, stuck } = m, next = find(now, items, on);
-    if (next && next !== 'later') [m.way, m.stuck, m.speed] = [next, 0, 0];
+    // Another way is only worth it once it has stood there for as long as that takes longer.
+    if (next && next !== 'later' && (!leads || leftOf(next) - leftOf(m.way!) < pace * stuck)) [m.way, m.stuck, m.speed] = [next, 0, 0];
     // Who can't be gone round is asked to go, or waited for, and somebody on foot let past.
     else if (leads) {
       m.lost = Math.max(m.lost, time + AGAIN);
@@ -117,6 +138,6 @@ export function goes(now: Going, items: readonly string[], pace: number, on?: re
     }
   }
   if (m.asks && m.speed > STILL) m.asks = '';
-  else if (!m.asks && m.way && m.stuck > ASKS && m.met && !isTruck(now, m.met)) asks(now, m.way);
+  else if (!m.asks && m.way && m.stuck > ASKS && m.met && isHeld(now)) asks(now, m.way);
   return drives(now, pace) && items.includes(m.in) ? 'there' : 'goes';
 }
