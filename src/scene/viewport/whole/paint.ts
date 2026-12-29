@@ -57,5 +57,9 @@ export function canTell(m: THREE.Material): m is THREE.MeshStandardMaterial {
 /** What the table says of a paint, `ROW` numbers. */
 export function tell(m: THREE.MeshStandardMaterial, into: number[]): void {
   const { color: c, emissive: e, emissiveIntensity: glow } = m, { clearcoat = 0, clearcoatRoughness = 0, sheen = 0, sheenColor: s, sheenRoughness = 1 } = m as THREE.MeshPhysicalMaterial;
-  into.splice(0, ROW, c.r, c.g, c.b, m.roughness, m.metalness, clearcoat, clearcoatRoughness, m.opacity, e.r * glow, e.g * glow, e.b * glow, 0, sheen && s.r * sheen, sheen && s.g * sheen, sheen && s.b * sheen, sheenRoughness);
+  const put = (at: number, a: number, b: number, c: number, d: number) => ([into[at], into[at + 1], into[at + 2], into[at + 3]] = [a, b, c, d]);
+  put(0, c.r, c.g, c.b, m.roughness);
+  put(4, m.metalness, clearcoat, clearcoatRoughness, m.opacity);
+  put(8, e.r * glow, e.g * glow, e.b * glow, 0);
+  put(12, sheen && s.r * sheen, sheen && s.g * sheen, sheen && s.b * sheen, sheenRoughness);
 }

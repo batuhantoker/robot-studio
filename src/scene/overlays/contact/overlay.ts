@@ -53,6 +53,8 @@ export class GroundContactOverlay {
   private readonly ring = new Triangles(RESTING, 0.32);
   private readonly sunkFill = new Triangles(PALETTE.accent, 0.12);
   private readonly sunkRing = new Triangles(PALETTE.accent, 0.7);
+  /** What the marks were last worked out from: most robots stand still on theirs. */
+  private readonly known: number[] = [];
 
   constructor() {
     this.group.add(this.fill.mesh, this.ring.mesh, this.sunkFill.mesh, this.sunkRing.mesh);
@@ -61,6 +63,7 @@ export class GroundContactOverlay {
   /** Solids and floor in the holder's frame; `scale` is the robot's bounding radius. */
   update(list: Solid[], floor: number, scale: number): void {
     const tol = Math.max(0.001, scale * 0.004);
+    if (!this.isNews(list, floor, tol, scale)) return;
     const patches = footprints(list, floor, tol, scale * 0.01, 3 * tol);
     const fill: number[] = [], ring: number[] = [], sunkFill: number[] = [], sunkRing: number[] = [];
     const z = floor + scale * 0.0005;
@@ -74,5 +77,26 @@ export class GroundContactOverlay {
     this.ring.set(ring);
     this.sunkFill.set(sunkFill);
     this.sunkRing.set(sunkRing);
+  }
+
+  /** Whether anything near the floor has moved or changed its shape since the last look. */
+  private isNews(list: Solid[], floor: number, tol: number, scale: number): boolean {
+    const { known } = this;
+    let n = 0, news = false;
+    const look = (v: number) => {
+      news ||= known[n] !== v;
+      known[n++] = v;
+    };
+    look(floor);
+    look(scale);
+    for (const { mesh: { geometry, matrixWorld }, bound } of list) {
+      if (bound > floor + tol) break;
+      look(geometry.id);
+      look((geometry.attributes.position as THREE.BufferAttribute).version ?? 0);
+      for (let i = 0; i < 16; i++) look(matrixWorld.elements[i]);
+    }
+    news ||= known.length > n;
+    known.length = n;
+    return news;
   }
 }
