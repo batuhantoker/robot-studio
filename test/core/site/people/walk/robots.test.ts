@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { stuck } from '@/core/site/check/stuck';
+import { flat } from '@/core/site/frames';
 import { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';
-import { item, site } from '../../../../support/site/made';
+import { chain, item, site } from '../../../../support/site/made';
 import { lane } from '../rooms';
 import { PeopleWatch, memoryOf } from '../watch';
 
@@ -87,6 +89,17 @@ describe('a robot', () => {
     watch.run(20);
     expect([...watch.wrong]).toEqual([]);
     expect(plant.on('mill-1')).toHaveLength(1);
+  });
+
+  it('that is a truck they only wait for: it goes on by itself once it has put down the next pallet', () => {
+    const plant = new Plant(site(item('pallet-1', 0, 0, 0, { load: 'parcel', parcels: 1 }), ...chain(flat(-2, 2.6), ['belt-1', { length: 5 }], ['outfeed-1']), item('carrier-1', 0, 1.2, 0, { from: 'pallet-1', to: 'belt-1' }), item('truck-1', 4, -4), item('dock-1', 8, -4))), said = new Set<string>(), held = new Set<string>();
+    const watch = new PeopleWatch(plant).run(200, () => {
+      said.add(plant.says('carrier-1')!.text);
+      for (const { id } of stuck(plant)) held.add(id);
+    });
+    expect([...watch.wrong]).toEqual([]);
+    expect(said).toContain('Waits for the truck to pass');
+    expect(held).toEqual(new Set());
   });
 
   it('that comes at somebody who stands and works makes them step out of its way', () => {

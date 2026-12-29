@@ -27,9 +27,10 @@ function entryOf({ item: { at }, kind, it, solids }: Placed): { at: Spot; discs:
   return { at: { x, y, yaw: isLong ? yaw + Math.PI / 2 : yaw }, discs: along(door) };
 }
 
-/** The floor on the side of a way in that is shut in, or the smaller one of both; none where one gets round it. */
-function insideOf(floor: Floor, at: Spot): Set<number> {
+/** The floor on the side of a way in that is shut in, or the smaller one of both; none where one gets round it, or where it is `known` from another way in. */
+function insideOf(floor: Floor, at: Spot, known: ReadonlySet<number>): Set<number> {
   const sides = [OFF, -OFF].map((x) => { const p = out(at, flat(x)), seen = new Set([squareAt(p.x, p.y)]); return { seen, left: roomAt(floor, p.x, p.y) >= LEAST ? [[p.x, p.y]] : [] }; });
+  if (sides.some(({ seen: [first] }) => known.has(first))) return new Set();
   for (let n = 0; n < MANY; n++) for (const [i, { seen, left }] of sides.entries()) {
     const next = left.shift();
     if (!next) return seen;
@@ -49,8 +50,11 @@ const kept = new WeakMap<Layout, Cells>();
 function cellsOf(layout: Layout): Cells {
   let cells = kept.get(layout);
   if (!cells) {
-    const entries = [...layout.items.values()].map(entryOf).filter((e) => e !== null), shut = entries.flatMap((e) => e.discs), floor = withMore(floorOf(layout), shut);
-    kept.set(layout, (cells = { shut, inside: new Set(entries.flatMap((e) => [...insideOf(floor, e.at)])) }));
+    const entries = [...layout.items.values()].map(entryOf).filter((e) => e !== null), shut = entries.flatMap((e) => e.discs), inside = new Set<number>();
+    // Pallets come and go: a cell goes on behind one that stands in its way in.
+    const floor = withMore(floorOf({ ...layout, items: new Map([...layout.items].filter(([, { kind }]) => kind.id !== 'pallet')) }), shut);
+    for (const { at } of entries) for (const square of insideOf(floor, at, inside)) inside.add(square);
+    kept.set(layout, (cells = { shut, inside }));
   }
   return cells;
 }

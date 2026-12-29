@@ -5,8 +5,8 @@ import { READY, siteOf } from '@/core/site/ready/all';
 import type { Item, Path } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 
-const Q = Math.PI / 2, ring: Path = [[0, 0], [0, 4], [4, 4], [4, 0]];
-const fence = (door: string, path: Path = ring) => item('fence-1', 0, 0, 0, { door }, path), light = (width: number) => item('curtain-1', 2, 0, -Q, { width });
+const Q = Math.PI / 2, ring: Path = [[0, 0], [0, 4], [4, 4], [4, 0]], shut: Path = [...ring, [0, 0]];
+const fence = (door: string, path: Path = ring) => item('fence-1', 0, 0, 0, { door }, path), light = (width: number, n = 1, x = 2) => item(`curtain-${n}`, x, 0, -Q, { width });
 /** Whether each of some places is inside. */
 const inside = (items: Item[], ...at: [number, number][]) => { const on = layout(site(...items)); return at.map(([x, y]) => isInside(on, { x, y })); };
 
@@ -16,19 +16,23 @@ describe('a cell', () => {
   });
 
   it('is there with a door as its way in as well', () => {
-    const shut: Path = [[0, 0], [0, 4], [4, 4], [4, 0], [0, 0]];
     expect(inside([fence('swing', shut)], [2, 2], [2, -1.5], [6, 2])).toEqual([true, false, false]);
   });
 
   it('isn’t there where one gets round the light, or where nobody has a way in', () => {
     expect(inside([light(2)], [2, 1], [2, -1])).toEqual([false, false]);
     expect(inside([fence('none'), light(2)], [2, 2], [2, -1])).toEqual([false, false]);
-    expect(inside([fence('none', [...ring, [0, 0]])], [2, 2], [2, -1])).toEqual([false, false]);
+    expect(inside([fence('none', shut)], [2, 2], [2, -1])).toEqual([false, false]);
     expect(waysIn(layout(site(fence('none'))))).toEqual([]);
   });
 
   it('has the things in it that are in it, and nothing of the floor under them', () => {
     expect(inside([fence('none'), light(3.8), item('bench-1', 2, 2.5)], [2, 2.5], [2, 1])).toEqual([false, true]);
+  });
+
+  it('begins behind a pallet that stands in its way in, however many of them there are', () => {
+    const pallets = (...at: number[]) => at.flatMap((x, i) => [light(1.3, i + 1, x), item(`pallet-${i + 1}`, x, 0.9)]);
+    for (const at of [[2], [1.1, 2.9]]) expect(inside([fence('none', shut), ...pallets(...at)], [2, 3], [0.6, 2.4], [2, -1])).toEqual([true, true, false]);
   });
 
   it('holds the robots of the ready-made stages that have one, and none of their people', () => {

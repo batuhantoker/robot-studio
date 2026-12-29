@@ -6,7 +6,7 @@ import type { Spot } from '../../types';
 import { type Work, restsFrom, worksAt } from '../hands/busy';
 import type { Walker } from '../walk/walker';
 import { type Operator, takesFrom } from './errands';
-import { beside, hasRoom, isTaken, standsOf } from './stands';
+import { beside, hasRoom, openTo, whatStands } from './stands';
 import { refusal, suited } from './suits';
 import { waits } from './wait';
 import { nameOf, say, troubles } from './words';
@@ -20,7 +20,7 @@ const flat = ({ x, y }: Pick<Spot, 'x' | 'y'>): [number, number] => [x, y];
 
 /** The panel of a machine, or its screen, and where they stand for it; without one they reach out in front of them. */
 function panelOf(now: Walker, item: string): Work | null {
-  const placed = now.around.layout.items.get(item)!, [stand] = standsOf(placed), panel = placed.solids.find((s) => s.part === 'panel' || s.part === 'screen');
+  const placed = now.around.layout.items.get(item)!, [stand] = openTo(now, placed), panel = placed.solids.find((s) => s.part === 'panel' || s.part === 'screen');
   if (!stand) return null;
   if (!panel) return { stand, at: [...flat(out(stand, { x: 0.3, y: 0, yaw: 0 })), 1.15], apart: 0.2 };
   const spot = beside(now, stand, panel.at), p = into(panel.at, spot), [l, w, h] = panel.size;
@@ -50,7 +50,7 @@ function seesTo(now: Operator, name: string): Say | null {
   if (around.says(set.at)?.state === 'works') m.starts = false;
   m.next -= dt;
   if (!panel || !(m.starts || m.next <= 0)) return null;
-  const why = !hasRoom(now, panel.stand) ? 'tight' : isTaken(now, panel.stand, 'robot') ? 'robot' : '';
+  const why = hasRoom(now, panel.stand) ? whatStands(now, panel.stand) : 'tight';
   if (why) {
     restsFrom(now);
     return m.starts ? troubles(why, name) : null;

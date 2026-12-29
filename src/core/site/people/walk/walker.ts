@@ -99,7 +99,7 @@ export interface WalkerMemory extends PersonMemory {
   look: number;
   lost: number;
   /** What came of their last look for something to do. */
-  found: '' | 'none' | 'lost' | 'tight' | 'far' | 'robot';
+  found: '' | 'none' | 'lost' | 'tight' | 'far' | 'robot' | 'truck';
   /** Where they will be, as x and y every `BEAT` seconds from `then` on: the others count on it. */
   ahead: number[];
   then: number;

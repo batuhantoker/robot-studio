@@ -1,12 +1,12 @@
 /** Working at a bench: on what lies there, one after the other, or on something of their own. */
-import type { Good } from '../../goods';
 import { out } from '../../frames';
+import type { Good } from '../../goods';
 import type { Say } from '../../run/behaviour';
 import { topOf } from '../../solids';
 import type { Pose } from '../../types';
 import { type Work, restsFrom, worksAt } from '../hands/busy';
 import { type Operator, takesFrom } from './errands';
-import { hasRoom, standsOf, toWork } from './stands';
+import { hasRoom, openTo, toWork } from './stands';
 import { refusal, suited } from './suits';
 import { waits } from './wait';
 import { nameOf, say, troubles } from './words';
@@ -20,7 +20,7 @@ const workOn = (now: Operator, bench: string, { size }: Good, on: Pose): Work =>
 
 /** Nothing in particular, at the middle of the bench. */
 function workAt(now: Operator, bench: string): Work {
-  const placed = now.around.layout.items.get(bench)!, all = standsOf(placed), stand = all.find((s) => hasRoom(now, s)) ?? all[0], top = Math.max(0.8, ...placed.solids.filter((s) => s.top).map(topOf)), { x, y } = out(stand, { x: 0.5, y: 0, yaw: 0 });
+  const placed = now.around.layout.items.get(bench)!, all = openTo(now, placed), stand = all.find((s) => hasRoom(now, s)) ?? all[0], top = Math.max(0.8, ...placed.solids.filter((s) => s.top).map(topOf)), { x, y } = out(stand, { x: 0.5, y: 0, yaw: 0 });
   return { stand, at: [x, y, top + 0.07], apart: 0.26 };
 }
 

@@ -100,18 +100,24 @@ function crowdOf({ time, around }: Walker): Crowd {
 /** The robots that stand there. */
 const robotsIn = ({ all }: Crowd): Someone[] => [...all.values()].filter((o) => o.what === 'robot' && o.still > STANDS);
 
+/** A robot, and not a part of a truck. */
+export const isArm = ({ around: { layout } }: Walker, { id, what }: Someone): boolean => what === 'robot' && !layout.items.has(id.split(' ')[0]);
+
+function withRobots(layout: Layout, robots: readonly Someone[]): Floor {
+  const solids = robots.map(({ x, y, r }): Solid => ({ part: 'robot', shape: 'drum', at: { x, y, z: 0, yaw: 0 }, size: [2 * (r + ROUND), 2 * (r + ROUND), TALL] }));
+  return withMore(floorOf(layout), robots.map(({ x, y, r }) => ({ x, y, r: r + PERSON.r + AIR })), solids);
+}
+
 /** The floor with the robots that stand on it, which are in the way of hands and of what these hold like any thing. */
 export function groundOf(now: Walker): Floor {
   const crowd = crowdOf(now);
-  if (crowd.ground) return crowd.ground;
-  const robots = robotsIn(crowd), solids = robots.map(({ x, y, r }): Solid => ({ part: 'robot', shape: 'drum', at: { x, y, z: 0, yaw: 0 }, size: [2 * (r + ROUND), 2 * (r + ROUND), TALL] }));
-  return (crowd.ground = withMore(floorOf(now.around.layout), robots.map(({ x, y, r }) => ({ x, y, r: r + PERSON.r + AIR })), solids));
+  return (crowd.ground ??= withRobots(now.around.layout, robotsIn(crowd)));
 }
 
-/** What somebody would find if there were no robots. */
-export function withoutRobots<T>(now: Walker, look: () => T): T {
-  const crowd = crowdOf(now), own = eyesOf(now), { ground } = crowd, { all } = own;
-  [crowd.ground, own.all] = [floorOf(now.around.layout), all.filter((o) => o.what !== 'robot')];
+/** What somebody would find if there were no robots, or only no trucks. */
+export function without<T>(now: Walker, gone: 'robots' | 'trucks', look: () => T): T {
+  const crowd = crowdOf(now), own = eyesOf(now), { ground } = crowd, { all } = own, stays = (o: Someone) => o.what !== 'robot' || (gone === 'trucks' && isArm(now, o));
+  [crowd.ground, own.all] = [withRobots(now.around.layout, robotsIn(crowd).filter(stays)), all.filter(stays)];
   try {
     return look();
   } finally {

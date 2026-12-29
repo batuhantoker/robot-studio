@@ -6,7 +6,7 @@ import { go } from '../walk/go';
 import { others } from '../walk/others/crowd';
 import { type Goal, type Walker, does, halt } from '../walk/walker';
 import { STANDS, floorOf, roomAt } from '../ways/floor';
-import { hurry, isQuick, shifted, standsOf } from './stands';
+import { hurry, isQuick, openTo, shifted } from './stands';
 
 /** Beside and behind where one stands at a thing (m). */
 const SPOTS = [[-0.45, 0.95], [-0.45, -0.95], [-0.5, 1.4], [-0.5, -1.4], [-1.1, 0.7], [-1.1, -0.7], [-1.2, 0]] as const;
@@ -21,14 +21,14 @@ export function roomFor(now: Walker, { x, y }: Pick<Spot, 'x' | 'y'>): number {
 
 /** Right beside a conveyor, where they get at what comes along it. */
 function rightAt(now: Walker, placed: Placed): Goal[] {
-  return standsOf(placed).flatMap((stand) => {
+  return openTo(now, placed).flatMap((stand) => {
     const at = roomFor(now, stand) >= STANDS ? shifted(now, stand, 0) : null;
     return at ? [{ ...at, more: hurry(placed, at) }] : [];
   });
 }
 
 /** Beside and behind whoever works at a thing, looking at it. */
-export const behind = (now: Walker, placed: Placed, spots: readonly (readonly [number, number])[] = SPOTS): (Goal & Spot)[] => standsOf(placed).slice(0, 4).flatMap((stand, i) => spots.flatMap(([x, y]) => {
+export const behind = (now: Walker, placed: Placed, spots: readonly (readonly [number, number])[] = SPOTS): (Goal & Spot)[] => openTo(now, placed).slice(0, 4).flatMap((stand, i) => spots.flatMap(([x, y]) => {
   const at = out(stand, { x, y, yaw: Math.atan2(-y, 0.6 - x) }), room = roomFor(now, at);
   return room < NEED ? [] : [{ ...at, more: 0.6 * i + Math.hypot(x, y) + 4 * Math.max(0, LIKE - room) }];
 }));

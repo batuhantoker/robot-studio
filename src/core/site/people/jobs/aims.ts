@@ -12,7 +12,7 @@ import { backFrom } from '../hands/room';
 import { isVain } from '../hands/vain';
 import { others } from '../walk/others/crowd';
 import { type Deed, type Walker, roundTo, spotOf } from '../walk/walker';
-import { hurry, inFront, mayReach, shifted, standsOf } from './stands';
+import { hurry, inFront, mayReach, openTo, shifted } from './stands';
 
 /** Something to do, and what it costs besides the way there (m). */
 export interface Aim {
@@ -56,7 +56,7 @@ export function getsHold(now: Walker, item: string, stand: Spot, good: Good): bo
 /** Where they could stand for a place for a good, and how it gets there from them. What leans may be held by one end, and goes in from a side. */
 function* standsFor(now: Walker, placed: Placed, good: Good, on: Pose): Iterable<Way & { stand: Spot }> {
   const { at, size } = boxRound(good.size, on);
-  for (const place of standsOf(placed)) for (const side of isLeaning(on) ? [0, -OUT, OUT] : [0]) {
+  for (const place of openTo(now, placed)) for (const side of isLeaning(on) ? [0, -OUT, OUT] : [0]) {
     const ahead = Math.max(AHEAD, NEAR + deepOf(size, at.yaw - place.yaw) / 2);
     const stand = inFront(now, place, side ? { ...at, ...out({ ...at, yaw: place.yaw }, { x: 0, y: side, yaw: 0 }) } : at, undefined, ahead), way = stand && reaches(now, placed.item.id, stand, good, on, side);
     if (!way || isVain(now, placed.item.id, stand, on)) continue;
@@ -67,7 +67,7 @@ function* standsFor(now: Walker, placed: Placed, good: Good, on: Pose): Iterable
 
 /** Those in reach, the best first: things list them so, but a conveyor only lists them one after the other along its way, and there the nearest are the best. */
 function bestOf<T>(now: Walker, placed: Placed, all: readonly T[], at: (one: T) => Pose): T[] {
-  const can = all.filter((one) => mayReach(placed, at(one))), { x, y } = spotOf(now);
+  const stands = openTo(now, placed), can = all.filter((one) => mayReach(stands, at(one))), { x, y } = spotOf(now);
   if (!placed.ports.length) return can;
   const far = new Map(can.map((one) => [one, Math.hypot(at(one).x - x, at(one).y - y)]));
   return can.sort((a, b) => far.get(a)! - far.get(b)!);
@@ -78,7 +78,7 @@ export function toTake(now: Walker, item: string, goods: readonly Good[]): Aim[]
   const placed = now.around.layout.items.get(item)!, all: Aim[] = [];
   if (flows(now, item)) {
     const way = (placed.kind.nests?.(placed.it, goods[0]) ?? []).map((p) => out(placed.item.at, p));
-    standsOf(placed).forEach((place) => {
+    openTo(now, placed).forEach((place) => {
       const stand = shifted(now, place, 0), near = stand && !isVain(now, item, stand) && way.some((p) => Math.hypot(p.x - stand.x, p.y - stand.y) < ARMS), room = near && backFrom(now, item, stand, goods[0], Math.PI / 2, now.around.where(goods[0]).z);
       if (room) all.push({ deed: deedOf('take', placed, '', { ...stand, z: 0 }, stand, ABOVE, room), more: hurry(placed, stand) });
     });

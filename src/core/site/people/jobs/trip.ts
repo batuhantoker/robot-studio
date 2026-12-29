@@ -7,14 +7,14 @@ import { begins, facing, giveUp, isThere } from '../hands/deed';
 import { flows } from '../hands/rides';
 import { getsNowhere } from '../hands/vain';
 import { go } from '../walk/go';
-import { withoutRobots } from '../walk/others/crowd';
+import { without } from '../walk/others/crowd';
 import { type Deed, type Goal, type Walker, does, halt, spotOf } from '../walk/walker';
 import { type Aim, getsHold, isBusy, isInReach, toPut, toTake } from './aims';
-import { GETS, isFar, isTaken } from './stands';
+import { GETS, isFar, isTaken, openTo, standsOf } from './stands';
 import { say } from './words';
 
-/** `none`: there is nothing to take, or no room to set it down; `lost`: no way there; `far`: out of reach from where one stands; `robot`: one is in the way there; `tight`: too little room to stand or turn at it. */
-export type Trip = 'busy' | 'waits' | 'none' | 'lost' | 'far' | 'robot' | 'tight';
+/** `none`: there is nothing to take, or no room to set it down; `lost`: no way there; `far`: out of reach from where one stands; `robot` and `truck`: one is in the way there; `tight`: too little room to stand or turn at it. */
+export type Trip = 'busy' | 'waits' | 'none' | 'lost' | 'far' | 'robot' | 'truck' | 'tight';
 type Why = Exclude<Trip, 'busy' | 'waits' | 'lost'>;
 
 /** Seconds between two looks for something to do. */
@@ -54,8 +54,11 @@ function goesTo(now: Walker, aims: readonly Aim[], pace: number): 'busy' | 'lost
 function orWhy(now: Walker, item: string, look: () => readonly Aim[], places: () => readonly Pose[]): readonly Aim[] | Why {
   const aims = look();
   if (aims.length || isBusy(now, item)) return aims.length ? aims : 'none';
-  if (withoutRobots(now, look).length) return 'robot';
-  return isFar(now, now.around.layout.items.get(item)!, places()) ? 'far' : 'tight';
+  if (without(now, 'robots', look).length) return without(now, 'trucks', look).length ? 'truck' : 'robot';
+  const placed = now.around.layout.items.get(item)!, open = openTo(now, placed);
+  // What there is on a conveyor is where it is in among robots, and moves on.
+  if (open.length < standsOf(placed).length) return 'none';
+  return isFar(now, open, places()) ? 'far' : 'tight';
 }
 
 /** Whether a robot has come to stand where they are going. */

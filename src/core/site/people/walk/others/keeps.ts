@@ -4,13 +4,13 @@ import type { Spot } from '../../../types';
 import { standsOf } from '../../jobs/stands';
 import type { Disc } from '../../ways/floor';
 import type { Walker } from '../walker';
-import { type Someone, others } from './crowd';
+import { type Someone, isArm, others } from './crowd';
 
 /** So far from the middle of a robot, and from where somebody stands who works (m). */
 const ARM = 1.6, WORK = 0.6;
 
 /** Trucks are robots to people too, but they come and go. */
-export const armsOn = (now: Walker): Someone[] => others(now).filter((o) => o.what === 'robot' && !now.around.layout.items.has(o.id.split(' ')[0]));
+export const armsOn = (now: Walker): Someone[] => others(now).filter((o) => isArm(now, o));
 
 const kept = new WeakMap<Layout, readonly Spot[]>();
 

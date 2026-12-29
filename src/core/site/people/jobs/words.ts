@@ -19,8 +19,9 @@ export function nameOf({ items }: Layout, id: string): string {
 /** "on Pallet 2", "in CNC mill". */
 export const placeOf = (layout: Layout, id: string): string => `${layout.items.get(id)?.kind.group === 'machines' ? 'in' : 'on'} ${nameOf(layout, id)}`;
 
+const TRUCK = 'Waits for the truck to pass';
 /** What moves by itself and is let past: a robot at work, or a truck, each part of which has its id and a number. */
-export const lets = ({ items }: Layout, id: string): Say => say('waits', `Waits for the ${items.has(id.split(' ')[0]) ? 'truck' : 'robot'} to pass`);
+export const lets = ({ items }: Layout, id: string): Say => say('waits', items.has(id.split(' ')[0]) ? TRUCK : 'Waits for the robot to pass');
 
 /** "a small box". */
 export function aGood(what: GoodId): string {
@@ -31,5 +32,5 @@ export function aGood(what: GoodId): string {
 /** They read on from somebody's name: "Carrier can’t get to Pallet 2". */
 const TROUBLES: Readonly<Record<string, string>> = { lost: 'Can’t get to', far: 'Can’t reach far enough at', robot: 'Has a robot in the way at', tight: 'Has too little room at' };
 
-/** Why they don't get to do what they came for; null when they do. */
-export const troubles = (got: string, where: string): Say | null => (TROUBLES[got] ? say('blocked', `${TROUBLES[got]} ${where}`) : null);
+/** Why they don't get to do what they came for; null when they do. A truck goes on by itself. */
+export const troubles = (got: string, where: string): Say | null => (got === 'truck' ? say('waits', TRUCK) : TROUBLES[got] ? say('blocked', `${TROUBLES[got]} ${where}`) : null);
