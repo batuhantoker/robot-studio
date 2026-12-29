@@ -1,10 +1,12 @@
 /** The line that cars ride on: rollers that carry their skids from place to place, always as high and as wide. */
 import { upon } from '../../frames';
 import type { NumberField, Port, Solid } from '../../kind';
-import { SKID } from '../skid';
+import { BODY, SKID } from '../skid';
 
 /** From one place to the next where a car stops once at each, how high its rollers carry, how wide it is, and how fast a car gets to its pace (m, m/s²). */
 export const LINE = { pitch: 6, high: 0.35, wide: 1, starts: 0.4 };
+/** So high over the floor the car's own z is 0 (m). */
+export const RIDES = LINE.high + BODY;
 /** Half of a skid, and the air between two of them (m). */
 export const HALF = SKID.long / 2;
 export const AIR = 0.3;

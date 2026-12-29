@@ -1,10 +1,11 @@
 /** What flies off a spot while the current goes through it: a flash between the electrodes, and streaks that shoot out all round, slow down and fall. */
 import * as THREE from 'three';
 import { rng } from '../../../core/math/random/rng';
+import { SPOT } from '../../../core/robot/effectors/spot';
 import { softDisc } from './glow';
 
 /** So long the current flows, and until the last streak is gone (s). */
-export const HOT = 0.3, GONE = 1.1;
+export const HOT = SPOT.flows, GONE = 1.1;
 const MANY = 80, FLASH = 0.1;
 
 const STREAKS = {

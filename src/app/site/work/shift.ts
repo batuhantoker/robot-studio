@@ -1,10 +1,12 @@
 /** The robots that have a job on the stage that is built: each gets to work once it has loaded, and is drawn where that has it. */
 import type { Transform } from '../../../core/math/linear/transform';
+import { Welder } from '../../../core/site/robots/car/welder';
 import { Finisher } from '../../../core/site/robots/cover/finisher';
 import type { RobotSession } from '../../robots/session';
 import type { Mode, RobotBase } from '../../state/types';
 import type { Studio } from '../../studio/studio';
 import { viewCell } from '../place';
+import { Gun } from './gun';
 import { type Hand, handOf } from './hand';
 import { Running } from './running';
 import { wearsBy } from './wears';
@@ -13,7 +15,7 @@ interface AtWork {
   session: RobotSession;
   /** Null for one that can't work. */
   hand: Hand | null;
-  tool: Running | null;
+  tool: Running | Gun | null;
   at: Transform;
   /** It is dragged about, and not where the stage has it. */
   up?: boolean;
@@ -56,7 +58,7 @@ export class Shift {
       const active = key === state.activeKey, robot = active ? session : crew.session(key), at = viewport.placeOf(key), was = this.there.get(key);
       if (!robot || !at || !team.jobOf(key)) {
         if (was) this.ends(key);
-      } else if (was?.session !== robot || (was.hand && !team.worker(key))) {
+      } else if (was?.session !== robot || (was.hand && !team.has(key))) {
         if (was) this.ends(key);
         this.comes(key, robot, at, active ? state.q : robot.home);
       } else if (was.hand && (was.up || !alike(was.at, at))) {
@@ -95,21 +97,24 @@ export class Shift {
     return on.q;
   }
 
-  /** Once the stage has gone on: their jaws are as far open as their work has them, and tools run that go over a part. */
+  /** Once the stage has gone on: their jaws are as far open as their work has them, and tools run that do something to a part. */
   draws(): void {
     const { site: { plant: { team, time } }, viewport: { site: { shelf } } } = this.studio, dt = Math.max(0, time - this.time);
     this.time = time;
     for (const [key, { hand, tool, arm }] of this.there) {
       const worker = team.worker(key);
-      if (worker instanceof Finisher) tool?.goesOn(dt, worker, arm ?? worker.q);
+      if (tool instanceof Gun) {
+        if (worker instanceof Welder && !worker.isLed) tool.goesOn(time, worker);
+        else tool.stops();
+      } else if (worker instanceof Finisher) tool?.goesOn(dt, worker, arm ?? worker.q);
       // Steered by hand its jaws are the mode's, but for what they hold.
       else if (!worker?.isLed || (worker.held && !shelf.lends(worker.held.good))) hand?.opens(worker?.gap);
     }
   }
 
   private comes(key: string, session: RobotSession, at: Transform, q: number[]): void {
-    const { team } = this.studio.site.plant, hand = handOf(session, at), fit = typeof hand !== 'string';
-    this.there.set(key, { session, hand: fit ? hand : null, tool: fit && hand.arm.covers ? new Running(hand, this.studio.viewport.site.seeThrough) : null, at, arm: null, q });
+    const { site: { plant: { team } }, viewport: { site: { seeThrough } } } = this.studio, hand = handOf(session, at), fit = typeof hand !== 'string', Tool = !fit ? null : hand.arm.covers ? Running : hand.arm.welds ? Gun : null;
+    this.there.set(key, { session, hand: fit ? hand : null, tool: fit && Tool ? new Tool(hand, seeThrough) : null, at, arm: null, q });
     if (fit) team.seat(key, hand.arm, hand.own(q));
     else team.dismiss(key, hand);
   }

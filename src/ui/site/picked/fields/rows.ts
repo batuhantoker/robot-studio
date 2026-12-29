@@ -37,8 +37,8 @@ export function suits(key: string, { does, stands }: Skill, { from, at, to, on }
   // Shown by a row of its own.
   if (key === 'tool') return false;
   if (key === 'stand') return stands;
-  if (key === 'speed') return !!on;
-  return key === 'on' ? does === 'covers' || !!on : does === 'holds' || !!(from || at || to);
+  if (key === 'speed') return !!on && does !== 'welds';
+  return key === 'on' ? does === 'covers' || does === 'welds' || !!on : does === 'holds' || !!(from || at || to);
 }
 
 function settable({ site, robots }: Pick<Desk, 'site' | 'robots'>, { thing, robot }: Pick<Picked, 'thing' | 'robot'>): Settable | null {

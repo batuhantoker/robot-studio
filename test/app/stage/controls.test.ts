@@ -82,6 +82,7 @@ describe('what a robot can work with', () => {
     expect(skill({}, ARM)).toEqual({ does: null, tool: null, stands: true });
     wear('armor-ur10e', 'sander');
     expect(skill({ rigs: [{ run: { foot: 0.07 } }] }, ARM)).toEqual({ does: 'covers', tool: 'sander', stands: true });
+    expect(skill({ rigs: [{ run: { behind: 0.17, lays: { within: 0.06 } } }] }, ARM)).toMatchObject({ does: 'welds' });
     expect(skill(HOLDS, ARM)).toMatchObject({ does: 'holds' });
     expect(skill({}, {}, 'r1')).toEqual({ does: 'holds', stands: true });
     wear('armor-ur10e', null);

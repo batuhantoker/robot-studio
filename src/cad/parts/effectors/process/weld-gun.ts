@@ -1,6 +1,7 @@
 /** Spot welding gun: a servo presses two copper electrodes on the sheets from either side, and a strong current melts a spot between them. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SPOT } from '../../../../core/robot/effectors/spot';
 import { screwsAt } from '../../../common/fasteners';
 import { hullBox, hullCylinder } from '../../../common/hull';
 import { type Profile, solidCylinder } from '../../../common/lathe';
@@ -15,7 +16,7 @@ import type { EffectorBuilder } from '../types';
 export const LONG = 4.5, OPEN = 0.6;
 const BACK = [2.95, 3.6], FOOT = [5.52, 6.2];
 /** The electrodes are on the sheet before the current comes (s). */
-export const SHUT = 0.18;
+export const SHUT = SPOT.shuts;
 
 const CRADLE: [number, number][] = [[-0.62, 0.5], [1.5, 0.5], [3.3, 0.86], [3.66, 1.24], [3.66, 3.3], [2.7, 3.3], [2.2, 2.72], [0.72, 2.72], [0.5, 3.05], [-0.5, 3.05], [-0.62, 2.9]];
 const ARM: [number, number][] = [[BACK[0], 2.75], [BACK[1], 2.75], [BACK[1], 5.75], [3.15, FOOT[1]], [0.86, 6.06], [0.86, 5.66], [2.6, FOOT[0]], [BACK[0], 5.2]];

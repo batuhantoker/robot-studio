@@ -8,8 +8,9 @@ import { Floor } from '../../../core/site/robots/spot/floor';
 import type { Place } from '../../../core/site/robots/spot/look';
 import { type Need, needsOf } from '../../../core/site/robots/spot/needs';
 import { Plant } from '../../../core/site/run/plant';
-import { type Covers, finishOf } from '../../../core/site/surface/finishes';
+import { finishOf } from '../../../core/site/surface/finishes';
 import { type HeldPart, partOn } from '../../../core/site/surface/held';
+import type { Wears } from '../../../core/site/surface/tools';
 import type { Placement, Site } from '../../../core/site/types';
 import { boltedAt } from '../../../scene/viewport/stand';
 import type { RobotSession } from '../../robots/session';
@@ -109,7 +110,7 @@ async function bestOf(all: Generator<Fit, string>, goes: (place: Place, seconds:
 }
 
 /** What it goes all over a part with, and that; null for one with another job. */
-export function overOn(site: Site, key: string, wears: Covers | null): HeldPart | null {
+export function overOn(site: Site, key: string, wears: Wears | null): HeldPart | null {
   return wears && partOn(layout(site), site.robots!.find((r) => r.key === key)!.set?.on);
 }
 

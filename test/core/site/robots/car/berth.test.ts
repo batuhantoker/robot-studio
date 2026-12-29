@@ -1,0 +1,45 @@
+/** What an arm beside a car line may do: keep off the car that stands there, and out of the way of those that come. */
+import { describe, expect, it } from 'vitest';
+import type { Vec3 } from '@/core/math/linear/vec';
+import type { Arm, Bar, Leg } from '@/core/site/robots/arm/types';
+import { Berth } from '@/core/site/robots/car/berth';
+
+const LINE = { x: 10, y: 5, yaw: Math.PI / 2 };
+
+/** An arm that is a single bar from beside the line to a place that is told by its joints, in the frame of the line. */
+function berth(bar: Partial<Bar> = {}, welds = false): Berth {
+  const on = ([x, y, z]: Vec3): Vec3 => [LINE.x - y, LINE.y + x, z], arm = { bars: ([x, y, z]: number[]) => [{ from: on([x, 2.4, z]), to: on([x, y, z]), wide: 0.1, ...bar }], welds };
+  // The tip of the tool is where the bar ends.
+  Object.assign(arm, { chain: { base: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, tip: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, joints: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis, i) => ({ name: `${i}`, type: 'slide', fixed: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, axis, limits: [-9, 9], q0: 0 })) }, tool: { approach: [0, 0, -1], side: [1, 0, 0], beyond: 0 } });
+  return new Berth(arm as unknown as Arm, LINE, [0, 2]);
+}
+const way = (from: Vec3, to: Vec3, time = 2): Leg => ({ time, at: (t) => from.map((v, k) => v + (t / time) * (to[k] - v)) });
+
+describe('a berth', () => {
+  it('is free for cars to pass where an arm keeps to the side or high up', () => {
+    expect(berth().isOut([0, 1.3, 1])).toBe(true);
+    expect(berth().isOut([0, 1.0, 1])).toBe(false);
+    expect(berth().isOut([0, 0, 2.6])).toBe(true);
+  });
+
+  it('knows how near an arm comes to the car, wherever that stops', () => {
+    expect(berth().isBeside([0, 1.1, 1.1], 0)).toBe(true);
+    expect(berth().isBeside([0, 0.7, 1.1], 0)).toBe(false);
+    // Past its nose, and past the tail of one that stands further on.
+    expect([berth().isBeside([2.6, 0, 1], 0), berth().isBeside([2.6, 0, 1], 1)]).toEqual([true, false]);
+  });
+
+  it('looks closer where a bar is only a rough outline', () => {
+    const near: Partial<Bar> = { wide: 0.6 };
+    expect(berth(near).isBeside([0, 1.2, 1], 0)).toBe(false);
+    expect(berth({ ...near, fine: () => [{ from: [LINE.x - 2, LINE.y, 1], to: [LINE.x - 1.3, LINE.y, 1], wide: 0.1 }] }).isBeside([0, 1.2, 1], 0)).toBe(true);
+  });
+
+  it('lets a tool into the car only where it is at work, and an arm never', () => {
+    const into = way([0, 1.6, 1.1], [0, 0.7, 1.1]), past = way([-1, 1.6, 1.1], [1, 1.6, 1.1]), through = way([-0.9, 0.7, 1.1], [0.9, 0.7, 1.1]);
+    expect([into, past, through].map((leg) => berth({}, true).passes(leg, 0))).toEqual([false, true, false]);
+    expect([into, past, through].map((leg) => berth({ tool: true }, true).passes(leg, 0))).toEqual([true, true, false]);
+    // One that never reaches round a sheet has no business in there at all.
+    expect(berth({ tool: true }).passes(into, 0)).toBe(false);
+  });
+});

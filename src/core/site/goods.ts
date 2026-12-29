@@ -37,6 +37,8 @@ export interface Good {
   mass: number;
   /** What has been done to it, in order: 'milled', 'sealed'. */
   done: string[];
+  /** What robots have begun on a car and not finished: the spots it has been welded at, by their place in the list of all. It goes along with the car. */
+  begun?: { spots?: number[] };
   /** The item that carries it; null on the floor or in a robot's hand. */
   on: string | null;
   /** The robot that holds it, by its key on the stage. */

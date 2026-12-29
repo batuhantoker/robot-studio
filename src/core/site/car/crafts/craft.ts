@@ -1,0 +1,17 @@
+/** What robots do to a car thing by thing: spot by spot, stroke by stroke, or panel by panel. */
+import type { Vec3 } from '../../../math/linear/vec';
+import type { Good } from '../../goods';
+import type { Mate } from '../../run/behaviour';
+
+export interface Craft {
+  does: Mate['does'];
+  /** Where on the car each of them is done, in its own frame. */
+  readonly at: readonly Vec3[];
+  /** Those of one seam are done one right after the other. */
+  seam(i: number): string;
+  /** Whether it can be done to a car as that is now, and hasn't been yet. */
+  wants(car: Good, i: number): boolean;
+  did(car: Good, i: number): void;
+  /** About how long an arm takes for it, with the way there (s). */
+  time(i: number): number;
+}

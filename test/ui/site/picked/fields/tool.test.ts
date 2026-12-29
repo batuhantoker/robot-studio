@@ -5,12 +5,12 @@ import { suits } from '@/ui/site/picked/fields/rows';
 import { asks, offered } from '@/ui/site/picked/fields/tool';
 import type { Skill } from '@/ui/stage/scene-robots/controls';
 
-const HOLDS: Skill = { does: 'holds', tool: 'vacuum_pad', stands: true }, SANDS: Skill = { does: 'covers', tool: 'sander', stands: true }, BARE: Skill = { does: null, tool: null, stands: true };
+const HOLDS: Skill = { does: 'holds', tool: 'vacuum_pad', stands: true }, SANDS: Skill = { does: 'covers', tool: 'sander', stands: true }, WELDS: Skill = { does: 'welds', tool: 'weld_gun', stands: true }, BARE: Skill = { does: null, tool: null, stands: true };
 
 describe('the tools', () => {
-  it('are those that hold things or work on parts all over, and none', () => {
+  it('are those that hold things, work on parts all over or weld cars, and none', () => {
     const kinds = offered(null).map(([kind]) => kind);
-    expect(kinds).toEqual(expect.arrayContaining(['none', 'parallel', 'vacuum_pad', 'sander', 'spray_gun', 'scanner']));
+    expect(kinds).toEqual(expect.arrayContaining(['none', 'parallel', 'vacuum_pad', 'sander', 'spray_gun', 'scanner', 'weld_gun']));
     for (const kind of ['torch', 'spindle', 'screwdriver', 'flange']) expect(kinds).not.toContain(kind);
     expect(offered('sander')).toEqual(offered(null));
   });
@@ -25,8 +25,8 @@ describe('the tools', () => {
 
   it('are asked for where a robot can’t work without', () => {
     expect([HOLDS, SANDS, { does: null, stands: false } as Skill].map(asks)).toEqual(['', '', '']);
-    expect(asks(BARE)).toBe('With a tool that holds things, sands, paints or scans it can work here.');
-    expect(asks({ does: null, built: true, stands: true })).toBe('To work here it needs a tool that holds things, sands, paints or scans. You can choose one under Build.');
+    expect(asks(BARE)).toBe('With a tool that holds things, sands, paints, scans or welds it can work here.');
+    expect(asks({ does: null, built: true, stands: true })).toBe('To work here it needs a tool that holds things, sands, paints, scans or welds. You can choose one under Build.');
   });
 });
 
@@ -37,6 +37,8 @@ describe('what a robot can be set to', () => {
     expect(shown(HOLDS)).toEqual(['from', 'at', 'to', 'stand']);
     expect(shown(SANDS)).toEqual(['on', 'stand']);
     expect(shown(SANDS, { on: 'holder-1' })).toEqual(['on', 'speed', 'stand']);
+    // A spot takes as long as it takes.
+    expect([shown(WELDS), shown(WELDS, { on: 'carline-1' })]).toEqual([['on', 'stand'], ['on', 'stand']]);
     expect(shown({ ...BARE, stands: false })).toEqual([]);
   });
 

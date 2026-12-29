@@ -1,7 +1,7 @@
 /** A stage that isn't shown, at the moment its robots begin: in the middle of its work, as a ready-made one opens in the app. */
-import { Plant } from '../../../core/site/run/plant';
 import { BARE } from '../../../core/site/robots/fields';
-import type { Covers } from '../../../core/site/surface/finishes';
+import { Plant } from '../../../core/site/run/plant';
+import type { Wears } from '../../../core/site/surface/tools';
 import type { Settings, Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import { buildEntries } from '../../library/entries';
@@ -48,8 +48,8 @@ export async function loaded({ site: { robots = [] }, library }: Received, catal
   return all;
 }
 
-/** What its robots go over parts with, by their places. */
-export const wornIn = ({ site: { robots = [] }, library }: Received) => (key: string): Covers | null => {
+/** What its robots do to parts that stand still, by their places. */
+export const wornIn = ({ site: { robots = [] }, library }: Received) => (key: string): Wears | null => {
   const { entry, set } = robots.find((r) => r.key === key) ?? {}, its = library.find((e) => e.id === entry);
   return wearsBy(its, told(its, set));
 };

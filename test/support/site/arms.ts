@@ -15,6 +15,7 @@ import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
 import type { Covers } from '@/core/site/surface/finishes';
 import type { Item, Settings, Spot } from '@/core/site/types';
+import { bigArm } from './car/big';
 import { chain, site } from './made';
 
 const JAWS: Grip = { min: 0, max: 0.14, takes: 'sides' };
@@ -29,10 +30,13 @@ interface Built {
   preset?: string;
   /** For a tool that works on surfaces. */
   covers?: Covers;
+  /** With a spot welding gun, on an arm that is large enough for a car. */
+  welds?: boolean;
 }
 
-export function armAt({ x, y, yaw }: Spot, { up = 0, covers, grip = covers ? { min: 0, max: 0 } : JAWS, lifts = null, preset = 'iiwa14' }: Built = {}): Arm {
-  const spec = parseRobot(JSON.parse(readFileSync(`presets/studio/${preset}.json`, 'utf8'))), chain = chainFromSpec(spec);
+export function armAt(at: Spot, { up = 0, covers, grip = covers ? { min: 0, max: 0 } : JAWS, lifts = null, preset = 'iiwa14', welds }: Built = {}): Arm {
+  if (welds) return bigArm(at, up);
+  const { x, y, yaw } = at, spec = parseRobot(JSON.parse(readFileSync(`presets/studio/${preset}.json`, 'utf8'))), chain = chainFromSpec(spec);
   const approach = normalize(chain.joints.at(-1)!.axis), side = normalize(cross(approach, Math.abs(approach[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   const joints = (q: readonly number[]): Vec3[] => [...chainFrames(chain, q).origins.slice(1), endOf(arm, q).p].map((p) => applyTransform(arm.base, p));
   const arm: Arm = {

@@ -5,7 +5,7 @@ import { modeInfo } from '../../ui/shell/modes';
 import type { Doing, SceneControls, Skill } from '../../ui/stage/scene-robots/controls';
 import type { RobotSession } from '../robots/session';
 import { toolAt } from '../robots/tools/fitted';
-import { coversOf } from '../site/work/covers';
+import { coversOf, weldsOf } from '../site/work/covers';
 import { sendsBack } from '../site/work/duty';
 import type { Studio } from '../studio/studio';
 import { MAX_ROBOTS } from './loader';
@@ -15,7 +15,7 @@ import { removeFromScene, setBase } from './scene';
 
 /** `tool` as `toolAt` has it. */
 function skillOf({ recipe, base, rigs, prosthesis }: RobotSession, tool?: EffectorKind | null): Skill {
-  const does = rigs.some((r) => r?.grip) ? 'holds' : rigs.some((r) => r && coversOf(r)) ? 'covers' : null;
+  const has = (is: (r: NonNullable<(typeof rigs)[number]>) => unknown) => rigs.some((r) => r && is(r)), does = has((r) => r.grip) ? 'holds' : has(coversOf) ? 'covers' : has(weldsOf) ? 'welds' : null;
   return { does, stands: base === 'fixed' && !prosthesis, ...(tool !== undefined ? { tool } : recipe && { built: true }) };
 }
 

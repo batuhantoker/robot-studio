@@ -151,6 +151,8 @@ export interface Kind<S extends Settings = any, M = any> {
   takes?: readonly GoodId[];
   /** What robots go all over with a tool, for a thing that holds a part for that; what it remembers is a `Work` then. */
   surface?(it: Made<S>): Patch;
+  /** Where cars stop on it for robots to work on them, each as far along its x as the middle of a car is then; what it remembers are `Cars`. */
+  cars?(it: Made<S>): readonly number[];
   /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
   stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[] }[];
   /** Without it the item only stands there. */

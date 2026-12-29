@@ -2,7 +2,7 @@
 import { EFFECTOR_KINDS, EFFECTOR_LIST, isEffectorKind } from '../../../../core/robot/effectors/kinds';
 import type { EffectorKind } from '../../../../core/robot/schema/types';
 import { BARE, PLACE } from '../../../../core/site/robots/fields';
-import { coversBy } from '../../../../core/site/surface/tools';
+import { wearsOf } from '../../../../core/site/surface/tools';
 import { h } from '../../../dom/h';
 import type { Skill } from '../../../stage/scene-robots/controls';
 import type { Desk } from '../../desk';
@@ -11,15 +11,15 @@ import { type Options, menu } from './menu';
 import { rowOf } from './row';
 
 /** Those that do something on the stage. */
-const USEFUL: Options = [[BARE, 'None'], ...EFFECTOR_LIST.filter(({ kind, grips }) => grips || coversBy(kind)).map(({ kind, label }) => [kind, label] as const)];
+const USEFUL: Options = [[BARE, 'None'], ...EFFECTOR_LIST.filter(({ kind, grips }) => grips || wearsOf(kind)).map(({ kind, label }) => [kind, label] as const)];
 
 /** Those to choose from, with the one it wears whatever that is. */
 export const offered = (wears: EffectorKind | null): Options => (!wears || USEFUL.some(([kind]) => kind === wears) ? USEFUL : [...USEFUL, [wears, EFFECTOR_KINDS[wears].label]]);
 
 /** What to do about a robot that can't work here as it is, and where to change the tool of one that has it built in. */
 export function asks({ does, tool, built }: Skill): string {
-  if (built) return does ? 'You can change its tool under Build.' : 'To work here it needs a tool that holds things, sands, paints or scans. You can choose one under Build.';
-  return does || tool === undefined ? '' : 'With a tool that holds things, sands, paints or scans it can work here.';
+  if (built) return does ? 'You can change its tool under Build.' : 'To work here it needs a tool that holds things, sands, paints, scans or welds. You can choose one under Build.';
+  return does || tool === undefined ? '' : 'With a tool that holds things, sands, paints, scans or welds it can work here.';
 }
 
 export function toolRow({ robots }: Pick<Desk, 'robots'>): Part {

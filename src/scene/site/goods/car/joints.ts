@@ -9,9 +9,9 @@ import { Sheet } from './sheet/sheet';
 /** Half as wide as a spot is, and so far over the sheet that it can be seen (m). */
 const SPOT = 0.0055, OVER = 0.0005;
 
-export function spots(m: THREE.Material): THREE.Mesh[] {
+export function spots(m: THREE.Material, all: readonly Pick<(typeof SPOTS)[number], 'p' | 'n' | 'free'>[] = SPOTS): THREE.Mesh[] {
   const s = new Sheet();
-  for (const { p, n, free } of SPOTS) {
+  for (const { p, n, free } of all) {
     const at = add(p, scale(n, OVER)), aside = cross(n, free), middle = s.corner(at, n);
     const ring = Array.from({ length: 6 }, (_, k) => s.corner(add(at, add(scale(free, SPOT * Math.cos((k * Math.PI) / 3)), scale(aside, SPOT * Math.sin((k * Math.PI) / 3)))), n, 0.7));
     ring.forEach((c, k) => s.tri(middle, c, ring[(k + 1) % 6]));

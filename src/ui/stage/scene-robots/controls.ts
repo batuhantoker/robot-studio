@@ -21,8 +21,8 @@ export interface Doing {
 
 /** What a robot could do on the stage that is built. */
 export interface Skill {
-  /** What its tool is good for there: to hold things, or to work on parts all over. */
-  does: 'holds' | 'covers' | null;
+  /** What its tool is good for there: to hold things, to work on parts all over, or to join the sheets of a car. */
+  does: 'holds' | 'covers' | 'welds' | null;
   /** What is on its flange, null when that is bare; left out where it can't have another at its place. */
   tool?: EffectorKind | null;
   /** It is put together from parts, and its tool is one of them. */

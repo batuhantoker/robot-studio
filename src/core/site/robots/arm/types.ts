@@ -30,6 +30,8 @@ export interface Bar {
   wide: number;
   /** The same more exactly, as several bars. */
   fine?(): readonly Bar[];
+  /** Of its tool. */
+  tool?: true;
 }
 
 export interface Arm {
@@ -38,6 +40,8 @@ export interface Arm {
   grip: Grip;
   /** For a tool that works on surfaces, and holds nothing. */
   covers?: Covers;
+  /** For one that joins two sheets with spots, one electrode on either side of them. */
+  welds?: boolean;
   /** Its own frame on the stage. */
   base: Transform;
   /** Bent over its work: it begins here, and looks for the way to every spot from here. */

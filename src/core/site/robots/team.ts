@@ -4,29 +4,25 @@ import { made } from '../kinds';
 import { say } from '../people/jobs/words';
 import type { Mate, Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
-import { type Covers, type Does, ORDER } from '../surface/finishes';
+import { type Does, ORDER } from '../surface/finishes';
+import type { Wears } from '../surface/tools';
 import type { Arm } from './arm/types';
-import { Brush } from './cover/brush';
+import type { Feet } from './car/at-car';
+import type { Brush } from './cover/brush';
 import { Finisher } from './cover/finisher';
 import { type JobSet, PLACE, hasJob } from './fields';
+import { type AtWork, type Hand, doesAt, employed, isStill, standIn, wornBy } from './roles';
 import { type Brought, StandIn } from './work/stand-in';
-import { Worker } from './work/worker';
 
 /** The stage goes on for so long at the most until there is something to do, and is looked at so often (s). */
 const SOON = 120, LOOKS = 0.1;
 
-/** One that carries things about, or one that goes all over a part. */
-export type AtWork = Worker | Finisher;
-
-/** Somebody who does the job of a robot that hasn't come. */
-type Hand = StandIn | Brush;
-
 export class Team {
-  /** What a robot that hasn't come yet will go over parts with; whoever knows says so. */
-  wears: (key: string) => Covers | null = () => null;
+  /** What a robot that hasn't come yet will do to parts that stand still; whoever knows says so. */
+  wears: (key: string) => Wears | null = () => null;
   private readonly workers = new Map<string, AtWork>();
-  /** Why a robot can't do its job, whatever stands on the stage. */
-  private readonly unfit = new Map<string, Say>();
+  /** Why a robot can't do its job, whatever stands on the stage; with its arm for one that might do another. */
+  private readonly unfit = new Map<string, { says: Say; arm?: Arm }>();
   private standIns: ReadonlyMap<string, Hand> = new Map();
 
   constructor(private readonly plant: Plant) {}
@@ -41,18 +37,23 @@ export class Team {
     return this.workers.get(key);
   }
 
+  /** Whether it has come, to work or in vain. */
+  has(key: string): boolean {
+    return this.workers.has(key) || this.unfit.has(key);
+  }
+
   /** What a robot with a job does; null for one that has none, or isn't there yet. */
   says(key: string): Say | null {
     const worker = this.workers.get(key);
-    return worker?.lets ?? worker?.says ?? this.unfit.get(key) ?? this.standIns.get(key)?.says ?? null;
+    return worker?.lets ?? worker?.says ?? this.unfit.get(key)?.says ?? this.standIns.get(key)?.says ?? null;
   }
 
-  /** Those that go all over what an item holds, and will once they have come. */
+  /** Those that work on what stands still at an item, and will once they have come. */
   crew(item: string): Mate[] {
     return (this.plant.layout.site.robots ?? []).filter((r) => r.set?.on === item).flatMap(({ key }) => {
-      const one = this.workers.get(key) ?? this.standIns.get(key), covers = one || this.unfit.has(key) ? null : this.wears(key);
+      const one = this.workers.get(key) ?? this.standIns.get(key), does = one || this.unfit.has(key) ? null : doesAt(this.plant.layout, item, this.wears(key));
       if (one) return 'mate' in one ? [one.mate] : [];
-      return covers ? [{ does: covers.does, gets: true, through: 0, clear: true }] : [];
+      return does ? [{ does, gets: true, through: 0, clear: true }] : [];
     });
   }
 
@@ -76,7 +77,7 @@ export class Team {
   seat(key: string, arm: Arm, q?: readonly number[]): void {
     const there = this.workers.get(key), job = this.jobOf(key);
     this.unfit.delete(key);
-    if (there && there instanceof Finisher === !!arm.covers) there.moved(arm);
+    if (there && job && isStill(there, this.plant.layout, job, arm)) there.moved(arm);
     else if (job) this.employs(key, job, arm, q);
   }
 
@@ -97,15 +98,19 @@ export class Team {
 
   /** Somebody for each robot that has a job, who needs no arm for it. */
   private hands(): Map<string, Hand> {
-    const { plant } = this, brushes: Brush[] = [];
-    return new Map((plant.layout.site.robots ?? []).flatMap(({ key, at, entry }): [string, Hand][] => {
-      const job = this.jobOf(key), covers = job?.on ? this.wears(key) : null;
-      if (!job || !covers) return job ? [[key, new StandIn(plant, key, at, job, entry)]] : [];
-      const brush = new Brush(plant, key, at, job, covers, () => brushes.filter((b) => b !== brush));
-      brushes.push(brush);
-      return [[key, brush]];
+    const brushes: Brush[] = [];
+    return new Map((this.plant.layout.site.robots ?? []).flatMap((robot): [string, Hand][] => {
+      const { key } = robot, job = this.jobOf(key);
+      return job ? [[key, standIn(this.plant, key, robot, job, this.wears(key), this.feet(key), brushes)]] : [];
     }));
   }
+
+  /** Where those stand that do the same as this one to the cars that stop there, whether they have come yet or not. */
+  private feet = (key: string): Feet => () => {
+    const { layout, layout: { site: { robots = [] } } } = this.plant, on = robots.find((r) => r.key === key)?.set?.on;
+    const does = (one: string) => { const there = this.workers.get(one); return doesAt(layout, on, there ? wornBy(there.arm) : this.wears(one)); }, some = robots.filter((r) => r.set?.on === on && !this.unfit.has(r.key) && does(r.key) === does(key));
+    return { all: some.map((r) => r.at), me: some.findIndex((r) => r.key === key) };
+  };
 
   /** It is steered by hand, its joints at `q`; null once it is let go. */
   leads(key: string, q: readonly number[] | null): void {
@@ -123,15 +128,23 @@ export class Team {
   dismiss(key: string, why = ''): void {
     this.workers.get(key)?.ends();
     this.workers.delete(key);
-    if (why) this.unfit.set(key, say('blocked', why));
-    else this.unfit.delete(key);
+    this.unfit.delete(key);
+    if (why) this.unfit.set(key, { says: say('blocked', why) });
   }
 
   refit(): void {
+    for (const [key, { arm }] of [...this.unfit]) {
+      const job = this.jobOf(key);
+      if (arm && job) this.employs(key, job, arm);
+    }
     for (const [key, worker] of [...this.workers]) {
       const job = this.jobOf(key);
-      if (job) worker.refit(job);
-      else this.dismiss(key);
+      if (!job) this.dismiss(key);
+      else if (isStill(worker, this.plant.layout, job, worker.arm)) worker.refit(job);
+      else {
+        worker.ends();
+        this.employs(key, job, worker.arm, worker.q);
+      }
     }
   }
 
@@ -149,9 +162,11 @@ export class Team {
     for (const one of [...this.workers.values(), ...this.standIns.values()]) one.step(dt);
   }
 
-  /** What it wears says what it does. */
   private employs(key: string, job: JobSet, arm: Arm, q?: readonly number[]): void {
-    const { plant } = this, others = () => [...this.workers.values()].filter((w) => w.key !== key), carry = () => others().filter((w) => w instanceof Worker), cover = () => others().filter((w) => w instanceof Finisher);
-    this.workers.set(key, arm.covers ? new Finisher(plant, key, job, arm, cover, others, q) : new Worker(plant, key, job, arm, carry, others, q));
+    const one = employed(this.plant, key, job, arm, () => [...this.workers.values()].filter((w) => w.key !== key), this.feet(key), q);
+    this.unfit.delete(key);
+    if (typeof one !== 'string') return void this.workers.set(key, one);
+    this.workers.delete(key);
+    this.unfit.set(key, { says: say('blocked', one), arm });
   }
 }

@@ -61,6 +61,7 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
     speed: SPEED,
   },
   solids: ({ set }) => [bed(longOf(set))],
+  cars: ({ set }) => stopsOf(set),
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
   stock: ({ set }, stands) => (set.car === NONE ? [] : [{ what: 'car', at: upon(LINE.high, stopsOf(set)[0]), done: doneAs(set.car, stands) }]),
   runs: {

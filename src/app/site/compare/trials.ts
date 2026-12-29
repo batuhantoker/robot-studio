@@ -1,6 +1,7 @@
 /** What the panels can have tried out on the stage as it is: which arm does the job of a robot best, and where a robot does it best. */
 import { CAD } from '../../../core/site/file/write';
 import { turned } from '../../../core/site/frames';
+import { kindOf } from '../../../core/site/kinds';
 import { hasJob } from '../../../core/site/robots/fields';
 import type { Place } from '../../../core/site/robots/spot/look';
 import type { Placement, Site } from '../../../core/site/types';
@@ -49,10 +50,10 @@ export class Trials {
     this.listening.push(fn);
   }
 
-  /** Whether it has a job that somebody else could do. */
+  /** Whether it has a job that somebody else could be tried at: nobody knows yet how to look for places at a line for cars. */
   can(key: string): boolean {
-    const its = this.placeOf(key);
-    return !!its?.entry && hasJob(its.set) && !!this.catalog();
+    const its = this.placeOf(key), on = this.store.state.site.items.find((i) => i.id === its?.set?.on);
+    return !!its?.entry && hasJob(its.set) && !(on && kindOf(on.kind)?.cars) && !!this.catalog();
   }
 
   compare(key: string): void {

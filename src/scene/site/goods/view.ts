@@ -5,6 +5,7 @@ import type { Plant } from '../../../core/site/run/plant';
 import type { Pose } from '../../../core/site/types';
 import { release } from '../shapes';
 import { Alike } from './alike';
+import { Begun } from './car/begun';
 import { drawGood, lookOf } from './draw';
 
 /** Stand an object at a pose; a tilt lifts its front, a roll its left side. */
@@ -31,6 +32,11 @@ export class GoodsView {
   private readonly shown = new Map<string, { look: string; object: THREE.Object3D }>();
   /** By their look. */
   private readonly alike = new Map<string, Alike>();
+  private readonly begun = new Begun();
+
+  constructor() {
+    this.group.add(this.begun.group);
+  }
 
   /** What shows a good. */
   of(good: Good): THREE.Object3D | undefined {
@@ -66,13 +72,15 @@ export class GoodsView {
       }
       this.lay(object, plant.poseOf(good));
     }
-    for (const all of this.alike.values()) all.clear();
-    for (const { look, object } of this.shown.values()) {
+    const { alike, begun } = this;
+    for (const all of [...alike.values(), begun]) all.clear();
+    for (const [id, { look, object }] of this.shown) {
       if (object.parent !== this.group || !object.visible) continue;
       object.updateMatrix();
       this.like(look, object).add(object.matrix);
+      begun.add(object.matrix, plant.goods.get(id)?.begun);
     }
-    for (const all of this.alike.values()) all.done();
+    for (const all of [...alike.values(), begun]) all.done();
   }
 
   private like(look: string, object: THREE.Object3D): Alike {

@@ -12,7 +12,7 @@ import { toolWeight } from '../../library/builder/tool-weight';
 import { type Limb, limbOf, toolLimb } from '../../modes/task/limb';
 import { taskSetup } from '../../modes/task/setup';
 import type { RobotSession } from '../../robots/session';
-import { coversOf } from './covers';
+import { coversOf, weldsOf } from './covers';
 
 export interface Hand {
   arm: Arm;
@@ -35,9 +35,9 @@ function thingsOf(solids: readonly Solid[]): Thing[] {
   return all;
 }
 
-/** The limb with the tool it works with: one that holds things, or else one that works on surfaces. */
+/** The limb with the tool it works with: one that holds things, or else one that works on parts. */
 function atWork(s: RobotSession): (Limb & { rig: EffectorRig; limb?: number }) | null {
-  const setup = taskSetup(s), limb = setup ? null : toolLimb(s, 0, (r) => !!coversOf(r));
+  const setup = taskSetup(s), limb = setup ? null : toolLimb(s, 0, (r) => !!(coversOf(r) || weldsOf(r)));
   if (setup) return { chain: setup.ctx.chain, home: setup.home, expand: setup.expand, rig: setup.rig, limb: setup.limb };
   return limb === null ? null : { ...limbOf(s, limb), rig: s.rigs[limb]!, limb };
 }
@@ -46,19 +46,23 @@ function atWork(s: RobotSession): (Limb & { rig: EffectorRig; limb?: number }) |
 export function handOf(session: RobotSession, at: Transform): Hand | string {
   const on = atWork(session), { collision } = session;
   if (!on) return session.rigs.some((r) => r && r.kind !== 'flange') ? 'Its tool can’t do that' : 'Has no tool to work with';
-  const { chain, home, rig, limb, expand } = on, { grip } = rig, opens = (gap = grip?.rest) => { if (gap !== undefined) grip?.set(gap); }, whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
+  const { chain, home, rig, limb, expand } = on, { grip, run } = rig, wide = weldsOf(rig), covers = coversOf(rig) ?? undefined, isFine = !!(covers || wide), whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
-  const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null, covers = coversOf(rig) ?? undefined;
+  const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
   if (!ready) return 'Can’t point its tool straight down';
+  const opens = (gap = grip?.rest ?? wide) => {
+    if (gap !== undefined) grip?.set(gap);
+    if (gap !== undefined && wide) run!.set(1 - gap / wide, 0, Infinity);
+  };
   const arm: Arm = {
     chain, tool: rig.tool, base: at, ready,
-    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: 0 }, covers, others: covers && othersOf({ chain, tool: rig.tool }, ready, free),
+    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: wide ?? 0 }, covers, welds: !!wide, others: isFine ? othersOf({ chain, tool: rig.tool }, ready, free) : undefined,
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
     fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
     touches(q, solids, gap, held, to) {
       opens(gap);
       const pose = whole(q);
-      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, to: to && whole(to), at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), covers && PLANNED).length > 0;
+      return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, to: to && whole(to), at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), isFine ? PLANNED : undefined).length > 0;
     },
     bars: (q) => barsOf(session, whole(q), arm.base),
   };
