@@ -79,9 +79,9 @@ export abstract class Passer extends Neighbour {
   /** It lets go again of what it has only just taken; false when it hasn't. */
   protected abstract putsBack(): boolean;
 
-  override moved(arm: Arm): void {
+  protected override halts(): void {
     this.wish = this.next = null;
-    super.moved(arm);
+    super.halts();
   }
 
   override led(q: readonly number[]): void {
@@ -137,7 +137,7 @@ export abstract class Passer extends Neighbour {
     }
     else if (asks) {
       this.pause = LOOKS;
-      if (by!.leg) wish.still = this.plant.time;
+      if (by!.leg || by!.isLed) wish.still = this.plant.time;
       by!.asks(this, way);
     }
     return !!leg;

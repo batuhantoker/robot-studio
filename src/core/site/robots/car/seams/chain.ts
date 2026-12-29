@@ -12,7 +12,25 @@ export interface Deed {
   /** From one to the other with its tool at work. */
   along?: Leg;
   /** Straight there from where the one before it ended. */
-  hop?: { after: Stop; leg: Leg };
+  hop?: { after: Deed; leg: Leg };
+}
+
+/** A place on a row, and what leads from there to the one after it. */
+export interface Step {
+  at: Stop;
+  leg: Leg;
+  to: Stop;
+}
+
+/** All places on its row before one thing, the nearest first. */
+export function before(deed: Deed): Step[] {
+  const all: Step[] = [];
+  for (let one = deed; one.hop; one = one.hop.after) {
+    const { after, leg } = one.hop;
+    all.push({ at: after.to, leg, to: one.from });
+    if (after.along) all.push({ at: after.from, leg: after.along, to: after.to });
+  }
+  return all;
 }
 
 /** A pose where something begins or ends. The way out of there is only worked out when somebody asks for it: most of the time the arm goes straight on. */
@@ -49,12 +67,12 @@ export function chained(arm: Arm, holding: Holding, run: readonly Held[], stop: 
   const chains: Deed[][] = [];
   let line: Knot[] = [], last: Held | null = null;
   for (const held of run) {
-    const { i, poses } = held, isLong = poses.length > 1, link: Poses | null = last && holding.links(last, held, stop), before = line.at(-1);
+    const { i, poses } = held, isLong = poses.length > 1, link: Poses | null = last && holding.links(last, held, stop), after = chains.at(-1)?.at(-1);
     if (!link) [line] = [[], chains.push([])];
-    else before!.on = link;
+    else line.at(-1)!.on = link;
     const from = new Knot(line, poses[0], () => holding.leaves(held, stop, false), isLong ? poses : []), to = isLong ? new Knot(line, poses.at(-1)!, () => holding.leaves(held, stop, true)) : from;
     line.push(from, ...(isLong ? [to] : []));
-    chains.at(-1)!.push({ i, from, to, along: isLong ? paced(arm, poses, [], holding.pace) : undefined, hop: link && before ? { after: before, leg: paced(arm, link) } : undefined });
+    chains.at(-1)!.push({ i, from, to, along: isLong ? paced(arm, poses, [], holding.pace) : undefined, hop: link && after ? { after, leg: paced(arm, link) } : undefined });
     last = held;
   }
   return chains;

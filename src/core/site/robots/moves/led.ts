@@ -30,8 +30,8 @@ export abstract class Led extends Mover {
   led(q: readonly number[]): void {
     const { arm, key, here, leg, t } = this, trail = (this.trail ??= new Trail(here));
     if (leg) trail.along(leg, t);
-    if (!this.isLed) this.moved(arm);
-    [this.isLed, this.isNew, this.trail] = [true, false, trail];
+    if (!this.isLed) this.halts();
+    [this.isLed, this.isNew, this.isUp] = [true, false, false];
     // Whoever steers it may have let go of that.
     if (this.held?.good.by !== key) this.held = null;
     if (this.held) this.fixed ??= fixedTo(arm, this.q, this.held.good.at);
@@ -42,11 +42,10 @@ export abstract class Led extends Mover {
 
   /** Back to its work, from where that has left it. */
   freed(): void {
-    const { isLed, trail } = this;
-    if (!isLed) return;
+    if (!this.isLed) return;
     this.says = say('waits', 'Goes back to its work');
-    this.moved(this.arm);
-    [this.isLed, this.trail] = [false, trail];
+    this.isLed = false;
+    this.halts();
   }
 
   /** From somewhere else the way it has gone leads nowhere. */
@@ -65,15 +64,15 @@ export abstract class Led extends Mover {
     else super.carries();
   }
 
-  /** Where it begins its work, when it has only just come. */
-  protected enters(): Stop {
-    return this.planner.begin(this.load, (stop) => this.hasRoom(stop));
+  /** Where it best begins its work, for it knows its ways from there; null where one place is as good as another. */
+  protected get start(): Stop | null {
+    return null;
   }
 
   protected comes(): void {
-    const { q, load, planner, trail } = this;
-    if (!this.isNew) return this.seeks([{ out: [q], lean: 0 }, ...(trail?.stops ?? [])], planner.begin(load, (stop) => this.hasRoom(stop)));
-    this.isAt(this.enters());
+    const { q, load, planner, trail, isNew, start } = this, to = start && (!isNew || this.hasRoom(start)) ? start : planner.begin(load, (stop) => this.hasRoom(stop));
+    if (isNew) this.isAt(to);
+    else this.seeks([{ out: [q], lean: 0 }, ...(trail?.stops ?? [])], to);
   }
 
   private isAt(stop: Stop): void {

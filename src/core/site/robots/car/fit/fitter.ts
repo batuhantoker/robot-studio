@@ -60,10 +60,10 @@ export class Fitter extends Handler {
     this.held = null;
   }
 
-  /** Before its conveyor, as it takes the panel there. */
-  protected override enters(): Stop {
-    const near = this.plans()?.near();
-    return near && this.hasRoom(near) ? near : super.enters();
+  /** Before its conveyor, as it takes a panel there, or with the one in its hand. */
+  protected override get start(): Stop | null {
+    const { held } = this, fits = this.plans(), own = held ? fits?.all.find((f) => f.what === held.good.what)?.off : fits?.all[0]?.near ?? fits?.near();
+    return own ?? null;
   }
 
   /** What falls to it, in the order that it has to know about: what it holds, what the car there wants, and what its conveyor has at the front or will have next. */
@@ -87,7 +87,7 @@ export class Fitter extends Handler {
     const { plant: { layout }, key, held, craft, set: { on, from } } = this, fits = this.plans();
     [this.isBringing, this.glues, this.onto] = [false, null, null];
     if (!fits) return this.idles(say('blocked', 'Has no car line to put the panels on'));
-    if (!fits.canBegin) return;
+    if (!fits.canBegin || this.getsOut(fits)) return;
     if (!broughtBy(layout, from).length) return this.idles(say('blocked', 'Needs a panel conveyor to take from'));
     if (isShared(layout, from, key)) return this.idles(say('blocked', `Another robot takes from ${nameOf(layout, from)}`));
     if (!fits.share) return this.idles(say('waits', 'Others do all of it'));
@@ -104,23 +104,21 @@ export class Fitter extends Handler {
 
   /** The panel at the front, or the conveyor goes on until one is there that this car wants. Without a car it takes what the next one will. */
   private fetches({ all, isReady }: Fits, wanted: readonly Fit[]): void {
-    const { plant, plant: { layout }, here, stands, craft, set: { from } } = this, front = plant.on(from).find((g) => plant.free(g)), panels = broughtBy(layout, from), comes = panels[(plant.memory(from) as Hangers).n % panels.length], fit = all.find((f) => f.what === comes);
+    const { plant, plant: { layout }, stands, craft, set: { from } } = this, front = plant.on(from).find((g) => plant.free(g)), panels = broughtBy(layout, from), comes = panels[(plant.memory(from) as Hangers).n % panels.length], fit = all.find((f) => f.what === comes);
     const isGood = !!fit && (wanted.length ? wanted.includes(fit) : this.isOfUse);
     // It may still find out how to put that one on.
     if (!isReady && !fit && (!stands || craft.wants(stands.car, PIECES.indexOf(comes)))) return;
     if (!isGood && (!fit || wanted.length)) plant.tell(from, 'next');
     if (!front || !isGood) return this.idles(wanted.length ? say('waits', `Waits for ${nameOf(layout, from)}`) : this.waiting, (fit ?? all[0]).near);
     this.says = say('works', `Takes the ${wordOf(fit)}`);
-    if (here === fit.near) this.takes(fit, front);
-    else if (this.heads(fit.near, fit, () => this.takes(fit, front), { next: fit.on }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, from)}`));
+    if (this.heads(fit.near, fit, () => this.takes(fit, front), { next: fit.on }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, from)}`));
   }
 
   /** Once round past the nozzle with the glass in its hand. */
   private leads(good: Good, fit: Fit, by: NonNullable<Fit['glue']>): void {
     const { plant: { layout } } = this, goes = () => { this.glues = { good, by }; this.sets(by.leg, by.at, () => this.thinks()); };
     this.says = say('works', `Puts glue on the ${wordOf(good)}`);
-    if (this.here === by.at) goes();
-    else if (this.heads(by.at, fit, goes, { next: by.leg }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, by.id)}`));
+    if (this.heads(by.at, fit, goes, { next: by.leg }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, by.id)}`));
   }
 
   /** What it has in its hand to the car, or back onto its hanger where the car wants another one. */

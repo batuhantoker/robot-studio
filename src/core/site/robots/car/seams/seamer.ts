@@ -2,12 +2,12 @@
 import type { Good } from '../../../goods';
 import { nameOf, say } from '../../../people/jobs/words';
 import type { Say } from '../../../run/behaviour';
-import type { Stop } from '../../arm/types';
+import type { Leg, Stop } from '../../arm/types';
 import { lost, noWay } from '../../work/why';
 import { AtCar, LOOKS, STUCK } from '../at-car';
 import type { Berth } from '../berth';
 import { shareOf } from '../shares';
-import type { Deed } from './chain';
+import { type Deed, before } from './chain';
 import type { Holding } from './holding';
 import { Plan } from './plan';
 
@@ -21,6 +21,10 @@ export abstract class Seamer extends AtCar<Plan> {
 
   protected get isOut(): boolean {
     return this.here === this.rest && !this.leg;
+  }
+
+  protected override get start(): Stop | null {
+    return this.task?.rest ?? null;
   }
 
   protected thinks(): void {
@@ -38,7 +42,10 @@ export abstract class Seamer extends AtCar<Plan> {
       this.finishes(stands, !plan.deeds.slice(stop + 1).some((d) => d.length), plan.deeds.flat());
       return this.idles(this.waiting);
     }
-    const hop = deed.hop?.after === here ? deed.hop.leg : null, leg = hop ?? plan.way(here, deed.from, stop, (l) => this.passes(l, null));
+    const row = before(deed), step = row.find(({ at }) => at === here);
+    let leg: Leg | null | undefined = step?.leg, to = step?.to ?? deed.from;
+    // Led away from the middle of a row, it may only get back to where that begins.
+    if (!step) for (to of [to, ...row.map(({ at }) => at)]) if ((leg = plan.way(here, to, stop, (l) => this.passes(l, null))) !== null) break;
     if (leg === undefined) return;
     if (!leg && here !== plan.rest) return this.idles(this.says, true);
     if (!leg) {
@@ -46,7 +53,8 @@ export abstract class Seamer extends AtCar<Plan> {
       return void (this.says = noWay(`Finds no way to ${nameOf(layout, on)}`));
     }
     this.says = say('works', this.doing);
-    this.starting(leg, deed.from, () => this.works(deed, car, stop, () => this.did(deed, car)), { next: deed.along, gives: () => this.misses.add(deed.i) });
+    const isThere = to === deed.from, then = () => (isThere ? this.works(deed, car, stop, () => this.did(deed, car)) : this.thinks());
+    this.starting(leg, to, then, { next: isThere ? deed.along : undefined, gives: () => this.misses.add(deed.i) });
   }
 
   protected did(deed: Deed, car: Good): void {

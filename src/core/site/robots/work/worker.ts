@@ -48,9 +48,9 @@ export class Worker extends Passer {
     this.set = set;
   }
 
-  override moved(arm: Arm): void {
+  protected override halts(): void {
     [this.wants, this.shut] = [null, Infinity];
-    super.moved(arm);
+    super.halts();
   }
 
   /** It is taken off its work, or needs an empty hand: what it holds goes back where it can lie, or off the stage. */

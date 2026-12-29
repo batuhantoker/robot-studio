@@ -47,6 +47,9 @@ export class Sprayer extends Seamer {
 
   protected works(deed: Deed, car: Good, stop: number, then: () => void): void {
     this.over = { deed, car, stop };
-    this.starting(deed.along!, deed.to, then);
+    this.starting(deed.along!, deed.to, () => {
+      this.over = null;
+      then();
+    });
   }
 }

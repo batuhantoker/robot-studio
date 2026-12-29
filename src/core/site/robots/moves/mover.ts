@@ -84,9 +84,9 @@ export abstract class Mover {
     this.carries();
   }
 
-  /** Whatever it was about, it begins from where it is. */
+  /** Whatever it was about, it begins from where it is, with its jaws open unless they hold something. */
   protected halts(): void {
-    Object.assign(this, { leg: null, goal: null, pause: 0, jaws: null, then: () => this.comes() });
+    Object.assign(this, { leg: null, goal: null, pause: 0, jaws: null, then: () => this.comes(), gap: this.held ? this.gap : this.arm.grip.max });
   }
 
   step(dt: number): void {

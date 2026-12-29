@@ -1,7 +1,7 @@
 /** Things done one after the other without backing off, and the way out from each of them. */
 import { describe, expect, it } from 'vitest';
 import type { Arm } from '@/core/site/robots/arm/types';
-import { chained } from '@/core/site/robots/car/seams/chain';
+import { before, chained } from '@/core/site/robots/car/seams/chain';
 import type { Held, Holding } from '@/core/site/robots/car/seams/holding';
 
 const I = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] };
@@ -23,8 +23,9 @@ describe('a chain', () => {
   it('goes straight from one to the next, and only asks for a way out where one is wanted', () => {
     const { is, asked } = holding(), [chain, ...rest] = chained(arm, is, spots(3), 0);
     expect([rest.length, chain.map((d) => d.i), chain.map((d) => d.hop?.leg.at(9))]).toEqual([0, [0, 1, 2], [undefined, [1], [2]]]);
-    expect(chain[1].hop!.after).toBe(chain[0].to);
+    expect(chain[1].hop!.after).toBe(chain[0]);
     expect(chain[1].from).toBe(chain[1].to);
+    expect(before(chain[2]).map(({ at, to }) => [at, to])).toEqual([[chain[1].to, chain[2].from], [chain[0].to, chain[1].from]]);
     expect(asked).toEqual([]);
     expect([chain[2].to.out, chain[2].to.further]).toEqual([[[2], [102]], [[202]]]);
     expect([chain[2].to.out.length, asked]).toEqual([2, [2]]);
@@ -47,8 +48,9 @@ describe('a chain', () => {
     const along: Held[] = [0, 1].map((i) => ({ i, turn: 0, poses: [[i], [i + 0.2], [i + 0.4]] })), { is } = holding({ shut: [1] }), [[first, second]] = chained(arm, is, along, 0);
     expect(first.along!.at(99)).toEqual([0.4]);
     expect([first.from.out, first.to.out]).toEqual([[[0], [100]], [[0.4], [100]]]);
+    expect([before(first), before(second).map(({ at, leg, to }) => [at.out[0], leg.at(99), to.out[0]])]).toEqual([[], [[[0.4], [1], [1]], [[0], [0.4], [0.4]]]]);
     // Back over where it has been.
     expect(second.to.out).toEqual([[1.4], [1.2], [1], [0.5], [0.4], [100]]);
-    expect(second.hop!.after).toBe(first.to);
+    expect(second.hop!.after).toBe(first);
   });
 });

@@ -16,6 +16,8 @@ import { holdOf } from './stands';
 const GRIPS = 0.6;
 export const OPENS = 0.4;
 
+const stays = ({ out: [q] }: Stop): Leg => ({ time: 0, at: () => [...q] });
+
 /** "front left door", to read on from. */
 export const wordOf = ({ what }: { what: string }): string => PANELS[what as PanelId].label.toLowerCase();
 
@@ -40,9 +42,16 @@ export abstract class Handler extends AtCar<Fits> {
     this.sets(fit.on, fit.touch, () => this.waits(GRIPS, () => {
       // It may have gone on when somebody told it to.
       if (!plant.take(good, null, key)) return this.waits(OPENS, leaves, max);
-      this.held = { good, hold: holdOf(arm), fixed: fit.fixed, deep: fit.deep };
+      [this.held, this.here] = [{ good, hold: holdOf(arm), fixed: fit.fixed, deep: fit.deep }, fit.has];
       this.starting(fit.lifts, fit.off, () => this.thinks());
     }, min));
+  }
+
+  /** Straight out of a car, or up off the hooks with a panel: it may come back there when somebody has led it away. False when it is at neither. */
+  protected getsOut({ all }: Fits): boolean {
+    const { here } = this, out = all.flatMap((f): [Stop, Leg, Stop][] => [[f.there, f.out, f.before], [f.has, f.lifts, f.off]]).find(([at]) => at === here);
+    if (out) this.starting(out[1], out[2], () => this.thinks());
+    return !!out;
   }
 
   protected hangsBack(fit: Fit, good: Good): boolean {
@@ -58,9 +67,9 @@ export abstract class Handler extends AtCar<Fits> {
     return true;
   }
 
-  /** Off to one of its stops as soon as nobody is in the way. Null where there is no way, undefined while that isn't known. */
+  /** Off to one of its stops, unless it is there, as soon as nobody is in the way. Null where there is no way, undefined while that isn't known. */
   protected heads(to: Stop, { stop }: Fit, then: () => void, { next, gives }: { next?: Leg; gives?: () => void } = {}): Leg | null | undefined {
-    const { here, held, stands } = this, way = (fits: (l: Leg) => boolean) => this.ways!.go(here, to, held, stands?.stop ?? stop, { fits }), leg = way((l) => this.passes(l, held));
+    const { here, held, stands } = this, way = (fits: (l: Leg) => boolean) => this.ways!.go(here, to, held, stands?.stop ?? stop, { fits }), leg = here === to ? stays(to) : way((l) => this.passes(l, held));
     if (leg) this.starting(leg, to, then, { other: way, next, gives });
     return leg;
   }
