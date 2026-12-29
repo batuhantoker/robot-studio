@@ -26,7 +26,7 @@ describe('a robot at another place', () => {
     expect(one.length).toBeGreaterThan(0);
     expect(other.map((need, i) => ({ ...need, times: one[i].times }))).toEqual(one);
     // It is only quicker where it stands nearer.
-    expect(Math.abs(other[0].times - one[0].times)).toBeLessThan(3);
+    expect(other[0].times).toBeGreaterThan(one[0].times);
     expect(jobOn({ ...across('ur10e'), robots: [{ key: 'main', at: FAR }] }, 'main')).toEqual([]);
   });
 

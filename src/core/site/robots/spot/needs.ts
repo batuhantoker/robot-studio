@@ -34,7 +34,7 @@ export function needsOf(plant: Plant, key: string, seconds = LONG): Need[] {
     if (was) return void was.times++;
     // What rides on a belt moves on.
     const lay = [...(isBelt(from) ? [] : left), ...(isBelt(to) ? [] : beside(plant, to, good))];
-    all.set(id, { good: { ...good }, from, lies, to, places, any: isBelt(to), beside: lay, times: 1 });
+    all.set(id, { good: { ...good, on: null, at: lies }, from, lies, to, places, any: isBelt(to), beside: lay, times: 1 });
   });
   // What still rides on a belt would be in the way there.
   for (const good of [...plant.goods.values()]) plant.drop(good);

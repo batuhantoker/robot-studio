@@ -12,8 +12,8 @@ const END = 20.4, SIDE = 12.4;
 const FEED = 1.1, PAST = 0.9, STACK = 1.2, FENCE = 1.35;
 /** Where robots take parcels off pallets: along the belt, and on which side of it. */
 const FEEDS = [[-16.4, -1], [-12.2, -1], [-14.4, 1]] as const;
-/** In how many layers they come there, and to somebody who helps by hand, and how much is left of the first ones (%); and how high they are stacked for each place (m). Were they all alike, all trucks would be called at once. */
-const LAYERS = [[7, 6, 5], [6, 7, 5]], HELPS = [2, 3], LEFT = [[100, 50, 10], [100, 70, 20]], HELPED = [50, 100], HIGH = [[1.5, 1.1, 1.3, 0.8], [1.2, 1.4, 0.9, 1.25]];
+/** In how many layers they come there, and to somebody who helps by hand, and how much is left of the first ones (%); and how high they are stacked for each place (m). Every robot is at work when it opens then; were they all alike, all trucks would be called at once. */
+const LAYERS = [[7, 6, 5], [6, 7, 5]], HELPS = [2, 3], LEFT = [[5, 30, 35], [60, 30, 65]], HELPED = [55, 100], HIGH = [[1.5, 1.1, 1.3, 0.8], [1.2, 1.4, 0.9, 1.25]];
 
 /** Both halves are alike, the second one turned round the middle of the hall. */
 function half(n: 0 | 1): { items: Item[]; robots: Robot[] } {

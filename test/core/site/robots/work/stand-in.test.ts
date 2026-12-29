@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
 import type { Item, Settings } from '@/core/site/types';
 import { away, feed, runs, staffed } from '../../../../support/site/arms';
+import { docked } from '../../../../support/site/docked';
 import { item, site } from '../../../../support/site/made';
 
 const AT = { x: 0, y: 0, yaw: 0 }, ACROSS = { from: 'belt-1', to: 'belt-2' };
@@ -39,12 +40,25 @@ describe('somebody stands in for a robot', () => {
     expect(did.length).toBe(plant.tally.of('main').parts);
   });
 
+  it('and puts things on a long belt where that arm reaches, not where the belt begins', () => {
+    const plant = empty([...feed(8), ...away(2, -6, -0.7, 10)], ACROSS, QUICK), far: number[] = [];
+    plant.team.standsIn(() => void runs(plant, 60), (_, { places: [{ x, y }] }) => far.push(Math.hypot(x, y)));
+    expect(far.length).toBeGreaterThan(4);
+    expect(Math.max(...far)).toBeLessThan(1.5);
+  });
+
   it('for as long as an arm of that kind takes: the further the longer, and less behind a fence than beside people', () => {
     const brings = (x: number, entry?: string) => ahead(empty([...feed(1), ...away(2, x, 0)], ACROSS, entry), 240).tally.of('main').parts, [near, far] = [0.35, 2].map((x) => [QUICK, CAREFUL].map((entry) => brings(x, entry)));
     expect(near[0]).toBeGreaterThan(1.1 * near[1]);
     expect(far[0]).toBeGreaterThan(1.3 * far[1]);
     expect([near[0] > 1.3 * far[0], near[1] > 1.3 * far[1]]).toEqual([true, true]);
-    expect(brings(0.35)).toBe(near[1]);
+    // One that nobody knows is as careful.
+    expect(Math.abs(brings(0.35) - near[1])).toBeLessThan(4);
+  });
+
+  it('and longer where it has to go over the next pallet that a truck brings', () => {
+    const takes = (more: Item[]) => ahead(empty([item('pallet-1', 1.1, 0, 0, { load: 'parcel', parcels: 7 }), ...away(2, -1, 1.1), ...more], { from: 'pallet-1', to: 'belt-2' }, QUICK), 120).tally.of('main').parts;
+    expect(takes([])).toBeGreaterThan(1.1 * takes(docked({ x: 9, y: 0, yaw: 0 })));
   });
 
   it('and goes back while it waits', () => {

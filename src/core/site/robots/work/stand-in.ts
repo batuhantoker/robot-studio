@@ -5,12 +5,16 @@ import type { Good } from '../../goods';
 import { say } from '../../people/jobs/words';
 import type { Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
+import { topOf } from '../../solids';
 import type { Pose, Spot } from '../../types';
 import type { JobSet } from '../fields';
-import { type Task, alike, inTurn, tasks } from './errand';
+import { type Task, alike, handy, inTurn, tasks } from './errand';
+import { nextOn } from './ways';
 
 /** To get somewhere and take hold or let go there an arm takes so long, and so much more for every metre: one that works behind a fence, and one that is made to work beside people (s). */
 const QUICK = [0.9, 1.1], CAREFUL = [0.6, 1.9];
+/** How far one gets that nobody has measured (m). */
+const REACH = 1.2;
 /** It looks for the next one so often (s). */
 const LOOKS = 0.5;
 const IDLE = say('waits', 'Looks for something to do');
@@ -45,13 +49,15 @@ export class StandIn {
   /** The goods it saw at its last look, and where. */
   private seen: ReadonlyMap<Good, Pose> = new Map();
   private readonly pace: readonly number[];
+  private readonly reach: number;
   /** Where its hand is, and where that goes back to while it waits. */
   private here: Pose;
   private readonly home: Pose;
 
   constructor(readonly plant: Plant, private readonly key: string, private readonly at: Spot, readonly set: JobSet, entry = '') {
-    const speeds = armPart(entry.slice(CAD.length))?.speeds;
+    const { speeds, foot } = armPart(entry.slice(CAD.length)) ?? {};
     this.pace = speeds && !speeds.cobot ? QUICK : CAREFUL;
+    this.reach = foot?.reach ?? REACH;
     this.here = this.home = { ...at, z: 1 };
   }
 
@@ -60,10 +66,10 @@ export class StandIn {
     if (this.pause > 0) return;
     if (this.now && !this.holds) this.holds = this.gets(this.now);
     else if (this.now && this.brings(this.now)) this.holds = false;
-    if (this.now && this.holds) return this.goes(this.now.places[0]);
+    if (this.now && this.holds) return this.goes(this.now.places[0], this.now.task);
     this.now = this.next();
     [this.says, this.pause] = this.now ? [say('works', this.now.task.text(this.now.good)), 0] : [IDLE, LOOKS];
-    if (this.now) this.goes(this.now.lies);
+    if (this.now) this.goes(this.now.lies, this.now.task);
     else this.returns();
   }
 
@@ -79,7 +85,7 @@ export class StandIn {
     const { plant, at: { x, y }, seen } = this, now = new Map<Good, Pose>();
     this.seen = now;
     for (const task of tasks(this)) {
-      const [good] = inTurn(plant, [x, y], task), places = good ? plant.places(good, task.to) : [];
+      const [good] = inTurn(plant, [x, y], task), places = good ? this.places(good, task.to) : [];
       if (!places.length) continue;
       const lies = { ...plant.poseOf(good) }, was = seen.get(good);
       now.set(good, lies);
@@ -88,9 +94,16 @@ export class StandIn {
     return null;
   }
 
-  private goes(to: Pose): void {
-    const [starts, metre] = this.pace;
-    this.pause = starts + metre * apart(this.here, to);
+  /** On a conveyor those first that an arm there reaches best. */
+  private places(good: Good, to: string): Pose[] {
+    const { plant, at, reach } = this, all = plant.places(good, to);
+    return plant.layout.items.get(to)!.kind.group === 'belts' ? handy(all, [at.x, at.y], reach) : all;
+  }
+
+  /** An arm goes as high as the next pallet will be stacked that a truck brings there. */
+  private goes(to: Pose, { from, to: on }: Task): void {
+    const { pace: [starts, metre], here, plant: { layout } } = this, next = [from, on].flatMap((id) => nextOn(layout, id)).map(topOf);
+    this.pause = starts + metre * (apart(here, to) + 2 * Math.max(0, ...next.map((top) => top - Math.max(here.z, to.z))));
     this.here = to;
   }
 
@@ -108,7 +121,7 @@ export class StandIn {
 
   /** False while there is no room for it. */
   private brings(now: Next): boolean {
-    const { plant } = this, { task: { to }, good } = now, places = plant.places(good, to);
+    const { plant } = this, { task: { to }, good } = now, places = this.places(good, to);
     if (!places.length || !plant.put(good, to, places[0])) return false;
     if (plant.layout.items.get(to)!.kind.group === 'machines') plant.tell(to, 'start');
     this.sees?.({ ...now, places, left: this.left });
