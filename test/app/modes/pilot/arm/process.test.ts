@@ -117,6 +117,18 @@ describe('what it lays', () => {
     expect(mark(5).x).toBeGreaterThan(-0.2);
   });
 
+  it('is one spot of a gun that presses against its own arm, or none in the air: it stops by itself either way', () => {
+    for (const x of [0, 0.6]) {
+      const { process, go, mesh, tip, changes } = bench({ lays: { look: 'weld', wide: 0.008, within: 0.06, after: 1 }, behind: 0.17 });
+      tip.x = x;
+      process.toggle();
+      go(0.8);
+      expect([process.state().running, process.state().far, mesh()]).toEqual([true, false, undefined]);
+      go(1);
+      expect([process.on, changes(), mesh()?.count]).toEqual([false, 1, x ? undefined : 1]);
+    }
+  });
+
   it('is one screw to a start, and then the tool stops by itself', () => {
     const { process, go, mesh, changes } = bench({ lays: { look: 'screw', wide: 0.01, within: 0.03, after: 1 } });
     process.toggle();

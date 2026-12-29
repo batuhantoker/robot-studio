@@ -142,6 +142,10 @@
       "low": 1691, "high": 1894, "estimate": true, "source": "https://www.sata.com/en-us/spray-guns/automatic-paint-spray-guns/", "seen": "2026-12-28",
       "note": "No dealer shows a price for this one. SATA’s guns for robots and machines cost this much. The pump, the hoses and the booth aren’t in it."
     },
+    "weld_gun": {
+      "low": 15000, "high": 30000, "estimate": true, "source": "https://humbaventures.com/reference/robot-end-effectors/", "also": ["https://www.ebay.com/itm/326510277030"], "seen": "2026-12-29",
+      "note": "No maker shows a price. An overview of robot tools gives this range for a spot gun. The weld controller and the water cooling aren’t in it."
+    },
     "scanner": {
       "low": 110000, "high": 110000, "estimate": true, "source": "https://topotronix.com/en/product/ju318469", "seen": "2026-12-28",
       "note": "No dealer shows a price for the one for robots. The same scanner for the hand, with its camera system and software, costs €103,035 before tax."

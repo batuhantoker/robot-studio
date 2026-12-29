@@ -69,9 +69,9 @@ function passThroughs(kind: EffectorKind, along: number): string[] {
 describe('end effectors', () => {
   for (const e of EFFECTOR_LIST) {
     it(`${e.label}: the working end sits on the tool point, or as far beyond it as the arm is told`, () => {
-      const { a, tip } = posed(e.kind), { size, tool } = a.effector!;
+      const { a, tip } = posed(e.kind), { size, tool, run } = a.effector!;
       // spatial_3link at home points its tool along +x.
-      expect(Math.abs(toolBox(a.root, (l) => !l.startsWith('Payload')).max.x - tip[0] - tool.beyond)).toBeLessThan(0.15 * size);
+      expect(Math.abs(toolBox(a.root, (l) => !l.startsWith('Payload')).max.x - tip[0] - tool.beyond - (run?.behind ?? 0))).toBeLessThan(0.15 * size);
       expect(a.modules.find((m) => m.id === 'tool')?.label).toBe(e.label);
       a.dispose();
     });

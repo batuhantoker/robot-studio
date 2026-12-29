@@ -84,12 +84,12 @@
     "says": "Presses two sheets together with a gun and welds them in one point.",
     "work": "points",
     "goal": "edge",
-    "tools": [],
+    "tools": ["weld_gun"],
     "load": { "is": [80, null, 235], "source": "https://www.yaskawa.eu.com/Global%20Assets/Downloads/Brochures_Catalogues/Applications/Welding/Brochure%20Spot%20Welding_05.2022.pdf", "note": "What robots for it carry, with a gun of about 78 kg." },
     "pace": { "is": null, "note": "It works only where it stops." },
-    "hold": { "is": null, "note": "Depends on the sheets; not looked up." },
+    "hold": { "is": 0.3, "source": "https://humbaventures.com/reference/robot-end-effectors/", "note": "The current flows for 0.2 to 0.4 s; closing the gun and going on to the next spot come on top." },
     "robots": [],
-    "missing": "Needs a welding gun and a stronger arm, which aren’t there yet."
+    "missing": "The arms for it weigh about a ton, too much for the bases here."
   },
   "paint": {
     "name": "Paint",

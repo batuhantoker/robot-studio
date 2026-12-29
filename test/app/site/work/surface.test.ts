@@ -28,7 +28,7 @@ async function bench(effector: EffectorKind) {
 
 it('is known by its tool before it has come, sands with that running, and has it still again once somebody takes it over', async () => {
   const { crew, studio, store, play, plant, part, robot, until } = await bench('sander');
-  expect(crew).toEqual([{ does: 'sand', gets: true, through: 0 }]);
+  expect(crew).toEqual([{ does: 'sand', gets: true, through: 0, clear: true }]);
   const run = studio.session!.rigs[0]!.run!, set = vi.spyOn(run, 'set');
   expect(until(() => (part().done.sand ?? 0) > 100)).toBe(true);
   expect(plant.team.says('main')!.text).toBe('Sands the part');

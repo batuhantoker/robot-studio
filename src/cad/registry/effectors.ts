@@ -15,6 +15,7 @@ import { screwdriver } from '../parts/effectors/process/screwdriver';
 import { millingSpindle } from '../parts/effectors/process/spindle';
 import { sprayGun } from '../parts/effectors/process/spray-gun';
 import { weldingTorch } from '../parts/effectors/process/torch';
+import { weldGun } from '../parts/effectors/process/weld-gun';
 import type { EffectorBuilder } from '../parts/effectors/types';
 
 export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {
@@ -26,6 +27,7 @@ export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {
   vacuum_pad: vacuumPad,
   magnet: magneticGripper,
   torch: weldingTorch,
+  weld_gun: weldGun,
   spindle: millingSpindle,
   screwdriver,
   sander: orbitalSander,

@@ -40,7 +40,6 @@ describe('a robot with a purpose', () => {
     expect(said(build({ purpose: 'carry', tool: null }), kept)).toEqual([]);
     for (const tool of [null, 'torch'] as const) expect(said(build({ purpose: 'check', tool }))).toEqual([]);
     expect([toolSuits('sand', 'sander'), toolSuits('sand', 'spindle'), toolSuits('load', 'suction'), toolSuits('check', 'torch'), toolSuits('check', 'flange')]).toEqual([true, false, true, false, true]);
-    // Nothing fits a job there is no tool for, and nothing is said about it.
-    expect(said(build({ purpose: 'spot' }))).toEqual([]);
+    expect(said(build({ purpose: 'spot', tool: 'weld_gun' }))).toEqual([]);
   });
 });

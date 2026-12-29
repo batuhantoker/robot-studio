@@ -30,6 +30,10 @@ const magnet = () => group(flange(), box(36, 33, 56, 38, DARK, 6), box(36, 58, 5
 const torch = () => group(flange(), box(48, 33, 32, 26, DARK, 5), line('M64 59V72Q64 82 74 88L82 93', 13), line('M64 60V72Q64 82 74 88L81 92', 8, METAL),
   shape('M78 86L96 98 90 106 73 96Z', '#c27a45', INK, 2), line('M94 103L101 108', 3));
 
+const weldGun = () => group(flange(), shape('M36 33H78L104 40 110 48V66H92L86 60H36Z', METAL, INK, 2.5), box(68, 42, 32, 17, DARK, 3), box(73, 48, 22, 4.5, BLUE), disc(60, 50, 4, INK), box(38, 36, 16, 26, LIGHT, 3),
+  shape('M96 66H110V98L104 107H58V98H90L96 92Z', METAL, INK, 2.5), ...[74, 84, 94].flatMap((y) => disc(103, y, 2.6, INK)), ...[72, 82].map((x) => disc(x, 102.5, 2.2, INK)),
+  shape('M41 62H51V72L48 82H44L41 72Z', '#c27a45', INK, 2), shape('M44 86H48L51 92V97H60V107H50Q41 107 41 98V92Z', '#c27a45', INK, 2), line('M36 84L26 80M36 87L24 90M56 83L64 78M56 86L66 88', 2, '#e08a2c'));
+
 const spindle = () => group(flange(), box(40, 33, 48, 40, DARK, 6), box(40, 44, 48, 6, BLUE), shape('M48 73H80L74 85H54Z', METAL, INK, 2),
   box(59, 85, 10, 20, LIGHT, 1), line('M59 91L69 87M59 98L69 94M60 104L69 101', 2));
 
@@ -51,4 +55,4 @@ const scanner = () => group(flange(), box(57, 32, 14, 10, METAL, 1), line('M50 4
 
 const none = () => group(box(48, 8, 32, 40, METAL, 3), box(34, 46, 60, 12, INK, 4), line('M44 66V72M64 66V72M84 66V72', 5, LIGHT));
 
-export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };
+export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, weld_gun: weldGun, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };

@@ -82,6 +82,17 @@
     "source": "https://onrobot.com/storage/datasheets/screwdriver/datasheet_screwdriver_v1.7_en.pdf",
     "note": "Drives screws from M1.6 to M6, up to 50 mm long, at 0.15 to 5 Nm and up to 340 turns a minute."
   },
+  "weld_gun": {
+    "product": "Comau N-WG",
+    "size": 0.1,
+    "mass": 78,
+    "hold": null,
+    "width": null,
+    "top": null,
+    "source": "https://www.comau.com/wp-content/uploads/2025/06/COMAU_N-WG_brochure_ENG.pdf",
+    "also": ["https://www.comau.com/wp-content/uploads/2022/02/Welding-Guns-Folder-Pinze_20160131_EN_rev01.pdf"],
+    "note": "The weight is without its arms. It presses with 8 kN, and its electrode goes at up to 0.6 m/s. The body of the maker’s small gun like this is 640 by 425 by 150 mm. A robot has to carry the cables and the water as well."
+  },
   "sander": {
     "product": "OnRobot Sander",
     "size": 0.04128,

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { partOf } from '@/cad/common/part';
 import { MaterialSet } from '@/cad/materials/library';
 import { isShining } from '@/cad/parts/effectors/laser';
+import { SHUT } from '@/cad/parts/effectors/process/weld-gun';
+import { GONE, HOT } from '@/cad/parts/effectors/sparks';
 import type { Effector } from '@/cad/parts/effectors/types';
 import { EFFECTOR_BUILDERS } from '@/cad/registry/effectors';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
@@ -62,6 +64,31 @@ describe('the screwdriver', () => {
     const e = made('screwdriver'), from = place(e, 'Screw').y;
     e.run!.set(1, 1, 1);
     expect(place(e, 'Screw').y).toBeCloseTo(from, 9);
+  });
+});
+
+describe('the spot welding gun', () => {
+  const ends = (e: Effector) => ['Upper electrode', 'Lower electrode'].map((label) => {
+    const box = new THREE.Box3();
+    e.group.updateMatrixWorld(true);
+    e.group.traverse((o) => partOf(o)?.label === label && box.setFromObject(o));
+    return label[0] === 'U' ? box.max.y : box.min.y;
+  });
+
+  it('presses its electrodes together where its tool point is, and opens again', () => {
+    const e = made('weld_gun'), room = () => { const [upper, lower] = ends(e); return lower - upper; }, open = room();
+    expect(open).toBeCloseTo(0.62 * S, 6);
+    e.run!.set(1, 0, 0);
+    expect(room()).toBeLessThan(0.03 * S);
+    for (const y of ends(e)) expect(Math.abs(y - e.reach)).toBeLessThan(0.03 * S);
+    e.run!.set(0, 2, 0);
+    expect(room()).toBeCloseTo(open, 9);
+  });
+
+  it('throws sparks once it is shut, for a moment longer than the current flows', () => {
+    const { run } = made('weld_gun'), [streaks, flash] = run!.glow!.children, seen = (t: number) => { run!.set(1, t, 0); return [streaks.visible, flash.visible]; };
+    expect([0, SHUT + 0.1, SHUT + HOT + 0.1, SHUT + GONE + 0.1].map(seen)).toEqual([[false, false], [true, true], [true, false], [false, false]]);
+    expect(run!.lays!.after).toBeGreaterThan(SHUT + HOT);
   });
 });
 

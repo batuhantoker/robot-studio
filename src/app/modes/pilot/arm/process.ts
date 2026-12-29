@@ -86,8 +86,17 @@ export class Process {
   }
 
   private lay(what: Laid, at: THREE.Vector3, up: THREE.Vector3, room: number): void {
-    this.far = this.on && room > what.within;
+    const isNear = room <= what.within;
+    // One that presses against its own arm does its work in the air too.
+    this.far = this.on && !isNear && !this.run?.behind;
     if (!this.on || this.far || this.t < (what.after ?? 0)) return this.trace?.is.lift();
+    if (isNear) this.marks(what, at, up, room);
+    if (!what.after) return;
+    this.on = false;
+    this.changed();
+  }
+
+  private marks(what: Laid, at: THREE.Vector3, up: THREE.Vector3, room: number): void {
     // Each arm has a tool of its own; those that lay the same go on with the same trace.
     if (this.trace?.of.look !== what.look || this.trace.of.wide !== what.wide) {
       this.wipe();
@@ -96,11 +105,8 @@ export class Process {
       this.viewport.bystanders.add(this.trace.is.mesh);
     }
     const frame = this.viewport.bystanders, wider = 1 + (room * (what.spread ?? 0)) / what.wide, share = what.spread ? this.lies(at, up, (what.wide * wider) / 2) : 1;
-    if (!share) return this.trace.is.lift();
-    this.trace.is.lay(frame.worldToLocal(at), up.transformDirection(frame.matrixWorld.clone().invert()), wider * share);
-    if (!what.after) return;
-    this.on = false;
-    this.changed();
+    if (share) this.trace.is.lay(frame.worldToLocal(at), up.transformDirection(frame.matrixWorld.clone().invert()), wider * share);
+    else this.trace.is.lift();
   }
 
   /** How much of a round patch of this radius lies on the surface at `at`: what goes past an edge does not stay there. */

@@ -18,6 +18,7 @@ export const EFFECTOR_KINDS: Record<EffectorKind, EffectorInfo> = {
   vacuum_pad: { kind: 'vacuum_pad', grips: true, label: 'Vacuum pad', use: 'Fifteen cups for cartons, sheets and trays' },
   magnet: { kind: 'magnet', grips: true, label: 'Magnetic gripper', use: 'Steel plates and blocks, from above' },
   torch: { kind: 'torch', grips: false, label: 'Welding torch', use: 'Arc welding along a seam' },
+  weld_gun: { kind: 'weld_gun', grips: false, label: 'Spot welding gun', use: 'Joins two sheets with a spot of melted steel' },
   spindle: { kind: 'spindle', grips: false, label: 'Milling spindle', use: 'Drilling, milling and deburring' },
   screwdriver: { kind: 'screwdriver', grips: false, label: 'Screwdriver', use: 'Drives screws to a set tightness' },
   sander: { kind: 'sander', grips: false, label: 'Orbital sander', use: 'Smooths wood, metal and paint' },
