@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import { LEAST, type Point, floorOf, roomAt, withMore } from '@/core/site/people/ways/floor';
+import { cellAt, gridOf, isJoined, looksOut } from '@/core/site/people/ways/grid';
 import { lineOf } from '@/core/site/people/ways/line';
 import { search } from '@/core/site/people/ways/search';
-import type { Item } from '@/core/site/types';
+import type { Item, Path } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 
 const Q = Math.PI / 2;
@@ -56,6 +57,22 @@ describe('a way', () => {
       expect(long(line)).toBeGreaterThan(6);
       for (const [u, v] of line) expect(roomAt(floor, u, v)).toBeGreaterThan(0.2);
     }
+  });
+
+  it('is known to be open floor after one look round, also for everybody who is seen from there', () => {
+    const floor = floorOf(layout(site(item('bench-1', 4, 0), item('bench-2', 34, 20)))), grid = gridOf(floor), [here, there] = [[0, 0], [2, 1.5]].map(([x, y]) => cellAt(grid, x, y)), asked = () => grid.free.reduce((n, v) => n + Number(!Number.isNaN(v)), 0);
+    looksOut(floor, grid, [here]);
+    expect(asked()).toBeGreaterThan(2000);
+    grid.free.fill(NaN);
+    for (const k of [here, there]) looksOut(floor, grid, [k]);
+    expect(asked()).toBe(0);
+  });
+
+  it('is known not to be there without a search, from both sides of what shuts a place in', () => {
+    const pen = (r: number): Path => [[-r, -r], [r, -r], [r, r], [-r, r], [-r, -r]], floor = floorOf(layout(site(item('fence-1', 0, 0, 0, { door: 'none' }, pen(3)), item('bench-1', 8, 0))));
+    const [inside, outside] = [[{ x: 0, y: 0 }, { x: 2, y: -2 }], [{ x: 5, y: 1 }, { x: -6, y: 0 }]], joined = (all: readonly { x: number; y: number }[], others: typeof all) => all.map((a) => others.map((b) => isJoined(floor, a, b)));
+    const [yes, no] = [true, false].map((is) => [[is, is], [is, is]]);
+    expect([joined(inside, outside), joined(outside, inside), joined(inside, inside), joined(outside, outside)]).toEqual([no, no, yes, yes]);
   });
 
   it('there is none to a place that is shut in, or inside a thing, however often one asks', () => {

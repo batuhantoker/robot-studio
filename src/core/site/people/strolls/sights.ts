@@ -11,6 +11,7 @@ import type { Someone } from '../walk/others/crowd';
 import { armsOn, workOn } from '../walk/others/keeps';
 import { type Goal, spotOf } from '../walk/walker';
 import { type Floor, WISH, floorOf, fromSolid, itemsNear, roomAt } from '../ways/floor';
+import { isJoined } from '../ways/grid';
 import type { Me } from './stroller';
 
 /** One thing, robot or '' for no more than a walk, and a place to see it from. */
@@ -21,8 +22,8 @@ export interface Sight {
 
 /** They think of so many at the most and go to the nearest, or of only one, so that what is far away has its turn too; and so many places on the floor they look at for a free one. */
 const CHOICE = 3, TRIES = 12;
-/** So far from a robot they stay, and watch it from so far, with so much room round them (m). */
-const CLEAR = 2.2, WATCH = [2.5, 3.2], NEED = 0.36;
+/** So far from a robot they stay, and watch it from so far, or from further off where a fence keeps them away, with so much room round them (m). */
+const CLEAR = 2.2, WATCH = [[2.5, 3.2], [4.2, 5.2, 6.2]], NEED = 0.36;
 /** What is higher than this is looked at and not over (m), unless one can see through it. */
 const EYES = 1.6, OPEN = ['fence', 'curtain'];
 /** From where they look at a thing, seen from somebody who works there: 0.45 m behind them or more, and beside them. */
@@ -49,16 +50,23 @@ function isSeen(layout: Layout, floor: Floor, a: Pick<Spot, 'x' | 'y'>, b: Pick<
 
 const far = (a: Pick<Spot, 'x' | 'y'>, b: Pick<Spot, 'x' | 'y'>): number => Math.hypot(b.x - a.x, b.y - a.y);
 
-/** Where nobody has to get round them: not in a cell, nor near a robot or where somebody works. */
-const isOut = ({ around: { layout } }: Me, arms: readonly Someone[], at: Spot): boolean => !isInside(layout, at) && arms.every((a) => far(at, a) > CLEAR) && workOn(layout).every((s) => far(at, s) > TURNS);
+/** Where they get to, and nobody has to get round them: not in a cell, nor near a robot or where somebody works. */
+const isOut = (now: Me, arms: readonly Someone[], at: Spot): boolean => {
+  const { layout } = now.around;
+  return !isInside(layout, at) && arms.every((a) => far(at, a) > CLEAR) && workOn(layout).every((s) => far(at, s) > TURNS) && isJoined(floorOf(layout), spotOf(now), at);
+};
 
 /** Round a robot, looking at it. */
-function roundArm(now: Me, { x, y }: Pick<Spot, 'x' | 'y'>): Sight['at'][] {
+function roundArm(now: Me, { x, y }: Pick<Spot, 'x' | 'y'>, fits: (at: Spot) => boolean): Sight['at'][] {
   const { layout } = now.around, floor = floorOf(layout);
-  return WATCH.flatMap((r) => Array.from({ length: 12 }, (_, i) => {
-    const a = (i * Math.PI) / 6;
-    return { x: x + r * Math.cos(a), y: y + r * Math.sin(a), yaw: turned(a + Math.PI), more: r };
-  })).filter((at) => roomFor(now, at) >= NEED && isSeen(layout, floor, at, { x, y }));
+  for (const rings of WATCH) {
+    const all = rings.flatMap((r) => Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      return { x: x + r * Math.cos(a), y: y + r * Math.sin(a), yaw: turned(a + Math.PI), more: r };
+    })).filter((at) => roomFor(now, at) >= NEED && isSeen(layout, floor, at, { x, y }) && fits(at));
+    if (all.length) return all;
+  }
+  return [];
 }
 
 /** Behind those who work at a thing, on the same side of every wall. */
@@ -84,12 +92,11 @@ export function sightsFor(now: Me): Sight[] {
   const things = [...layout.items.values()].filter((p) => p.kind.group !== 'people' && standsOf(p).length).map((p) => p.item.id), all = [...things, ...arms.map((a) => a.id), ''], anew = all.filter((a) => !seen.includes(a));
   // First what they haven't seen for a while, and then what they have, the oldest first; what they come from only where there is nothing else.
   const order = [...anew.map((a) => ({ a, by: next() })).sort((o, p) => o.by - p.by).map(({ a }) => a), ...seen.filter((a) => all.includes(a))], found: Sight[][] = [];
-  if (order.length > 1 && order.at(-1) === seen.at(-1)) order.pop();
-  const many = 1 + Math.floor(next() * CHOICE);
+  const many = 1 + Math.floor(next() * CHOICE), fits = (at: Spot) => isOut(now, arms, at);
   for (const to of order) {
-    const arm = arms.find((a) => a.id === to), thing = layout.items.get(to), spots = arm ? roundArm(now, arm) : thing ? behindOf(now, thing) : anywhere(now, next).filter((at) => isOut(now, arms, at)).slice(0, 1);
-    const own = spots.filter((at) => isOut(now, arms, at)).map((at) => ({ id: to, at }));
-    if (own.length && found.push(own) === many) break;
+    if (found.length && to === seen.at(-1)) break;
+    const arm = arms.find((a) => a.id === to), thing = layout.items.get(to), spots = arm ? roundArm(now, arm, fits) : thing ? behindOf(now, thing).filter(fits) : anywhere(now, next).filter(fits).slice(0, 1);
+    if (spots.length && found.push(spots.map((at) => ({ id: to, at }))) === many) break;
   }
   return found.flat();
 }

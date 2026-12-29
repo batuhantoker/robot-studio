@@ -19,16 +19,17 @@ const whereIs = (plant: Plant, id: string): Spot => out(plant.layout.items.get(i
 
 /** Where they went and what they said, each time it was something else. */
 function stroll(items: Item[], seconds: number, robots: Plant['robots'] = [], who = 'passer-1') {
-  const plant = new Plant(site(...items)), said: string[] = [], places: Spot[] = [], stops: Spot[] = [];
+  const plant = new Plant(site(...items)), said: string[] = [], places: Spot[] = [], stops: Spot[] = [], watches: Spot[] = [];
   plant.robots = robots;
   const watch = new PeopleWatch(plant).run(seconds, () => {
     const { text } = plant.says(who)!, at = whereIs(plant, who);
     if (said.at(-1) !== text) said.push(text);
     places.push(at);
     if ((plant.memory(who) as PasserMemory).stay > 0) stops.push(at);
+    if (text === 'Watches the robot') watches.push(at);
   });
   const wide = (k: 'x' | 'y') => Math.max(...places.map((p) => p[k])) - Math.min(...places.map((p) => p[k]));
-  return { plant, watch, said, places, stops, wide, looks: said.filter((s) => /^(Looks at|Watches)/.test(s)) };
+  return { plant, watch, said, places, stops, watches, wide, looks: said.filter((s) => /^(Looks at|Watches)/.test(s)) };
 }
 
 describe('somebody who walks about', () => {
@@ -55,11 +56,26 @@ describe('somebody who walks about', () => {
   });
 
   it('watches a robot from outside its cell, and stays out of there', () => {
-    const { plant, watch, places, looks } = stroll([HALL, ...CELL, item('bench-1', -4, 0), item('passer-1', -2, -3, 0, ABOUT)], 240, ROBOT);
+    const { plant, watch, places, watches } = stroll([HALL, ...CELL, item('bench-1', -4, 0), item('passer-1', -2, -3, 0, ABOUT)], 240, ROBOT);
     expect([...watch.wrong]).toEqual([]);
-    expect(looks).toContain('Watches the robot');
+    expect(watches.length).toBeGreaterThan(30);
+    // As near as they get to it.
+    expect(Math.max(...watches.map((p) => Math.hypot(p.x - 3, p.y - 1)))).toBeLessThan(3.3);
     expect(places.filter((p) => isInside(plant.layout, p) || (p.x > 1 && p.x < 5 && p.y > -1 && p.y < 3))).toEqual([]);
     expect(Math.min(...places.map((p) => Math.hypot(p.x - 3, p.y - 1)))).toBeGreaterThan(2);
+  });
+
+  it('never sets out for what is fenced in without a way in, and watches a robot in there from outside', () => {
+    const wide: Path = [[-3.4, -3.4], [3.4, -3.4], [3.4, 3.4], [-3.4, 3.4], [-3.4, -3.4]], fails = new Set<number>();
+    const plant = new Plant(site(item('hall-1', 0, 0, 0, { length: 14, width: 12 }), item('fence-1', 0, 0, 0, { door: 'none' }, wide), item('bench-1', 1.6, 1.6, Math.PI), item('bench-2', -1.6, -1.6), item('shelf-1', -6.5, 0), item('passer-1', -5, -4, 0, ABOUT))), said = new Set<string>();
+    plant.robots = [{ id: 'main', x: 0, y: 0, r: 0.5 }];
+    const watch = new PeopleWatch(plant).run(180, () => {
+      fails.add((plant.memory('passer-1') as PasserMemory).fails);
+      said.add(plant.says('passer-1')!.text);
+    });
+    expect([...watch.wrong]).toEqual([]);
+    expect([...fails]).toEqual([0]);
+    expect([...said].filter((text) => /at|Watches/.test(text)).sort()).toEqual(['Looks at Shelf', 'Watches the robot']);
   });
 
   it('gets out of a cell it has been put into, and doesn’t come back', () => {

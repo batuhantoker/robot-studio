@@ -22,6 +22,8 @@ export interface Grid {
   /** The same number for all cells that can be reached from each other, and from nowhere else; 0 while that isn't known. */
   isle: Uint32Array;
   isles: number;
+  /** 1 for those from which one gets to a lot of others: nobody has to look round from there again. */
+  wide: Uint8Array;
 }
 
 const grids = new WeakMap<Floor, Grid>();
@@ -30,7 +32,7 @@ export function gridOf(floor: Floor): Grid {
   const was = grids.get(floor);
   if (was) return was;
   const x0 = floor.low[0] - 2, y0 = floor.low[1] - 2, w = floor.high[0] + 2 - x0, h = floor.high[1] + 2 - y0, cell = Math.max(CELL, Math.sqrt((w * h) / MOST));
-  const nx = Math.ceil(w / cell) + 1, ny = Math.ceil(h / cell) + 1, grid = { x0, y0, nx, ny, cell, free: new Float32Array(nx * ny).fill(NaN), links: new Uint8Array(nx * ny), isle: new Uint32Array(nx * ny), isles: 0 };
+  const nx = Math.ceil(w / cell) + 1, ny = Math.ceil(h / cell) + 1, grid = { x0, y0, nx, ny, cell, free: new Float32Array(nx * ny).fill(NaN), links: new Uint8Array(nx * ny), isle: new Uint32Array(nx * ny), wide: new Uint8Array(nx * ny), isles: 0 };
   grids.set(floor, grid);
   return grid;
 }
@@ -116,8 +118,18 @@ export const mayReach = ({ isle }: Grid, from: number, to: readonly number[]): b
 export function looksOut(floor: Floor, grid: Grid, from: readonly number[]): void {
   const seen = new Set(from);
   for (const k of seen) {
-    if (seen.size > SMALL) return;
+    if (seen.size > SMALL || grid.wide[k]) {
+      for (const all of seen) grid.wide[all] = 1;
+      return;
+    }
     for (const to of around(grid, k)) if (roomIn(floor, grid, to) >= LEAST) seen.add(to);
   }
   belong(grid, seen);
+}
+
+/** Whether the floor itself lets somebody get from one place to another, as far as one look round there tells. */
+export function isJoined(floor: Floor, from: { x: number; y: number }, to: { x: number; y: number }): boolean {
+  const grid = gridOf(floor), [here, there] = [from, to].map((at) => mouthsOf(floor, grid, at));
+  if (!there.some((k) => grid.isle[k])) looksOut(floor, grid, there);
+  return here.some((k) => mayReach(grid, k, there));
 }
