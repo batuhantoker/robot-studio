@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Plant } from '@/core/site/run/plant';
 import { armAt, away, feed, runs, staffed } from '../../../support/site/arms';
 import { PAINT, PART, SAND, bench, by, robot, until } from '../../../support/site/holder';
-import { item } from '../../../support/site/made';
+import { chain, item } from '../../../support/site/made';
 
 const AT = { x: 0, y: 0, yaw: 0 }, busy = (): Plant => {
   const plant = staffed([...feed(), ...away(2, 0.35, 0)], { at: AT, set: { from: 'belt-1', to: 'belt-2' } });
@@ -58,6 +58,19 @@ describe('all of them', () => {
     const plant = busy(), { site } = plant.layout;
     plant.refit({ ...site, robots: [{ key: 'main', at: AT }] });
     expect([plant.team.worker('main'), plant.says('main')]).toEqual([undefined, null]);
+  });
+
+  it('go on without one that won’t come: somebody stands in for it', () => {
+    const LOW = { width: 0.3, height: 0.65 }, second = chain({ x: 4.4, y: 0.5, yaw: 0 }, ['infeed-3', { ...LOW, what: 'blank', every: 5 }], ['belt-3', { ...LOW, length: 1.2 }]);
+    const did = (goes: (plant: Plant) => void) => {
+      const plant = staffed([...feed(), ...away(2, 0.35, 0), ...second, ...away(4, 6.35, 0)], { at: AT, set: { from: 'belt-1', to: 'belt-2' } }, { at: { ...AT, x: 6 }, set: { from: 'belt-3', to: 'belt-4' } });
+      plant.team.dismiss('r2');
+      goes(plant);
+      runs(plant, 30);
+      expect(plant.team.worker('r2')).toBeUndefined();
+      return ['main', 'r2'].map((key) => plant.tally.of(key).parts > 1);
+    };
+    expect([did(() => {}), did(({ team }) => team.goesWithout(['r2']))]).toEqual([[true, false], [true, true]]);
   });
 
   it('begin again with the stage, with nothing in their hands', () => {

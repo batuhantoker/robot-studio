@@ -61,9 +61,11 @@ export interface Opening {
   behind?: number;
   /** Robots that have loaded already, by their places: whoever has them disposes of them. */
   there?: ReadonlyMap<string, RobotSession>;
+  /** The robot that is tried out: those that never meet it are only stood in for. */
+  only?: string;
 }
 
-export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there }: Opening = {}): Promise<Opened> {
+export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there, only }: Opening = {}): Promise<Opened> {
   const came = manned(sent, shelf), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
   plant.team.wears = wornIn(came);
@@ -71,7 +73,7 @@ export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = B
   if (behind) plant.team.findsWork();
   const sessions = there ?? await loaded(came, shelf);
   return {
-    plant, crew: crewOn(plant, sessions), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
+    plant, crew: crewOn(plant, sessions, only), names: stageNames(robots.map(({ key, entry }) => ({ key, entryId: entry! })), came.library),
     dispose: () => { if (!there) sessions.forEach((s) => s.dispose()); },
   };
 }

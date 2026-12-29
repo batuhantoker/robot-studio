@@ -83,6 +83,11 @@ export class Team {
     this.standIns = new Map();
   }
 
+  /** These won't come: from now on somebody stands in for them. */
+  goesWithout(keys: readonly string[]): void {
+    this.standIns = new Map([...this.hands()].filter(([key]) => keys.includes(key)));
+  }
+
   /** The stage goes on to where something lies ready for one of them, whether they have come yet or not. */
   findsWork(): void {
     const all = [...this.hands().values()];

@@ -10,6 +10,9 @@ const AGAIN = 4;
 /** Further apart than their lengths by this share they never meet. */
 const FAR = 1.2;
 
+/** Whether two arms that reach so far (m) stand near enough to meet. */
+export const canMeet = ({ base: { p: [x, y] } }: Pick<Arm, 'base'>, far: number, { base: { p: [u, v] } }: Pick<Arm, 'base'>, other: number): boolean => Math.hypot(u - x, v - y) < FAR * (far + other);
+
 export abstract class Neighbour extends Led {
   private readonly past = new WeakMap<Leg, { ok: boolean; time: number }>();
   private readonly spots = new WeakMap<Stop, Room>();
@@ -28,8 +31,8 @@ export abstract class Neighbour extends Led {
 
   /** Those that stand near enough to meet. */
   protected others(): Neighbour[] {
-    const { arm: { base: { p: [x, y] } }, planner: { far } } = this;
-    return this.mates().filter((o) => !o.isUp && Math.hypot(o.arm.base.p[0] - x, o.arm.base.p[1] - y) < FAR * (far + o.planner.far));
+    const { arm, planner: { far } } = this;
+    return this.mates().filter((o) => !o.isUp && canMeet(arm, far, o.arm, o.planner.far));
   }
 
   /** Who they are, and where: another text once that has changed. */

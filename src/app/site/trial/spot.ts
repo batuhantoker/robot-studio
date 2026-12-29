@@ -78,7 +78,7 @@ function* foundOver(site: Site, key: string, sessions: ReadonlyMap<string, Robot
 
 /** How quick it is there, in the middle of what the stage does: seconds from one good to the next, and some for being busy. A text says why it doesn't get on. */
 async function pace(site: Site, key: string, shelf: Shelf | null, there: ReadonlyMap<string, RobotSession>, seconds: number): Promise<number | string> {
-  const { plant, plant: { team, tally } } = await opened(site, shelf, { there }), { parts } = tally.of(key);
+  const { plant, plant: { team, tally } } = await opened(site, shelf, { there, only: key }), { parts } = tally.of(key);
   let did = 0, last = 0;
   for (let t = 1; t <= seconds; t++) {
     plant.advance(1);

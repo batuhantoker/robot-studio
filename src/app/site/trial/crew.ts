@@ -1,6 +1,8 @@
 /** The robots of a stage that isn't shown: they stand where it has them, and those with a job get to work as the app has them do. */
 import { rodrigues } from '../../../core/math/linear/mat3';
 import type { Transform } from '../../../core/math/linear/transform';
+import { lengthOf } from '../../../core/site/robots/arm/ready';
+import { canMeet } from '../../../core/site/robots/moves/neighbour';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Spot } from '../../../core/site/types';
 import type { RobotSession } from '../../robots/session';
@@ -23,15 +25,22 @@ export function stood(session: RobotSession, { x, y, yaw }: Spot, stand: number)
   return { R: rodrigues([0, 0, 1], yaw), p: [x, y, -session.assembly.floorZ] };
 }
 
-/** `sessions` has the robots that have come, by their places. */
-export function crewOn(plant: Plant, sessions: ReadonlyMap<string, RobotSession>): Member[] {
+/** Those that stand too far off to meet this one, whatever it does. */
+function farFrom(key: string, all: readonly { key: string; hand: Hand | string | null }[]): string[] {
+  const arms = all.flatMap(({ key, hand }) => (hand && typeof hand !== 'string' ? [{ key, arm: hand.arm, far: lengthOf(hand.arm, hand.arm.ready) }] : [])), its = arms.find((a) => a.key === key);
+  return its ? arms.filter((a) => !canMeet(its.arm, its.far, a.arm, a.far)).map((a) => a.key) : [];
+}
+
+/** `sessions` has the robots that have come, by their places. Where `only` one of them is tried out, somebody stands in for those that never meet it, which is much quicker. */
+export function crewOn(plant: Plant, sessions: ReadonlyMap<string, RobotSession>, only?: string): Member[] {
   const there = (plant.layout.site.robots ?? []).flatMap(({ key, at, set }) => {
     const session = sessions.get(key);
     return session ? [{ key, spot: at, session, at: stood(session, at, Number(set?.stand ?? 0)) }] : [];
   });
   plant.robots = there.map(({ key, spot, session }) => bodyOf(key, session, spot));
-  return there.map(({ key, session, at }) => {
-    const hand = plant.team.jobOf(key) && handOf(session, at);
+  const all = there.map((r) => ({ ...r, hand: (plant.team.jobOf(r.key) && handOf(r.session, r.at)) || null })), far = only ? farFrom(only, all) : [];
+  if (far.length) plant.team.goesWithout(far);
+  return all.filter(({ key }) => !far.includes(key)).map(({ key, session, at, hand }) => {
     if (typeof hand === 'string') plant.team.dismiss(key, hand);
     else if (hand) plant.team.seat(key, hand.arm, hand.own(session.home));
     return { key, session, at, hand: typeof hand === 'string' ? null : hand };

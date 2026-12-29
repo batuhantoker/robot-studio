@@ -5,8 +5,8 @@ import type { EffectorKind } from '../../../core/robot/schema/types';
 import { placed } from '../../../core/site/edit/change';
 import { CAD } from '../../../core/site/file/write';
 import { layout } from '../../../core/site/layout';
-import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Place } from '../../../core/site/robots/spot/look';
+import type { Need } from '../../../core/site/robots/spot/needs';
 import type { Site } from '../../../core/site/types';
 import { cadTitle } from '../../library/entries';
 import type { Shelf } from '../trial/open';
@@ -69,7 +69,7 @@ export function trouble({ robots, touches }: Pick<Result, 'robots' | 'touches'>,
 export async function tried({ site, key, arm, tool, needs, minutes }: Attempt, shelf: Shelf): Promise<Tried> {
   const title = cadTitle(shelf.robots.find((r) => r.id === arm)!), its = withArm(site, key, arm, tool), over = overOf(site, key, tool), place = (over ? ruledOver(arm, tool, over) : ruledOut(layout(site), arm, tool, needs)) || await spotFor(its, key, shelf, needs);
   if (typeof place === 'string') return { arm, title, why: place };
-  const result = await trial(movedTo(its, key, place), shelf, { minutes, until: over?.id }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!;
+  const result = await trial(movedTo(its, key, place), shelf, { minutes, ...(over ? { until: over.id } : { only: key }) }), { rate, went, verdict } = result, { parts: brought, works } = result.robots.find((r) => r.id === key)!;
   const did = trouble(result, key) ?? (over ? doneOver(result, over) : { rate: went ? rate : (60 * brought) / minutes, verdict });
   if (typeof did === 'string') return { arm, title, why: did };
   const parts = partsOf({ arm, title, tool: boughtFor(arm, tool), stand: place.stand });

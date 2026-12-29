@@ -119,11 +119,13 @@ export function scrapes(robots: readonly Going[], things: readonly Thing[], deep
   return robots.flatMap((robot) => {
     const shapes = going(robot);
     if (!shapes.length) return [];
-    const [x0, x1, y0, y1] = [Math.min(...shapes.map((s) => s.c[0] - s.r)), Math.max(...shapes.map((s) => s.c[0] + s.r)), Math.min(...shapes.map((s) => s.c[1] - s.r)), Math.max(...shapes.map((s) => s.c[1] + s.r))];
+    const [[x0, x1], [y0, y1], [z0, z1]] = [0, 1, 2].map((k) => [Math.min(...shapes.map((s) => s.c[k] - s.r)), Math.max(...shapes.map((s) => s.c[k] + s.r))]);
+    // Most of what stands on a stage is nowhere near it: one look for all of its shapes.
+    const isOff = ({ at, size: [l, w, h] }: Solid, r = (l + w) / 2): boolean => at.x + r < x0 || at.x - r > x1 || at.y + r < y0 || at.y - r > y1 || at.z + h < z0 || at.z > z1;
     const tool = Math.max(...shapes.map((s) => s.shape.body));
     return things.flatMap(({ id, x, y, r, good, held, solids }): Scrape[] => {
       if (good || id === robot.key || x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) return [];
-      const found = hit(held ? shapes.filter((s) => s.shape.body < tool) : shapes, solids, deep);
+      const found = hit(held ? shapes.filter((s) => s.shape.body < tool) : shapes, solids.filter((s) => !isOff(s)), deep);
       return found ? [{ robot: robot.key, part: found.shape.part, id }] : [];
     });
   });

@@ -30,10 +30,12 @@ export interface Run {
   until?: string;
   /** Another one gives the stage other luck. */
   seed?: number;
+  /** It is about this robot: those that never meet it are only stood in for, and what they touch isn't looked at. */
+  only?: string;
 }
 
-export async function trial(site: Site, shelf: Shelf | null, { minutes: least, until, seed }: Run): Promise<Result> {
-  const { plant, crew, names, dispose } = await opened(site, shelf, { seed, ...(until && { behind: 0 }) }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
+export async function trial(site: Site, shelf: Shelf | null, { minutes: least, until, seed, only }: Run): Promise<Result> {
+  const { plant, crew, names, dispose } = await opened(site, shelf, { seed, only, ...(until && { behind: 0 }) }), counts = new Counts(plant, names), touches = new Touches(plant, crew), { nameOf } = counts, began = plant.time;
   let minutes = 0;
   while (minutes < least || (until && !lastOn(plant, until) && minutes < LONGEST)) {
     const now = Math.min(minutes < least ? least - minutes : STRETCH, STRETCH);

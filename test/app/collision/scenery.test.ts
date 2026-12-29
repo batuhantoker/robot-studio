@@ -24,6 +24,16 @@ describe('a robot', () => {
     expect([undefined, PLANNED].map((deep) => scrapes([stick([1, 0, 0.8465 + 0.03])], new Things(plant).all(), deep).length)).toEqual([0, 1]);
   });
 
+  it('touches the very end of what is long, however that is turned, and what is high above the floor', () => {
+    for (const yaw of [0, 0.5, 1.2, 2.4, 3.9, 5.5]) {
+      // A bench is as long along its own y.
+      const { meets } = on(item('bench-1', 1, 2, yaw, { length: 3 })), [u, v] = [-Math.sin(yaw), Math.cos(yaw)], end = (far: number) => meets(stick([1 + far * u, 2 + far * v, 0.8], yaw - Math.PI / 2));
+      expect([end(1.45), end(1.55)]).toEqual([['bench-1'], []]);
+    }
+    const { meets } = on(item('dock-1', 0, 0));
+    expect([2.4, 2.8, 3.2].map((z) => meets(stick([-0.2, 0, z])))).toEqual([[], ['dock-1'], []]);
+  });
+
   it('touches what it passes on its way to another pose as well, but nothing beside that', () => {
     const { plant } = on(item('bollard-1', 2, 0)), things = new Things(plant).all(), past = (from: Vec3, to?: Vec3) => scrapes([{ ...stick([1.5, 0, 0.5]), q: from, to }], things).length;
     expect([past([0.5, -0.4, 0]), past([0.5, 0.4, 0]), past([0.5, -0.4, 0], [0.5, 0.4, 0])]).toEqual([0, 0, 1]);
