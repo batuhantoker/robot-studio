@@ -12,7 +12,7 @@ import { fetchFromPack, pack, robots } from '../../../support/pack';
 
 /** What each lays, or gets done of a part, in this many seconds at the least; a machine that takes its time is what keeps a robot waiting, or a pallet that is away. */
 const SECONDS = 180;
-const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [12], sorting: [24], workshop: [9], storage: [9], finishing: [1, 2, 4], cars: [1, 1, 1, 1, 1, 1], parcels: [15, 14, 13, 13, 11, 12, 10, 16, 14, 15, 11, 12, 10, 9] };
+const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [12], sorting: [24], workshop: [9], storage: [9], finishing: [1, 2, 4], cars: [1, 1, 1, 1, 1, 1], parcels: [10, 15, 16, 11, 10, 10, 10, 16, 6, 9, 8, 10, 7, 9] };
 const CHOICES = Object.keys(LEAST).flatMap((id) => (READY.find((r) => r.id === id)!.seconds ? ['first', 'second'] : ['first']).map((choice): [id: string, choice: string] => [id, choice]));
 /** For those with many robots (ms). */
 const LONG = 150_000;
