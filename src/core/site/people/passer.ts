@@ -1,100 +1,48 @@
-/** Someone who walks by: along a path, back and forth or round. */
+/** Someone who walks by: from thing to thing wherever they like, or a round that is laid out. */
 import type { ChoiceField, Kind } from '../kind';
-import type { Now, Say } from '../run/behaviour';
+import type { Say } from '../run/behaviour';
 import type { Path } from '../types';
-import { out } from '../frames';
-import { type WorkerMemory, lives, look, pace, says, worker } from './jobs/day';
-import { say } from './jobs/words';
+import { lives, look, moved, pace, says, worker } from './jobs/day';
 import { bodySolid } from './person';
-import { type Point, floorOf } from './ways/floor';
-import { trackOf } from './ways/track';
-import { find, mayLook } from './walk/find';
-import { go } from './walk/go';
-import { type Goal, does } from './walk/walker';
+import { ABOUT, walksAbout } from './strolls/about';
+import { WALKS, goesRound } from './strolls/round';
+import type { Me, PasserMemory, PasserSet } from './strolls/stroller';
+import { does } from './walk/walker';
 
-export interface PasserSet extends Record<string, number | string> {
-  look: number;
-  pace: number;
-  walks: string;
-  stops: number;
-}
+const HOME: Path = [[0, 0], [4, 0], [4, 3], [0, 3]];
 
-export interface PasserMemory extends WorkerMemory {
-  /** The corner they go to next, and which way through the list they go. */
-  next: number;
-  way: 1 | -1;
-  /** Seconds they stay where they are yet. */
-  stay: number;
-}
+const start = ([a, b]: Path): PasserMemory => ({
+  ...worker(a ? WALKS : ABOUT), ...(a && { at: { x: a[0], y: a[1], yaw: Math.atan2(b[1] - a[1], b[0] - a[0]) } }), next: 1, way: 1, stay: 0, sees: '', seen: [], picks: 0, fails: 0,
+});
 
-type Me = Now<PasserSet, PasserMemory>;
-
-const HOME: Path = [[0, 0], [4, 0]];
-/** They think of the next round so far before the end of this one (m). */
-const SOON = 1;
-const WALKS = say('works', 'Walks');
-
-/** The corner after this one, and the way they go on from there. */
-function after(i: number, way: 1 | -1, n: number, round: boolean): [number, 1 | -1] {
-  if (round) return [(i + 1) % n, 1];
-  return i + way < 0 || i + way >= n ? [i - way, way === 1 ? -1 : 1] : [i + way, way];
-}
-
-const start = (path: Path): PasserMemory => {
-  const [[x, y], [u, v]] = path.length > 1 ? path : HOME;
-  return { ...worker(WALKS), at: { x, y, yaw: Math.atan2(v - y, u - x) }, next: 1, way: 1, stay: 0 };
-};
-
-const walks: ChoiceField = { type: 'choice', label: 'Walks', options: [['back', 'Back and forth'], ['round', 'Round and round']], start: 'back' };
-
-/** From a corner on, those they go through without a stop, and the one where that ends: where they stop or turn round, or once they have been round. */
-function legsFrom({ at, it: { set, path } }: Me, i: number, way: 1 | -1, round: boolean): { via: Point[]; end: number; way: 1 | -1; goal: Goal } {
-  const n = path.length, spot = (k: number) => out(at, { x: path[k][0], y: path[k][1], yaw: 0 }), via: Point[] = [];
-  while (!set.stops && (round ? via.length < n - 1 : i + way >= 0 && i + way < n)) {
-    const { x, y } = spot(i);
-    via.push([x, y]);
-    [i, way] = after(i, way, n, round);
-  }
-  const { x, y } = spot(i);
-  return { via, end: i, way, goal: { x, y, yaw: null } };
-}
-
-function walksOn(now: Me): Say {
-  const { m, it: { set, path }, around: { layout } } = now, n = path.length, round = set.walks === 'round' && n > 2;
-  let legs = legsFrom(now, Math.min(m.next, n - 1), m.way, round);
-  const track = m.walk && round && !set.stops ? trackOf(m.walk.line, floorOf(layout)) : null;
-  // Nobody halts on a round where one line ends and the next one begins.
-  if (track && track.long - m.walk!.s < SOON && mayLook(now)) {
-    const next = legsFrom(now, legs.end, legs.way, round), walk = find(now, [next.goal], next.via);
-    if (walk) [m.walk, m.claim, m.stop, m.next, m.way, legs] = [walk, null, null, legs.end, legs.way, next];
-  }
-  const got = go(now, [legs.goal], set.pace, m.walk ? [] : legs.via);
-  // Where they can't get to a corner they try the next one.
-  if (got !== 'goes') [m.next, m.way] = after(legs.end, legs.way, n, round);
-  if (got === 'there') m.stay = set.stops;
-  // Where there is no other corner to go to they stay, and it is as it was.
-  return got === 'none' ? say('blocked', 'Can’t get to the next corner') : got === 'there' && m.say.state === 'blocked' ? m.say : WALKS;
-}
+const walks: ChoiceField = { type: 'choice', label: 'Walks', options: [['about', 'Where they like'], ['back', 'Back and forth'], ['round', 'Round and round']], start: 'back' };
 
 function strolls(now: Me): Say {
-  const { m, dt } = now;
+  const { m, it: { path }, dt } = now;
   if (now.time < m.lost) {
     does(m, 'stands', dt);
     return m.say;
   }
-  if (m.stay <= 0) return walksOn(now);
-  m.stay = Math.max(0, m.stay - dt);
-  does(m, 'stands', dt);
-  return say('works', 'Stops for a moment');
+  if (!path.length) return walksAbout(now);
+  [m.strolls, m.spot] = [false, null];
+  return goesRound(now);
 }
 
 export const passer: Kind<PasserSet, PasserMemory> = {
   id: 'passer',
   group: 'people',
   label: 'Passer-by',
-  hint: 'Walks a round you lay out',
-  fields: { walks, stops: { type: 'number', label: 'Stops at corners for', min: 0, max: 60, step: 1, start: 0, unit: 's' }, pace, look },
+  hint: 'Walks about and looks at things, or walks a round',
+  fields: {
+    walks,
+    stays: { type: 'number', label: 'Looks at things for', hint: 'More or less', min: 1, max: 60, step: 1, start: 6, unit: 's', when: ['walks', 'about'] },
+    stops: { type: 'number', label: 'Stops at corners for', min: 0, max: 60, step: 1, start: 0, unit: 's', when: ['walks', 'back', 'round'] },
+    pace,
+    look,
+  },
   path: HOME,
+  drawn: ['walks', 'back', 'round'],
+  fresh: { walks: 'about' },
   solids: ({ path }, m) => [bodySolid(m ?? start(path))],
   runs: {
     start: ({ path }) => start(path),
@@ -104,6 +52,8 @@ export const passer: Kind<PasserSet, PasserMemory> = {
     },
     frees: () => false,
     says,
+    /** A round goes along with its corners. */
+    moved: (now) => void (now.it.path.length || moved(now)),
     adapt: () => {},
   },
 };

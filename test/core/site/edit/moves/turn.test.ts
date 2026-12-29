@@ -17,6 +17,10 @@ describe('turning', () => {
     const s = site(item('fence-1', 0, 0, 0, { door: 'none' }, [[0, 0], [4, 0], [4, 2]]));
     expect(spots(turned(layout(s), ['fence-1'], Math.PI))).toEqual([[4, 2, 3.141593]]);
   });
+  it('goes round the spot of somebody who walks where they like, whatever round they had', () => {
+    const at = (walks: string) => spots(turned(layout(site(item('passer-1', 1, 1, 0, { walks }, [[0, 0], [4, 0]]))), ['passer-1'], Math.PI));
+    expect([at('about'), at('back')]).toEqual([[[1, 1, 3.141593]], [[5, 1, 3.141593]]]);
+  });
   it('goes round the common middle of several, robots among them, and they keep their distances', () => {
     const s: Site = { ...site(item('bench-1', 0, 0)), robots: [{ key: 'a', entry: 'x', at: { x: 3.625, y: 0, yaw: 0 } }] };
     // From the back of the bench, at -0.375, to the robot it is 4 m.

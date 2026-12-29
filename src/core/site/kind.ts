@@ -7,12 +7,15 @@ import type { Path, Pose, Settings, Spot } from './types';
 
 export type GroupId = 'belts' | 'machines' | 'people' | 'storage' | 'building';
 
+/** While a choice of the item is one of these. */
+export type When = readonly [field: string, ...values: string[]];
+
 interface Labelled {
   label: string;
   /** Said only where the label doesn't say it. */
   hint?: string;
-  /** Only shown while another choice of the item is this one. */
-  when?: readonly [field: string, value: string];
+  /** Only shown then. */
+  when?: When;
 }
 
 /** Kept in the unit it is shown in, so a turn is in degrees. */
@@ -49,7 +52,7 @@ export type Field = NumberField | ChoiceField | SwitchField | ItemField;
 /** An item as its kind reads it: every setting there and within its limits. It is the same object until the site is changed, so what is worked out from it can be kept by it. */
 export interface Made<S = Settings> {
   readonly set: S;
-  /** At least two corners, none on the one before, for a kind that comes with a path. */
+  /** At least two corners, none on the one before, for one that is drawn by them; else none. */
   readonly path: Path;
   /** For a `wall`: what others open in it, in its own frame. */
   readonly gaps: readonly Solid[];
@@ -93,6 +96,7 @@ export interface Round {
   y: number;
   r: number;
   asks?: Asks;
+  line?: Asks['line'];
 }
 
 /** An end the user can drag to make an item longer or wider: the end `across` stays where it is. */
@@ -117,8 +121,11 @@ export interface Kind<S extends Settings = any, M = any> {
   hint: string;
   /** In the order they are shown. A number called `look` is which of its looks it has: a new item takes one that isn't there yet. Conveyors call theirs `width`, `height` (of the surface goods ride on) and `speed`, so that one can be matched to the next. */
   fields: { readonly [K in keyof S]: Field };
-  /** The corners it comes with, for a kind that is drawn by them. */
+  /** The corners it comes with, for a kind that is drawn by them: always, or only `drawn`. */
   path?: Path;
+  drawn?: When;
+  /** What a new one is set to, where one that doesn't say is read as something else. */
+  fresh?: Partial<S>;
   /** A site has one at most. */
   single?: true;
   /** A wall or a fence: it leaves out of its solids, and of how it is drawn, what is in `it.gaps`. */

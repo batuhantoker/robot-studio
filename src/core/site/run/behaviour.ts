@@ -72,6 +72,8 @@ export interface Body {
   /** What a robot stands on. */
   solids?: readonly Solid[];
   asks?: Asks;
+  /** The way it shows it is on, on the stage. */
+  line?: Asks['line'];
 }
 
 /** Who is to make way for one that can't speak, and where on the stage it would go on. */

@@ -48,6 +48,15 @@ it('F shows what is picked or everything, and T looks straight down, while nothi
   expect(asked).toHaveLength(3);
 });
 
+it('F shows somebody with all of the round they walk', () => {
+  const { asked, store, press, plant } = studio(), more = site(...store.state.site.items, item('passer-1', 10, 10, 0, { walks: 'back' }, [[0, 0], [6, 0], [6, 4]]));
+  plant.refit(more);
+  store.set({ site: more });
+  store.set({ picked: ['passer-1'] });
+  press('f');
+  expect(asked.at(-1)).toMatch(/^9\.\d 9\.\d 16\.0 14\.0$/);
+});
+
 it('a double click brings close what is under it, a robot too, and leaves the floor alone', () => {
   const { asked, store, click } = studio();
   click(2, 2);

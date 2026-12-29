@@ -4,8 +4,10 @@ import { type Disc, type Floor, type Point, STANDS, floorOf, roomAt, withMore } 
 import { evenly, lineOf } from '../ways/line';
 import { search } from '../ways/search';
 import { placeAt, trackOf } from '../ways/track';
+import { cellsShut } from './cells';
 import { shutLeaves } from './doors';
 import { type Someone, others } from './others/crowd';
+import { keepsOff } from './others/keeps';
 import { isLow, loadMeets } from './others/meets';
 import { AIR, blocksOf } from './shape';
 import { type Goal, type Walk, type Walker, roundTo, spotOf } from './walker';
@@ -83,7 +85,7 @@ function turnsHere(now: Walker, to: number): boolean {
 
 /** A way to the nearest of some places, by way of others if there are any; null when there is none. */
 export function find(now: Walker, all: readonly Goal[], via: readonly Point[] = []): Walk | null {
-  const floor = floorOf(now.around.layout), { x, y, yaw } = spotOf(now), there = [...blocksOf(others(now).filter((o) => o.what !== 'person' && stands(o)), now.m.load, AIR), ...shutFor(now)], gaps = jamOf(now), shut: Point[] = [], legs: Point[][] = [];
+  const floor = floorOf(now.around.layout), { x, y, yaw } = spotOf(now), there = [...blocksOf(others(now).filter((o) => o.what !== 'person' && stands(o)), now.m.load, AIR), ...shutFor(now), ...keepsOff(now)], gaps = [...jamOf(now), ...cellsShut(now)], shut: Point[] = [], legs: Point[][] = [];
   const fits = (u: number, v: number) => roomAt(floor, u, v) > STANDS - 1e-3, goals = all.filter((g) => fits(g.x, g.y));
   let at: Point = [x, y];
   for (const next of via) if (fits(...next)) {
@@ -104,7 +106,9 @@ export function find(now: Walker, all: readonly Goal[], via: readonly Point[] = 
     // The line they would walk isn't quite the one that was found.
     shut.push(placeAt(track, track.open));
   }
-  return null;
+  // With its corners rounded no line fits through there, but the way itself does.
+  const plain = search(floor, at, goals, { blocks });
+  return plain && walkOn(floor, evenly([...legs.flat(), ...plain.points].filter((p, i, points) => !i || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) > 1e-6)), goals[plain.goal]);
 }
 
 /** Whether a way leads through the leaves of a door. */
@@ -113,7 +117,7 @@ export const leadsPast = (now: Walker, { line }: Walk, item: string): boolean =>
 /** Round everyone who stands in the way and back to their own line; null when that can't be done, or only by a long way round. */
 export function detour(now: Walker): Walk | null {
   const { m, around: { layout } } = now, walk = m.walk!, floor = floorOf(layout), track = trackOf(walk.line, floor), { x, y } = spotOf(now), left = track.long - walk.s;
-  const blocks = blocksOf(others(now).filter(stands), m.load, AIR), goals: (Goal & { s: number })[] = [];
+  const blocks = [...blocksOf(others(now).filter(stands), m.load, AIR), ...cellsShut(now)], goals: (Goal & { s: number })[] = [];
   const offer = (s: number) => {
     const [u, v] = placeAt(track, s);
     if (blocks.every((b) => Math.hypot(b.x - u, b.y - v) > b.r)) goals.push({ x: u, y: v, yaw: null, more: track.long - s, s });

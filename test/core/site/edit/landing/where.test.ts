@@ -120,10 +120,14 @@ describe('everything else', () => {
   });
 
   it('leaves the rounds that people walk free, theirs and those of others', () => {
-    const { site: s } = clicks(['bench', 'passer', 'rack', 'belt', 'passer', 'mill', 'pallet'], { robots: arm() }), rounds = s.items.filter((i) => i.kind === 'passer').map(({ id, at }) => item(id.replace('passer', 'area'), at.x + 2, at.y, at.yaw, { length: 4, width: 0.8 }));
+    const s = ['bench', 'passer', 'rack', 'belt', 'passer', 'mill', 'pallet'].reduce((now, kind) => click(now, kind, { robots: arm() }, kind === 'passer' ? { walks: 'round' } : {}).site, site()), rounds = s.items.filter((i) => i.kind === 'passer').map(({ id, at }) => item(id.replace('passer', 'area'), at.x + 2, at.y, at.yaw, { length: 4, width: 0.8 }));
     const floor = (o: Site) => [...layout(o).items.values()].flatMap((p) => p.solids.map((q) => ({ ...q, at: { ...q.at, z: 0 } }))), ways = floor(site(...rounds));
     expect(rounds).toHaveLength(2);
     expect(floor({ ...s, items: s.items.filter((i) => i.kind !== 'passer') }).filter((a) => ways.some((b) => overlap(a, b) > 1e-3)).map((q) => q.part)).toEqual([]);
+  });
+
+  it('is set as a new one is, unless it is told how', () => {
+    expect([{}, { walks: 'round' }, { pace: 0.8 }].map((set) => of(click(site(), 'passer', {}, set).site, 'passer-1').set)).toEqual([{ walks: 'about' }, { walks: 'round' }, { walks: 'about', pace: 0.8 }]);
   });
 
   it('starts a line 3 m to the left and 1.5 m behind, the next ones wherever there is room', () => {

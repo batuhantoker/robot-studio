@@ -19,6 +19,11 @@ describe('the dots of a single thing', () => {
     expect(keys(on(item('lane-1', 0, 0, 0, {}, [[0, 0], [4, 0], [4, 3], [0, 0]])), 'lane-1')).toEqual(['side 0', 'side 1', 'side 2', 'corner 0', 'corner 1', 'corner 2']);
   });
 
+  it('are at the round of a passer-by only while they walk it', () => {
+    const walks = (how: string) => keys(on(item('passer-1', 0, 0, 0, { walks: how }, [[0, 0], [4, 0]])), 'passer-1');
+    expect([walks('about'), walks('back')]).toEqual([[], ['side 0', 'corner 0', 'corner 1']]);
+  });
+
   it('are nowhere for several things, for what has none, and for what is gone', () => {
     const l = on(item('belt-1'), item('belt-2', 0, 4), item('column-1', 0, 8));
     expect([keys(l, 'belt-1', 'belt-2'), keys(l, 'column-1'), keys(l, 'main'), keys(l)]).toEqual([[], [], [], []]);

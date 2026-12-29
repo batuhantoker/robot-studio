@@ -23,7 +23,7 @@ export const sorting: Ready = {
     thing('bench-1', 0.6, -0.5, 90, { length: 1.3, lamp: true }),
     thing('operator-1', 0.6, 0.25, -90, { at: 'bench-1', from: 'belt-5', to: 'belt-4', look: 4 }),
     thing('operator-2', 2.5, 2.9, -90, { at: 'inspection-1', look: 2 }),
-    thing('passer-1', 0, 0, 0, { look: 8 }, [[-5.2, -3.4], [1.6, -3.4]]),
+    thing('passer-1', 1.6, -3.4, 180, { look: 8, walks: 'about' }),
     // The robot stacks the boxes that are right.
     thing('pallet-1', 4.5, -3.3, 90, { load: 'none', high: 1.05 }),
     thing('truck-1', -5.5, 0.2, 90),

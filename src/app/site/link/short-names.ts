@@ -9,6 +9,7 @@ export const SHORT: readonly string[] = [
   'holder part lean',
   'tool',
   'truck dock',
+  'stays',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

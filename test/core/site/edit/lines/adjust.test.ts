@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { adjusted } from '@/core/site/edit/lines/adjust';
+import { flat, out } from '@/core/site/frames';
 import { type Layout, end, layout } from '@/core/site/layout';
-import type { Item, Settings, Site } from '@/core/site/types';
+import { floorOf, roomAt } from '@/core/site/people/ways/floor';
+import type { Item, Path, Settings, Site } from '@/core/site/types';
 import { chain, item, portsOf, site } from '../../../../support/site/made';
 
 vi.mock('@/core/site/belts/all', async (real) => {
@@ -25,6 +27,24 @@ it('is a robot’s job as well, and the same stage when nothing changes', () => 
   expect([now.robots![0].set, now.items]).toEqual([{ from: 'belt-1', to: 'bench-1' }, works.items]);
   const all = layout(works);
   expect([adjusted(all, 'main', { from: 'belt-1' }), adjusted(all, 'r9', { from: 'belt-2' })]).toEqual([all.site, all.site]);
+});
+
+describe('a passer-by who is to walk a round', () => {
+  const things = [item('bench-1', 2, 0), item('rack-1', -2, 3)], who = (set: Settings, path?: Path) => site(...things, item('passer-1', 1, -2, 0.5, set, path)), here = { x: 4, y: 4, yaw: 1 };
+
+  it('gets one from where they are now, on free floor, and stands where they stood', () => {
+    const s = who({ walks: 'about' }), all = layout(s), now = adjusted(all, 'passer-1', { walks: 'round' }, here), { at, path, set } = by(now, 'passer-1'), corners = path!.map(([x, y]) => out(at, flat(x, y)));
+    expect([at, set]).toEqual([by(s, 'passer-1').at, { walks: 'round' }]);
+    expect(corners.length).toBeGreaterThan(2);
+    expect(Math.min(...corners.map(({ x, y }) => roomAt(floorOf(all), x, y)))).toBeGreaterThan(0.4);
+    expect(Math.hypot(corners[0].x - here.x, corners[0].y - here.y)).toBeLessThan(0.5);
+  });
+
+  it('gets the one back that was laid out for them before', () => {
+    const path: Path = [[0, 0], [3, 0], [3, 2]], was = who({}, path), free = change(was, 'passer-1', { walks: 'about' });
+    expect([by(free, 'passer-1').path, layout(free).items.get('passer-1')!.it.path]).toEqual([path, []]);
+    expect(by(change(free, 'passer-1', { walks: 'back' }), 'passer-1')).toEqual(by(was, 'passer-1'));
+  });
 });
 
 describe('a new length', () => {

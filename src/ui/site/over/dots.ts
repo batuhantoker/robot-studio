@@ -40,9 +40,9 @@ const on = (at: Spot, x: number, y: number): Vec3 => { const p = out(at, flat(x,
 export function dotsOn(layout: Layout, picked: readonly string[]): Dot[] {
   const [id] = picked, thing = layout.items.get(id);
   if (picked.length !== 1 || !thing) return [];
-  const { item: { at }, kind, it: { path } } = thing, closed = path.length > 3 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
+  const { item: { at }, it: { path } } = thing, closed = path.length > 3 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
   const ends = handles(layout, id).map(({ grip, at: p }): Dot => ({ key: `end ${grip}`, handle: { by: 'end', id, grip }, at: [p.x, p.y, p.z], toward: ahead(p, ON), title: 'Drag to make it longer or shorter' }));
-  if (!kind.path) return ends;
+  if (!path.length) return ends;
   const corners = (closed ? path.slice(0, -1) : path).map(([x, y], i): Dot => ({ key: `corner ${i}`, handle: { by: 'corner', id, i }, at: on(at, x, y), title: 'Drag to move this corner' }));
   const sides = path.slice(1).map(([x, y], after): Dot => ({ key: `side ${after}`, handle: { by: 'side', id, after }, at: on(at, (path[after][0] + x) / 2, (path[after][1] + y) / 2), title: 'Drag to add a corner' }));
   return [...ends, ...sides, ...corners];

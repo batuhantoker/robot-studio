@@ -29,8 +29,9 @@ export function subject(desk: Desk & Pointing, pull: Pull, id: string, key: stri
   return {
     desk, id, hold: pull.hold,
     set(v) {
-      const { layout } = site.plant, next = adjusted(layout, id, { [key]: v });
+      const { layout } = site.plant, next = adjusted(layout, id, { [key]: v }, site.standing(id)?.at), isDrawn = () => !!site.plant.layout.items.get(id)?.it.path.length, was = isDrawn();
       if (next !== layout.site) site.change(next);
+      if (!was && isDrawn()) desk.see(id);
     },
     pulled: (v) => pull.to((from) => adjusted(from, id, { [key]: v })),
   };

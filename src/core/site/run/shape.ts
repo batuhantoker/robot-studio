@@ -19,7 +19,7 @@ export function solidsNow(plant: Plant, id: string): readonly Solid[] {
 /** What someone who moves about takes up on the floor. */
 export function bodiesOf(placed: Placed, m: unknown): Body[] {
   const { kind, it, item: { id, at } } = placed;
-  if (kind.rounds) return kind.rounds(it, m).map(({ x, y, r, asks }, part) => ({ id, part, ...xy(out(at, flat(x, y))), r, ...(asks && { asks }) }));
+  if (kind.rounds) return kind.rounds(it, m).map(({ x, y, r, asks, line }, part) => ({ id, part, ...xy(out(at, flat(x, y))), r, ...(asks && { asks }), ...(line && { line }) }));
   const s = kind.group === 'people' ? solidsOn(placed, m).find((d) => d.moves) : undefined;
   return s ? [{ id, ...xy(s.at), r: s.size[0] / 2 }] : [];
 }

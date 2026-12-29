@@ -76,7 +76,7 @@ describe('a stage as a text', () => {
   });
 
   it('never changes a short name that is out there', () => {
-    expect(SHORT.join(' ')).toMatch(/^belt length height operator infeed outfeed curve speed width look rollers slope merge split mill lathe press sealer inspection carrier passer bench rack shelf pallet trolley cabinet hall gate column lane area fence curtain bollard rail sign depth hold what every angle side radius rise sends cycle auto size from at to pace walks stops bays levels layers filled stocked type opens open stands walls floor door style color rails on wide low hatched guard gap load boxes cartons totes trays panel lamp vice stand high swap holder part lean tool truck dock/);
+    expect(SHORT.join(' ')).toMatch(/^belt length height operator infeed outfeed curve speed width look rollers slope merge split mill lathe press sealer inspection carrier passer bench rack shelf pallet trolley cabinet hall gate column lane area fence curtain bollard rail sign depth hold what every angle side radius rise sends cycle auto size from at to pace walks stops bays levels layers filled stocked type opens open stands walls floor door style color rails on wide low hatched guard gap load boxes cartons totes trays panel lamp vice stand high swap holder part lean tool truck dock stays/);
     expect(new Set(SHORT).size).toBe(SHORT.length);
   });
 

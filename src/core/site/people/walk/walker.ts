@@ -115,6 +115,8 @@ export interface WalkerMemory extends PersonMemory {
   /** The item with a door that stays shut, and until when they go round it. */
   shut: string;
   round: number;
+  /** They only walk by: robots they keep away from, and out of their cells. */
+  strolls: boolean;
   /** Who they make way for, until when at most, where they stood, and whether the other has come by there; and until when they needn't look whether there is a place to go. */
   yields: string;
   until: number;
@@ -130,7 +132,7 @@ export type Walker<M extends WalkerMemory = WalkerMemory> = Now<Settings, M>;
 
 export const walker = (): WalkerMemory => ({
   ...standing(), walk: null, load: null, high: 0, raised: 0, deed: null, last: '', strict: '', spot: null, home: null, rest: 0, sway: 0, spin: 0, side: 0, haste: 1, look: 0, lost: 0, found: '', ahead: [], then: 0,
-  stop: null, claim: null, met: '', stuck: 0, tries: null, asks: '', shut: '', round: 0, yields: '', until: 0, from: [0, 0], passed: false, penned: 0,
+  stop: null, claim: null, met: '', stuck: 0, tries: null, asks: '', shut: '', round: 0, strolls: false, yields: '', until: 0, from: [0, 0], passed: false, penned: 0,
 });
 
 /** Where they stand on the stage. */

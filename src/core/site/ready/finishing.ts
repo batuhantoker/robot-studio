@@ -20,7 +20,7 @@ export const finishing: Ready = {
     thing('operator-1', -4.9, -0.6, 180, { at: 'bench-1', look: 6 }),
     thing('cabinet-1', -5.75, 2.4, 0, { type: 'doors' }),
     thing('trolley-1', -2.9, 3.1, 0, { load: 'box', trays: 3 }),
-    thing('passer-1', 0, 0, 0, { look: 5, walks: 'back' }, [[-4.6, -2.4], [5.2, -2.4]]),
+    thing('passer-1', -4.6, -2.4, 0, { look: 5, walks: 'about' }),
   ],
   robots: [arm('armor-ur5e', 'sander', spot(-3.7, 0.8, 90), { on: 'holder-1', speed: 150, stand: 1.2 }), arm('armor-fanuc-p350ia', 'spray_gun', spot(-0.8, 0.8), { on: 'holder-2' }), arm('armor-abb-crb15000', 'scanner', spot(4.2, 0.7, 90), { on: 'holder-3', stand: 0.7 })],
   seconds: [arm('armor-doosan-m1013', 'sander', spot(-3.5, 0.6, 90), { on: 'holder-1', speed: 150, stand: 1.2 }), arm('armor-kawasaki-rs013n', 'spray_gun', spot(0.7, 0.8), { on: 'holder-2', stand: 1.1 }), arm('armor-abb-crb15000', 'scanner', spot(4.2, 0.7, 90), { on: 'holder-3', stand: 0.7 })],

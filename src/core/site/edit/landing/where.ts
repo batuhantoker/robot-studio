@@ -48,7 +48,8 @@ export function thingOf(kind: Kind, set: Settings, ahead?: number): Thing {
 
 /** Conveyors, and what is drawn along a line or only painted, lie across the view; everything else shows its front. */
 export function facing(kind: Kind, set: Settings, { yaw }: Spot): number {
-  return kind.ports || kind.path || kind.solids(made(kind, { set })).every((s) => s.mark) ? yaw : yaw - Math.PI / 2;
+  const it = made(kind, { set });
+  return kind.ports || it.path.length || kind.solids(it).every((s) => s.mark) ? yaw : yaw - Math.PI / 2;
 }
 
 /** The nearest free place to the middle of the view. */
@@ -72,8 +73,8 @@ export function atEnd(layout: Layout, kind: Kind, to: End, { view, robots }: Pic
 }
 
 /** What a click on a card does, or letting one go on the stage. */
-export function landed(layout: Layout, kind: Kind, asked: Asked, set: Settings = {}): Landed {
-  const { site } = layout, { view, picked, robots, at } = asked, there = kind.single && site.items.find((i) => i.kind === kind.id);
+export function landed(layout: Layout, kind: Kind, asked: Asked, own: Settings = {}): Landed {
+  const set: Settings = { ...kind.fresh, ...own }, { site } = layout, { view, picked, robots, at } = asked, there = kind.single && site.items.find((i) => i.kind === kind.id);
   if (there) return { site, id: there.id };
   if (site.items.length >= FULL) return { site, id: '', note: fullNote };
   const put = (fit: Fit): Landed => { const [now, id] = added(site, kind, fit.at, fit.set); return { site: now, id }; };

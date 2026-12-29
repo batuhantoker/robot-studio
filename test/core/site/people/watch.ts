@@ -1,7 +1,7 @@
 /** Runs a site and writes down what must never happen to people and to what they carry, besides what must never happen to goods. */
 import { out, turned } from '@/core/site/frames';
 import type { Solid } from '@/core/site/kind';
-import { solidsOn } from '@/core/site/layout';
+import { onFoot, solidsOn } from '@/core/site/layout';
 import { boxRound } from '@/core/site/people/hands/lean';
 import { ARMS } from '@/core/site/people/hands/reach';
 import { PERSON } from '@/core/site/people/person';
@@ -86,7 +86,7 @@ export class PeopleWatch {
 
   private look(dt: number): void {
     const { plant } = this, items = [...plant.layout.items.values()];
-    const folk = items.filter((p) => p.kind.group === 'people').map(({ item: { id, at } }): Seen => ({ id, m: memoryOf(plant, id), at: out(at, memoryOf(plant, id).at) }));
+    const folk = items.filter(onFoot).map(({ item: { id, at } }): Seen => ({ id, m: memoryOf(plant, id), at: out(at, memoryOf(plant, id).at) }));
     const things = items.filter((p) => p.kind.group !== 'people').map((p): Thing => ({ id: p.item.id, solids: (p.solids.some((s) => s.moves) ? solidsOn(p, plant.memory(p.item.id)) : p.solids).filter((s) => !s.mark) }));
     folk.forEach((a, i) => {
       for (const b of folk.slice(0, i)) this.nearest = Math.min(this.nearest, this.airTo(a, { ...b.at, id: b.id, r: PERSON.r }));

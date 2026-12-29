@@ -22,7 +22,7 @@ export const storage: Ready = {
     // The robot stands between a pallet and the belt.
     thing('pallet-2', 3.9, -3.3, 90, { cartons: 3, look: 6 }),
     thing('truck-1', 0.2, -4.6, 0),
-    thing('passer-1', 0, 0, 0, { look: 7 }, [[6.2, -4.5], [6.2, 2.4], [-4, 2.4]]),
+    thing('passer-1', 6.2, -4.5, 90, { look: 7, walks: 'about' }),
   ],
   robots: [arm('armor-fanuc-crx20ia-l', 'vacuum_pad', spot(3.63, -2.57), { from: 'pallet-2', to: 'belt-1', stand: 0.9 })],
   seconds: [arm('armor-kawasaki-rs025n', 'vacuum_pad', spot(3.45, -2.34), { from: 'pallet-2', to: 'belt-1', stand: 0.5 })],

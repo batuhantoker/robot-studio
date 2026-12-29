@@ -25,7 +25,7 @@ export const packing: Ready = {
     thing('truck-1', -5.5, -4.55, 180),
     thing('pallet-2', -0.6, -3.3, 90, { cartons: 2, look: 3 }),
     thing('sign-1', -2.1, 0.25, 180, { what: 'robot' }),
-    thing('passer-1', 0, 0, 0, { look: 7, walks: 'back' }, [[-5.4, -2.6], [-2.9, -2.6], [-2.9, -4.8], [5.9, -4.8], [5.9, 3]]),
+    thing('passer-1', 5.9, 3, 180, { look: 7, walks: 'about' }),
     thing('rack-1', 5.1, 4.35, -90, { bays: 1, wide: 2.7, gap: 1.2, look: 4 }),
   ],
   robots: [arm('armor-kuka-kr16', 'vacuum_pad', spot(-0.6, -2.15, 45), JOB)],

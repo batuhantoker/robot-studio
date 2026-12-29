@@ -17,11 +17,11 @@ export function mayTurn(layout: Layout, ids: readonly string[]): boolean {
 /** What it turns round. It turns along with the things, so that it is the same every time. */
 function middleOf({ items }: Layout, held: readonly Held[]): Spot {
   const [{ id, at }] = held, spot = (p: Spot): Foot => ({ at: p, half: [0, 0], mark: true });
-  if (held.length === 1 && !items.get(id)?.kind.path) return at;
+  if (held.length === 1 && !items.get(id)?.it.path.length) return at;
   // What is drawn by its corners goes by those, for they are on the grid.
   return round(at.yaw, held.flatMap((h): readonly Foot[] => {
     const p = items.get(h.id);
-    return p?.kind.path ? p.it.path.map(([x, y]) => spot(out(h.at, flat(x, y)))) : h.feet.length ? h.feet : [spot(h.at)];
+    return p?.it.path.length ? p.it.path.map(([x, y]) => spot(out(h.at, flat(x, y)))) : h.feet.length ? h.feet : [spot(h.at)];
   }))!.at;
 }
 

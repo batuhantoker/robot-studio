@@ -1,6 +1,7 @@
 /** How big a thing is, in as few characters as a row has room for: "2.5 m", "90°", "3 bays". */
 import { Vector3 } from 'three';
 import type { Kind, Made } from '../../../core/site/kind';
+import { isUsed } from '../../../core/site/kinds';
 import type { Placed } from '../../../core/site/layout';
 import type { Path, Settings } from '../../../core/site/types';
 import { extent } from '../../../scene/site/extent';
@@ -13,7 +14,7 @@ const along = (path: Path): number => path.reduce((sum, [x, y], i) => sum + (i ?
 function counted({ fields }: Kind, set: Settings): string {
   for (const [key, f] of Object.entries(fields)) {
     const n = Number(set[key]);
-    if (f.type !== 'number' || f.unit || key === 'look' || !n || (f.when && set[f.when[0]] !== f.when[1])) continue;
+    if (f.type !== 'number' || f.unit || key === 'look' || !n || !isUsed(f.when, set)) continue;
     return `${n} ${n === 1 ? f.label.toLowerCase().replace(/s$/, '') : f.label.toLowerCase()}`;
   }
   return '';
@@ -36,7 +37,7 @@ export function sizeOf({ kind, it }: Pick<Placed, 'kind' | 'it'>): string {
 
 function measured(kind: Kind, it: Made): string {
   const { set, path } = it, m = (key: string) => (kind.fields[key]?.type === 'number' ? Number(set[key]) : 0);
-  if (kind.path) return `${metres(along(path))} m`;
+  if (path.length) return `${metres(along(path))} m`;
   const short = counted(kind, set) || chosen(kind, set, 'angle') || chosen(kind, set, 'size'), long = m('length'), wide = m('depth') || m('width');
   if (short) return short;
   if (long && wide && kind.group !== 'belts') return `${metres(long)} × ${metres(wide)} m`;

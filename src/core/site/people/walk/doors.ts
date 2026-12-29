@@ -81,14 +81,14 @@ export function doorBefore(now: Walker, x: number, y: number, yaw: number, r: nu
   return door && door.far < WAITS + 0.4 ? door.item : null;
 }
 
-/** The leaves of a door that stays shut, as something to walk round. */
-export function shutLeaves(now: Walker, item: string): Disc[] {
-  const r = PERSON.r + 0.1;
-  return now.around.solids(item).filter((s) => s.moves && isMet(s)).flatMap(({ at, size }) => {
-    const n = Math.ceil(Math.max(size[0], size[1]) / 0.3), long = size[0] >= size[1];
-    return Array.from({ length: n + 1 }, (_, i) => {
-      const by = (i / n - 0.5) * (long ? size[0] : size[1]), { x, y } = out(at, { x: long ? by : 0, y: long ? 0 : by, yaw: 0 });
-      return { x, y, r };
-    });
+/** Something long and thin as what is walked round. */
+export function along({ at, size }: Pick<Solid, 'at' | 'size'>): Disc[] {
+  const n = Math.ceil(Math.max(size[0], size[1]) / 0.3), long = size[0] >= size[1], r = PERSON.r + 0.1;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const by = (i / n - 0.5) * (long ? size[0] : size[1]), { x, y } = out(at, { x: long ? by : 0, y: long ? 0 : by, yaw: 0 });
+    return { x, y, r };
   });
 }
+
+/** The leaves of a door that stays shut. */
+export const shutLeaves = (now: Walker, item: string): Disc[] => now.around.solids(item).filter((s) => s.moves && isMet(s)).flatMap(along);

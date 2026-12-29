@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GOODS, type GoodId, newGood } from '@/core/site/goods';
 import type { Field, Kind, Solid } from '@/core/site/kind';
-import { GROUPS, made } from '@/core/site/kinds';
+import { GROUPS, isUsed, kindOf, made } from '@/core/site/kinds';
 import { Plant } from '@/core/site/run/plant';
 import { covers } from '@/core/site/solids';
 import type { Setting, Site } from '@/core/site/types';
@@ -86,4 +86,14 @@ describe.each(KINDS)('$id', (kind) => {
     const says = kind.nests && !kind.stock ? Object.keys(GOODS).some((what) => kind.nests!(made(kind, { set: {} }), newGood(what as GoodId)).length) : kind.solids(made(kind, { set: {} })).some((s) => s.top) && !kind.nests;
     if (says) expect(taken).not.toEqual([]);
   });
+});
+
+it('something is of use to an item while its choice is one of those it is for, or always', () => {
+  const when = ['walks', 'back', 'round'] as const;
+  expect([isUsed(when, { walks: 'round' }), isUsed(when, { walks: 'back' }), isUsed(when, { walks: 'about' }), isUsed(when, {}), isUsed(undefined, {})]).toEqual([true, true, false, false, true]);
+});
+
+it('one that is drawn by its corners only sometimes has none else, whatever it has kept', () => {
+  const kind = kindOf('passer')!, path = [[0, 0], [2, 0]] as const, of = (walks?: string, kept?: typeof path) => made(kind, { set: walks ? { walks } : {}, path: kept }).path;
+  expect([of('about', path), of('about'), of('round', path), of(undefined, path), of('back')]).toEqual([[], [], path, path, kind.path]);
 });

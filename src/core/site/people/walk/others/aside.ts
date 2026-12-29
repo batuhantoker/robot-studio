@@ -6,16 +6,19 @@ import { type Disc, type Point, floorOf, withMore } from '../../ways/floor';
 import { lineOf } from '../../ways/line';
 import { type Found, search } from '../../ways/search';
 import { type Track, placeAt, trackOf, yawAt } from '../../ways/track';
+import { cellsShut } from '../cells';
 import { airBetween, blocksOf, discsOf, frontOf, halfOf } from '../shape';
 import { type Load, type Walk, type Walker, halt, spotOf } from '../walker';
 import { type Someone, near, others, someone } from './crowd';
 
 /** Seconds somebody stays aside at the most. */
 const STAYS = 20;
-/** Metres between somebody who is aside and the line of the other: a robot gets more. */
-const clearOf = ({ r, what, m }: Someone): number => (what === 'robot' ? 0.65 + r : 0.45 + halfOf(m?.load ?? null));
+/** Metres between somebody who is aside and the line of the other: a robot gets more, so that it can turn there too. */
+const clearOf = ({ r, what, m }: Someone): number => (what === 'robot' ? 0.75 + r : 0.45 + halfOf(m?.load ?? null));
 /** Air between that line and what is carried (m), and how far round they look for a way to hold it clear of it (rad). */
 const AIR = 0.08, ROUND = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, 3];
+/** Who only walks by goes so much further out of the way: there may be something to turn at the end of it (m). */
+const FAR = 0.4;
 /** Whoever comes out of a narrow stretch this near is waited for, and whoever is no further ahead can be asked to make way (m). */
 const OUT = 3, AHEAD = 5;
 /** A robot that comes at them they see so many seconds before (s), and only when it is faster than this (m/s). */
@@ -23,8 +26,15 @@ const SEES = 3, MOVES = 0.1;
 /** Before a robot that doesn't get out of their way they go out of its way after so long, and before somebody who can't after so long; a robot that stands for that long they don't wait for any more (s). */
 const PATIENT = 3, HELD = 1, STOOD = 6;
 
+/** The rest of the way that a truck shows it is on. */
+function shown({ line = [], x, y }: Someone): readonly Point[] {
+  const far = line.map(([u, v]) => Math.hypot(u - x, v - y));
+  return line.slice(far.indexOf(Math.min(...far)));
+}
+
 /** Where somebody will come by: the rest of their line, or what they ask for. A robot goes straight on; and where it stands before somebody, it wants to go where they come from. */
-function wayOf({ m, x, y, vx, vy, asks }: Someone, now: Walker): readonly Point[] {
+function wayOf(other: Someone, now: Walker): readonly Point[] {
+  const { m, x, y, vx, vy, asks, line } = other;
   if (asks?.who === now.id) return asks.line;
   const all: Point[] = [[x, y]], floor = floorOf(now.around.layout), add = (walk: Walk, from: number, to: number) => {
     const track = trackOf(walk.line, floor);
@@ -32,7 +42,8 @@ function wayOf({ m, x, y, vx, vy, asks }: Someone, now: Walker): readonly Point[
   };
   if (m?.walk) add(m.walk, m.walk.s, Infinity);
   if (m) return all;
-  for (let t = 0.25; t <= 2 * SEES; t += 0.25) all.push([x + vx * t, y + vy * t]);
+  if (line?.length) all.push(...shown(other));
+  else for (let t = 0.25; t <= 2 * SEES; t += 0.25) all.push([x + vx * t, y + vy * t]);
   if (now.m.walk && !now.m.yields) add(now.m.walk, 0, now.m.walk.s);
   return all;
 }
@@ -62,11 +73,13 @@ function givesWay(now: Walker, { id, m: other }: Someone): boolean {
 }
 
 /** Whether a robot is about to come where somebody stands. */
-function comesAt(now: Walker, { what, x, y, r, vx, vy }: Someone): boolean {
-  const v = Math.hypot(vx, vy);
+function comesAt(now: Walker, other: Someone): boolean {
+  const { what, x, y, r, vx, vy, line } = other, v = Math.hypot(vx, vy);
   if (what !== 'robot' || v < MOVES || now.m.walk) return false;
-  const at = spotOf(now), dx = at.x - x, dy = at.y - y, ahead = (dx * vx + dy * vy) / v, off = Math.abs(dx * vy - dy * vx) / v;
-  return ahead > 0 && ahead < v * SEES + r + PERSON.r && off < r + PERSON.r + 0.15;
+  const at = spotOf(now), dx = at.x - x, dy = at.y - y, soon = v * SEES + r + PERSON.r, near = r + PERSON.r + 0.15;
+  if (line?.length) return Math.hypot(dx, dy) < soon && apart(shown(other), [at.x, at.y]) < near;
+  const ahead = (dx * vx + dy * vy) / v, off = Math.abs(dx * vy - dy * vx) / v;
+  return ahead > 0 && ahead < soon && off < near;
 }
 
 /** Which way they face there: towards whom they let by, or as near to that as keeps what they carry out of the way. */
@@ -77,17 +90,20 @@ function facing({ m }: Walker, at: Point, way: readonly Point[], other: Someone)
   return turned(yaw + (ROUND.find((by) => airAt(by) >= AIR) ?? ROUND.reduce((best, by) => (airAt(by) > airAt(best) ? by : best))));
 }
 
+/** Trucks that ask somebody to make way, but for one of them. */
+const asking = (now: Walker, but: string): Someone[] => others(now).filter((o) => o.id !== but && o.asks?.who === now.id);
+
 /** Find a place out of the other's way, past them if there is no other; false when there is none. */
 function aside(now: Walker, other: Someone): boolean {
   const { m } = now, floor = floorOf(now.around.layout), { x, y } = spotOf(now), round = others(now).filter((o) => o.id !== other.id && !(o.m?.walk && o.m.speed > 0.05));
   // Where one of them can't turn for the other and what they hold, they need to be further apart.
   const turns = other.m && (other.m.met === now.id || m.met === other.id) && (other.m.load || m.load) ? turnsIn(other.m.load) + turnsIn(m.load) : 0;
-  const way = wayOf(other, now), clear = (u: number, v: number, room: number) => room > 0.36 && apart(way, [u, v]) > clearOf(other) && Math.hypot(u - other.x, v - other.y) > turns;
-  const seek = (all: readonly Someone[]): [Found, Disc[]] | null => {
-    const blocks = blocksOf(all, m.load, 0.02), got = search(floor, [x, y], [], { blocks, until: clear });
+  const way = [...wayOf(other, now), ...asking(now, other.id).flatMap((o) => o.asks!.line)], seek = (all: readonly Someone[], more = 0): [Found, Disc[]] | null => {
+    const clear = (u: number, v: number, room: number) => room > 0.36 && apart(way, [u, v]) > clearOf(other) + more && Math.hypot(u - other.x, v - other.y) > turns;
+    const blocks = [...blocksOf(all, m.load, 0.02), ...cellsShut(now)], got = search(floor, [x, y], [], { blocks, until: clear });
     return got && [got, blocks];
   };
-  const [found, blocks] = seek([...round, other]) ?? seek(round) ?? [null, []];
+  const [found, blocks] = (m.strolls ? seek([...round, other], FAR) : null) ?? seek([...round, other]) ?? seek(round) ?? [null, []];
   if (!found) return false;
   [m.yields, m.until, m.from, m.passed] = [other.id, now.time + STAYS, [x, y], false];
   const stays = found.points.length < 2, line: Point[] = stays ? [[x, y], [x, y]] : lineOf(withMore(floor, blocks), [found.points]), end = line[line.length - 1];
@@ -120,7 +136,16 @@ export function makesWay(now: Walker): boolean {
   const { m } = now;
   if (m.yields) {
     const other = someone(now, m.yields), isAsked = !!other && (other.m?.asks ?? other.asks?.who) === now.id;
-    if (other && now.time < m.until && (other.m || other.still < STOOD || isAsked) && (m.walk || isAsked || isToCome(now, other))) return true;
+    if (other && now.time < m.until && (other.m || other.still < STOOD || isAsked) && (m.walk || isAsked || isToCome(now, other))) {
+      if (m.walk || m.penned > now.time) return true;
+      // Whoever had their hands on something goes on from there, and may find them in the way again; and so may a truck that asks as well.
+      const { x, y } = spotOf(now), { until } = m, again = other.m?.asks === now.id ? other : asking(now, other.id).find((o) => apart(o.asks!.line, [x, y]) < clearOf(o));
+      if (again) {
+        aside(now, again);
+        [m.until, m.penned] = [until, now.time + 2];
+      }
+      return true;
+    }
     m.yields = '';
     halt(m);
     return false;

@@ -14,7 +14,7 @@ const SPOTS = [[-0.45, 0.95], [-0.45, -0.95], [-0.5, 1.4], [-0.5, -1.4], [-1.1, 
 const LIKE = 0.65, NEED = 0.36, APART = 0.95;
 
 /** How much room there is at a place to wait; none when somebody is there already. */
-function roomFor(now: Walker, { x, y }: Pick<Spot, 'x' | 'y'>): number {
+export function roomFor(now: Walker, { x, y }: Pick<Spot, 'x' | 'y'>): number {
   const isNear = (at: Pick<Spot, 'x' | 'y'>) => Math.hypot(at.x - x, at.y - y) < APART;
   return others(now).some((o) => isNear(o) || (o.m?.spot && isNear(o.m.spot))) ? 0 : roomAt(floorOf(now.around.layout), x, y);
 }
@@ -27,15 +27,18 @@ function rightAt(now: Walker, placed: Placed): Goal[] {
   });
 }
 
+/** Beside and behind whoever works at a thing, looking at it. */
+export const behind = (now: Walker, placed: Placed, spots: readonly (readonly [number, number])[] = SPOTS): (Goal & Spot)[] => standsOf(placed).slice(0, 4).flatMap((stand, i) => spots.flatMap(([x, y]) => {
+  const at = out(stand, { x, y, yaw: Math.atan2(-y, 0.6 - x) }), room = roomFor(now, at);
+  return room < NEED ? [] : [{ ...at, more: 0.6 * i + Math.hypot(x, y) + 4 * Math.max(0, LIKE - room) }];
+}));
+
 /** Good places to wait at an item: out of the way, unless things would be gone before they get there. */
 function spotsAt(now: Walker, item: string): Goal[] {
   const placed = now.around.layout.items.get(item);
   if (!placed) return [];
   const right = isQuick(placed) && !now.m.load ? rightAt(now, placed) : [];
-  return right.length ? right : standsOf(placed).slice(0, 4).flatMap((stand, i) => SPOTS.flatMap(([x, y]) => {
-    const at = out(stand, { x, y, yaw: Math.atan2(-y, 0.6 - x) }), room = roomFor(now, at);
-    return room < NEED ? [] : [{ ...at, more: 0.6 * i + Math.hypot(x, y) + 4 * Math.max(0, LIKE - room) }];
-  }));
+  return right.length ? right : behind(now, placed);
 }
 
 /** Wait near an item until there is something to do there. */

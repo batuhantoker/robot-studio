@@ -1,6 +1,6 @@
 /** All that can be set on a thing, in the order of its kind, or for a robot on its place: its job, and how high it stands. */
 import type { Field, Kind } from '../../../../core/site/kind';
-import { made } from '../../../../core/site/kinds';
+import { isUsed, made } from '../../../../core/site/kinds';
 import { PLACE } from '../../../../core/site/robots/fields';
 import type { Settings } from '../../../../core/site/types';
 import { h, replace } from '../../../dom/h';
@@ -26,7 +26,7 @@ function rowFor(key: string, f: Field, to: Subject): Row {
 
 interface Settable {
   id: string;
-  kind: Pick<Kind, 'fields' | 'path'>;
+  kind: Pick<Kind, 'fields' | 'path' | 'drawn'>;
   set: Settings;
   /** Whether one of them is of no use to it. */
   lacks(key: string): boolean;
@@ -51,6 +51,7 @@ function settable({ site, robots }: Pick<Desk, 'site' | 'robots'>, { thing, robo
 
 export function fieldRows(desk: Desk & Pointing, pull: Pull): Part {
   const el = h('div.site-fields');
+  const corners = h('p.site-hint', {}, 'Drag a dot to move a corner, a faint dot to add one.');
   let id = '', kind: Settable['kind'] | null = null, rows: { key: string; f: Field; row: Row }[] = [];
   return {
     el,
@@ -61,11 +62,12 @@ export function fieldRows(desk: Desk & Pointing, pull: Pull): Part {
       if (now.id !== id || now.kind !== kind) {
         [id, kind] = [now.id, now.kind];
         rows = Object.entries<Field>(kind.fields).map(([key, f]) => ({ key, f, row: rowFor(key, f, subject(desk, pull, id, key)) }));
-        replace(el, ...rows.map((r) => r.row.el), kind.path && h('p.site-hint', {}, 'Drag a dot to move a corner, a faint dot to add one.'));
+        replace(el, ...rows.map((r) => r.row.el), kind.path && corners);
       }
       const { set } = now;
+      corners.hidden = !isUsed(now.kind.drawn, set);
       for (const { key, f, row } of rows) {
-        row.el.hidden = now.lacks(key) || (!!f.when && set[f.when[0]] !== f.when[1]);
+        row.el.hidden = now.lacks(key) || !isUsed(f.when, set);
         row.update(set[key]);
       }
     },

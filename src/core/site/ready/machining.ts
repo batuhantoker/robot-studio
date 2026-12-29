@@ -24,7 +24,7 @@ export const machining: Ready = {
     // Bars come in near the gate and are carried over.
     ...line(spot(-0.9, -2, 180), ['infeed-2', { ...LOW, what: 'bar', every: 30 }], ['belt-7', { ...LOW, length: 0.7 }]),
     thing('carrier-1', -2.4, -2.8, 0, { from: 'belt-7', to: 'belt-2', look: 5 }),
-    thing('passer-1', 0, 0, 0, { look: 7 }, [[-4.8, -3.2], [5.7, -3.2], [5.7, 2.2]]),
+    thing('passer-1', -4.8, -3.2, 0, { look: 7, walks: 'about' }),
     thing('rack-1', 4.75, 3.85, -90, { bays: 1, wide: 2.7, gap: 1.2 }),
     thing('bench-1', -1.9, -0.55, 90, { vice: true, lamp: true, length: 1.4 }),
     thing('area-1', 0.9, 0.72, 0, { length: 1.5, width: 1, color: 'blue' }),

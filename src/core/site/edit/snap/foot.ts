@@ -51,8 +51,8 @@ const kept = new WeakMap<Placed, readonly Foot[]>();
 
 /** One round all of a thing, or for a wall and what is drawn by its corners one for each side. */
 export function feetOf(p: Placed): readonly Foot[] {
-  const { kind, item, solids } = p, one = () => round(item.at.yaw, solids.map(footOf));
-  const feet = kept.get(p) ?? (kind.path ? sidesOf(p) : kind.wall ? wallsOf(p) : [one()].filter((f) => f !== null));
+  const { kind, item, it, solids } = p, one = () => round(item.at.yaw, solids.map(footOf));
+  const feet = kept.get(p) ?? (it.path.length ? sidesOf(p) : kind.wall ? wallsOf(p) : [one()].filter((f) => f !== null));
   kept.set(p, feet);
   return feet;
 }

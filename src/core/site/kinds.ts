@@ -1,7 +1,7 @@
 /** Every kind of item there is, by group. A new kind goes into the list of its group. */
 import { BELTS } from './belts/all';
 import { BUILDING } from './building/all';
-import type { GroupId, Kind, Made, NumberField, Solid } from './kind';
+import type { GroupId, Kind, Made, NumberField, Solid, When } from './kind';
 import { MACHINES } from './machines/all';
 import { PEOPLE } from './people/all';
 import { STORAGE } from './storage/all';
@@ -40,8 +40,11 @@ function corners(path: Path): Path | undefined {
   return left.length > 1 ? left : undefined;
 }
 
+/** Whether something is of use to an item that is set like this. */
+export const isUsed = (when: When | undefined, set: Settings): boolean => !when || when.slice(1).some((v) => v === set[when[0]]);
+
 /** An item as its kind reads it. */
-export function made(kind: Pick<Kind, 'fields' | 'path'>, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
+export function made(kind: Pick<Kind, 'fields' | 'path' | 'drawn'>, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
   const set: Settings = Object.fromEntries(Object.keys(kind.fields).map((k) => [k, fitting(kind, k, item.set[k])]));
-  return { set, path: (item.path && corners(item.path)) ?? kind.path ?? [], gaps };
+  return { set, path: (isUsed(kind.drawn, set) && ((item.path && corners(item.path)) ?? kind.path)) || [], gaps };
 }

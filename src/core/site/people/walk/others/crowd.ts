@@ -23,8 +23,9 @@ export interface Someone {
   still: number;
   /** What they remember, when they are people of this kind. */
   m: WalkerMemory | null;
-  /** Whom a truck asks to make way. */
+  /** Whom a truck asks to make way, and the way it shows it is on. */
   asks?: Asks;
+  line?: Asks['line'];
 }
 
 /** A good on something, and what it takes up on the stage. */
@@ -66,12 +67,12 @@ function crowdOf({ time, around }: Walker): Crowd {
   if (!crowd) crowds.set(around.layout, (crowd = { time: NaN, all: new Map(), eyes: new Map(), goods: null, ground: null, robots: '' }));
   if (crowd.time === time) return crowd;
   const dt = time - crowd.time, there = new Set<string>(), { all, eyes } = crowd;
-  const see = (what: Someone['what'], { id, x, y, r, asks }: Body) => {
+  const see = (what: Someone['what'], { id, x, y, r, asks, line }: Body) => {
     const was = all.get(id);
     there.add(id);
     if (was?.m) return;
     if (!was || !(dt > 0)) {
-      all.set(id, { id, what, x, y, yaw: 0, r, vx: 0, vy: 0, still: 1, m: null, asks });
+      all.set(id, { id, what, x, y, yaw: 0, r, vx: 0, vy: 0, still: 1, m: null, asks, line });
       eyes.clear();
       return;
     }
@@ -79,7 +80,7 @@ function crowdOf({ time, around }: Walker): Crowd {
     was.vx += ((x - was.x) / dt - was.vx) * near;
     was.vy += ((y - was.y) / dt - was.vy) * near;
     was.still = Math.hypot(x - was.x, y - was.y) > STILL * dt ? 0 : was.still + dt;
-    Object.assign(was, { x, y, r, asks });
+    Object.assign(was, { x, y, r, asks, line });
   };
   for (const b of around.bodies()) {
     if (b.part === undefined) see(around.layout.items.has(b.id) ? 'person' : 'robot', b);

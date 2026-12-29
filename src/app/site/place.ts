@@ -1,6 +1,7 @@
 /** Looking at a stage that is being built: all of it, some things on it, straight down, and the spot in the middle of the view. */
 import { Box3, Vector3 } from 'three';
 import { solidBox } from '../../cad/common/lowest';
+import { flat, out } from '../../core/site/frames';
 import { lengthOf } from '../../core/site/robots/arm/ready';
 import type { Arm } from '../../core/site/robots/arm/types';
 import { hasJob } from '../../core/site/robots/fields';
@@ -27,9 +28,10 @@ export function viewSite({ viewport: { siteCamera }, store }: Pick<Studio, 'view
 
 type Seen = Pick<Studio, 'viewport' | 'site'>;
 
-/** The box round items and robots, by their ids and keys, where they are now. */
+/** The box round items and robots, by their ids and keys, where they are now, and round the corners of their rounds. */
 function boxOf({ viewport, site }: Seen, ids: readonly string[]): Box3 {
   const box = extent(ids.flatMap((id) => solidsNow(site.plant, id)));
+  for (const p of ids.map((id) => site.plant.layout.items.get(id))) if (p?.kind.group === 'people') for (const [x, y] of p.it.path) { const c = out(p.item.at, flat(x, y)); box.expandByPoint(new Vector3(c.x, c.y, 0)); }
   for (const root of ids.map((id) => viewport.robotRoot(id))) if (root) box.union(boxIn(viewport.site.group, solidBox(root)));
   return box;
 }

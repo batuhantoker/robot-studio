@@ -5,6 +5,7 @@ import { made } from '../../kinds';
 import type { Layout, Placed } from '../../layout';
 import type { Item, Settings, Site, Spot } from '../../types';
 import { changed, differing, moved } from '../change';
+import { roundFrom } from '../landing/round';
 import { type Move, carry, neatSpot } from '../snap/grid';
 import { inWalls } from '../walls/held';
 import { atWalls, useOf } from '../walls/openings';
@@ -52,14 +53,18 @@ function robotSet(site: Site, key: string, set: Settings): Site {
   return of(now) === of(site) ? site : now;
 }
 
-/** A setting changed in the panel. Goods go on coming into the piece where they did, and nothing else is changed on it. */
-export function adjusted(layout: Layout, id: string, set: Settings): Site {
+/** A setting changed in the panel. Goods go on coming into the piece where they did, and nothing else is changed on it. `here` is where somebody is who has walked off. */
+export function adjusted(layout: Layout, id: string, set: Settings, here?: Spot): Site {
   const { site, items } = layout, p = items.get(id);
   if (!p) return robotSet(site, id, set);
   const next = differing(p.kind, { ...p.item.set, ...set }), now = made(p.kind, { ...p.item, set: next }).set;
   if (Object.keys(now).every((k) => now[k] === p.it.set[k])) return site;
   const item = { ...p.item, set: next }, enters = p.ports.find((q) => q.way === 'in'), there = enters && portsAt(p, item).find((q) => q.id === enters.id);
   if (there) return replaced(layout, { ...item, at: neatSpot(carry(there.at, enters.at)(item.at)) });
+  if (p.kind.group === 'people' && !item.path && !p.it.path.length && made(p.kind, item).path.length) {
+    const path = roundFrom(layout, here ?? item.at, item.at);
+    return replaced(layout, { ...item, ...(path && { path }) });
+  }
   // Told to stand in a wall, it goes to the nearest one.
   const told = useOf(p)?.told, wall = told && now[told.field] === 'wall' && p.it.set[told.field] !== 'wall' ? atWalls(layout, { ...p, item, it: made(p.kind, item) }, item.at, Infinity) : null;
   return replaced(layout, wall ? { ...item, at: neatSpot(wall.at) } : item);
