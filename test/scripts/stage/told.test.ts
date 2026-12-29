@@ -6,9 +6,9 @@ import { USAGE, readArgs } from '../../../scripts/stage/args';
 import { armsTold, kindsTold } from '../../../scripts/stage/lists';
 import { compared, table, told } from '../../../scripts/stage/told';
 
-const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });
+const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, unit: 'part', works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });
 const result = (more: Partial<Result> = {}): Result => ({
-  name: 'Line', minutes: 10, rate: 119.6, came: 21, went: 20, turned: 0, onTheWay: 3, takes: 75, verdict: 'Mill sets the pace: 30 s a part.',
+  name: 'Line', minutes: 10, unit: 'part', rate: 119.6, came: 21, went: 20, turned: 0, onTheWay: 3, takes: 75, verdict: 'Mill sets the pace: 30 s a part.',
   robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], ...more,
 });
 
@@ -22,6 +22,12 @@ describe('one stage', () => {
       'Mill         20     100%       0%       0%', '',
       'The robot touches nothing.',
     ]);
+  });
+
+  it('counts cars where those go out, and says of the rest what that is', () => {
+    const lines = told(result({ unit: 'car', robots: [did('IRB 6640', 6, 0.5, { unit: 'car' })], people: [did('Passer-by', 0, 1)], things: [did('Left panels', 20, 0.2, { unit: 'panel' })] })).split('\n');
+    expect(lines[2]).toBe('120 cars an hour');
+    expect(lines.slice(6, 10).map((l) => l.slice(0, 22).trimEnd())).toEqual(['                  cars', 'IRB 6640             6', 'Passer-by            0', 'Left panels  20 panels']);
   });
 
   it('tells what came of the last part where one is worked on all over', () => {

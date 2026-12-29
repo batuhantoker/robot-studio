@@ -21,7 +21,7 @@ it('has the job and the tool, and everybody else stays who they are', () => {
 });
 
 describe('what keeps it from the job', () => {
-  const did = (id: string, more: Partial<Did> = {}): Did => ({ id, name: id.toUpperCase(), parts: 9, works: 0.5, waits: 0.5, blocked: 0, off: 0, says: '', ...more }), touch = { robot: 'R2', part: 'forearm', touches: 'Fence', at: 3 };
+  const did = (id: string, more: Partial<Did> = {}): Did => ({ id, name: id.toUpperCase(), parts: 9, unit: 'part', works: 0.5, waits: 0.5, blocked: 0, off: 0, says: '', ...more }), touch = { robot: 'R2', part: 'forearm', touches: 'Fence', at: 3 };
   it('is what it runs into itself, or what is in its way, but not a stage that is full', () => {
     const full = did('main', { waits: 0, blocked: 0.5, says: 'Pallet is full' });
     expect(trouble({ robots: [full, did('r2')], touches: [touch] }, 'main')).toBeNull();

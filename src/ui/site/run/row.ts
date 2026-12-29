@@ -1,7 +1,7 @@
 /** A row for a thing, a person or a robot. It is kept while they are there, and only what has changed is touched. */
 import type { Say, State } from '../../../core/site/run/behaviour';
 import type { Lately } from '../../../core/site/run/counts/past';
-import type { Unit } from '../../../core/site/run/counts/units';
+import { type Unit, counted } from '../../../core/site/run/counts/units';
 import { h } from '../../dom/h';
 import { dotOf } from '../says';
 
@@ -62,7 +62,7 @@ export function row(shape: 'flow' | 'end' | 'who', pick: () => void): Row {
       say(text, said.text);
       if (dot.className !== look) dot.className = look;
       if (!of) return;
-      say(parts, `${of.parts} ${unit}${of.parts === 1 ? '' : 's'}`);
+      say(parts, counted(of.parts, unit));
       bar?.show(of);
     },
   };

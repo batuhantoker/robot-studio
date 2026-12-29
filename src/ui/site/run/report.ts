@@ -4,7 +4,7 @@ import { clock, duration } from '../../../core/site/run/counts/duration';
 import { isEnd } from '../../../core/site/run/counts/ends';
 import { isPerson, isSomeone } from '../../../core/site/run/counts/leads';
 import type { Tally } from '../../../core/site/run/counts/tally';
-import { type Unit, unitOf } from '../../../core/site/run/counts/units';
+import { type Unit, unitAt, unitOf } from '../../../core/site/run/counts/units';
 import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
@@ -96,7 +96,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     let off = false;
     for (const [id, r] of rows) {
       const said = plant.says(id), of = tally.of(id);
-      if (said) r.show(name(id), said, of, unit);
+      if (said) r.show(name(id), said, of, unitAt(layout, id));
       off ||= of.off >= SHOWN && !isSomeone(items.get(id));
     }
     key.classList.toggle('all', off);

@@ -48,7 +48,7 @@ export const panelGripper: EffectorBuilder = (o) => {
     copiesAt(block(0.5 * s, (2 * TUBE - 0.04) * s, 0.06 * s, 0.02 * s), mats, 'cap', ends.map(([x, k]) => v3(x, RAILS, k * (END + 0.03))), { label: 'Corner plate', layer: 'structure', explode: at(railOpen) }),
     ...([1, -1] as const).map((k) => screwsAt(mats, TIE.flatMap((x) => [[-0.09, -0.14], [0.09, -0.14], [-0.16, 0.14], [0.16, 0.14]].map(([u, v]) => v3(x + u, RAILS + v, k * (END + 0.06)))), 0.045 * s, 'z', k, { label: 'Corner screws', layer: 'fastener', explode: at(railOpen) })),
     part(block(0.86 * s, 0.4 * s, 1.16 * s, 0.05 * s).translate(BOX * s, y(0.42), 0), mats, 'shell', { label: 'Valve block', layer: 'drive', explode: at(tieOpen) }),
-    part(mergeGeometries([block(0.7 * s, 0.34 * s, 0.9 * s, 0.05 * s).translate(-BOX * s, y(0.44), 0.1 * s).toNonIndexed(), pin(0.12 * s, 0.34 * s, 'z').translate(-BOX * s, y(0.44), -0.5 * s).toNonIndexed()]), mats, 'magnet', { label: 'Vacuum pump', layer: 'drive', explode: at(tieOpen) }),
+    part(mergeGeometries([block(0.7 * s, 0.34 * s, 0.9 * s, 0.05 * s).translate(-BOX * s, y(0.44), 0.1 * s), pin(0.12 * s, 0.34 * s, 'z').translate(-BOX * s, y(0.44), -0.5 * s).toNonIndexed()]), mats, 'magnet', { label: 'Vacuum pump', layer: 'drive', explode: at(tieOpen) }),
     copiesAt(block(0.42 * s, (SPRING - HOLDERS) * s, 0.4 * s, 0.04 * s), mats, 'cap', spots.map(([x, z]) => v3(x, (SPRING + HOLDERS) / 2, z)), { label: 'Cup holder', layer: 'structure', explode: at(holderOpen) }),
     part(creased(mergeGeometries(spots.map(([x, z]) => hose(x, Math.sign(z))))), mats, 'rubber', { label: 'Vacuum hoses', layer: 'cable', explode: at(holderOpen) }),
     lamp,

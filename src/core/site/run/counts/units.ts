@@ -1,9 +1,12 @@
-/** What a stage makes and counts: parts, or cars where nothing else goes out. */
+/** What is counted on a stage: parts, or cars where nothing else goes out, and the panels that come for them. */
 import type { Layout, Placed } from '../../layout';
 import { isEnd } from './ends';
 import type { Word } from './verdict';
 
-export type Unit = 'part' | 'car';
+export type Unit = 'part' | 'car' | 'panel';
+
+/** "3 cars". */
+export const counted = (n: number, unit: Unit): string => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 const hasCars = ({ ports }: Placed): boolean => ports.some((p) => p.cars);
 
@@ -13,6 +16,12 @@ export const outsOf = (layout: Layout): string[] => [...layout.items].filter(([i
 export function unitOf(layout: Layout): Unit {
   const outs = outsOf(layout).map((id) => layout.items.get(id)!), all = outs.length ? outs : [...layout.items.values()].filter((p) => p.ports.length);
   return all.length && all.every(hasCars) ? 'car' : 'part';
+}
+
+/** What goes through one thing there, or what a robot does its job on. */
+export function unitAt({ items, site: { robots } }: Layout, id: string): Unit {
+  const there = items.get(id) ?? items.get(String(robots?.find((r) => r.key === id)?.set?.on));
+  return there?.kind.panels ? 'panel' : there && hasCars(there) ? 'car' : 'part';
 }
 
 const inCars = (text: string): string => text.replace(/\b([Pp])art(s?)\b/g, (_, p: string, s: string) => `${p === 'P' ? 'C' : 'c'}ar${s}`).replace(' a belt', ' their line');
