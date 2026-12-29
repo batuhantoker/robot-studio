@@ -13,6 +13,7 @@ export interface PalletSet extends Record<string, number | string | boolean> {
   cartons: number;
   totes: number;
   parcels: number;
+  filled: number;
   high: number;
   look: number;
 }
@@ -71,6 +72,7 @@ export const pallet: Kind<PalletSet, PalletMemory> = {
     cartons: { ...LAYERS, max: 5, start: 3, when: ['load', 'carton'] },
     totes: { ...LAYERS, max: 6, start: 4, when: ['load', 'tote'] },
     parcels: { ...LAYERS, max: 7, start: 5, when: ['load', 'parcel'] },
+    filled: { type: 'number', label: 'Filled at the start', hint: 'The next ones come full', min: 5, max: 100, step: 5, start: 100, unit: '%', when: ['load', 'carton', 'tote', 'parcel'] },
     high: { type: 'number', label: 'Stacked up to', min: 0.4, max: HIGH, step: 0.05, start: HIGH, unit: 'm', when: ['load', 'none'] },
     look: { type: 'number', label: 'Looks', min: 1, max: LOOKS, step: 1, start: 1, unit: '' },
   },
@@ -83,6 +85,10 @@ export const pallet: Kind<PalletSet, PalletMemory> = {
   nests: ({ set }, good, on) => [...nestsOn(deckIn(set), good, on)],
   takesOut: ({ set }) => set.load === 'none',
   stock,
+  first(it) {
+    const all = stock(it);
+    return all.slice(0, Math.ceil((all.length * it.set.filled) / 100));
+  },
   runs: {
     start: () => ({ ...noGoods(), there: true, done: 0, left: false }),
     step(now) {

@@ -83,6 +83,17 @@ describe('parcels on a pallet', () => {
 describe('one that is changed for another once it is done with', () => {
   const placed = (set: Settings) => { const plant = of(set); return { plant, m: plant.memory(ID) as PalletMemory, lies: () => plant.on(ID).length }; };
 
+  it.each([{ load: 'parcel', parcels: 5 }, { load: 'carton', cartons: 4 }, { load: 'tote', totes: 3 }] as Settings[])('may be part full at the start, with the lowest of what the next one has: %o', (set) => {
+    const lie = (more: Settings) => of({ ...set, ...more }).on(ID).map((g) => g.at), all = lie({}), n = all.length;
+    expect([100, 50, 20, 5].map((filled) => lie({ filled }).length)).toEqual([n, n / 2, Math.ceil(n / 5), Math.ceil(n / 20)]);
+    expect(lie({ filled: 50 })).toEqual(all.slice(0, n / 2));
+    const { plant, m, lies } = placed({ ...set, filled: 20 });
+    for (const good of plant.on(ID)) plant.drop(good);
+    m.there = false;
+    plant.advance(1 / 30);
+    expect(lies()).toBe(n);
+  });
+
   it('counts for how long it has been full or empty, and begins anew when it isn’t any more', () => {
     const { plant, m } = placed({ load: 'none', high: 0.5 }), goods = fill(plant, ID, 'carton');
     plant.advance(2);

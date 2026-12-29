@@ -102,6 +102,14 @@ export interface Round {
   line?: Asks['line'];
 }
 
+/** A good that lies on an item from the start. */
+export interface Stock {
+  what: GoodId;
+  at: Pose;
+  done?: readonly string[];
+  like?: Like;
+}
+
 /** An end the user can drag to make an item longer or wider: the end `across` stays where it is. */
 export interface Grip {
   /** The number field it changes, by `per` for each metre it is dragged the way `at` looks. */
@@ -159,7 +167,9 @@ export interface Kind<S extends Settings = any, M = any> {
   /** Which ports parcels leave it by, each with the letter of those that do. */
   sorts?(it: Made<S>): readonly (readonly [port: string, letter: string])[];
   /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
-  stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[]; like?: Like }[];
+  stock?(it: Made<S>, stands?: Spot): Stock[];
+  /** The same where it isn't all there when the site starts. */
+  first?(it: Made<S>): Stock[];
   /** Without it the item only stands there. */
   runs?: Behaviour<S, M>;
 }
