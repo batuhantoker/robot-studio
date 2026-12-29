@@ -1,5 +1,5 @@
 /** One item's turn in a step: what it sees of itself and of its goods, and what it does with them. */
-import { into, out, turned } from '../frames';
+import { across, into, out, turned } from '../frames';
 import { type Good, type GoodId, type Like, lengthAlong } from '../goods';
 import type { Made } from '../kind';
 import { type Placed, end } from '../layout';
@@ -60,9 +60,8 @@ export class Turn extends Sight implements Now {
     const from = this.layout.from.get(end(this.id, port)), other = from && this.plant.turn(from.item), here = this.placed.ports.find((p) => p.id === port);
     if (!other || !here) return -Infinity;
     // Only what is in front of the port: the way there may have come by it before, or lead elsewhere.
-    const fronts = other.goods().map((g) => ({ g, p: into(here.at, other.onStage(g)) }))
-      .filter(({ g, p }) => Math.abs(p.y) <= here.width / 2 && Math.abs(p.z - here.at.z) < g.size[2]).map(({ g, p }) => p.x + lengthAlong(g, p.yaw) / 2);
-    return Math.max(-Infinity, ...fronts);
+    const lies = across(other.at, here.at), all = other.goods().filter(({ at, size }) => Math.abs(at.z - here.at.z) < size[2] && Math.abs(lies(at).y) <= here.width / 2);
+    return Math.max(-Infinity, ...all.map((g) => { const { x, yaw } = into(here.at, other.onStage(g)); return x + lengthAlong(g, yaw) / 2; }));
   }
 
   pass(good: Good, port: string, over: number): void {

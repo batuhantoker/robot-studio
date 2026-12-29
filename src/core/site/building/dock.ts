@@ -24,8 +24,8 @@ export interface DockMemory {
 export const DOOR = { wide: 2.4, high: 2.6, x: -0.08, thick: 0.05, rail: 0.12, roll: 0.42 };
 /** What it is called for those who wait for it. */
 export const LEAF = 'dock door';
-/** Up and down (m/s), as quick doors do; how long it stays open for whoever has asked (s), and how near to it somebody is in its way (m). */
-const UP = 1.5, DOWN = 0.9, STAY = 8, IN_WAY = 0.25;
+/** Up and down (m/s), as quick doors do; how long it stays open for whoever has asked (s), and how near to it somebody is in its way, and how far off nobody is, with all of a truck (m). */
+const UP = 1.5, DOWN = 0.9, STAY = 8, IN_WAY = 0.25, FAR = 4;
 /** Goods go over a plate from the floor into the lorry, which nobody walks over: how far it reaches into the hall, and how high it is (m). */
 export const PLATE = { deep: 0.45, high: 0.06 };
 
@@ -70,6 +70,7 @@ export const dock: Kind<DockSet, DockMemory> = {
     step({ m, at, dt, around }) {
       const under: Solid = { part: 'way', shape: 'box', at: { ...out(at, flat(DOOR.x)), z: 0 }, size: [2 * IN_WAY, DOOR.wide, DOOR.high] };
       m.met = around.bodies().some(({ id, part, x, y, r }) => {
+        if (Math.hypot(x - at.x, y - at.y) > r + FAR) return false;
         // A truck that is parked beside it isn't in its way.
         if (part !== undefined) return !part && around.solids(id).some((s) => overlap(s, under) > 0);
         const p = into(at, flat(x, y));

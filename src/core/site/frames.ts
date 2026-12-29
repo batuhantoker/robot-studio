@@ -15,6 +15,15 @@ export function into<P extends Spot>(at: Spot, p: P): P {
   return { ...p, x: c * dx + s * dy, y: -s * dx + c * dy, yaw: turned(p.yaw - at.yaw) };
 }
 
+/** `into(to, out(from, p))` but for the turn, and quick for many points: the same to the last digit. */
+export function across(from: Spot, to: Spot): (p: { x: number; y: number }) => { x: number; y: number } {
+  const c = Math.cos(from.yaw), s = Math.sin(from.yaw), k = Math.cos(to.yaw), n = Math.sin(to.yaw);
+  return ({ x, y }) => {
+    const dx = from.x + c * x - s * y - to.x, dy = from.y + s * x + c * y - to.y;
+    return { x: k * dx + n * dy, y: -n * dx + k * dy };
+  };
+}
+
 /** How something lies on a slope that rises by `tilt`, when it is turned by `turn` against the way up. */
 export const leaning = (tilt: number, turn: number): Pick<Pose, 'tilt' | 'roll'> =>
   ({ tilt: Math.asin(Math.sin(tilt) * Math.cos(turn)), roll: Math.atan2(-Math.sin(tilt) * Math.sin(turn), Math.cos(tilt)) });

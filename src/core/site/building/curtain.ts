@@ -1,9 +1,9 @@
 /** A light curtain: two posts with light between them, which know when someone or something stands in it. */
 import type { Vec3 } from '../../math/linear/vec';
-import { flat, into, out, upon } from '../frames';
+import { across, flat, into, out, upon } from '../frames';
 import { typeOf } from '../goods';
 import type { Kind, Solid } from '../kind';
-import type { Layout } from '../layout';
+import type { Layout, Placed } from '../layout';
 import type { Now } from '../run/behaviour';
 import type { Pose, Spot } from '../types';
 import { type Span, within } from './parts/strip';
@@ -58,12 +58,13 @@ function cutOf(now: Me, key: string, name: string, { x, y, z, yaw }: Pose, [long
   return span ? [[key, name, span, z, z + tall]] : [];
 }
 
-/** The light from its post on the right, what stands in it, and whose goods may be in it: that stays so as long as nobody changes the stage. */
+/** The light from its post on the right, what stands in it, whose goods may be in it, and where from here those on an item are: that stays so as long as nobody changes the stage. */
 interface Still {
   line: Spot;
   beams: readonly number[];
   cuts: readonly Cut[];
   near: readonly string[];
+  from: Map<string, ReturnType<typeof across>>;
 }
 
 /** How far goods stick out over what they are on, and all of a truck lies round its middle (m). */
@@ -80,15 +81,22 @@ function stillOf(now: Me): Still {
     line: lineOf(now),
     beams: beamsOf(now.it.set),
     cuts: others.flatMap(([id, { solids }]) => solids.flatMap((s) => (s.mark ? [] : cutOf(now, id, nameOf(layout, id), s.at, s.size)))),
+    from: new Map(),
     near: ['', ...others.filter(([, { solids }]) => solids.some(({ at, size: [l, w] }) => isNear(now, at.x, at.y, Math.hypot(l, w) / 2))).map(([id]) => id)],
   };
   kept.set(layout, all.set(now.id, still));
   return still;
 }
 
+function seenOn({ at }: Me, { from }: Still, { item }: Placed): ReturnType<typeof across> {
+  const its = from.get(item.id) ?? across(item.at, at);
+  from.set(item.id, its);
+  return its;
+}
+
 /** Look what is in the light, and how far each beam gets. What someone in it carries counts with them. */
 function look(now: Me): void {
-  const { m, it: { set }, at, around, around: { layout } } = now, { width } = set, { line, beams, cuts, near } = stillOf(now), met = new Map<string, string>(), reach = beams.map(() => width), whose = new Set<string>();
+  const { m, it: { set: { width } }, at, around, around: { layout } } = now, still = stillOf(now), { line, beams, cuts, near } = still, met = new Map<string, string>(), reach = beams.map(() => width), whose = new Set<string>();
   const cut = (...[key, name, span, low, high]: Cut) => {
     if (span[1] <= 0 || span[0] >= width) return;
     beams.forEach((z, i) => {
@@ -98,9 +106,10 @@ function look(now: Me): void {
     });
   };
   for (const { id: who, part, x, y, r } of around.bodies()) {
-    const isRobot = !layout.items.has(who);
-    if (!isNear(now, x, y, r) && !isRobot) continue;
-    whose.add(who);
+    const isHere = isNear(now, x, y, r);
+    // A robot reaches further than what it stands on.
+    if (isHere || !layout.items.has(who)) whose.add(who);
+    if (!isHere) continue;
     if (part !== undefined) {
       if (!part) for (const s of around.solids(who)) for (const c of cutOf(now, who, nameOf(layout, who), s.at, s.size)) cut(...c);
       continue;
@@ -110,10 +119,11 @@ function look(now: Me): void {
   }
   for (const c of cuts) cut(...c);
   for (const id of [...near, ...whose]) {
-    const goods = around.on(id), from = goods.length ? into(at, layout.items.get(id)?.item.at ?? flat()) : flat(), cos = Math.cos(from.yaw), sin = Math.sin(from.yaw);
+    const goods = around.on(id), there = goods.length ? layout.items.get(id) : undefined, seen = there && seenOn(now, still, there);
     for (const good of goods) {
-      const { at: p, size: [long, wide] } = good;
-      if (Math.abs(from.x + cos * p.x - sin * p.y) >= (long + wide) / 2 + EDGE) continue;
+      const { at: p, size: [long, wide] } = good, r = (long + wide) / 2 + EDGE;
+      // What a robot holds or lies on the bare floor has its place on the stage itself.
+      if (seen ? Math.abs(seen(p).x) > r : Math.hypot(p.x - at.x, p.y - at.y) > 1.5 * (r + width / 2)) continue;
       for (const c of cutOf(now, met.has(id) ? id : good.id, typeOf(good.what).label, around.where(good), good.size)) cut(...c);
     }
   }

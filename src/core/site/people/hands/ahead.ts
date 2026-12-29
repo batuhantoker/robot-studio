@@ -1,5 +1,5 @@
 /** What is between somebody and what they reach for, seen from their side: what goes there has to pass over it or under it. */
-import { into } from '../../frames';
+import { across, flat, into } from '../../frames';
 import type { Solid } from '../../kind';
 import type { Pose, Spot } from '../../types';
 import { goodsNear, groundOf } from '../walk/others/crowd';
@@ -34,12 +34,17 @@ function block(at: Spot, on: Pose, [l, w, h]: Solid['size'], round: boolean, [ri
 
 /** All there is in a strip ahead of a spot: things as they stand now, and the goods on them but for one, or none of them. What rides along a conveyor, or up to it from the one before, is also wherever it gets in `soon` seconds. */
 export function blocksIn(now: Walker, at: Spot, item: string, strip: Strip, but: string | null, soon = 0): Block[] {
-  const { layout } = now.around, x = at.x + 0.7 * Math.cos(at.yaw), y = at.y + 0.7 * Math.sin(at.yaw), all: Block[] = [];
-  const add = (b: Block | null) => b && all.push(b);
-  for (const s of solidsNear(groundOf(now), x, y)) add(block(at, s.at, s.size, s.shape === 'drum', strip));
-  if (layout.items.get(item)?.solids.some((s) => s.moves)) for (const s of now.around.solids(item)) if (s.moves) add(block(at, s.at, s.size, s.shape === 'drum', strip));
+  const { layout } = now.around, x = at.x + 0.7 * Math.cos(at.yaw), y = at.y + 0.7 * Math.sin(at.yaw), all: Block[] = [], seen = across(flat(), at), [right, left] = strip;
+  const add = (on: Pose, size: Solid['size'], round = false) => {
+    // Most of it is beside the strip however it is turned.
+    if (Math.abs(seen(on).y - (right + left) / 2) > (size[0] + size[1] + left - right) / 2) return;
+    const b = block(at, on, size, round, strip);
+    if (b) all.push(b);
+  };
+  for (const s of solidsNear(groundOf(now), x, y)) add(s.at, s.size, s.shape === 'drum');
+  if (layout.items.get(item)?.solids.some((s) => s.moves)) for (const s of now.around.solids(item)) if (s.moves) add(s.at, s.size, s.shape === 'drum');
   const comes = layout.items.get(item)?.ports.length ? soon : 0;
-  if (but !== null) for (const { good, at: on, size } of goodsNear(now, x, y)) if (good.id !== but) for (const p of ridesTo(now, good.on, on, comes)) add(block(at, p, size, false, strip));
+  if (but !== null) for (const { good, at: on, size } of goodsNear(now, x, y)) if (good.id !== but) for (const p of ridesTo(now, good.on, on, comes)) add(p, size);
   return all;
 }
 
