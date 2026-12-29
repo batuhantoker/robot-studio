@@ -1,6 +1,6 @@
-/** What a robot that MuJoCo can't open says, whatever MuJoCo calls it. */
+/** What a robot that MuJoCo can’t open says, whatever MuJoCo calls it. */
 import { expect, it, vi } from 'vitest';
-import { compileRobot } from '@/app/robots/load/compile';
+import { compileRobot } from '@/app/robots/compile/open';
 
 let says: string | null = '';
 vi.mock('@/physics/runtime/loader', () => ({

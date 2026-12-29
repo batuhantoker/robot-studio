@@ -15,6 +15,7 @@ import { ModelHandle } from '../../../physics/model/handle';
 import { OBJ, arrays, state } from '../../../physics/runtime/arrays';
 import { type CatalogRobot, fetchRobotFiles } from '../../library/catalog';
 import type { TwinRef } from '../../state/types';
+import { compileRobot } from '../compile/open';
 import { contactTol, moduleLabel } from '../contact';
 import { restingFloorZ } from '../home/resting-floor';
 import type { RobotSession } from '../session';
@@ -35,7 +36,7 @@ function twinFit(robot: CatalogRobot, ref: TwinRef, cad: ModelHandle): TwinFit {
 export async function sessionFromTwin(id: string, spec: RobotSpec, ref: TwinRef, robot: CatalogRobot): Promise<RobotSession> {
   // An arm with its own gripper can be on a chain the manifest lacks.
   const plan = toolPlan(robot, null), files = await fetchRobotFiles(robot);
-  const cad = await ModelHandle.fromFiles(plan ? withXml(files, robot.xml, plan.xml) : files, robot.xml);
+  const cad = await compileRobot(robot.id, plan ? withXml(files, robot.xml, plan.xml) : files, robot.xml);
   const source = [...robot.chains ?? [], ...plan?.chains ?? []][ref.chainIndex] ?? robot.chain;
   if (!source) throw new Error(`${robot.title} has no movable chain to edit`);
   const mc = chainFromModel(cad, source.joints, source.tip, robot.id);

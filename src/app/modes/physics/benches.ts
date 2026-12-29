@@ -2,8 +2,9 @@
 import { type Transform, quatToMat } from '../../../core/math/linear/transform';
 import { type Rig, floorRig, hasCollision } from '../../../physics/control/rig';
 import { TrackingSim } from '../../../physics/control/tracking';
-import { compileFloorCopy } from '../../../physics/model/floor-copy';
+import { onFloor } from '../../../physics/model/floor-copy';
 import { catalog, fetchRobotFiles } from '../../library/catalog';
+import { compileRobot } from '../../robots/compile/open';
 import type { RobotSession } from '../../robots/session';
 import { ControlLab } from './learn/lab';
 import type { LabHooks } from './learn/practice';
@@ -55,7 +56,7 @@ export class Benches {
       const robot = this.catalogEntry();
       if (!robot) return 'This robot has no model to put on a floor.';
       try {
-        const handle = await compileFloorCopy(await fetchRobotFiles(robot), robot.xml);
+        const handle = await compileRobot(robot.id, onFloor(await fetchRobotFiles(robot), robot.xml), robot.xml);
         if (this.disposed) {
           handle.dispose();
           return null;

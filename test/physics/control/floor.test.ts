@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { jointRole } from '@/core/control/gains';
-import { compileFloorCopy, floorXml } from '@/physics/model/floor-copy';
+import { floorXml, onFloor } from '@/physics/model/floor-copy';
 import { floorRig, hasCollision } from '@/physics/control/rig';
 import { BalancePolicy } from '@/physics/control/balance';
 import { Rollout, sampleReference } from '@/physics/control/rollout';
@@ -33,7 +33,7 @@ async function open() {
     torqueLimits: ids.map(() => 0),
     limbs: [{ index: [0, 1, 2, 3] }],
   };
-  const copy = await compileFloorCopy(files, 'table.xml');
+  const copy = await ModelHandle.fromFiles(onFloor(files, 'table.xml'), 'table.xml');
   const rig = floorRig(robot, copy);
   const dispose = () => {
     copy.dispose();

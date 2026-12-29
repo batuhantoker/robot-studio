@@ -5,10 +5,10 @@ import { chainFromModel } from '../../../physics/extract/chain/from-model';
 import { ALONE } from '../../../physics/model/attached';
 import { type CatalogRobot, fetchRobotFiles } from '../../library/catalog';
 import { cadTitle } from '../../library/entries';
+import { compileRobot } from '../compile/open';
 import type { RobotSession } from '../session';
 import { fittedTool } from '../tools/fitted';
 import { retireGeoms, toolPlan, wakeHull } from '../tools/plan';
-import { compileRobot } from './compile';
 import { manifestOf, sessionFromModel } from './from-model';
 
 export async function sessionFromCatalog(robot: CatalogRobot, onProgress?: (d: number, t: number) => void, kind: EffectorKind | null = fittedTool(robot.id)): Promise<RobotSession> {

@@ -79,8 +79,11 @@ export async function loadCatalog(): Promise<Catalog | null> {
 }
 
 const fetched = new Map<string, Map<string, Uint8Array>>();
+/** So long after they were last asked for they are let go of (ms): the browser has them, and they can be 70 MB. */
+const KEPT = 60_000;
+let lets: ReturnType<typeof setTimeout> | undefined;
 
-/** Robot files, fetched once per page so twin edits rebuild without re-downloading. */
+/** Robot files, kept for a while so that twin edits rebuild without fetching them again. */
 export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: number, total: number) => void) {
   const cached = fetched.get(robot.id);
   if (cached) return keep(robot.id, cached);
@@ -107,6 +110,10 @@ function keep(id: string, files: Map<string, Uint8Array>) {
   fetched.delete(id);
   fetched.set(id, files);
   while (fetched.size > 2) fetched.delete(fetched.keys().next().value!);
+  clearTimeout(lets);
+  lets = setTimeout(() => fetched.clear(), KEPT);
+  // A program without a page needn't wait for that.
+  (lets as { unref?(): void }).unref?.();
   return files;
 }
 

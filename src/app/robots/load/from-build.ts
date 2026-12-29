@@ -9,10 +9,10 @@ import { readBodies } from '../../../physics/extract/bodies';
 import { ALONE, attachedAs, ownersOf } from '../../../physics/model/attached';
 import { OBJ } from '../../../physics/runtime/arrays';
 import { type Catalog, fetchRobotFiles } from '../../library/catalog';
+import { compileRobots } from '../compile/open';
 import { clearHome } from '../home/clear';
 import type { RobotSession } from '../session';
 import { retireGeoms, toolPlan, wakeHull } from '../tools/plan';
-import { compileRobots } from './compile';
 import { type Member, sessionFromModel } from './from-model';
 
 /** Beside the base's own file, which its includes and mesh folders are named from. */
