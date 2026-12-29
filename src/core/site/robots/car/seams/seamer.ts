@@ -3,7 +3,7 @@ import type { Good } from '../../../goods';
 import { nameOf, say } from '../../../people/jobs/words';
 import type { Say } from '../../../run/behaviour';
 import type { Stop } from '../../arm/types';
-import { lost, noWay } from '../../work/errand';
+import { lost, noWay } from '../../work/why';
 import { AtCar, LOOKS, STUCK } from '../at-car';
 import type { Berth } from '../berth';
 import { shareOf } from '../shares';

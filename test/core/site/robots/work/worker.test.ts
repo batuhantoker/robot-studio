@@ -1,6 +1,7 @@
 /** A robot at work on the stage, from good to good. */
 import { describe, expect, it, vi } from 'vitest';
 import { applyTransform } from '@/core/math/linear/transform';
+import type { Stop } from '@/core/site/robots/arm/types';
 import { endOf } from '@/core/site/robots/arm/upright';
 import { Planner } from '@/core/site/robots/work/planner';
 import type { Worker as Carrier } from '@/core/site/robots/work/worker';
@@ -55,6 +56,32 @@ it('it swings to what it takes, wherever its tool points, where no other way lea
   const plant = runs(one([...feed(), ...away(2, 0.35, 0)], ACROSS), 30);
   shut.mockRestore();
   expect(plant.tally.of('main').parts).toBeGreaterThan(2);
+});
+
+it('it waits above what it takes things from, but not where the next full pallet comes down', () => {
+  // An arm that can't get high above it.
+  const { stops } = Planner.prototype, cut = new Map<Stop, Stop>(), low = vi.spyOn(Planner.prototype, 'stops').mockImplementation(function (this: Planner, ...asked) {
+    const up = (q: readonly number[]) => endOf(this.arm, q).p[2];
+    return stops.apply(this, asked)?.map((stop) => {
+      if (!cut.has(stop)) cut.set(stop, { ...stop, out: stop.out.filter((q) => up(q) < up(stop.out[0]) + 0.12) });
+      return cut.get(stop)!;
+    });
+  });
+  const cups: Worker['arm'] = { grip: { min: 0, max: 0, takes: 'top', cups: [[0, 0, 0.04]] } }, stage = [item('pallet-1', 0, 0.65, Math.PI / 2, { load: 'parcel', parcels: 3 }), ...away(1, 0.4, -0.3)];
+  /** Whether it waits as it began once it has taken one that lies right on the pallet. */
+  const waits = (...more: Item[]) => {
+    const plant = runs(one([...stage, ...more], { from: 'pallet-1', to: 'belt-1' }, cups), 0.1);
+    for (const good of plant.on('pallet-1')) if (good.at.z > 0.2) plant.drop(good);
+    for (let i = 0; i < 80 && !robot(plant).held; i++) runs(plant, 0.1);
+    const { held, arm, rest } = robot(plant) as unknown as { held: object | null; arm: Carrier['arm']; rest: Stop };
+    expect(held).not.toBeNull();
+    return rest.out[0].every((v, i) => v === arm.ready[i]);
+  };
+  try {
+    expect([waits(), waits(item('truck-1', 5, 5), item('dock-1', 9))]).toEqual([false, true]);
+  } finally {
+    low.mockRestore();
+  }
 });
 
 it('a machine is loaded, started once the arm is out of it, and emptied before the next part goes in', () => {

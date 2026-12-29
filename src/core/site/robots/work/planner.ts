@@ -6,7 +6,6 @@ import { boxOf } from '../../run/lay';
 import type { Plant } from '../../run/plant';
 import { solidsNow } from '../../run/shape';
 import { overlap } from '../../solids';
-import { isServed } from '../../trucks/served';
 import type { Pose } from '../../types';
 import { paced } from '../arm/pace';
 import { along, backed, joined, round, rounded, swung } from '../arm/path';
@@ -17,7 +16,7 @@ import { type Held, type Load, carriedTo, heldAt, yawOf } from '../moves/held';
 import { barOf, isFree } from '../moves/panel';
 import { Around, OFF } from './around';
 import { type Asides, asides } from './aside';
-import { waysOut } from './ways';
+import { nextOn, waysOut } from './ways';
 
 /** What is asked of a way: that it `fits`, that it `rests` at the last spot with room before it gets there; and it may be one that `swings` there by the joints, wherever the tool points meanwhile, or even goes the `long` way back that it came. */
 export interface Asked {
@@ -175,7 +174,7 @@ export class Planner {
 
   private reached(item: string, at: Pose, held: Held, carries: boolean): Stop | null {
     const { arm, plant } = this, { good, hold } = held, turn = at.yaw + hold.turn - yawOf(arm), t = out(at, { x: hold.at[0], y: hold.at[1], yaw: 0 }), back = invert(arm.base);
-    for (const line of waysOut(plant.layout.items.get(item), solidsNow(plant, item), this.around.without([good]), good, at, [t.x, t.y, at.z + hold.at[2]], isServed(plant.layout))) {
+    for (const line of waysOut(plant.layout.items.get(item), solidsNow(plant, item), this.around.without([good]), good, at, [t.x, t.y, at.z + hold.at[2]], nextOn(plant.layout, item))) {
       const own = line.map((p): Vec3 => applyTransform(back, p)).reverse(), over = pointed(arm, own[0], null, facing(arm, arm.ready, own[0]), hold.lean);
       const first = over && pointed(arm, own[0], turn, over, hold.lean), poses = first && along(arm, own, turn, first, hold.lean);
       this.done += 2;

@@ -8,8 +8,10 @@ import type { Pose } from '../../types';
 import type { Arm } from '../arm/types';
 import type { JobSet } from '../fields';
 import { Passer } from '../moves/passer';
-import { type Errand, alike, choose, noWay, spots, unreached } from './errand';
+import { type Errand, alike, choose, isCrowded, spots } from './errand';
 import { type Asked, Planner } from './planner';
+import { nextOn } from './ways';
+import { noWay, unreached } from './why';
 
 /** Its jaws take this long to close on a good and to let go of it, and it looks about for something to do so often, or where something is wrong (s). */
 const GRIPS = 0.4, OPENS = 0.3, LOOKS = 0.2, STUCK = 1;
@@ -129,7 +131,9 @@ export class Worker extends Passer {
   private takes(e: Errand): void {
     const { plant } = this, late = this.isLate();
     this.wants = null;
-    this.rest = { out: [e.pick.out.at(-1)!], lean: e.pick.lean };
+    const over = e.pick.out.at(-1)!;
+    // Where a truck brings a full pallet next, it waits above that.
+    if (!this.arm.touches(over, nextOn(plant.layout, e.from), this.gap)) this.rest = { out: [over], lean: e.pick.lean };
     if (late) return this.thinks();
     this.waits(GRIPS, () => {
       if (!plant.take(e.good, null, this.key)) return this.waits(OPENS, null, e.hold.open);
@@ -158,7 +162,9 @@ export class Worker extends Passer {
       }
     }
     if (planned) return this.brings();
-    this.holdsOn(gets ? noWay(`Finds no way to ${name}`, passes) : all.length ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
+    const isShort = !gets && all.length > 0 && isCrowded({ plant, planner }, held!, to);
+    if (isShort === undefined) return again();
+    this.holdsOn(gets ? noWay(`Finds no way to ${name}`, passes) : all.length && !isShort ? unreached({ plant, planner }, to) : plant.says(to)?.state === 'blocked' ? say('blocked', `${name} is full`) : say('waits', `Waits for room ${placeOf(layout, to)}`));
   }
 
   /** Whether goods come along there that it can't foresee. */

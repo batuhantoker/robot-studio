@@ -10,8 +10,8 @@ import { pointsAt } from '../arm/aim';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import type { Passer } from '../moves/passer';
-import { lost, noWay } from '../work/errand';
 import { Planner } from '../work/planner';
+import { lost, noWay } from '../work/why';
 import { AtPart } from './at-part';
 import type { Over, Row } from './over';
 

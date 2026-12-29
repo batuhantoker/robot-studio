@@ -13,7 +13,7 @@ import { tooFar } from '../../../core/site/robots/spot/find';
 import { GRID, HIGH } from '../../../core/site/robots/spot/look';
 import type { Need } from '../../../core/site/robots/spot/needs';
 import { OVER } from '../../../core/site/robots/spot/reach';
-import { unfit } from '../../../core/site/robots/work/errand';
+import { unfit } from '../../../core/site/robots/work/why';
 import { toolWeight } from '../../library/builder/tool-weight';
 
 /** What is known of an arm's reach is good to about this, up and out (m). */

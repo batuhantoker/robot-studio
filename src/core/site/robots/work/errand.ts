@@ -1,6 +1,7 @@
 /** What a robot brings next: from where to where, held how, and by which way; or why there is nothing it can bring. */
+import { out } from '../../frames';
 import { type Good, typeOf } from '../../goods';
-import { refusal, suited } from '../../people/jobs/suits';
+import { suited } from '../../people/jobs/suits';
 import { finished } from '../../people/jobs/tend';
 import { aGood, nameOf, say } from '../../people/jobs/words';
 import type { Say } from '../../run/behaviour';
@@ -8,10 +9,11 @@ import type { Plant } from '../../run/plant';
 import type { Pose } from '../../types';
 import { holdsFor } from '../arm/holds';
 import { apart } from '../arm/path';
-import type { Arm, Leg, Stop } from '../arm/types';
+import type { Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import type { Held } from '../moves/held';
 import type { Planner } from './planner';
+import { idle, noRoom, noWay, seen, unfit, unreached } from './why';
 
 export interface Errand extends Held {
   /** Where it lies now, and where it is to lie, by the id of what is there. */
@@ -56,10 +58,6 @@ const STILL = 2e-3;
 
 export const alike = (a: Pose, b: Pose): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < STILL;
 
-const seen = (plant: Plant) => ({
-  layout: plant.layout, allGoods: () => [...plant.goods.values()], places: (g: Good, i: string) => plant.places(g, i), says: (i: string) => plant.says(i), offers: (i: string) => plant.on(i).filter((g) => plant.free(g)),
-});
-
 /** The most urgent first: a machine is emptied before it is filled. */
 export function tasks({ plant, set }: Pick<Chooser, 'plant' | 'set'>): Task[] {
   const around = seen(plant), { layout, layout: { items } } = plant, there = (id: string) => (items.has(id) ? id : ''), [from, at, to] = [set.from, set.at, set.to].map(there), name = nameOf(layout, at);
@@ -92,44 +90,14 @@ export function spots({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, go
 /** Which way round the first joint goes from the one to the other: two ways that differ in that are a whole turn apart. */
 const roundOf = ({ pick, put }: Pick<Errand, 'pick' | 'put'>): number => Math.round((put.out.at(-1)![0] - pick.out.at(-1)![0]) / Math.PI);
 
-/** Why an arm can never carry a good like this, or ''. */
-export function unfit({ grip, lifts }: Pick<Arm, 'grip' | 'lifts'>, good: Good): string {
-  const a = aGood(good.what);
-  if (lifts !== null && good.mass > lifts) return `${a[0].toUpperCase()}${a.slice(1)} is too heavy for it`;
-  return holdsFor(grip, good, typeOf(good.what).steel).length ? '' : `Its tool can’t hold ${a}`;
-}
-
-/** It doesn't get there as things are now. */
-export const shut = (text: string): Say => ({ ...say('blocked', text), passing: true });
-
-/** It doesn't get there from where it stands. */
-export const lost = (text: string): Say => ({ ...say('blocked', text), elsewhere: true });
-
-/** Why it doesn't get to a thing: as things are now, or for good. */
-export function unreached({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, id: string): Say {
-  const text = `Can’t reach ${nameOf(plant.layout, id)}`;
-  return { ...(planner.misses(id) ? {} : shut(text)), ...lost(text) };
-}
-
-/** Why it takes none of the ways it knows: there are none, or another robot is in all of them. */
-export const noWay = (text: string, passes = true): Say => (passes ? { ...shut(text), ...lost(text) } : shut('Can’t get past another robot'));
-
-/** Why it waits, when there is nothing it could take. */
-function idle({ plant, set }: Chooser): Say {
-  const around = seen(plant), { layout, layout: { items } } = plant, { from, at, to } = set, name = (id: string) => nameOf(layout, id);
-  if (!items.has(from) && !items.has(at)) return say('blocked', items.has(set.on) ? 'Its tool can’t sand, paint or scan' : 'Has nowhere to take things from');
-  if (!items.has(to) && !items.has(at)) return say('blocked', 'Has nowhere to put things');
-  const lying = items.has(from) ? around.offers(from) : [], no = refusal({ around }, items.has(at) ? at : to, lying);
-  if (no) return say('blocked', no);
-  if (items.has(at)) {
-    const done = finished({ around }, at);
-    if (done.length) return say('blocked', items.has(to) ? refusal({ around }, to, done) || `Waits for room on ${name(to)}` : 'Has nowhere to put finished parts');
-    return plant.on(at).length || lying.length ? say('waits', `Waits for ${name(at)}`) : say('waits', items.has(from) ? `Waits for a part on ${name(from)}` : 'Has nowhere to take parts from');
+/** Whether it would get to a conveyor if nothing were in its way there; undefined while that isn't known yet. */
+export function isCrowded({ plant, planner }: Pick<Chooser, 'plant' | 'planner'>, held: Held, to: string): boolean | undefined {
+  const { item, it, kind } = plant.layout.items.get(to)!, all = kind.group === 'belts' ? (kind.nests?.(it, held.good, []) ?? []).map((p) => out(item.at, p)) : [];
+  for (const at of spots({ plant, planner }, held.good, to, all)) {
+    const puts = planner.stops(to, at, held, true);
+    if (!puts || puts.length) return puts && true;
   }
-  if (!lying.length || plant.places(lying[0], to).length) return say('waits', `Waits for something on ${name(from)}`);
-  // What is wrong with a thing it tells itself.
-  const its = plant.says(to);
-  return its?.state === 'blocked' && !its.wrong ? say('blocked', `${name(to)} is full`) : { ...say('waits', `Waits for room on ${name(to)}`), room: true };
+  return false;
 }
 
 /** The way to bring a good that lies there to one of these places, or why there is none; undefined while that is still being worked out. */
@@ -165,7 +133,10 @@ export function errandFor(now: Omit<Chooser, 'set' | 'stateOf'>, { from, to, tex
     if (go) return { ...e, go };
     if (go === undefined) return undefined;
   }
-  if (!ways.length) return unreached(now, gets ? to : from);
+  if (!ways.length) {
+    const isShort = gets && isCrowded(now, { good, hold: holds[0] }, to);
+    return isShort === undefined ? undefined : isShort ? noRoom(layout, to) : unreached(now, gets ? to : from);
+  }
   return noWay(`Finds no way from ${nameOf(layout, from)} to ${nameOf(layout, to)}`, passes);
 }
 
@@ -173,14 +144,16 @@ export function errandFor(now: Omit<Chooser, 'set' | 'stateOf'>, { from, to, tex
 export function choose(now: Chooser): Errand | Say | undefined {
   const { plant, planner, planner: { arm }, set } = now, off = [set.from, set.at, set.to].find((id) => plant.layout.items.has(id) && planner.misses(id));
   if (off) return unreached(now, off);
-  let why: Say | null = null, soon = '', coming = false;
+  let why: Say | null = null, soon = '', coming = false, isShort = false;
   for (const task of tasks(now)) for (const good of inTurn(plant, arm.base.p, task).slice(0, GOODS_AT_ONCE)) {
     const { from, to } = task, lies = plant.poseOf(good), is = now.stateOf(good), no = unfit(arm, good);
     if (is !== 'lies' && !soon) [soon, coming] = [from, is === 'rides'];
     if (soon === from || lies.tilt || lies.roll) continue;
     const places = no ? [] : plant.places(good, to), next = no ? say('blocked', no) : errandFor(now, task, good, lies, places);
     if (!next || 'go' in next) return next;
-    if (no || places.length) why ??= next;
+    // Where there is no room for the first of them, it doesn't matter that it can't get at one behind it.
+    isShort ||= !why && !no && !places.length;
+    if (!isShort) why ??= next;
   }
-  return why ?? (soon ? { ...say('waits', `Waits for ${nameOf(plant.layout, soon)}`), ...(coming && { coming }) } : idle(now));
+  return why ?? (soon && !isShort ? { ...say('waits', `Waits for ${nameOf(plant.layout, soon)}`), ...(coming && { coming }) } : idle(now));
 }

@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { type GoodId, newGood } from '@/core/site/goods';
 import { layout } from '@/core/site/layout';
-import { waysOut } from '@/core/site/robots/work/ways';
+import { nextOn, waysOut } from '@/core/site/robots/work/ways';
 import type { Settings } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 
 /** From what stands at (0, 0), facing +x, with these solids round it. */
 function ways(id: string, what: GoodId, z: number, set: Settings = {}, all: { x: number; top: number }[] = [], served = false) {
-  const placed = layout(site(item(id, 0, 0, 0, set))).items.get(id)!, good = newGood(what, 'g'), at = { x: 0, y: 0, z, yaw: 0 }, tip: Vec3 = [0, 0, z + good.size[2]];
-  return waysOut(placed, placed.solids, all.map(({ x, top }) => ({ part: 'by', shape: 'box', at: { x, y: 0, z: 0, yaw: 0 }, size: [0.2, 0.2, top] })), good, at, tip, served);
+  const lay = layout(site(item(id, 0, 0, 0, set), ...(served ? [item('truck-1', 5, 5), item('dock-1', 9)] : []))), placed = lay.items.get(id)!, good = newGood(what, 'g'), at = { x: 0, y: 0, z, yaw: 0 }, tip: Vec3 = [0, 0, z + good.size[2]];
+  return waysOut(placed, placed.solids, all.map(({ x, top }) => ({ part: 'by', shape: 'box', at: { x, y: 0, z: 0, yaw: 0 }, size: [0.2, 0.2, top] })), good, at, tip, nextOn(lay, id));
 }
 
 describe('from what is open above', () => {

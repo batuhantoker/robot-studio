@@ -1,14 +1,15 @@
 /** How a robot decides to bring something: by which way, and that it leaves it where it is when there is none. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newGood } from '@/core/site/goods';
 import type { Leg, Stop } from '@/core/site/robots/arm/types';
+import type { JobSet } from '@/core/site/robots/fields';
 import type { Load } from '@/core/site/robots/moves/held';
-import { errandFor } from '@/core/site/robots/work/errand';
+import { choose, errandFor } from '@/core/site/robots/work/errand';
 import type { Planner } from '@/core/site/robots/work/planner';
 import { Plant } from '@/core/site/run/plant';
 import type { Pose } from '@/core/site/types';
 import { armAt, away, feed } from '../../../../support/site/arms';
-import { site } from '../../../../support/site/made';
+import { item, site } from '../../../../support/site/made';
 
 const TURN = 2 * Math.PI, plant = new Plant(site(...feed(), ...away(2, 0.4, 0.5))), arm = armAt({ x: 0, y: 0, yaw: 0 }), lies: Pose = { x: -0.5, y: 0.5, z: 0.65, yaw: 0 }, goes: Pose = { x: 0.6, y: 0.5, z: 0.65, yaw: 0 };
 const stop = (first: number, last = 0): Stop => ({ out: [[first, 0, 0, 0, 0, 0, last]], lean: 0 }), HERE = stop(0), firstOf = (s: Stop) => s.out[0][0];
@@ -42,5 +43,22 @@ describe('a robot that could bring something', () => {
     const next = asks(thinks((from, to, { held }) => !held || Math.abs(firstOf(to) - firstOf(from)) > Math.PI));
     if (!next || !('go' in next)) throw new Error('no way');
     expect(firstOf(next.put) - firstOf(next.pick)).toBeCloseTo(2.5 - TURN, 6);
+  });
+});
+
+describe('a robot that finds no place to put something', () => {
+  /** One that gets at what lies before it, and as far as `x` on the other side. */
+  const upTo = (x: number): Planner => ({ ...thinks(() => true), stops: (_: string, at: Pose) => (at.x < 0 ? [stop(-1)] : at.x < x ? [stop(1.5)] : []) } as unknown as Planner);
+
+  it('waits for room where it gets to a conveyor, but only to places that are taken just now', () => {
+    expect(asks(upTo(0.5))).toEqual({ state: 'waits', text: 'Waits for room on Belt 2', room: true });
+    expect(asks(upTo(0.3))).toMatchObject({ state: 'blocked', text: 'Can’t reach Belt 2', elsewhere: true });
+  });
+
+  it('says why it can’t bring the first of them, not that it can’t get to where one behind it would fit', () => {
+    const plant = new Plant(site(item('bench-1', -0.5, 0.5), item('bench-2', 0.9, 0.5))), [, behind] = [0, 0.4].map((y) => plant.make('blank', 'bench-1', { x: 0, y, z: 0.85, yaw: 0 }));
+    plant.make('blank', 'bench-2', { x: 0, y: 0, z: 0.85, yaw: 0 });
+    vi.spyOn(plant, 'places').mockImplementation((good) => (good === behind ? [goes] : []));
+    expect(choose({ plant, planner: upTo(0), here: HERE, left: null, passes: () => true, set: { from: 'bench-1', at: '', to: 'bench-2', on: '' } as JobSet, stateOf: () => 'lies' })).toMatchObject({ state: 'waits', text: 'Waits for room on Workbench 2' });
   });
 });

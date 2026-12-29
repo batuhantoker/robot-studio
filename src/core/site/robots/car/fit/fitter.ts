@@ -10,7 +10,7 @@ import type { Say } from '../../../run/behaviour';
 import { pointsAt } from '../../arm/aim';
 import type { Leg, Stop } from '../../arm/types';
 import { frameOf, ridesAt } from '../../moves/held';
-import { lost, noWay } from '../../work/errand';
+import { lost, noWay } from '../../work/why';
 import { AtCar, LOOKS, STUCK } from '../at-car';
 import type { Berth } from '../berth';
 import { Ways } from '../ways';

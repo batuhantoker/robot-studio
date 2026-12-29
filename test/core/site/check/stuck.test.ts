@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stuck } from '@/core/site/check/stuck';
-import { lost } from '@/core/site/robots/work/errand';
+import { lost } from '@/core/site/robots/work/why';
 import type { Say } from '@/core/site/run/behaviour';
 import { Plant } from '@/core/site/run/plant';
 import { told } from '../../../support/site/checks';
