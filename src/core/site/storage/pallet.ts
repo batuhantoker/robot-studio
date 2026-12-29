@@ -5,12 +5,14 @@ import type { Kind, Made } from '../kind';
 import type { Now } from '../run/behaviour';
 import { isComing, isLeft } from '../trucks/served';
 import { type Count, count, noGoods, sayCount } from './parts/amount';
-import { type Deck, HIGH, PALLET, deckOf, isFull, isOnTop, lays, placesOn, stacked } from './parts/stack';
+import { type Deck, HIGH, PALLET, deckOf, isOnTop } from './parts/deck';
+import { isFull, lays, nestsOn, stacked } from './parts/stack';
 
 export interface PalletSet extends Record<string, number | string | boolean> {
-  load: 'carton' | 'tote' | 'none';
+  load: 'carton' | 'tote' | 'parcel' | 'none';
   cartons: number;
   totes: number;
+  parcels: number;
   high: number;
   look: number;
 }
@@ -43,7 +45,7 @@ const AWAY = 0.35, ASIDE = 0.26;
 /** Nearer than this it is meant to be the same place (m). */
 const NEAR = 1e-6;
 
-const stock = ({ set }: Made<PalletSet>) => (set.load === 'none' ? [] : stacked(deckIn(set), set.load, set.load === 'tote' ? set.totes : set.cartons));
+const stock = ({ set }: Made<PalletSet>) => (set.load === 'none' ? [] : stacked(deckIn(set), set.load, { carton: set.cartons, tote: set.totes, parcel: set.parcels }[set.load]));
 const counts = (now: Me, laid?: Good): void => count(now.m, now.goods(), laid, () => isFull(deckIn(now.it.set), now.goods()));
 
 /** One has been brought. What lies as it always does there does so to the last digit: who plans for one plans for all. */
@@ -56,18 +58,19 @@ function comes(now: Me): void {
 /** One as it began stands there again. */
 function renew(now: Me): void {
   [now.m.there, now.m.done] = [true, 0];
-  for (const { what, at } of stock(now.it)) counts(now, inStore(now.make(what, at)));
+  for (const { what, at, like } of stock(now.it)) counts(now, inStore(now.make(what, at, like)));
 }
 
 export const pallet: Kind<PalletSet, PalletMemory> = {
   id: 'pallet',
   group: 'storage',
   label: 'Pallet',
-  hint: 'Cartons or totes in a stack, or empty',
+  hint: 'Cartons, totes or parcels in a stack, or empty',
   fields: {
-    load: { type: 'choice', label: 'Loaded with', options: [['carton', 'Cartons'], ['tote', 'Totes'], ['none', 'Nothing']], start: 'carton' },
+    load: { type: 'choice', label: 'Loaded with', options: [['carton', 'Cartons'], ['tote', 'Totes'], ['parcel', 'Parcels'], ['none', 'Nothing']], start: 'carton' },
     cartons: { ...LAYERS, max: 5, start: 3, when: ['load', 'carton'] },
     totes: { ...LAYERS, max: 6, start: 4, when: ['load', 'tote'] },
+    parcels: { ...LAYERS, max: 7, start: 5, when: ['load', 'parcel'] },
     high: { type: 'number', label: 'Stacked up to', min: 0.4, max: HIGH, step: 0.05, start: HIGH, unit: 'm', when: ['load', 'none'] },
     look: { type: 'number', label: 'Looks', min: 1, max: LOOKS, step: 1, start: 1, unit: '' },
   },
@@ -77,7 +80,7 @@ export const pallet: Kind<PalletSet, PalletMemory> = {
     ...[1, -1].flatMap((s) => [1, -1].map((e) => ({ x: s * (PALLET.wide / 2 + AWAY), y: e * ASIDE, yaw: s > 0 ? Math.PI : 0 }))),
     ...[1, -1].map((s) => ({ x: 0, y: s * (PALLET.long / 2 + AWAY), yaw: (-s * Math.PI) / 2 })),
   ],
-  nests: ({ set }, { what }) => [...placesOn(deckIn(set), what)],
+  nests: ({ set }, good, on) => [...nestsOn(deckIn(set), good, on)],
   takesOut: ({ set }) => set.load === 'none',
   stock,
   runs: {

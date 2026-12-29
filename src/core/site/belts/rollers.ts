@@ -20,7 +20,7 @@ export interface RollersMemory extends ZoneMemory {
 /** The shortest zone, which is what a small box waits in, and about how far the rollers are apart (m). */
 const ZONE = 0.32, PITCH = 0.08;
 /** Anything shorter would tip or fall between the rollers. */
-const TAKES: readonly GoodId[] = ['carton', 'box', 'tote'];
+const TAKES: readonly GoodId[] = ['carton', 'box', 'tote', 'parcel'];
 
 /** How a conveyor of this length is divided: its zones, the rollers of each, and how far apart they are. */
 export function rollersOf(length: number): { zones: number; each: number; pitch: number } {

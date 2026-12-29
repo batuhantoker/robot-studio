@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { inOrder } from '../../../core/site/car/steps';
 import { GOODS, type Good, type LooseId, isLoose } from '../../../core/site/goods';
 import { BEGUN } from '../../../core/site/machines/cnc/tended';
+import { drawParcel } from '../parcels/draw';
 import { block, drum, merged } from '../shapes';
 import { drawPanel } from './car/draw';
 import { drawRiding } from './car/skid';
@@ -13,7 +14,9 @@ import { pressed } from './pressed';
 import { drawTote } from './tote';
 import { turned } from './turned';
 
-type DrawGood = (size: Good['size'], done: readonly string[]) => THREE.Group;
+type DrawGood = (size: Good['size'], done: readonly string[], to: string) => THREE.Group;
+/** What there is to see of a good. */
+type Seen = Pick<Good, 'what' | 'done'> & Partial<Pick<Good, 'size' | 'to'>>;
 
 const blank: DrawGood = (size, done) => {
   if (done.includes('milled') || done.includes(BEGUN)) return milled(size);
@@ -30,18 +33,18 @@ const roundBar: DrawGood = ([d, , h], done) => {
   return g;
 };
 
-const DRAWN: Record<LooseId, DrawGood> = { carton: drawCarton, box: drawCarton, tote: (size) => drawTote(size), blank, bar: roundBar };
+const DRAWN: Record<LooseId, DrawGood> = { carton: drawCarton, box: drawCarton, tote: (size) => drawTote(size), blank, bar: roundBar, parcel: (size, _, to) => drawParcel(size, to) };
 
 const kept = new Map<string, THREE.Group>();
 
 /** What it looks like now, as a key: goods with the same one look the same. */
-export const lookOf = ({ what, done }: Pick<Good, 'what' | 'done'>): string => [what, ...(what === 'car' ? inOrder(done) : done)].join(' ');
+export const lookOf = ({ what, done, to, size }: Seen): string => [what, ...(what === 'parcel' ? [to, size?.[2]] : []), ...(what === 'car' ? inOrder(done) : done)].join(' ');
 
-export function drawGood({ what, done }: Pick<Good, 'what' | 'done'>): THREE.Group {
+export function drawGood({ what, done, to = '', size }: Seen): THREE.Group {
   if (!isLoose(what)) return what === 'car' ? drawRiding(done) : drawPanel(what, done);
-  const look = lookOf({ what, done });
+  const look = lookOf({ what, done, to, size });
   if (!kept.has(look)) {
-    const g = merged(DRAWN[what]([...GOODS[what].size], done));
+    const g = merged(DRAWN[what]([...(size ?? GOODS[what].size)], done, to));
     g.traverse((o) => (o.userData.shared = true));
     kept.set(look, g);
   }

@@ -1,6 +1,6 @@
 /** What stands in a pallet rack: which place has a pallet, and what is on it. */
 import { rng, uniform } from '../../../math/random/rng';
-import { HIGH, PALLET } from './stack';
+import { HIGH, PALLET } from './deck';
 
 export interface RackSet extends Record<string, number> {
   bays: number;

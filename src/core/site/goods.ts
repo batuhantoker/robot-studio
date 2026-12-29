@@ -22,6 +22,7 @@ export const GOODS = {
   tote: { label: 'Tote', size: [0.6, 0.4, 0.22], mass: 6 },
   blank: { label: 'Metal block', size: [0.12, 0.05, 0.06], mass: 1 },
   bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 1.8, steel: true },
+  parcel: { label: 'Parcel', size: [0.4, 0.3, 0.18], mass: 4 },
 } satisfies Record<string, GoodKind>;
 
 export type LooseId = keyof typeof GOODS;
@@ -38,6 +39,8 @@ export interface Good {
   mass: number;
   /** What has been done to it, in order: 'milled', 'sealed'. */
   done: string[];
+  /** The letter on a parcel's label: where it goes. */
+  to?: string;
   /** What robots have begun on a car and not finished: the spots it has been welded at, by their place in the list of all, and how far each stroke of paint has come, as a share, in the colour it gets. It goes along with the car. */
   begun?: { spots?: number[]; strokes?: number[]; colour?: ColourId };
   /** The item that carries it; null on the floor or in a robot's hand. */
@@ -47,6 +50,9 @@ export interface Good {
   /** The middle of its underside, in the frame of the item that carries it, or on the stage. */
   at: Pose;
 }
+
+/** What can be told of a new one besides its kind. */
+export type Like = Partial<Pick<Good, 'size' | 'mass' | 'to'>>;
 
 /** How long a good is along a line it is turned `yaw` from. */
 export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math.abs(l * Math.cos(yaw)) + Math.abs(w * Math.sin(yaw));

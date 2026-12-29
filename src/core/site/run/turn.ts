@@ -1,6 +1,6 @@
 /** One item's turn in a step: what it sees of itself, of its goods and of the rest of the site. */
 import { into, out, turned } from '../frames';
-import { type Good, type GoodId, lengthAlong } from '../goods';
+import { type Good, type GoodId, type Like, lengthAlong } from '../goods';
 import type { Made, Solid } from '../kind';
 import { type Placed, end } from '../layout';
 import type { Stroke } from '../surface/coat';
@@ -74,8 +74,8 @@ export class Turn implements Now, Around {
     next.runs.enter(next, good, to!.port, over);
   }
 
-  make(what: GoodId, at: Pose): Good {
-    return this.plant.make(what, this.id, at);
+  make(what: GoodId, at: Pose, like?: Like): Good {
+    return this.plant.make(what, this.id, at, like);
   }
 
   drop(good: Good): void {
@@ -153,7 +153,7 @@ export class Turn implements Now, Around {
 
   /** Where a good could be set down here now, on the stage. */
   nestsFor(good: Good): Pose[] {
-    const { kind, it } = this.placed, nests = kind.nests?.(it, good) ?? rows(kind.solids(it, this.m), good);
+    const { kind, it } = this.placed, nests = kind.nests?.(it, good, this.goods()) ?? rows(kind.solids(it, this.m), good);
     return nests.flatMap((at) => this.lies(good, at) ?? []).map((at) => out(this.at, at));
   }
 

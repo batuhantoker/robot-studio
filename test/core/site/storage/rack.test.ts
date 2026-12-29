@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import { layout } from '@/core/site/layout';
 import { Plant } from '@/core/site/run/plant';
-import { PALLET } from '@/core/site/storage/parts/stack';
+import { PALLET } from '@/core/site/storage/parts/deck';
 import { RACK, type RackSet, heightOf, highOf, slotsOf } from '@/core/site/storage/parts/loads';
 import type { Settings } from '@/core/site/types';
 import { clashes } from '../../../support/site/joints';
@@ -29,11 +29,19 @@ describe('a pallet rack', () => {
     }
   });
 
-  it.each(Object.keys(GOODS) as GoodId[])('has room under the beam for goods of kind %s, in full layers', (what) => {
+  it.each((Object.keys(GOODS) as GoodId[]).filter((what) => what !== 'parcel'))('has room under the beam for goods of kind %s, in full layers', (what) => {
     const plant = of();
     down(plant, ID).forEach((g) => plant.drop(g));
     const goods = fill(plant, ID, what), layers = goods.map(layerOf), one = layers.filter((n) => !n).length;
     expect([meet(plant, ID), layers, Math.max(...goods.map((g) => g.at.z + g.size[2])) < 1.5 - RACK.beam]).toEqual([[], layers.map((_, i) => Math.floor(i / one)), true]);
+    expect(down(plant, ID)).toHaveLength(goods.length);
+  });
+
+  it('has room for parcels too, that stand in columns', () => {
+    const plant = of();
+    down(plant, ID).forEach((g) => plant.drop(g));
+    const goods = fill(plant, ID, 'parcel');
+    expect([goods.length > 24, meet(plant, ID), Math.max(...goods.map((g) => g.at.z + g.size[2])) < 1.5 - RACK.beam]).toEqual([true, [], true]);
     expect(down(plant, ID)).toHaveLength(goods.length);
   });
 

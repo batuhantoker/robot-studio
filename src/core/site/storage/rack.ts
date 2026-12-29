@@ -4,8 +4,9 @@ import type { Good } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { type Count, count, noGoods, sayCount } from './parts/amount';
+import { type Deck, HIGH, PALLET, deckOf, isOnTop } from './parts/deck';
 import { LOADS, RACK, type RackSet, bayOf, heightOf, highOf, slotsOf } from './parts/loads';
-import { type Deck, HIGH, PALLET, deckOf, isOnTop, lays, placesOn, stacked } from './parts/stack';
+import { lays, nestsOn, stacked } from './parts/stack';
 
 /** Where someone stands, and how far back on the pallet they reach; goods stand a little to the front of it for that (m). */
 const STANDS = 0.851, BACK = -0.267, FORE = 0.035;
@@ -68,7 +69,7 @@ export const rack: Kind<RackSet, Count> = {
   solids: ({ set }) => rackOf(set).solids,
   grips: ({ set }) => endsOf(set.bays * bayOf(set)).map(({ x, yaw }, i) => ({ field: 'bays', per: 1 / bayOf(set), at: { x: 0, y: x, yaw: yaw + Math.PI / 2 }, across: 1 - i })),
   stands: ({ set }) => { const y = slotsOf(set).find((s) => s.open)!.y; return [0.2, -0.2].map((off) => ({ x: STANDS, y: y + off, yaw: Math.PI })); },
-  nests: ({ set }, { what }) => { const { deck } = rackOf(set); return deck ? [...placesOn(deck, what)] : []; },
+  nests: ({ set }, good, on) => { const { deck } = rackOf(set); return deck ? [...nestsOn(deck, good, on)] : []; },
   stock: ({ set }) => { const { deck } = rackOf(set); return deck ? stacked(deck, 'carton', layersIn(deck)) : []; },
   runs: {
     start: noGoods,

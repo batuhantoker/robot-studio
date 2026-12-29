@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../../../../core/math/linear/vec';
 import { rng, uniform } from '../../../../core/math/random/rng';
+import { PALLET } from '../../../../core/site/storage/parts/deck';
 import { LOADS, type LoadId, type RackSet, type Slot, slotsOf } from '../../../../core/site/storage/parts/loads';
-import { PALLET } from '../../../../core/site/storage/parts/stack';
 import { Pieces, many, patch } from '../../goods/pieces';
 import { palletPieces } from '../pallet';
 

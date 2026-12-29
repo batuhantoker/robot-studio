@@ -1,7 +1,7 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
 import type { PanelId } from './car/panels';
-import type { Good, GoodId } from './goods';
+import type { Good, GoodId, Like } from './goods';
 import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';
@@ -142,8 +142,8 @@ export interface Kind<S extends Settings = any, M = any> {
   grips?(it: Made<S>): Grip[];
   /** Where someone stands who works at it, facing it, 0.25 m clear of its solids; the best place first. A hand reaches about a metre from there. */
   stands?(it: Made<S>): Spot[];
-  /** Where a good like this one is set down on it, the best place first; without it anywhere on a `top`. */
-  nests?(it: Made<S>, good: Good): Pose[];
+  /** Where a good like this one is set down on it, the best place first, with what lies there now; without it anywhere on a `top`. */
+  nests?(it: Made<S>, good: Good, on?: readonly Good[]): Pose[];
   /** What is laid on it has left the stage for good, where a truck takes it away. */
   takesOut?(it: Made<S>): boolean;
   /** The circles it takes up on the floor, for one that moves about and isn't round. */
@@ -156,8 +156,10 @@ export interface Kind<S extends Settings = any, M = any> {
   cars?(it: Made<S>): readonly number[];
   /** Panels that it holds out by turns for robots that put them on cars, each as it hangs there then; it goes on when it is told 'next'. */
   panels?(it: Made<S>): readonly { what: PanelId; at: Pose }[];
+  /** Which ports parcels leave it by, each with the letter of those that do. */
+  sorts?(it: Made<S>): readonly (readonly [port: string, letter: string])[];
   /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
-  stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[] }[];
+  stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[]; like?: Like }[];
   /** Without it the item only stands there. */
   runs?: Behaviour<S, M>;
 }

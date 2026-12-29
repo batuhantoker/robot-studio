@@ -118,7 +118,7 @@ export class Planner {
 
   /** The ways to hold a good like this at a spot on an item, to take it or to set it down; none where it can't get there, undefined while that isn't known yet. */
   stops(item: string, at: Pose, held: Held, carries: boolean): readonly Stop[] | undefined {
-    const { good, hold } = held, key = [item, good.what, near(at.x, 1e-3), near(at.y, 1e-3), near(at.z, 1e-3), near(at.yaw, 2e-3), hold.turn, hold.lean].join(), was = this.known.get(key);
+    const { good, hold } = held, key = [item, good.what, good.size[2], near(at.x, 1e-3), near(at.y, 1e-3), near(at.z, 1e-3), near(at.yaw, 2e-3), hold.turn, hold.lean].join(), was = this.known.get(key);
     if (was && (was.stops.length || this.since - was.since < AGAIN)) return was.stops;
     if (this.done >= MOST) return this.waits();
     if (this.known.size > FULL) this.known.clear();

@@ -1,5 +1,5 @@
 /** How an item runs: a small machine that is moved on step by step, and what it can see and do on its site. */
-import type { Good, GoodId } from '../goods';
+import type { Good, GoodId, Like } from '../goods';
 import type { Made, Solid } from '../kind';
 import type { Layout } from '../layout';
 import type { Stroke } from '../surface/coat';
@@ -101,7 +101,7 @@ export interface Now<S = Settings, M = unknown> {
   coming(port: string): number;
   /** Hand a good on through a port that leads out, its middle `over` metres past it. */
   pass(good: Good, port: string, over: number): void;
-  make(what: GoodId, at: Pose): Good;
+  make(what: GoodId, at: Pose, like?: Like): Good;
   /** The good leaves the site. */
   drop(good: Good): void;
   readonly around: Around;

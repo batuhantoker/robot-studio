@@ -32,7 +32,7 @@ describe('a pallet', () => {
 
   it.each(Object.keys(GOODS) as LooseId[])('takes as many as there is room for of %s, and gives them all back', (what) => {
     const plant = of({ load: 'none' }), goods = fill(plant, ID, what);
-    expect([goods.length, meet(plant, ID), Math.max(...goods.map((g) => g.at.z + g.size[2])) <= 1.651]).toEqual([{ carton: 20, tote: 24, box: 160, blank: 35, bar: 70 }[what], [], true]);
+    expect([goods.length, meet(plant, ID), Math.max(...goods.map((g) => g.at.z + g.size[2])) <= 1.651]).toEqual([{ carton: 20, tote: 24, box: 160, blank: 35, bar: 70, parcel: 65 }[what], [], true]);
     expect(down(plant, ID)).toHaveLength(goods.length);
   });
 
@@ -49,6 +49,34 @@ describe('a pallet', () => {
       const at = plant.poseOf(last), over = { ...at, z: at.z + last.size[2] };
       expect([robot, plant.put(one, ID, over), plant.free(last)]).toEqual([robot, robot !== null, robot === null]);
     }
+  });
+});
+
+describe('parcels on a pallet', () => {
+  /** Where each column ends. */
+  const tops = (plant: Plant) => { const all = new Map<string, number>(); for (const { at, size } of plant.on(ID)) { const k = `${at.x.toFixed(2)} ${at.y.toFixed(2)}`; all.set(k, Math.max(all.get(k) ?? 0, at.z + size[2])); } return [...all.values()]; };
+
+  it('stand in eight columns that stay about as high as each other, each on the one below it', () => {
+    for (const plant of [of({ load: 'parcel' }), of({ load: 'none', high: 1.05 })]) {
+      if (!plant.on(ID).length) fill(plant, ID, 'parcel');
+      const all = tops(plant), goods = plant.on(ID);
+      expect([all.length, Math.max(...all) - Math.min(...all) < 0.241, meet(plant, ID)]).toEqual([8, true, []]);
+      expect(goods.every((g) => g.at.z < 0.145 || goods.some((o) => Math.hypot(o.at.x - g.at.x, o.at.y - g.at.y) < 1e-6 && Math.abs(o.at.z + o.size[2] - g.at.z) < 1e-6))).toBe(true);
+    }
+  });
+
+  it('are taken from the highest column first, and a pallet is full once the highest parcel wouldn’t go on it', () => {
+    const plant = of({ load: 'parcel', parcels: 2 }), heights = down(plant, ID).map((g) => g.at.z + g.size[2]);
+    expect(heights).toHaveLength(16);
+    const to = of({ load: 'none', high: 1.05 });
+    fill(to, ID, 'parcel');
+    expect([to.says(ID)!.text, Math.min(...tops(to)) + 0.24 > 1.05]).toEqual([expect.stringMatching(/^\d+ parcels, full$/), true]);
+  });
+
+  it('are the same on every pallet that looks alike, but not where they go', () => {
+    const [a, b, c] = [{ look: 1 }, { look: 1 }, { look: 2 }].map((set, i) => { const plant = new Plant(site(item(ID, 0, 0, 0, { load: 'parcel', ...set })), i + 1); return plant.on(ID); });
+    const lie = (all: typeof a) => all.map((g) => [g.at.z, ...g.size]), go = (all: typeof a) => all.map((g) => g.to).join('');
+    expect([lie(b), lie(c).join() === lie(a).join(), go(a) === go(b)]).toEqual([lie(a), false, false]);
   });
 });
 

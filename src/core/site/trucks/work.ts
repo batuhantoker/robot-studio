@@ -121,8 +121,8 @@ function loads(now: Trucker): void {
   if (!isAwaited(now)) return;
   const { it, kind } = layout.items.get(m.place)!;
   m.load = { look: Number(it.set.look), yaw: DECK.yaw, goods: {} };
-  for (const { what, at } of kind.stock?.(it) ?? []) {
-    const own: Pose = out(DECK, at), good = inStore(now.make(what, out(m.at, own)));
+  for (const { what, at, like } of kind.stock?.(it) ?? []) {
+    const own: Pose = out(DECK, at), good = inStore(now.make(what, out(m.at, own), like));
     m.load.goods[good.id] = own;
   }
 }

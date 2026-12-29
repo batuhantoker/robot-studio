@@ -19,7 +19,7 @@ const TOUCH = 1e-3;
 export function waysOut(placed: Placed | undefined, own: readonly Solid[], all: readonly Solid[], { size: [l, w] }: Good, at: Pose, [x, y, z]: Vec3, served = false): Vec3[][] {
   const column: Solid = { part: 'way', shape: 'box', at, size: [l + 2 * BESIDE, w + 2 * BESIDE, OVER] }, meets = (s: Solid) => overlap(s, column) > TOUCH;
   // The next pallet that comes there is full again.
-  const next = served && placed?.kind.id === 'pallet' ? (placed.kind.stock?.(placed.it) ?? []).map(({ what, at: p }) => p.z + typeOf(what).size[2]) : [];
+  const next = served && placed?.kind.id === 'pallet' ? (placed.kind.stock?.(placed.it) ?? []).map(({ what, at: p, like }) => p.z + (like?.size ?? typeOf(what).size)[2]) : [];
   const rise = Math.max(UP, ...[...all.filter((s) => s.at.z <= z && meets(s)).map(topOf), ...next].map((top) => top - at.z + PAST)), up: Vec3[] = [[x, y, z], [x, y, z + rise]];
   const stand = placed?.kind.stands?.(placed.it)[0];
   if (!placed || !stand) return [up];

@@ -1,7 +1,7 @@
 /** A driverless pallet truck as those who send it about and those who draw it both know it. */
 import { flat, out } from '../frames';
 import type { Round, Solid } from '../kind';
-import { PALLET } from '../storage/parts/stack';
+import { PALLET } from '../storage/parts/deck';
 import type { Pose, Spot } from '../types';
 
 /**

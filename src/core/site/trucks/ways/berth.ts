@@ -3,7 +3,7 @@ import { INSIDE } from '../../building/parts/lorry';
 import { flat, out } from '../../frames';
 import type { Placed } from '../../layout';
 import { BOARDS } from '../../storage/pallet';
-import { PALLET } from '../../storage/parts/stack';
+import { PALLET } from '../../storage/parts/deck';
 import type { Spot } from '../../types';
 import { HOLDS, TRUCK } from '../body';
 

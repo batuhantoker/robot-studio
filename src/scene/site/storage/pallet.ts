@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rng } from '../../../core/math/random/rng';
 import type { PalletMemory, PalletSet } from '../../../core/site/storage/pallet';
-import { PALLET } from '../../../core/site/storage/parts/stack';
+import { PALLET } from '../../../core/site/storage/parts/deck';
 import { LAYER } from '../building/parts/floor-layers';
 import { type Corner, painted } from '../building/parts/floor-paint';
 import type { Draw } from '../drawing';

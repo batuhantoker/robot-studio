@@ -1,8 +1,9 @@
 /** A site at work: its goods, what every item remembers, and the clock they all run on. */
 import { rng } from '../../math/random/rng';
 import { into } from '../frames';
-import { type Good, type GoodId, inStore, newGood } from '../goods';
+import { type Good, type GoodId, type Like, inStore, newGood } from '../goods';
 import { type Layout, layout, runningOrder } from '../layout';
+import { posted } from '../parcels/labels';
 import { Team } from '../robots/team';
 import type { Pose, Site, Spot } from '../types';
 import { type Body, MOST, type Order, type Say } from './behaviour';
@@ -139,8 +140,8 @@ export class Plant {
     return this.turns.get(item)?.receive(good, at) ?? false;
   }
 
-  make(what: GoodId, on: string, at: Pose): Good {
-    const good = newGood(what, `${what}-${++this.made}`);
+  make(what: GoodId, on: string, at: Pose, like?: Like): Good {
+    const good = posted(newGood(what, `${what}-${++this.made}`), this.layout, this.chance, like);
     this.goods.set(good.id, good);
     this.move(good, on);
     if (this.dt) this.tally.made(good);
@@ -181,8 +182,8 @@ export class Plant {
     const placed = this.layout.items.get(id)!, { kind, it } = placed, turn = new Turn(this, id, placed, kind.runs?.start(it));
     this.empty(id);
     this.turns.set(id, turn);
-    for (const { what, at, done } of kind.stock?.(it, placed.item.at) ?? []) {
-      const good = inStore(this.make(what, id, at), done);
+    for (const { what, at, done, like } of kind.stock?.(it, placed.item.at) ?? []) {
+      const good = inStore(this.make(what, id, at, like), done);
       kind.runs?.laid?.(turn, good);
     }
   }

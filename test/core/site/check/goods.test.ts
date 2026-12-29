@@ -13,7 +13,7 @@ const from = { x: 0, y: 0, yaw: 0 }, line = (what: string, ...rest: [string, Set
 describe('goods that come to what can’t take them', () => {
   it('are told, with what it does take, and the feed brings that', () => {
     const items = line('blank', ['belt-1'], ['rollers-1']);
-    expect(says(...items)).toEqual(['Rollers takes cartons, small boxes, and totes, but metal blocks come. [Bring cartons]']);
+    expect(says(...items)).toEqual(['Rollers takes cartons, small boxes, totes, and parcels, but metal blocks come. [Bring cartons]']);
     expect([items[0].set.what, mendedBy(...items)[0].set.what ?? infeed.fields.what.start]).toEqual(['blank', 'carton']);
     expect(says(...line('tote', ['belt-1'], ['rollers-1']))).toEqual([]);
   });

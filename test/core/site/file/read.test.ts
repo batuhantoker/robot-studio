@@ -25,7 +25,7 @@ describe('a stage that somebody wrote', () => {
     ['goes over a limit', belt({ length: 30 }), 'belt-1: length goes from 0.5 to 12 m, not 30.'],
     ['is off a step', { things: { 'mill-1': { ...here, cycle: 17 } } }, 'mill-1: cycle goes from 15 to 600 s in steps of 5, not 17.'],
     ['has a number for a switch', belt({ hold: 1 }), 'belt-1: hold is true or false, not 1.'],
-    ['has a choice there isn’t', { things: { 'infeed-1': { ...here, what: 'cartons' } } }, 'infeed-1: what is carton, box, tote, blank or bar, not “cartons”.'],
+    ['has a choice there isn’t', { things: { 'infeed-1': { ...here, what: 'cartons' } } }, 'infeed-1: what is carton, box, tote, blank, bar or parcel, not “cartons”.'],
     ['gives corners to something straight', belt({ path: [[0, 0], [1, 1]] }), 'belt-1 has no setting “path”. It has place, name, length, width, height, speed and hold.'],
     ['has one corner', { things: { 'lane-1': { ...here, path: [[0, 0]] } } }, 'lane-1: path is a list of corners, as in [[0, 0], [2, 0]].'],
     ['sends somebody nowhere', { things: { 'operator-1': { ...here, from: 'belt-9' } } }, 'operator-1: from names “belt-9”, which isn’t there.'],
