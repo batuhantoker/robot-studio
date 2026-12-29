@@ -136,6 +136,18 @@ describe('robots on the stage that is built', () => {
     expect(store.state.scene.length).toBe(1);
   });
 
+  it('have their places before they have loaded, so that nobody is walking there when they come', async () => {
+    const { studio: { site, viewport }, store, hold, play } = await openStudio('planar_3r'), comes = hold('stanford_arm');
+    const taken = () => { play(1); return site.plant.robots.map(({ id, x, y }) => [id, x, y]); };
+    viewport.setSurroundings({ ...store.state.surroundings, environment: 'built' });
+    site.open({ id: 'b', name: 'B', items: [], robots: [{ key: 'main', entry: 'preset:planar_3r', at: { x: 2.1, y: 0.7, yaw: 1 } }, { key: 'r2', entry: 'preset:stanford_arm', at: { x: 0.3, y: 4.1, yaw: 2 } }] });
+    const before = taken();
+    await comes.arrive();
+    expect(before).toEqual([['main', 2.1, 0.7], ['r2', 0.3, 4.1]]);
+    // To the last digit: whoever walks there goes another way for less.
+    expect(taken()).toEqual(before);
+  });
+
   it('keep their places while the library doesn’t have them, whatever is done to the rest', async () => {
     const { studio: { site }, store, settle } = await openStudio('planar_3r');
     const gone = { key: 'main', entry: 'mine:sold', at: at(4) }, kept = () => store.state.site.robots!.find((r) => r.entry === gone.entry);

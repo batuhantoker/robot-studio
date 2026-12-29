@@ -1,5 +1,6 @@
 /** The robots as a part of the stage that is built: they stand where the site has them, and the site has them where they stand. */
 import type { Transform } from '../../core/math/linear/transform';
+import { neatSpot } from '../../core/site/edit/snap/grid';
 import { out } from '../../core/site/frames';
 import type { Solid } from '../../core/site/kind';
 import { standSolids } from '../../core/site/robots/stand';
@@ -24,7 +25,7 @@ export interface Drawn {
   footOf(key: string, at: Spot): Solid | null;
   /** How far one that stays in its place reaches (m). */
   reach?(key: string): number | undefined;
-  /** Everyone who is there, where they are at this moment. */
+  /** Everyone on the stage, where they are at this moment; those still loading have their places already. */
   bodies(): Body[];
 }
 
@@ -36,8 +37,11 @@ const loaded = ({ viewport, crew, session }: Studio, key: string) => (key === vi
 /** The stand under a robot at `at`, if it has one. */
 const standAt = (robot: RobotSession | null | undefined, at: Spot): Solid[] =>
   (robot?.assembly.stand ? standSolids(boltedAt(robot.assembly), robot.assembly.stand).map((s) => ({ ...s, at: { ...out(at, s.at), z: s.at.z } })) : []);
-/** Who walks about there goes round it. */
-export const bodyOf = (key: string, robot: RobotSession | null | undefined, at: Spot): Body => ({ id: key, x: at.x, y: at.y, r: ROOM, solids: standAt(robot, at) });
+/** Who walks about there goes round it. Its place is worked out in more than one way, and a last digit is enough to send them elsewhere. */
+export function bodyOf(key: string, robot: RobotSession | null | undefined, at: Spot): Body {
+  const spot = neatSpot(at);
+  return { id: key, x: spot.x, y: spot.y, r: ROOM, solids: standAt(robot, spot) };
+}
 const spotOf = ({ R, p: [x, y] }: Transform): Spot => ({ x, y, yaw: Math.atan2(R[3], R[0]) });
 
 export const drawnRobots = (studio: Studio): Drawn => ({
@@ -53,9 +57,9 @@ export const drawnRobots = (studio: Studio): Drawn => ({
     const robot = loaded(studio, key);
     return robot ? armReach(robot) : undefined;
   },
-  bodies: () => studio.store.state.scene.flatMap(({ key }) => {
-    const drawn = studio.viewport.placeOf(key), at = drawn && spotOf(drawn);
-    return at ? [bodyOf(key, loaded(studio, key), at)] : [];
+  bodies: () => studio.store.state.scene.map(({ key, base }) => {
+    const drawn = studio.viewport.placeOf(key);
+    return bodyOf(key, loaded(studio, key), drawn ? spotOf(drawn) : base);
   }),
 });
 
