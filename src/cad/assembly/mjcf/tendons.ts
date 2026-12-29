@@ -55,6 +55,7 @@ export function tendonCables(h: ModelHandle, mats: MaterialSet): TendonCables | 
     for (const im of [segs, knots]) {
       im.frustumCulled = false;
       im.castShadow = true;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       tag(im, { label, layer: 'cable', material: cls });
       root.add(im);
     }

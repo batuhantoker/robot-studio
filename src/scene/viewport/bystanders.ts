@@ -10,6 +10,7 @@ import { explodeParts } from '../teardown/explode';
 import { carry } from './active-robot';
 import { type Grounding, groundBystander } from './floor-lift';
 import { Stand } from './stand';
+import { Whole } from './whole/whole';
 
 /** Held as the active robot is: the holder carries its placement, the carrier inside it a body pose. */
 interface Bystander {
@@ -18,6 +19,8 @@ interface Bystander {
   carried: boolean;
   assembly: Assembly;
   cutaway: Cutaway;
+  /** What is drawn of it, in place of the model that the carrier holds. */
+  whole: Whole;
   grounding: Grounding;
   stand: Stand;
 }
@@ -36,12 +39,14 @@ export class Bystanders {
     this.remove(key);
     const holder = new THREE.Group(), carrier = new THREE.Group(), stand = new Stand();
     carrier.add(assembly.root);
-    holder.add(carrier, stand.group);
-    this.group.add(holder);
     explodeParts(assembly.root, 0, null, moduleOf);
     const cutaway = new Cutaway(assembly.root, assembly.kind);
     cutaway.apply('solid', null, this.look);
-    this.others.set(key, { holder, carrier, carried: false, assembly, cutaway, grounding, stand });
+    const whole = new Whole(assembly.root);
+    carrier.visible = false;
+    holder.add(carrier, stand.group, whole);
+    this.group.add(holder);
+    this.others.set(key, { holder, carrier, carried: false, assembly, cutaway, whole, grounding, stand });
     this.place(key, base);
   }
 
@@ -68,6 +73,7 @@ export class Bystanders {
   remove(key: string): void {
     const b = this.others.get(key);
     if (!b) return;
+    b.whole.dispose();
     b.cutaway.dispose();
     b.carrier.remove(b.assembly.root);
     this.group.remove(b.holder);
@@ -98,7 +104,11 @@ export class Bystanders {
   setLook(look: Look): void {
     if (look === this.look) return;
     this.look = look;
-    for (const b of this.others.values()) b.cutaway.apply('solid', null, look);
+    for (const b of this.others.values()) {
+      b.cutaway.apply('solid', null, look);
+      b.whole.dispose();
+      b.holder.add(b.whole = new Whole(b.assembly.root));
+    }
   }
 
   standAll(): void {

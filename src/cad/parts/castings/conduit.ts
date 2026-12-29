@@ -14,8 +14,8 @@ export interface Conduit {
 
 export function buildConduit(mats: MaterialSet, r: number, rise: number): Conduit {
   const g = new THREE.BufferGeometry();
-  const position = new THREE.BufferAttribute(new Float32Array((STEPS + 1) * SIDES * 3), 3);
-  const normal = new THREE.BufferAttribute(new Float32Array((STEPS + 1) * SIDES * 3), 3);
+  const position = new THREE.BufferAttribute(new Float32Array((STEPS + 1) * SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const normal = new THREE.BufferAttribute(new Float32Array((STEPS + 1) * SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position', position);
   g.setAttribute('normal', normal);
   const index: number[] = [];

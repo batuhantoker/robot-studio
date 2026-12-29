@@ -61,6 +61,7 @@ function rib(s: number, pitch: number): THREE.BufferGeometry {
 export function softFingers(material: THREE.Material, plan: FingerPlan, opts: PartOptions): { mesh: THREE.InstancedMesh; set(gap: number, across: number): void } {
   const { s, long, root, from } = plan, pitch = long / RIBS, mesh = new THREE.InstancedMesh(rib(s, pitch), material, 4 * RIBS);
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   tag(mesh, opts, 'rubber');
   const quarter = [0, 1, 2, 3].map((i) => new THREE.Matrix4().makeRotationY((i * Math.PI) / 2));
   const at = new THREE.Vector3(), q = new THREE.Quaternion(), size = new THREE.Vector3(), m = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1);
