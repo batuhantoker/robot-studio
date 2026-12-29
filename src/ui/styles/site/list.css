@@ -1,5 +1,5 @@
 /* What stands on the stage, a row each, and the user's own stages. */
-.site-item { display: grid; grid-template-columns: 36px minmax(56px, 1fr) fit-content(168px); align-items: center; gap: 8px; min-height: 36px; padding: 3px 5px 3px 4px; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; user-select: none; }
+.site-item { display: grid; grid-template-columns: 36px minmax(72px, 1fr) fit-content(168px); align-items: center; gap: 8px; min-height: 36px; padding: 3px 5px 3px 4px; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; user-select: none; }
 @media (hover: hover) { .site-item:hover { background: var(--hover); } }
 .site-item.on { border-color: rgba(214, 24, 43, 0.4); background: var(--accent-soft); }
 .site-item:focus-visible { outline: 2px solid rgba(214, 24, 43, 0.45); outline-offset: 1px; }
@@ -53,7 +53,7 @@
 
 /* The narrow column of a small window. */
 @media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
-  .site-item { grid-template-columns: 36px minmax(56px, 1fr) fit-content(142px); gap: 7px; }
+  .site-item { grid-template-columns: 36px minmax(70px, 1fr) fit-content(142px); gap: 7px; }
   .site-stage { grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: 9px; }
   .site-stage small { line-height: 1.25; text-wrap: balance; white-space: normal; }
 }
