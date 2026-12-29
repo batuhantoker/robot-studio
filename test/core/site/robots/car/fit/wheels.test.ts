@@ -9,7 +9,7 @@ import { chain, item } from '../../../../../support/site/made';
 import { said } from '../../../../../support/site/stages/shops';
 
 const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'bumper-rear' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
-const FOOT = { x: X - 0.05, y: 2.6, yaw: YAW }, WHEELS = ['wheel-front-left', 'wheel-rear-left'];
+const FOOT = { x: X - 0.05, y: 2.6, yaw: YAW }, WHEELS = ['wheel-rear-left', 'wheel-front-left'];
 const one = (brings = 'wheels-left', big: 'jaws' | 'cups' = 'jaws'): Plant =>
   staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings })], { at: FOOT, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big, up: 0.4 } });
 
@@ -24,9 +24,14 @@ function until(plant: Plant, is: () => boolean, most = 120): number {
 }
 
 describe('a robot with a wheel gripper', () => {
-  it('puts both wheels of its side on every car', () => {
-    const plant = one(), whole = new Set<string>();
-    runs(plant, 150, () => { if (has(plant).length === 2) whole.add(place(plant).rides.at(-1)!.good); });
+  it('puts both wheels of its side on every car, the rear one first', () => {
+    const plant = one(), whole = new Set<string>(), halves = new Set<string>();
+    runs(plant, 150, () => {
+      const [first, second] = has(plant);
+      if (second) whole.add(place(plant).rides.at(-1)!.good);
+      else if (first) halves.add(first);
+    });
+    expect([...halves]).toEqual(WHEELS.slice(0, 1));
     expect(robot(plant).gets).toEqual({ all: 2, some: 2 });
     expect(whole.size).toBeGreaterThanOrEqual(2);
     expect(plant.tally.of('main').parts).toBeGreaterThanOrEqual(2);
@@ -36,7 +41,7 @@ describe('a robot with a wheel gripper', () => {
     const plant = one();
     until(plant, () => says(plant).text.startsWith('Bolts'));
     const [{ text }, { q }, had] = [says(plant), robot(plant), has(plant)], tight = until(plant, () => has(plant).length === 1, 20);
-    expect([text, had]).toEqual(['Bolts the front left wheel on', []]);
+    expect([text, had]).toEqual(['Bolts the rear left wheel on', []]);
     expect(tight).toBeCloseTo(6, 1);
     expect([robot(plant).q, robot(plant).held]).toEqual([q, null]);
   });

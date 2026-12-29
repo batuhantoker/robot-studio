@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSites } from '@/app/site/storage';
 import { moved } from '@/core/site/edit/change';
+import { READY } from '@/core/site/ready/all';
 import type { Site } from '@/core/site/types';
 import type { Desk } from '@/ui/site/desk';
 import { freeName, openStage, readyStages, yours } from '@/ui/site/stages/open';
@@ -33,7 +34,7 @@ describe('a ready-made stage', () => {
     expect([now().name, store.state.picked, seen(), now().items.length > 10]).toEqual(['Workshop', [], 0, true]);
     expect(loadSites()[0].id).toBe(now().id);
     ready('Car plant');
-    expect(from).toEqual([undefined, { turn: expect.any(Number), lift: expect.any(Number) }]);
+    expect(from).toEqual([undefined, READY.find((r) => r.id === 'cars')!.seen]);
   });
 
   it('isn’t kept when it was only looked at', () => {

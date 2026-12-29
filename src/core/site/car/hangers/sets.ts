@@ -13,8 +13,9 @@ const SETS: Readonly<Record<string, { label: string; panels: readonly PanelId[] 
   glass: { label: 'Windshields, rear windows', panels: ['windscreen', 'window-rear'] },
   front: { label: 'Front glass and bumpers', panels: ['windscreen', 'windows-left', 'bumper-front'] },
   rear: { label: 'Rear glass and bumpers', panels: ['window-rear', 'windows-right', 'bumper-rear'] },
-  'wheels-left': { label: 'Left wheels', panels: ['wheel-front-left', 'wheel-rear-left'] },
-  'wheels-right': { label: 'Right wheels', panels: ['wheel-front-right', 'wheel-rear-right'] },
+  // Rear ones first: the place before needs the room there later on.
+  'wheels-left': { label: 'Left wheels', panels: ['wheel-rear-left', 'wheel-front-left'] },
+  'wheels-right': { label: 'Right wheels', panels: ['wheel-rear-right', 'wheel-front-right'] },
 };
 
 export const brings = (set: string): readonly PanelId[] => SETS[set].panels;
