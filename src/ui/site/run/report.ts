@@ -90,7 +90,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     if (!tally.runs) return;
     const unit = unitOf(layout);
     say(rate, rateOf(tally));
-    say(an, unit === 'car' ? 'Cars an hour' : 'Parts an hour');
+    say(an, `${unit[0].toUpperCase()}${unit.slice(1)}s an hour`);
     count.show(tally, unit);
     told.show(steady(verdict(plant), fresh), name);
     let off = false;
