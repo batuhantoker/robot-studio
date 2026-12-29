@@ -1,4 +1,6 @@
 /** Big plain letters as flat shapes, and the colour each destination has: on the labels of parcels and over the exits they go to. */
+import { type Pieces, patch } from '../goods/pieces';
+
 type Point = readonly [u: number, v: number];
 
 /** The middle line of each stroke, in a field four wide and six high. */
@@ -40,4 +42,13 @@ export function outlines(letter: string, high: number, u = 0, v = 0): [number, n
     const [a, b] = edges(line, i), [c, d] = edges(line, i + 1);
     return [b, d, c, a].map(to);
   }));
+}
+
+/** A sign with a letter in its colour, to be read from both sides of the plate it is on: `x` is where that is, and how thick. */
+export function sign(p: Pieces, letter: string, [wide, high]: readonly [number, number], { x, y, z, thick }: { x: number; y: number; z: number; thick: number }): void {
+  for (const side of ['x', '-x'] as const) {
+    const at = [x + (side === 'x' ? thick / 2 : -thick / 2), y, z] as const, over = [at[0] + (side === 'x' ? 5e-4 : -5e-4), y, z] as const;
+    p.sheet(side, patch(wide, high), colorOf(letter), [...at]);
+    for (const o of outlines(letter, 0.72 * high)) p.sheet(side, o, INK, [...over]);
+  }
 }

@@ -97,8 +97,8 @@ interface Pass {
 
 const place = (at: Spot): Solid => ({ part: 'place', shape: 'box', at: { ...at, z: 0 }, size: [WAY, WAY, 1] });
 
-/** Floor that is kept free ahead of a line for what comes next (m). */
-const AHEAD = 2;
+/** Floor that is kept free ahead of a line for what comes next, and the least where it is narrow: nearer than that, two ends look as if they were to meet (m). */
+const AHEAD = 2, LEAST = 0.32;
 export const wayOn = (at: Spot, width = WAY, long = AHEAD): Solid => ({ part: 'way', shape: 'box', at: { ...out(at, flat(long / 2)), z: 0 }, size: [long, width, 1] });
 
 /** The floor someone needs who walks along a path. */
@@ -115,9 +115,10 @@ function passes(layout: Layout, robots: Robots, { solids, stands = [], ahead = [
   const things = there.flatMap((p) => [...p.solids.filter((s) => (paint || !s.mark || p.kind.path) && s.at.z < top), ...(p.kind.group === 'belts' ? [] : onStage(p.item.at, p.kind.opens?.(p.it) ?? []))]);
   const places = there.flatMap((p) => (p.kind.group === 'belts' ? [] : onStage(p.item.at, (p.kind.stands?.(p.it) ?? []).slice(0, 1).map(place))));
   const of = (all: readonly Solid[], air = 0): Taken[] => all.map((solid) => ({ solid, air })), boxes = (all: readonly Solid[], more = 0) => all.map((s) => grown(boxOf(s, yaw), more));
-  const tight: Pass = { taken: [...of(things), ...of(bodies, AIR - APART), ...of(paint ? [] : places)], boxes: [...boxes(own, APART), ...boxes(stands.slice(0, 1).map(place))] };
-  const rounds = there.flatMap((p) => (p.kind.group === 'people' ? onStage(p.item.at, roundOf(p.it.path)) : waysOn(layout, p.item.id).map((w) => wayOn(w.at, w.width))));
-  return paint ? [tight] : [{ taken: of([...things, ...bodies, ...rounds]), boxes: [...boxes(own, WAY), ...boxes(ahead)] }, tight];
+  const ways = there.flatMap((p) => waysOn(layout, p.item.id)), ends = paint ? [] : ways.map((w) => wayOn(w.at, w.width, LEAST));
+  const tight: Pass = { taken: [...of([...things, ...ends]), ...of(bodies, AIR - APART), ...of(paint ? [] : places)], boxes: [...boxes(own, APART), ...boxes(stands.slice(0, 1).map(place))] };
+  const rounds = there.flatMap((p) => (p.kind.group === 'people' ? onStage(p.item.at, roundOf(p.it.path)) : []));
+  return paint ? [tight] : [{ taken: of([...things, ...bodies, ...rounds, ...ways.map((w) => wayOn(w.at, w.width))]), boxes: [...boxes(own, WAY), ...boxes(ahead)] }, tight];
 }
 
 /** The free place nearest to a spot, in the hall if there is one; the spot itself, on the grid, when there is none far and wide. `close` is for what had better stay near: there needn't be a way round it. */

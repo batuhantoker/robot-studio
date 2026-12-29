@@ -46,6 +46,15 @@ export function profile(parent: THREE.Object3D, outline: readonly (readonly [num
   return o;
 }
 
+/** A flat outline in (x, y) made `thick`, its upper side at `top`: plates that are no rectangles. */
+export function slab(parent: THREE.Object3D, outline: readonly (readonly [number, number])[], thick: number, m: THREE.Material, top: number): THREE.Mesh {
+  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const o = shade(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), m));
+  o.position.z = top - thick;
+  parent.add(o);
+  return o;
+}
+
 /** So many of one thing, placed by their number. */
 export function many(parent: THREE.Object3D, n: number, g: THREE.BufferGeometry, m: THREE.Material, at: (i: number) => readonly [number, number, number]): THREE.InstancedMesh {
   const all = shade(new THREE.InstancedMesh(g, m, n)), place = new THREE.Matrix4();

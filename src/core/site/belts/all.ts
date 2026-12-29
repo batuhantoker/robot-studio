@@ -9,6 +9,7 @@ import { infeed, outfeed } from './feeds';
 import { merge } from './merge';
 import { rollers } from './rollers';
 import { slope } from './slope';
+import { sorter } from './sorter/loop';
 import { split } from './split';
 
-export const BELTS: readonly Kind[] = [belt, rollers, curve, slope, merge, split, infeed, outfeed, place, carsIn, carsOut, hangers];
+export const BELTS: readonly Kind[] = [belt, rollers, curve, slope, merge, split, sorter, infeed, outfeed, place, carsIn, carsOut, hangers];

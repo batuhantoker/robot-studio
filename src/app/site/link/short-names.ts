@@ -11,6 +11,7 @@ export const SHORT: readonly string[] = [
   'truck dock',
   'stays',
   'carline carsin carsout cartunnel booth hangers apart wait colour car brings time',
+  'parcels sorter exits ways',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

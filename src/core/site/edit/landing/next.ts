@@ -22,7 +22,7 @@ export interface Followers {
 
 /** In the order they are offered: what is most used first, the end of the line last. */
 const STRIP: readonly (string | Choice)[] = [
-  'belt', 'rollers', { kind: 'curve', label: 'Curve left', set: { side: 'left' } }, { kind: 'curve', label: 'Curve right', set: { side: 'right' } }, 'slope', 'merge', 'split',
+  'belt', 'rollers', { kind: 'curve', label: 'Curve left', set: { side: 'left' } }, { kind: 'curve', label: 'Curve right', set: { side: 'right' } }, 'slope', 'merge', 'split', 'sorter',
   'mill', 'lathe', 'press', 'sealer', 'inspection', 'outfeed', 'infeed', 'carline', 'cartunnel', 'carsout', 'carsin',
 ];
 

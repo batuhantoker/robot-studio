@@ -9,7 +9,7 @@ import { between, eye, legs, sides } from './belt';
 import { loop, sweep } from './parts/sweep';
 
 /** Of a roller (m). */
-const R = 0.025;
+export const R = 0.025;
 
 /** Zinc with a weld seam along the tube, by which its turning can be seen, and black caps at the ends. */
 const zinc = () => once('roller', () => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.62, map: picture('roller', 256, 128, (g) => {
@@ -27,6 +27,13 @@ const zinc = () => once('roller', () => new THREE.MeshStandardMaterial({ roughne
   g.fillRect(0, 0, 256, 4);
   g.fillRect(0, 124, 256, 4);
 }) }));
+
+/** The same for rollers that all turn together: their seams go round once the ground is so many metres on. */
+export function turning(): { material: THREE.Material; ran(m: number): void } {
+  const material = zinc().clone(), map = material.map!.clone();
+  material.map = map;
+  return { material, ran: (m) => (map.offset.x = (m / (2 * Math.PI * R)) % 1) };
+}
 
 export const drawRollers: Draw<{ length: number; width: number; height: number; hold: boolean }, RollersMemory> = ({ set: { length, width, height, hold } }) => {
   const group = new THREE.Group(), { zones, each, pitch } = rollersOf(length), n = zones * each, xOf = (i: number) => (i + 0.5) * pitch - length / 2;

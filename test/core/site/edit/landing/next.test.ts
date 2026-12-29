@@ -15,7 +15,7 @@ const { site: line } = clicks(['infeed', 'belt', 'mill'], { view: flat(1, 2, 0.9
 
 describe('what comes next', () => {
   it('is offered in one order, the end of the line last', () => {
-    const next = ['Belt', 'Rollers', 'Curve left', 'Curve right', 'Slope', 'Merge', 'Split', 'CNC mill', 'Lathe', 'Press', 'Carton sealer', 'Inspection'];
+    const next = ['Belt', 'Rollers', 'Curve left', 'Curve right', 'Slope', 'Merge', 'Split', 'Loop sorter', 'CNC mill', 'Lathe', 'Press', 'Carton sealer', 'Inspection'];
     expect(said(line, 'belt-1')).toEqual({ title: 'What comes next?', all: [...next, 'Parts out'] });
     expect(said(click(site(), 'outfeed').site, 'outfeed-1')).toEqual({ title: 'What comes before?', all: [...next, 'Parts in'] });
   });
