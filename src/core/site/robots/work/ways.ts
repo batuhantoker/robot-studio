@@ -15,11 +15,11 @@ const BESIDE = 0.05, OVER = 1.2;
 const LIFTS = [0.07, 0.04], WIDE = 0.3, AIR = 0.2;
 const TOUCH = 1e-3;
 
-/** The ways to try from the working end at `tip`, the best first, for a good at `at` on something with solids of its `own`; `all` are those round it. All of it is on the stage. */
-export function waysOut(placed: Placed | undefined, own: readonly Solid[], all: readonly Solid[], { size: [l, w] }: Good, at: Pose, [x, y, z]: Vec3): Vec3[][] {
+/** The ways to try from the working end at `tip`, the best first, for a good at `at` on something with solids of its `own`; `all` are those round it. A pallet is `served` when a truck brings another once it is empty. All of it is on the stage. */
+export function waysOut(placed: Placed | undefined, own: readonly Solid[], all: readonly Solid[], { size: [l, w] }: Good, at: Pose, [x, y, z]: Vec3, served = false): Vec3[][] {
   const column: Solid = { part: 'way', shape: 'box', at, size: [l + 2 * BESIDE, w + 2 * BESIDE, OVER] }, meets = (s: Solid) => overlap(s, column) > TOUCH;
-  // The next pallet that comes there may be full again.
-  const next = placed?.it.set.swap ? (placed.kind.stock?.(placed.it) ?? []).map(({ what, at: p }) => p.z + GOODS[what].size[2]) : [];
+  // The next pallet that comes there is full again.
+  const next = served && placed?.kind.id === 'pallet' ? (placed.kind.stock?.(placed.it) ?? []).map(({ what, at: p }) => p.z + GOODS[what].size[2]) : [];
   const rise = Math.max(UP, ...[...all.filter((s) => s.at.z <= z && meets(s)).map(topOf), ...next].map((top) => top - at.z + PAST)), up: Vec3[] = [[x, y, z], [x, y, z + rise]];
   const stand = placed?.kind.stands?.(placed.it)[0];
   if (!placed || !stand) return [up];

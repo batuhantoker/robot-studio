@@ -8,9 +8,9 @@ import type { Settings } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 
 /** From what stands at (0, 0), facing +x, with these solids round it. */
-function ways(id: string, what: GoodId, z: number, set: Settings = {}, all: { x: number; top: number }[] = []) {
+function ways(id: string, what: GoodId, z: number, set: Settings = {}, all: { x: number; top: number }[] = [], served = false) {
   const placed = layout(site(item(id, 0, 0, 0, set))).items.get(id)!, good = newGood(what, 'g'), at = { x: 0, y: 0, z, yaw: 0 }, tip: Vec3 = [0, 0, z + good.size[2]];
-  return waysOut(placed, placed.solids, all.map(({ x, top }) => ({ part: 'by', shape: 'box', at: { x, y: 0, z: 0, yaw: 0 }, size: [0.2, 0.2, top] })), good, at, tip);
+  return waysOut(placed, placed.solids, all.map(({ x, top }) => ({ part: 'by', shape: 'box', at: { x, y: 0, z: 0, yaw: 0 }, size: [0.2, 0.2, top] })), good, at, tip, served);
 }
 
 describe('from what is open above', () => {
@@ -22,9 +22,9 @@ describe('from what is open above', () => {
     expect(far).toEqual(free);
   });
 
-  it('is as high as the next pallet will be stacked where one is swapped', () => {
-    const [once] = ways('pallet-1', 'carton', 0.15, { cartons: 3 }), [swapped] = ways('pallet-1', 'carton', 0.15, { cartons: 3, swap: true });
-    expect(swapped[1][2]).toBeGreaterThan(once[1][2] + 0.5);
+  it('is as high as the next pallet will be stacked where a truck brings one', () => {
+    const [once] = ways('pallet-1', 'carton', 0.15, { cartons: 3 }), [served] = ways('pallet-1', 'carton', 0.15, { cartons: 3 }, [], true);
+    expect(served[1][2]).toBeGreaterThan(once[1][2] + 0.5);
   });
 });
 

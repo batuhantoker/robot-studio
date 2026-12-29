@@ -10,7 +10,7 @@ import type { Item, Path, Setting, Settings } from './types';
 export const GROUPS: readonly { id: GroupId; label: string; kinds: readonly Kind[] }[] = [
   { id: 'belts', label: 'Conveyors', kinds: BELTS },
   { id: 'machines', label: 'Machines', kinds: MACHINES },
-  { id: 'people', label: 'People', kinds: PEOPLE },
+  { id: 'people', label: 'People and trucks', kinds: PEOPLE },
   { id: 'storage', label: 'Storage', kinds: STORAGE },
   { id: 'building', label: 'Building', kinds: BUILDING },
 ];

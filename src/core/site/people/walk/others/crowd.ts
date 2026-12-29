@@ -2,7 +2,7 @@
 import type { Good } from '../../../goods';
 import type { Solid } from '../../../kind';
 import type { Layout } from '../../../layout';
-import type { Body } from '../../../run/behaviour';
+import type { Asks, Body } from '../../../run/behaviour';
 import { type Boxed, boxRound } from '../../hands/lean';
 import { PERSON } from '../../person';
 import { type Floor, floorOf, itemsNear, withMore } from '../../ways/floor';
@@ -11,7 +11,7 @@ import { BEAT, type Walker, type WalkerMemory, spotOf } from '../walker';
 
 export interface Someone {
   id: string;
-  /** A `thing` is a good that lies on the floor. */
+  /** Each part of a truck is a `robot` to people; a `thing` is a good that lies on the floor. */
   what: 'person' | 'robot' | 'thing';
   x: number;
   y: number;
@@ -23,6 +23,8 @@ export interface Someone {
   still: number;
   /** What they remember, when they are people of this kind. */
   m: WalkerMemory | null;
+  /** Whom a truck asks to make way. */
+  asks?: Asks;
 }
 
 /** A good on something, and what it takes up on the stage. */
@@ -64,12 +66,12 @@ function crowdOf({ time, around }: Walker): Crowd {
   if (!crowd) crowds.set(around.layout, (crowd = { time: NaN, all: new Map(), eyes: new Map(), goods: null, ground: null, robots: '' }));
   if (crowd.time === time) return crowd;
   const dt = time - crowd.time, there = new Set<string>(), { all, eyes } = crowd;
-  const see = (what: Someone['what'], { id, x, y, r }: Body) => {
+  const see = (what: Someone['what'], { id, x, y, r, asks }: Body) => {
     const was = all.get(id);
     there.add(id);
     if (was?.m) return;
     if (!was || !(dt > 0)) {
-      all.set(id, { id, what, x, y, yaw: 0, r, vx: 0, vy: 0, still: 1, m: null });
+      all.set(id, { id, what, x, y, yaw: 0, r, vx: 0, vy: 0, still: 1, m: null, asks });
       eyes.clear();
       return;
     }
@@ -77,9 +79,12 @@ function crowdOf({ time, around }: Walker): Crowd {
     was.vx += ((x - was.x) / dt - was.vx) * near;
     was.vy += ((y - was.y) / dt - was.vy) * near;
     was.still = Math.hypot(x - was.x, y - was.y) > STILL * dt ? 0 : was.still + dt;
-    Object.assign(was, { x, y, r });
+    Object.assign(was, { x, y, r, asks });
   };
-  for (const b of around.bodies()) see(around.layout.items.has(b.id) ? 'person' : 'robot', b);
+  for (const b of around.bodies()) {
+    if (b.part === undefined) see(around.layout.items.has(b.id) ? 'person' : 'robot', b);
+    else see('robot', { ...b, id: `${b.id} ${b.part}` });
+  }
   for (const { id, on, by, at: { x, y }, size: [l, w] } of around.allGoods()) if (!on && !by) see('thing', { id, x, y, r: Math.hypot(l, w) / 2 });
   for (const [id, { m }] of all) if (!m && !there.has(id)) {
     all.delete(id);

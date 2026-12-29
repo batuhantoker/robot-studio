@@ -5,8 +5,8 @@
 import { GAP } from '../../belts/parts/ride';
 import { end } from '../../layout';
 import type { Plant } from '../plant';
+import { isEnd } from './ends';
 import { type Lead, type Leads, isMachine, isStorage, isTended, jobOf, reached } from './leads';
-import { isEnd } from './tally';
 
 export interface Holdup {
   /** What sets the pace, several where parts part ways, and the seconds a part that makes; none when it can't be told. */
@@ -109,7 +109,7 @@ export function holdup(plant: Plant, on: Leads, start: string): Holdup {
 
   const follow = (at: string, all: readonly Lead[]): Holdup => {
     if (seen.has(at)) return UNKNOWN;
-    if (isEnd(items.get(at)!)) return { ...UNKNOWN, before: at };
+    if (isEnd(layout, at)) return { ...UNKNOWN, before: at };
     seen.add(at);
     const stopped = all.filter(({ to, by }) => held(to) || (by && held(by))), open = taken(plant, all.filter((l) => !stopped.includes(l)));
     const found = (stopped.length ? stopped : open.length ? open : all).map((lead) => (held(lead.to) ? follow(lead.to, on.get(lead.to)!) : judge(at, lead)));

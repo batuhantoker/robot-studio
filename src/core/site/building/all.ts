@@ -4,6 +4,7 @@ import { area } from './area';
 import { bollard } from './bollard';
 import { column } from './column';
 import { curtain } from './curtain';
+import { dock } from './dock';
 import { fence } from './fence';
 import { gate } from './gate';
 import { hall } from './hall';
@@ -11,4 +12,4 @@ import { lane } from './lane';
 import { rail } from './rail';
 import { sign } from './sign';
 
-export const BUILDING: readonly Kind[] = [hall, gate, column, lane, area, fence, curtain, bollard, rail, sign];
+export const BUILDING: readonly Kind[] = [hall, gate, dock, column, lane, area, fence, curtain, bollard, rail, sign];

@@ -4,9 +4,9 @@ import { waysOn } from '../../edit/lines/joined';
 import type { Plant } from '../plant';
 import { finishers, holders, lacking, taking } from './covered';
 import { duration } from './duration';
+import { isEnd, isStart } from './ends';
 import { APART, HELD, type Holdup, blocked, gathers, holdup } from './holdup';
 import { type Leads, isPerson, isSomeone, isStorage, isTended, jobOf, leads, reached } from './leads';
-import { isEnd, isStart } from './tally';
 
 /** Words, and the names in them: of a thing on the site, or of one to put there. */
 export type Word = string | { thing: string } | { name: string };
@@ -69,10 +69,10 @@ function wayOut({ layout }: Plant, at: string | undefined, idle: string | undefi
 /** Parts that can't leave, by what conveyors and people do; where a robot has a hand in it, it isn't known. */
 function shut(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict | null {
   const { layout, tally } = plant, { items } = layout, all = sources.map(({ id }) => ({ id, way: reached(ways, id) }));
-  const bad = all.filter(({ way }) => !way.some((id) => isEnd(items.get(id)) || tally.hasRobot(id)));
+  const bad = all.filter(({ way }) => !way.some((id) => isEnd(layout, id) || tally.hasRobot(id)));
   if (!bad.length) return null;
   const [{ id, way }] = bad, at = way.find((x) => !ways.get(x)!.length && !isSomeone(items.get(x))) ?? way.find((x) => waysOn(layout, x).length);
-  const idle = [...items].find(([x, p]) => isEnd(p) && !all.some((a) => a.way.includes(x)))?.[0];
+  const idle = [...items].find(([x]) => isEnd(layout, x) && !all.some((a) => a.way.includes(x)))?.[0];
   const some: Word[] = ['What ', { thing: id }, ' brings can’t leave. '], none = `Nothing leaves ${tally.went ? 'any more' : 'yet'}. `;
   return { words: [...(bad.length < all.length ? some : [none]), ...wayOut(plant, at, idle)] };
 }
@@ -92,24 +92,24 @@ function first(plant: Plant): Verdict | null {
   return { words: [tally.turned ? 'Every part so far was turned down.' : 'The first part is on its way.'] };
 }
 
-const endsOf = ({ layout: { items } }: Plant, ways: Leads, from: readonly string[]): string[] =>
-  [...new Set(from.flatMap((id) => reached(ways, id)))].filter((id) => isEnd(items.get(id)));
+const endsOf = ({ layout }: Plant, ways: Leads, from: readonly string[]): string[] =>
+  [...new Set(from.flatMap((id) => reached(ways, id)))].filter((id) => isEnd(layout, id));
 
 /** Where parts have gone out that weren't turned down. */
-const outlets = ({ layout: { items }, tally }: Plant): string[] => [...items].filter(([id, p]) => isEnd(p) && tally.of(id).parts && tally.sound(id)).map(([id]) => id);
+const outlets = ({ layout, tally }: Plant): string[] => [...layout.items.keys()].filter((id) => isEnd(layout, id) && tally.of(id).parts && tally.sound(id));
 
 /** Where the parts come in that get to what holds them up. */
 const feeding = (ways: Leads, sources: readonly Source[], { by }: Holdup): string[] => [...new Set(sources.map(({ id }) => id))].filter((id) => reached(ways, id).some((x) => by.includes(x)));
 
 /** Whether all parts pass these, and go on at their pace: else they have another way, or something further on is slower still. */
 function rules(plant: Plant, ways: Leads, sources: readonly Source[], held: Holdup): boolean {
-  const { tally, layout: { items } } = plant, { by, every } = held, own = feeding(ways, sources, held), ends = outlets(plant);
+  const { tally, layout, layout: { items } } = plant, { by, every } = held, own = feeding(ways, sources, held), ends = outlets(plant);
   const past = reached(ways, own.filter((id) => !by.includes(id)), (l) => by.includes(l.to) || by.includes(l.by ?? '')), used = (id: string) => ends.includes(id) || (tally.hasRobot(id) && tally.of(id).parts > 0);
   if (past.some((id) => used(id) && !by.includes(id)) || !endsOf(plant, ways, own).some((id) => tally.of(id).gaps)) return false;
   // Behind the first place where others join, or where something is turned down, it is another pace.
   const others = new Set(sources.filter(({ id }) => !own.includes(id)).flatMap(({ id }) => reached(ways, id))), stops = (id: string) => tally.turnsDown(id) || ways.get(id)!.some(({ to }) => others.has(to));
   const first = by.flatMap((id) => (isSomeone(items.get(id)) ? [...ways.values()].flat().filter((l) => l.by === id).map(({ to }) => to) : id));
-  const last = reached(ways, first, (_, id) => stops(id)).filter((id) => isEnd(items.get(id)) || stops(id)), sum = (of: (id: string) => number) => last.reduce((all, id) => all + of(id), 0);
+  const last = reached(ways, first, (_, id) => stops(id)).filter((id) => isEnd(layout, id) || stops(id)), sum = (of: (id: string) => number) => last.reduce((all, id) => all + of(id), 0);
   // Those that work side by side send their parts in bunches, so that what goes on is off by one for each more. While that is much, nothing can be told.
   const goes = sum((id) => tally.flow(id)) * (every ?? 0), off = APART + ((by.length - 1) * goes) / sum((id) => tally.of(id).gaps);
   return off < UNSURE && goes >= 1 - off;

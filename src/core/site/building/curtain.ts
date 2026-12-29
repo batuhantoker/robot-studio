@@ -59,7 +59,11 @@ function look({ id, m, it: { set }, at, around }: Now<CurtainSet, CurtainMemory>
     const dx = x - at.x, dy = y - at.y, r = (long + wide) / 2;
     if (Math.abs(cos * dx + sin * dy) < r + EDGE && Math.abs(cos * dy - sin * dx) < r + width / 2) cut(key, name, within(line, EDGE, { x, y, yaw }, long, wide), z, z + tall);
   };
-  for (const { id: who, x, y, r } of around.bodies()) {
+  for (const { id: who, part, x, y, r } of around.bodies()) {
+    if (part !== undefined) {
+      if (!part) for (const s of around.solids(who)) box(who, nameOf(around.layout, who), s.at, s.size);
+      continue;
+    }
     const p = into(line, flat(x, y)), half = Math.sqrt(Math.max(0, r * r - p.y * p.y)), tall = around.layout.items.get(who)?.solids.find((s) => s.moves)?.size[2];
     if (half) cut(who, nameOf(around.layout, who), [p.x - half, p.x + half], 0, tall ?? Infinity);
   }

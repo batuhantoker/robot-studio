@@ -1,11 +1,13 @@
 /** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how the robots at work, each thing and everyone else there are doing. */
 import type { Layout } from '../../../core/site/layout';
 import { clock, duration } from '../../../core/site/run/counts/duration';
+import { isEnd } from '../../../core/site/run/counts/ends';
 import { isPerson, isSomeone } from '../../../core/site/run/counts/leads';
-import { type Tally, isEnd } from '../../../core/site/run/counts/tally';
+import type { Tally } from '../../../core/site/run/counts/tally';
 import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
+import { whoOf } from '../list/groups';
 import { nameOf } from '../picked/picked';
 import { robotSays } from '../says';
 import { flowsOf } from './flows';
@@ -57,14 +59,14 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
   const arrange = (layout: Layout, working: readonly string[], people: readonly string[]) => {
     const all = [...(working.length ? [{ title: working.length > 1 ? 'Robots' : 'Robot', ids: working }] : []), ...flowsOf(layout)], there = new Set([...all.flatMap(({ ids }) => ids), ...people]);
     const rowOf = (id: string): Row => {
-      const shape = people.includes(id) ? 'who' : isEnd(layout.items.get(id)) ? 'end' : 'flow', was = rows.get(id), made = was?.shape === shape ? was : { ...row(shape, () => site.pick(id)), shape };
+      const shape = people.includes(id) ? 'who' : isEnd(layout, id) ? 'end' : 'flow', was = rows.get(id), made = was?.shape === shape ? was : { ...row(shape, () => site.pick(id)), shape };
       rows.set(id, made);
       return made;
     };
     for (const id of rows.keys()) if (!there.has(id)) rows.delete(id);
     while (lists.length < all.length) lists.push(list('Last 10 min'));
     all.forEach(({ title, ids }, i) => lists[i].show(title, ids, rowOf));
-    who.show(people.every((id) => layout.items.has(id)) ? 'People' : 'People and robots', people, rowOf);
+    who.show(whoOf(layout, people), people, rowOf);
     hide(who.el, !people.length);
     const shown = lists.slice(0, all.length).map((l) => l.el);
     if (shown.length !== flows.childElementCount) replace(flows, ...shown);

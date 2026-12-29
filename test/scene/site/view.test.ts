@@ -19,6 +19,10 @@ it('counts all that stands there, but only what is solid in the light throws sha
   expect(view.boxes).toHaveLength(4);
   view.show(layout(site(lane, bench)));
   expect(ends()).toEqual([[-8, 8], [1.6, 2.4]]);
+  // The lorry outside is there, but nobody has to see all of it at first.
+  view.show(layout(site(bench, item('dock-1', 5, 1))));
+  expect(ends()).toEqual([[1.6, 12.8], [1.6, 12.8]]);
+  expect(view.boxes.map((b) => Number(b.max.x.toFixed(1)))).toEqual([2.4, 5.2]);
   view.show(layout(site()));
   expect([view.bounds.isEmpty(), view.shading.isEmpty(), view.solids.length]).toEqual([true, true, 0]);
 });

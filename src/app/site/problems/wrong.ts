@@ -34,7 +34,7 @@ export class Wrong {
       if (ids.length) this.last = ids;
       [this.layout, this.still] = [layout, problems(layout, this.site.standings(), this.last)];
     }
-    const said = new Set(this.still.map((p) => about(p)[0])), slow = stuck(plant).filter((p) => !said.has(about(p)[0])), all = [...this.touching(this.last), ...this.still, ...slow], busy = this.busy();
+    const said = new Set(this.still.map((p) => about(p)[0])), slow = stuck(plant, this.site.standings()).filter((p) => !said.has(about(p)[0])), all = [...this.touching(this.last), ...this.still, ...slow], busy = this.busy();
     for (const id of this.since.keys()) if (!all.some((p) => p.id === id)) this.since.delete(id);
     for (const { id } of all) if (!this.since.has(id) || (busy && !this.told.has(id))) this.since.set(id, now);
     const shown = all.filter((p) => now - this.since.get(p.id)! >= (slow.includes(p) ? STUCK : STAYS));
@@ -44,7 +44,7 @@ export class Wrong {
 
   /** The stage with a problem put right, as everything stands now; null when nothing helps. */
   mend({ id }: Problem): Site | null {
-    const { layout } = this.site.plant, robots = this.site.standings(), problem = [...this.touching(this.last), ...problems(layout, robots, this.last)].find((p) => p.id === id);
+    const { plant, plant: { layout } } = this.site, robots = this.site.standings(), problem = [...this.touching(this.last), ...problems(layout, robots, this.last), ...stuck(plant, robots)].find((p) => p.id === id);
     return problem?.tries ? mended(problem, layout, robots) : null;
   }
 }

@@ -1,11 +1,14 @@
 /** Doors as those who walk see them: a leaf in their way they wait for, until it is out of it. */
+import { out } from '../../frames';
 import type { Solid } from '../../kind';
 import type { Layout } from '../../layout';
 import { covers, topOf } from '../../solids';
-import { out } from '../../frames';
 import { PERSON } from '../person';
 import { type Disc, HEAD, STEP, fromSolid } from '../ways/floor';
 import type { Walker } from './walker';
+
+/** Whoever comes there. */
+type Comer = Pick<Walker, 'around' | 'time'>;
 
 export interface Leaf {
   item: string;
@@ -31,7 +34,7 @@ const isMet = (s: Solid): boolean => s.at.z < HEAD && topOf(s) > STEP;
 const kept = new WeakMap<Layout, Doors>();
 const key = (x: number, y: number): number => Math.floor(x) * 65536 + Math.floor(y);
 
-function doorsOf({ around: { layout } }: Walker): Doors {
+function doorsOf({ around: { layout } }: Comer): Doors {
   let doors = kept.get(layout);
   if (doors) return doors;
   kept.set(layout, (doors = { near: new Map(), time: NaN, leaves: new Map() }));
@@ -49,7 +52,7 @@ function doorsOf({ around: { layout } }: Walker): Doors {
 }
 
 /** The leaves round a place that somebody would walk into, as they stand now. */
-export function leavesNear(now: Walker, x: number, y: number): readonly Leaf[] {
+export function leavesNear(now: Comer, x: number, y: number): readonly Leaf[] {
   const doors = doorsOf(now), ids = doors.near.get(key(x, y));
   if (!ids) return [];
   if (doors.time !== now.time) [doors.time, doors.leaves] = [now.time, new Map()];
@@ -61,7 +64,7 @@ export function leavesNear(now: Walker, x: number, y: number): readonly Leaf[] {
 }
 
 /** The first leaf in the way of somebody who goes straight on, and how far it is until they touch it (m). */
-function ahead(now: Walker, x: number, y: number, yaw: number, r: number): { far: number; item: string } | null {
+function ahead(now: Comer, x: number, y: number, yaw: number, r: number): { far: number; item: string } | null {
   const c = Math.cos(yaw), n = Math.sin(yaw);
   let first: { far: number; item: string } | null = null;
   for (const { item, solid } of leavesNear(now, x, y)) if (fromSolid(solid, x, y) < SEEN) {
@@ -70,7 +73,7 @@ function ahead(now: Walker, x: number, y: number, yaw: number, r: number): { far
   return first;
 }
 
-export const untilDoor = (now: Walker, x: number, y: number, yaw: number, r: number): number => ahead(now, x, y, yaw, r)?.far ?? Infinity;
+export const untilDoor = (now: Comer, x: number, y: number, yaw: number, r: number): number => ahead(now, x, y, yaw, r)?.far ?? Infinity;
 
 /** The item whose door somebody stands right before. */
 export function doorBefore(now: Walker, x: number, y: number, yaw: number, r: number): string | null {

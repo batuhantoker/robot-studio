@@ -1,4 +1,4 @@
-/** People at work, and one who only walks by, drawn 64 × 48. */
+/** People at work, one who only walks by, and the truck that takes pallets, drawn 64 × 48. */
 export const PEOPLE: Record<string, string> = {
   operator: `
     <ellipse cx="34" cy="43.6" rx="22" ry="2.4" fill="#1d354d" stroke="none" opacity=".12"/>
@@ -51,4 +51,29 @@ export const PEOPLE: Record<string, string> = {
     <path d="M31.4 16L31 24.6" stroke="#b4bec9" stroke-width="6.6"/>
     <path d="M31.2 16.4L27 21L25.4 26.4" stroke-width="5.6"/>
     <path d="M31.2 16.4L27 21L25.4 26.4" stroke="#b4bec9" stroke-width="2.4"/>`,
+  truck: `
+    <path d="M4.5 31.8L49.1 43.9L59.5 35.4L14.9 23.3Z" fill="#1d354d" stroke="none" opacity=".12"/>
+    <path d="M9.5 28.4L36.7 35.8"/>
+    <path d="M6.6 28.1L31.5 34.8L40.6 27.4L15.7 20.6Z" fill="#f0cf9f"/>
+    <path d="M6.6 31.1L31.5 37.8L31.5 34.8L6.6 28.1Z" fill="#e2b478"/>
+    <path d="M31.5 37.8L40.6 30.4L40.6 27.4L31.5 34.8Z" fill="#c9955a"/>
+    <path d="M14.7 33.3L14.7 30.3"/>
+    <path d="M22.9 35.5L22.9 32.5"/>
+    <path d="M7.8 15.2L19.1 18.3L27.7 11.3L16.4 8.2Z" fill="#f0cf9f"/>
+    <path d="M7.8 28.1L19.1 31.2L19.1 18.3L7.8 15.2Z" fill="#e2b478"/>
+    <path d="M19.1 31.2L27.7 24.2L27.7 11.3L19.1 18.3Z" fill="#c9955a"/>
+    <path d="M19.5 18.4L30.8 21.5L39.5 14.5L28.1 11.4Z" fill="#f0cf9f"/>
+    <path d="M19.5 31.3L30.8 34.4L30.8 21.5L19.5 18.4Z" fill="#e2b478"/>
+    <path d="M30.8 34.4L39.5 27.4L39.5 14.5L30.8 21.5Z" fill="#c9955a"/>
+    <path d="M13.4 16.7L22 9.7"/>
+    <path d="M25.2 19.9L33.8 12.9"/>
+    <path d="M34.3 34.1L48.3 37.9L56.4 31.3L42.4 27.5Z" fill="#5a6672"/>
+    <path d="M34.3 37.6L48.3 41.4L48.3 37.9L34.3 34.1Z" fill="#46515d"/>
+    <path d="M48.3 41.4L56.4 34.8L56.4 31.3L48.3 37.9Z" fill="#37424d"/>
+    <path d="M34.3 15.2L48.3 19L56.4 12.4L42.4 8.6Z" fill="#f6b07a"/>
+    <path d="M34.3 34.1L48.3 37.9L48.3 19L34.3 15.2Z" fill="#e07b2c"/>
+    <path d="M48.3 37.9L56.4 31.3L56.4 12.4L48.3 19Z" fill="#b95f1b"/>
+    <path d="M49.9 29.7L54.8 25.7L54.8 18.3L49.9 22.3Z" fill="#46515d"/>
+    <path d="M34.3 18L48.3 21.8L56.4 15.2" stroke="#ffffff"/>
+    <path d="M42.5 12.9L42.5 4.1" stroke-width="2.6"/>`,
 };

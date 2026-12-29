@@ -19,6 +19,8 @@ describe('the size of a thing in the list', () => {
     expect(size('lane', {}, [[0, 0], [3, 0], [3, 4]])).toBe('7 m');
     expect(size('bench', { length: 1.5, depth: 0.75 })).toBe('1.5 × 0.75 m');
     expect(size('area', { length: 2.4, width: 1.6 })).toBe('2.4 × 1.6 m');
+    // Of a dock without the lorry outside.
+    expect(size('dock')).toMatch(/^2\.\d+ × 0\.\d+ m$/);
   });
 
   it('is a count where there is something to count', () => {

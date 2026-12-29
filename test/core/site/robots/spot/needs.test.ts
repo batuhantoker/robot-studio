@@ -4,11 +4,12 @@ import { Plant } from '@/core/site/run/plant';
 import { needsOf } from '@/core/site/robots/spot/needs';
 import type { Item, Settings } from '@/core/site/types';
 import { away, feed } from '../../../../support/site/arms';
+import { docked } from '../../../../support/site/docked';
 import { chain, item, site } from '../../../../support/site/made';
 
 const LOW = { width: 0.4, height: 0.65 };
 const empty = (items: Item[], set: Settings): Plant => new Plant({ ...site(...items), robots: [{ key: 'main', at: { x: 0, y: 0, yaw: 0 }, set }] });
-const boxes = chain({ x: -1.6, y: 0.5, yaw: 0 }, ['infeed-1', { ...LOW, what: 'box', every: 4 }], ['belt-1', { ...LOW, length: 1.2 }]), pallet = item('pallet-1', 0, -0.8, 0, { load: 'none', swap: true });
+const boxes = chain({ x: -1.6, y: 0.5, yaw: 0 }, ['infeed-1', { ...LOW, what: 'box', every: 4 }], ['belt-1', { ...LOW, length: 1.2 }]), pallet = item('pallet-1', 0, -0.8, 0, { load: 'none' }), dock = docked({ x: 0, y: -6, yaw: -Math.PI / 2 });
 
 describe('what a job asks for', () => {
   it('is every place on a pallet, from the end of the belt, and what lies there already', () => {
@@ -23,7 +24,7 @@ describe('what a job asks for', () => {
   });
 
   it('is every place where something lies on a pallet, with what still lay beside it, not what the next one brings', () => {
-    const [full] = [empty([item('pallet-1', 0, -0.8, 0, { load: 'carton', cartons: 2, swap: true }), ...away(2, 0.4, 0.5)], { from: 'pallet-1', to: 'belt-2' })], many = full.on('pallet-1').length, all = needsOf(full, 'main', 400);
+    const [full] = [empty([item('pallet-1', 0, -0.8, 0, { load: 'carton', cartons: 2 }), ...away(2, 0.4, 0.5), ...dock], { from: 'pallet-1', to: 'belt-2' })], many = full.on('pallet-1').length, all = needsOf(full, 'main', 400);
     expect(all.length).toBe(many);
     // One full pallet after the other was taken off.
     expect(all.every((n) => n.times > 1 && n.any)).toBe(true);

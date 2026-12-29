@@ -12,7 +12,7 @@ export const sorting: Ready = {
   name: 'Sorting line',
   items: [
     thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 13.4, width: 10, height: 4.5, floor: 'grey' }),
-    thing('gate-1', -6.7, -3.4, 180, { stands: 'wall', width: 2.2, height: 2.8 }),
+    thing('dock-1', -6.7, -3.4, 180, { stands: 'wall' }),
     thing('lane-1', 0, 0, 0, { color: 'white' }, [[-6.4, -3.4], [2, -3.4]]),
     ...main,
     // Totes start higher up and come down to the others.
@@ -25,7 +25,8 @@ export const sorting: Ready = {
     thing('operator-2', 2.5, 2.9, -90, { at: 'inspection-1', look: 2 }),
     thing('passer-1', 0, 0, 0, { look: 8 }, [[-5.2, -3.4], [1.6, -3.4]]),
     // The robot stacks the boxes that are right.
-    thing('pallet-1', 4.5, -1.2, 90, { load: 'none', high: 1.05, swap: true }),
+    thing('pallet-1', 4.5, -3.3, 90, { load: 'none', high: 1.05 }),
+    thing('truck-1', -5.5, 0.2, 90),
     thing('rack-1', 4.9, 4.15, -90, { bays: 1, wide: 3, gap: 1.2, look: 2 }),
   ],
   robots: [arm('armor-staubli-rx160', 'suction', spot(4.5, -2.25, 140), JOB)],

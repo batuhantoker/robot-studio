@@ -23,8 +23,9 @@ const SEES = 3, MOVES = 0.1;
 /** Before a robot that doesn't get out of their way they go out of its way after so long, and before somebody who can't after so long; a robot that stands for that long they don't wait for any more (s). */
 const PATIENT = 3, HELD = 1, STOOD = 6;
 
-/** Where somebody will come by: the rest of their line. A robot goes straight on; and where it stands before somebody, it wants to go where they come from. */
-function wayOf({ m, x, y, vx, vy }: Someone, now: Walker): Point[] {
+/** Where somebody will come by: the rest of their line, or what they ask for. A robot goes straight on; and where it stands before somebody, it wants to go where they come from. */
+function wayOf({ m, x, y, vx, vy, asks }: Someone, now: Walker): readonly Point[] {
+  if (asks?.who === now.id) return asks.line;
   const all: Point[] = [[x, y]], floor = floorOf(now.around.layout), add = (walk: Walk, from: number, to: number) => {
     const track = trackOf(walk.line, floor);
     for (let s = from; s <= Math.min(to, track.long); s += track.pace || 1) all.push(placeAt(track, s));
@@ -118,8 +119,8 @@ function isToCome(now: Walker, other: Someone): boolean {
 export function makesWay(now: Walker): boolean {
   const { m } = now;
   if (m.yields) {
-    const other = someone(now, m.yields);
-    if (other && now.time < m.until && (other.m || other.still < STOOD) && (m.walk || other.m?.asks === now.id || isToCome(now, other))) return true;
+    const other = someone(now, m.yields), isAsked = !!other && (other.m?.asks ?? other.asks?.who) === now.id;
+    if (other && now.time < m.until && (other.m || other.still < STOOD || isAsked) && (m.walk || isAsked || isToCome(now, other))) return true;
     m.yields = '';
     halt(m);
     return false;
@@ -128,7 +129,7 @@ export function makesWay(now: Walker): boolean {
   const before = m.walk && m.stuck > PATIENT ? whoBlocks(now, trackOf(m.walk.line, floorOf(now.around.layout))) : undefined;
   // Whoever has their hands on something can't go, so who only wants to turn there does.
   const isHeld = ({ id, m: o }: Someone) => m.walk && m.stuck > HELD && m.met === id && !!o?.deed && o.deed.step !== 'goes';
-  for (const o of others(now)) if ((o.m?.asks === now.id && givesWay(now, o)) || comesAt(now, o) || (o === before && o.what === 'robot') || isHeld(o)) {
+  for (const o of others(now)) if ((o.m?.asks === now.id && givesWay(now, o)) || o.asks?.who === now.id || comesAt(now, o) || (o === before && o.what === 'robot') || isHeld(o)) {
     if (aside(now, o)) return true;
     m.penned = now.time + 2;
   }

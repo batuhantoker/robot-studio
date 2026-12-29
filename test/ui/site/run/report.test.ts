@@ -38,3 +38,10 @@ it('tells of every robot and thing again when a stage is opened once more', () =
   open(stage);
   expect(after(1)).toEqual(was);
 });
+
+it('heads the list of everyone else with who they are', () => {
+  const work = [...feed(), item('outfeed-9', 2)], who = (...more: Item[]) => panel([...work, ...more]).after(1).at(-1)!.split(',')[0];
+  expect(who(item('passer-1', 0, 4))).toBe('People');
+  expect(who(item('truck-1', 0, 6))).toBe('Trucks');
+  expect(who(item('passer-1', 0, 4), item('truck-1', 0, 6))).toBe('People and trucks');
+});

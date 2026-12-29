@@ -42,6 +42,6 @@ function measured(kind: Kind, it: Made): string {
   if (long && wide && kind.group !== 'belts') return `${metres(long)} × ${metres(wide)} m`;
   if (long || wide) return `${metres(long || wide)} m`;
   if (m('height')) return `${metres(m('height'))} m high`;
-  const { x, y } = extent(kind.solids(it)).getSize(new Vector3());
+  const { x, y } = extent(kind.solids(it).filter((s) => !s.beyond)).getSize(new Vector3());
   return `${metres(Math.max(x, y))} × ${metres(Math.min(x, y))} m`;
 }

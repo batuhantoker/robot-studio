@@ -22,7 +22,7 @@ const TRIES = 4;
 
 const looked = new WeakMap<Layout, number>();
 /** To find a way takes a while: in one step only one of them does, and nobody in the first one on a stage that is new to them, which takes a while as it is. */
-export function mayLook({ around: { layout }, time }: Walker): boolean {
+export function mayLook({ around: { layout }, time }: Pick<Walker, 'around' | 'time'>): boolean {
   const last = looked.get(layout);
   if (last === time) return false;
   looked.set(layout, time);

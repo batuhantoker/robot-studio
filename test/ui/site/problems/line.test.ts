@@ -45,12 +45,19 @@ describe('the line for what is wrong', () => {
     const its = line({ id: 'a', level: 'wrong', words: [{ id: 'belt-1' }, ' is outside.'], label: 'Bring it in', tries: [] }), { site } = its.desk;
     expect(its.button().textContent).toBe('Bring it in');
     its.button().click();
-    expect(site.plant.layout.site.name).toBe('Better');
+    expect([site.plant.layout.site.name, its.desk.see.mock.calls]).toEqual(['Better', []]);
     its.mend.mockReturnValue(null as never);
     its.wrong.splice(0, 1, { ...its.wrong[0], id: 'b' });
     its.look();
     expect(its.button()).toBeUndefined();
   });
+});
+
+it('shows what its button has put on the stage', () => {
+  const its = line({ id: 'a', level: 'care', words: [{ id: 'belt-1' }, ' lacks something.'], label: 'Add it', tries: [] }), { site, see } = its.desk, was = site.plant.layout.site;
+  its.mend.mockReturnValue({ ...was, name: 'More', items: [...was.items, item('bench-1', 9, 9), item('dock-1', 20, 9)] });
+  its.button().click();
+  expect(see.mock.calls).toEqual([['bench-1', 'dock-1']]);
 });
 
 describe('a robot that can’t do its job from where it stands', () => {

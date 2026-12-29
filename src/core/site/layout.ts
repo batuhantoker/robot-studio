@@ -29,6 +29,9 @@ export interface Layout {
 
 export const end = (item: string, port: string): string => `${item}.${port}`;
 
+/** A person, who walks round things and gets out of them; a truck has to have room. */
+export const onFoot = ({ kind: { group, rounds } }: Placed): boolean => group === 'people' && !rounds;
+
 /** How far two ends may be apart and still join: metres on the floor, metres in height, radians. */
 export const JOIN = { gap: 0.002, step: 0.002, turn: 0.1 };
 

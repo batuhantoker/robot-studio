@@ -3,6 +3,7 @@ import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
 import { hasJob } from '../../robots/fields';
 import type { Plant } from '../plant';
+import { isEnd, takesOut } from './ends';
 import { Journeys } from './journeys';
 import { isPerson } from './leads';
 import { KEPT, type Lately, MARK, Past } from './past';
@@ -16,10 +17,6 @@ const ON = 'on ';
 
 const isBad = ({ done }: Good): boolean => done.includes('rejected');
 
-const takesOut = (p?: Placed): boolean => !!p?.kind.takesOut?.(p.it);
-/** Goods only come from it, as from Parts in, or only go there, as to Parts out. */
-export const isStart = (p?: Placed): boolean => !!p && p.ports.length > 0 && p.ports.every(({ way }) => way === 'out');
-export const isEnd = (p?: Placed): boolean => !!p && (takesOut(p) || (p.ports.length > 0 && p.ports.every(({ way }) => way === 'in')));
 /** It goes on by itself; a gate only answers to others. */
 const goesOn = ({ kind }: Placed): boolean => !!kind.runs && kind.group !== 'building' && kind.group !== 'storage';
 
@@ -66,7 +63,7 @@ export class Tally {
 
   /** Parts an hour, over all the places where they go out; those that were turned down don't count. */
   get rate(): number {
-    const ends = [...this.plant.layout.items].filter(([, p]) => isEnd(p) || p.kind.surface).map(([id]) => ({ id, parts: this.of(id).parts }));
+    const { layout } = this.plant, ends = [...layout.items].filter(([id, p]) => isEnd(layout, id) || p.kind.surface).map(([id]) => ({ id, parts: this.of(id).parts }));
     return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
   }
 
@@ -80,7 +77,7 @@ export class Tally {
 
   /** The share of what came to a thing that hadn't been turned down: 0 where only such goods go, and while none has come. */
   sound(id: string): number {
-    const all = this.of(id).parts + (takesOut(this.plant.layout.items.get(id)) ? 0 : this.plant.on(id).length);
+    const all = this.of(id).parts + (takesOut(this.plant.layout, id) ? 0 : this.plant.on(id).length);
     return all && Math.min(1, (this.fine.get(id) ?? 0) / all);
   }
 
@@ -152,13 +149,15 @@ export class Tally {
 
   /** A good goes into other hands: to an item, or to the robot `by` that key. */
   passes(good: Good, on: string | null, by: string | null): void {
+    // It is out already, and goes on with the pallet it lies on.
+    if (on && this.out.has(good.id) && this.plant.layout.items.get(on)?.kind.id === 'truck') return;
     const at = by ? good.on : good.by && on, robot = by ?? good.by;
     if (at && !this.things.has(robot!)) this.robots.add(at);
     if (on && !isBad(good)) this.fine.set(on, (this.fine.get(on) ?? 0) + 1);
     if (good.by) this.passed(good, good.by);
     this.leaves(good);
     this.out.delete(good.id);
-    if (!on || !takesOut(this.plant.layout.items.get(on))) return;
+    if (!on || !takesOut(this.plant.layout, on)) return;
     this.passed(good, on);
     this.way.ends(good.id, this.plant.time);
     this.out.add(good.id);
@@ -182,7 +181,7 @@ export class Tally {
   gone(good: Good, runs: boolean): void {
     if (this.out.delete(good.id)) return;
     if (runs) this.leaves(good);
-    if (runs && good.on && isEnd(this.plant.layout.items.get(good.on))) this.way.ends(good.id, this.plant.time);
+    if (runs && good.on && isEnd(this.plant.layout, good.on)) this.way.ends(good.id, this.plant.time);
     this.way.drops(good.id);
   }
 

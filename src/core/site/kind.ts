@@ -1,7 +1,7 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
 import type { Good, GoodId } from './goods';
-import type { Behaviour } from './run/behaviour';
+import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';
 
@@ -84,6 +84,15 @@ export interface Solid {
   mark?: true;
   /** Part of a wall that is cut away for who looks in from outside, which is the way its x goes: a click from there goes through it. */
   oneWay?: true;
+  /** It belongs to what is outside: the picture isn't made larger for it. */
+  beyond?: true;
+}
+
+export interface Round {
+  x: number;
+  y: number;
+  r: number;
+  asks?: Asks;
 }
 
 /** An end the user can drag to make an item longer or wider: the end `across` stays where it is. */
@@ -125,8 +134,10 @@ export interface Kind<S extends Settings = any, M = any> {
   stands?(it: Made<S>): Spot[];
   /** Where a good like this one is set down on it, the best place first; without it anywhere on a `top`. */
   nests?(it: Made<S>, good: Good): Pose[];
-  /** What is laid on it has left the stage for good: it is taken away with it. */
+  /** What is laid on it has left the stage for good, where a truck takes it away. */
   takesOut?(it: Made<S>): boolean;
+  /** The circles it takes up on the floor, for one that moves about and isn't round. */
+  rounds?(it: Made<S>, m: M): Round[];
   /** What it can work on, for a machine that can't work on everything; the usual one first. */
   takes?: readonly GoodId[];
   /** What robots go all over with a tool, for a thing that holds a part for that; what it remembers is a `Work` then. */

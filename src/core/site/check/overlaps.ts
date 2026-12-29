@@ -5,7 +5,7 @@ import { isHall } from '../edit/landing/hall';
 import type { Robots } from '../edit/place';
 import { into } from '../frames';
 import type { Solid } from '../kind';
-import { type Layout, type Placed, end } from '../layout';
+import { type Layout, type Placed, end, onFoot } from '../layout';
 import { overlap } from '../solids';
 import { type Problem, pair } from './problem';
 
@@ -50,7 +50,7 @@ const isJoined = ({ next, from }: Layout, { item, ports }: Placed, other: string
 
 /** Every two that do. People walk round things, joined ends reach into each other, and a wall is open where something goes through it. The one that was moved `last` is named first. */
 export function overlaps(layout: Layout, robots: Robots, last: readonly string[]): Problem[] {
-  const all = [...layout.items.values()].filter((p) => p.kind.group !== 'people').map(bulkOf).filter((b) => b.solids.length), found: Problem[] = [];
+  const all = [...layout.items.values()].filter((p) => !onFoot(p)).map(bulkOf).filter((b) => b.solids.length), found: Problem[] = [];
   all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
     if (apart(a.box, b.box) || isJoined(layout, a.p, b.p.item.id) || !a.solids.some((s) => b.solids.some((t) => depth(s, t) > DEEP))) return;
     const [one, other] = [a.p, b.p].sort((p, q) => Number(isHall(p.kind)) - Number(isHall(q.kind)) || Number(last.includes(q.item.id)) - Number(last.includes(p.item.id)));

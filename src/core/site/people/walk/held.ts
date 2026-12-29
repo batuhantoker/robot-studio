@@ -1,7 +1,7 @@
 /** What keeps somebody from going on who would like to, as the user reads it. */
 import type { Say } from '../../run/behaviour';
 import { flows } from '../hands/rides';
-import { nameOf, placeOf, say } from '../jobs/words';
+import { lets, nameOf, placeOf, say } from '../jobs/words';
 import { PERSON } from '../person';
 import { floorOf } from '../ways/floor';
 import { trackOf, yawAt } from '../ways/track';
@@ -40,7 +40,7 @@ function keeperOf(now: Walker): Keeper | null {
   const item = doorOf(now);
   if (item) return { what: 'door', item };
   const who = whoBlocks(now, trackOf(m.walk.line, floorOf(layout))), { x, y } = spotOf(now);
-  if (who?.what === 'robot') return { what: 'robot', item: '' };
+  if (who?.what === 'robot') return { what: 'robot', item: who.id };
   return m.stop !== null || (who?.what === 'person' && Math.hypot(who.x - x, who.y - y) < CLOSE) ? { what: 'person', item: '' } : null;
 }
 
@@ -60,12 +60,12 @@ export function isInVain(now: Walker): boolean {
   return now.time - own.free > (now.m.met === WALL ? ALONG : LONG);
 }
 
-const FREE = say('waits', 'Waits until the way is free'), PASSES = say('waits', 'Waits for the robot to pass');
+const FREE = say('waits', 'Waits until the way is free');
 
 /** What keeps their hands from getting on: somebody, or what rides by where they want to set something down. */
 export function handsHeldUp(now: Walker): Say | null {
   const { m: { deed, met }, around: { layout } } = now, who = deed && deed.held > SAYS ? someone(now, met) : undefined;
-  if (who?.what === 'robot') return PASSES;
+  if (who?.what === 'robot') return lets(layout, who.id);
   if (who) return deed!.held > HANDS ? FREE : null;
   return deed?.does === 'put' && deed.step === 'reaches' && deed.time > OVER && flows(now, deed.item) ? say('waits', `Waits for room ${placeOf(layout, deed.item)}`) : null;
 }
@@ -73,6 +73,6 @@ export function handsHeldUp(now: Walker): Say | null {
 export function heldUp(now: Walker): Say | null {
   const { m, time, around: { layout } } = now, by = keeperOf(now);
   if (by?.what === 'door') return say(m.stuck > SHUT ? 'blocked' : 'waits', `Waits for ${nameOf(layout, by.item)} to open`);
-  if (by?.what === 'robot') return PASSES;
+  if (by?.what === 'robot') return lets(layout, by.item);
   return by && m.tries && time - m.tries.since > LONG ? FREE : null;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GOODS, type GoodId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
+import type { PalletMemory } from '@/core/site/storage/pallet';
 import type { Settings } from '@/core/site/types';
 import { item, site } from '../../../support/site/made';
 import { down, fill, layerOf, meet, offered, up } from './handling';
@@ -22,7 +23,7 @@ describe('a pallet', () => {
       const gone = down(plant, ID);
       expect(gone.map(layerOf)).toEqual(Array.from({ length: n * 4 }, (_, i) => n - 1 - Math.floor(i / 4)));
       plant.advance(1 / 60);
-      expect(plant.says(ID)).toEqual({ state: 'waits', text: 'Empty' });
+      expect(plant.says(ID)).toEqual({ state: 'blocked', text: 'Empty, and nobody brings the next one', wrong: true });
       up(plant, ID, gone);
       expect(plant.on(ID).map(layerOf)).toEqual(Array.from({ length: n * 4 }, (_, i) => Math.floor(i / 4)));
       expect(plant.on(ID).map((g) => [g.at.x, g.at.y, g.at.z].map((v) => expect.closeTo(v, 9)))).toEqual(was.map(({ x, y, z }) => [x, y, z]));
@@ -51,38 +52,43 @@ describe('a pallet', () => {
   });
 });
 
-describe('one that is swapped when it is done with', () => {
-  const swapped = (set: Settings) => { const plant = of({ swap: true, ...set }); return { plant, lies: () => plant.on(ID).length, first: () => plant.on(ID)[0] }; };
+describe('one that is changed for another once it is done with', () => {
+  const placed = (set: Settings) => { const plant = of(set); return { plant, m: plant.memory(ID) as PalletMemory, lies: () => plant.on(ID).length }; };
 
-  it('goes once it is full, after a moment, and leaves room for as much again', () => {
-    const { plant, lies, first } = swapped({ load: 'none', high: 0.5 }), goods = fill(plant, ID, 'carton');
-    plant.advance(3.9);
-    expect([lies(), first().fade, plant.free(goods[3])]).toEqual([4, undefined, true]);
-    plant.advance(0.5);
-    expect([lies(), offered(plant, ID).length]).toEqual([4, 0]);
-    expect(first().fade).toBeGreaterThan(0);
-    expect(first().fade).toBeLessThan(1);
-    plant.advance(0.6);
-    expect([lies(), plant.goods.size]).toEqual([0, 0]);
-    expect(fill(plant, ID, 'carton')).toHaveLength(4);
+  it('counts for how long it has been full or empty, and begins anew when it isn’t any more', () => {
+    const { plant, m } = placed({ load: 'none', high: 0.5 }), goods = fill(plant, ID, 'carton');
+    plant.advance(2);
+    expect(m.done).toBeCloseTo(2);
+    plant.take(goods[3], null);
+    plant.advance(0.1);
+    expect(m.done).toBe(0);
+    const taken = placed({ cartons: 1 });
+    for (const good of down(taken.plant, ID)) taken.plant.drop(good);
+    taken.plant.advance(1);
+    expect(taken.m.done).toBeCloseTo(1);
   });
 
-  it('comes again as it was once it is empty', () => {
-    const { plant, lies, first } = swapped({ cartons: 1 });
-    for (const good of down(plant, ID)) plant.drop(good);
-    plant.advance(3.9);
-    expect(lies()).toBe(0);
-    plant.advance(0.5);
-    expect([lies(), offered(plant, ID).length, first().fade! < 1]).toEqual([4, 0, true]);
-    plant.advance(1);
-    expect([offered(plant, ID).length, first().fade, first().done]).toEqual([4, undefined, ['sealed']]);
+  it('is never done with while it is as it began, whether that is full or empty', () => {
+    for (const set of [{ load: 'none' }, { cartons: 5 }, { load: 'tote', totes: 6 }] as Settings[]) {
+      const { plant, m } = placed(set);
+      plant.advance(3);
+      expect([set, m.done]).toEqual([set, 0]);
+    }
   });
 
-  it('stays while it is neither full nor empty, and always where it isn’t set to be swapped', () => {
-    const half = swapped({ cartons: 1 }), kept = swapped({ load: 'none', high: 0.5, swap: false });
-    for (const good of offered(half.plant, ID).slice(1)) half.plant.drop(good);
-    fill(kept.plant, ID, 'carton');
-    for (const { plant } of [half, kept]) plant.advance(20);
-    expect([half.lies(), kept.lies()]).toEqual([1, 4]);
+  it('offers no place while it is away', () => {
+    const { plant, m, lies } = placed({ load: 'none' }), good = plant.make('carton', ID, { x: 9, y: 9, z: 0, yaw: 0 });
+    plant.move(good, null);
+    expect(plant.places(good, ID).length).toBeGreaterThan(0);
+    m.there = false;
+    expect([plant.places(good, ID), plant.says(ID), lies()]).toEqual([[], { state: 'waits', text: 'Waits for the next pallet' }, 0]);
+  });
+
+  it('is there again as it began when nobody is left who would bring one', () => {
+    const { plant, m, lies } = placed({ cartons: 2 }), was = plant.on(ID).map((g) => ({ ...g.at }));
+    for (const good of plant.on(ID)) plant.drop(good);
+    m.there = false;
+    plant.advance(1 / 30);
+    expect([m.there, m.done, lies(), plant.on(ID).map((g) => g.at)]).toEqual([true, 0, 8, was]);
   });
 });

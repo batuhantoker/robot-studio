@@ -5,7 +5,6 @@ import type { Plant } from '../../../core/site/run/plant';
 import type { Pose } from '../../../core/site/types';
 import { release } from '../shapes';
 import { drawGood, lookOf } from './draw';
-import { fade } from './fade';
 
 /** Stand an object at a pose; a tilt lifts its front, a roll its left side. */
 export function stand(o: THREE.Object3D, { x, y, z, yaw, tilt = 0, roll = 0 }: Pose): void {
@@ -49,7 +48,6 @@ export class GoodsView {
         object = drawGood(good);
         this.shown.set(good.id, { look, object });
       }
-      fade(object, good.fade);
       this.lay(object, plant.poseOf(good));
     }
   }

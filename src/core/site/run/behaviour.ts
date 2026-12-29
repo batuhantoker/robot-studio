@@ -61,15 +61,23 @@ export interface Behaviour<S = Settings, M = unknown> {
   adapt?(now: Now<S, M>): void;
 }
 
-/** Someone on the floor: a robot, or an item of the group `people`, which is where its first solid that `moves` is. */
+/** Someone on the floor: a robot, or an item of the group `people`, which is where its first solid that `moves` is; one that isn't round is there as several, each a `part`. */
 export interface Body {
   id: string;
+  part?: number;
   x: number;
   y: number;
   /** Of the circle it takes up. */
   r: number;
   /** What a robot stands on. */
   solids?: readonly Solid[];
+  asks?: Asks;
+}
+
+/** Who is to make way for one that can't speak, and where on the stage it would go on. */
+export interface Asks {
+  who: string;
+  line: readonly (readonly [number, number])[];
 }
 
 export interface Now<S = Settings, M = unknown> {
@@ -108,6 +116,8 @@ export interface Around {
   allGoods(): Good[];
   where(good: Good): Pose;
   says(item: string): Say | null;
+  /** What an item remembers, for those who know its kind. */
+  memory(item: string): unknown;
   /** The goods on an item that can be taken from it now. */
   offers(item: string): Good[];
   /** Take a good from the item that carries it; false when it can't be. It is this one's from then on, `at` in its own frame. */
@@ -116,6 +126,8 @@ export interface Around {
   places(good: Good, item: string): Pose[];
   /** Set a good it carries down on another item, at one of its `places`; false when it can't lie there any more. */
   put(good: Good, item: string, at: Pose): boolean;
+  /** All that lies on an item goes on to another at once, just as it lies: with the pallet under it. */
+  shift(from: string, to: string): void;
   tell(item: string, order: string): void;
   /** The robots that go all over what an item holds. */
   crew(item: string): readonly Mate[];

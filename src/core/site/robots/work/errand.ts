@@ -127,7 +127,9 @@ function idle({ plant, set }: Chooser): Say {
     return plant.on(at).length || lying.length ? say('waits', `Waits for ${name(at)}`) : say('waits', items.has(from) ? `Waits for a part on ${name(from)}` : 'Has nowhere to take parts from');
   }
   if (!lying.length || plant.places(lying[0], to).length) return say('waits', `Waits for something on ${name(from)}`);
-  return plant.says(to)?.state === 'blocked' ? say('blocked', `${name(to)} is full`) : { ...say('waits', `Waits for room on ${name(to)}`), room: true };
+  // What is wrong with a thing it tells itself.
+  const its = plant.says(to);
+  return its?.state === 'blocked' && !its.wrong ? say('blocked', `${name(to)} is full`) : { ...say('waits', `Waits for room on ${name(to)}`), room: true };
 }
 
 /** The way to bring a good that lies there to one of these places, or why there is none; undefined while that is still being worked out. */

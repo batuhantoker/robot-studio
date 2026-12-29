@@ -1,11 +1,18 @@
 /** The things on a stage in the groups they are listed in: lines the way parts go, then the rest by what it is. */
 import { lines } from '../../../core/site/edit/lines/joined';
 import { GROUPS } from '../../../core/site/kinds';
-import type { Layout } from '../../../core/site/layout';
+import { type Layout, onFoot } from '../../../core/site/layout';
 
 export interface Group {
   title: string;
   ids: readonly string[];
+}
+
+/** A title for some people, trucks, and robots by their keys: "People and trucks". */
+export function whoOf({ items }: Layout, ids: readonly string[]): string {
+  const those = ids.map((id) => { const p = items.get(id); return !p ? 'robots' : onFoot(p) ? 'people' : 'trucks'; });
+  const all = new Intl.ListFormat('en-GB').format((['people', 'trucks', 'robots'] as const).filter((w) => those.includes(w)));
+  return `${all.charAt(0).toUpperCase()}${all.slice(1)}`;
 }
 
 /** The lines by the names they go by everywhere, last what stands alone. What stands longest comes first, so that a line keeps its number while others are built. */
@@ -19,7 +26,10 @@ export function groupsOf(layout: Layout): Group[] {
   const { items, site } = layout, ids = site.items.map((i) => i.id).filter((id) => items.has(id)), all = linesOf(layout);
   return [
     ...all.slice(0, -1),
-    ...GROUPS.filter((g) => g.id !== 'belts' && g.id !== 'machines').map(({ id: group, label }) => ({ title: label, ids: ids.filter((id) => items.get(id)!.kind.group === group) })),
+    ...GROUPS.filter((g) => g.id !== 'belts' && g.id !== 'machines').map(({ id: group, label }) => {
+      const own = ids.filter((id) => items.get(id)!.kind.group === group);
+      return { title: group === 'people' ? whoOf(layout, own) : label, ids: own };
+    }),
     ...all.slice(-1),
   ].filter((g) => g.ids.length);
 }

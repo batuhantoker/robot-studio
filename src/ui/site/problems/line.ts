@@ -46,8 +46,10 @@ export function mountProblems(host: HTMLElement, desk: Desk, wrong: Wrong): void
     if (!shown) return;
     if (finds) return void toBest(desk, finds);
     if (shown.shows) return desk.show(...shown.shows);
-    const better = wrong.mend(shown);
+    const better = wrong.mend(shown), { items } = site.plant.layout, added = better?.items.filter((i) => !items.has(i.id)).map((i) => i.id) ?? [];
     if (better) site.change(better);
+    // What has come may stand anywhere.
+    if (added.length) desk.see(...added);
     look();
   };
   const look = () => {

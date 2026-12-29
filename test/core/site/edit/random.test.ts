@@ -48,7 +48,7 @@ it('random clicks leave exact joints, nothing in anything else where the place w
       [now, last, stood] = [all, [id], new Set(in_)];
     }
   }
-  expect([met > 40, told > 0]).toEqual([true, true]);
+  expect([met > 30, told > 0]).toEqual([true, true]);
 });
 
 it('random drops, copies, pastes, choices and moves out keep to the same', () => {

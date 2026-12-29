@@ -61,6 +61,20 @@ describe('what is wrong with the stage', () => {
     expect(at(3100)).toEqual(['Curve is too narrow for a tote.']);
   });
 
+  it('puts right what only shows while it runs in one step, too', () => {
+    const { store, site, at, wrong } = watched([item('pallet-1', 0, 0, 0, { cartons: 1 })]);
+    site.plant.on('pallet-1').forEach((g) => site.plant.drop(g));
+    site.plant.advance(1);
+    at(0);
+    expect(at(3100)).toEqual(['Pallet is empty, and nobody brings the next one. [Add a truck and a dock]']);
+    site.change(wrong.mend(wrong.look(3200)[0])!);
+    expect(store.state.site.items.map((i) => i.kind)).toEqual(['pallet', 'dock', 'truck']);
+    site.plant.advance(1);
+    expect(at(3300)).toEqual([]);
+    site.undo();
+    expect(store.state.site.items).toHaveLength(1);
+  });
+
   it('begins with what robots run into', () => {
     const touch: Problem = { id: 'touch:main', level: 'wrong', words: [{ id: 'main' }, ' touches ', { id: 'bench-1' }, '.'] };
     const { at, move } = watched(apart(), () => [touch]);

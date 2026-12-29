@@ -11,7 +11,7 @@ import { handsHeldUp, heldUp } from '../walk/held';
 import { appear, someone } from '../walk/others/crowd';
 import { getsOut } from '../walk/out';
 import { type Walker, type WalkerMemory, does, halt, walker } from '../walk/walker';
-import { say } from './words';
+import { lets, say } from './words';
 
 export interface WorkerMemory extends WalkerMemory {
   /** What they do, and what keeps their hands from it at the moment. */
@@ -70,7 +70,7 @@ export function lives(now: Walker<WorkerMemory>, quick: number, job: () => void)
     goesOn(now);
     m.held = handsHeldUp(now);
   } else if (!isIn(now)) {
-    if (givesWay(now, quick)) m.say = say('waits', someone(now, m.yields)?.what === 'robot' ? 'Waits for the robot to pass' : 'Makes way');
+    if (givesWay(now, quick)) m.say = someone(now, m.yields)?.what === 'robot' ? lets(now.around.layout, m.yields) : say('waits', 'Makes way');
     else {
       job();
       m.say = heldUp(now) ?? m.say;

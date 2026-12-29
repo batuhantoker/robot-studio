@@ -114,7 +114,7 @@ export class Plant {
 
   /** Everyone on the floor: people and robots. */
   bodies(): Body[] {
-    return [...[...this.turns.values()].map((t) => t.body).filter((b) => b !== null), ...this.robots];
+    return [...[...this.turns.values()].flatMap((t) => t.rounds), ...this.robots];
   }
 
   /** Whether a good can be taken: nobody holds it, and what it lies on lets it go. */

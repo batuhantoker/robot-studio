@@ -1,13 +1,14 @@
 /** What is counted of robots that have a job, and of pallets that take goods away. */
 import { describe, expect, it } from 'vitest';
 import { Plant } from '@/core/site/run/plant';
+import { docked } from '../../../../../support/site/docked';
 import { chain, item, site } from '../../../../../support/site/made';
 import { at } from '../../../../../support/site/stages/shops';
 
 describe('a robot with a job there', () => {
-  /** What it does is done by hand here: from the end of a belt onto a pallet that is swapped once two layers lie on it. */
-  const stacks = (swap: boolean) => {
-    const belts = chain(at(0), ['infeed-1', { what: 'carton', every: 4 }], ['belt-1', { hold: true }]), plant = new Plant({ ...site(...belts, item('pallet-1', 3, 2, 0, { load: 'none', high: 0.8, swap })), robots: [{ key: 'main', at: at(3), set: { from: 'belt-1', to: 'pallet-1' } }] });
+  /** What it does is done by hand here: from the end of a belt onto a pallet that is full once two layers lie on it, and that a truck may fetch then. */
+  const stacks = (isServed: boolean) => {
+    const belts = chain(at(0), ['infeed-1', { what: 'carton', every: 4 }], ['belt-1', { hold: true }]), plant = new Plant({ ...site(...belts, item('pallet-1', 3, 2, 0, { load: 'none', high: 0.8 }), ...(isServed ? docked({ x: 3, y: 7, yaw: Math.PI / 2 }) : [])), robots: [{ key: 'main', at: at(3), set: { from: 'belt-1', to: 'pallet-1' } }] });
     const lays = (n: number) => {
       for (let i = 0; i < n;) {
         plant.advance(1 / 30);
@@ -25,7 +26,7 @@ describe('a robot with a job there', () => {
     expect([plant.tally.went, plant.tally.onTheWay.length]).toEqual([0, plant.goods.size]);
   });
 
-  it('brings goods out where the pallet is swapped, each counted once', () => {
+  it('brings goods out where a truck fetches the pallet, each counted once', () => {
     const { plant, lays } = stacks(true);
     lays(5);
     expect([plant.tally.went, plant.on('pallet-1').length, plant.tally.of('pallet-1').parts]).toEqual([5, 5, 5]);

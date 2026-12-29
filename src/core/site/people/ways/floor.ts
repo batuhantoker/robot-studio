@@ -49,6 +49,8 @@ export interface Floor {
   /** The corners of all that stands there. */
   low: Point;
   high: Point;
+  /** So much wider than a person is whoever sees it like this (m): there is that much less room everywhere. */
+  wide?: number;
 }
 
 const thing = ({ shape, at: { x, y, yaw }, size: [l, w] }: Solid): Thing =>
@@ -114,19 +116,19 @@ function gap(t: Thing, x: number, y: number): number {
 export const fromSolid = (s: Solid, x: number, y: number): number => gap(thing(s), x, y);
 
 /** From a spot to the nearest thing (m), `FAR` at most; below 0 inside one. */
-export function roomAt({ things }: Floor, x: number, y: number): number {
+export function roomAt({ things, wide = 0 }: Floor, x: number, y: number): number {
   const there = things.get(key(x, y));
   let least = FAR;
   if (there) for (const t of there) least = Math.min(least, gap(t, x, y));
-  return least;
+  return least - wide;
 }
 
 /** Which way, and how much, all that is nearer than `wish` pushes someone away (m). */
-export function pushAt({ things }: Floor, x: number, y: number, wish: number): [number, number] {
+export function pushAt({ things, wide = 0 }: Floor, x: number, y: number, wish: number): [number, number] {
   const there = things.get(key(x, y));
   let [px, py] = [0, 0];
   if (there) for (const t of there) {
-    const d = gap(t, x, y);
+    const d = gap(t, x, y) - wide;
     if (d >= wish) continue;
     const dx = x - t.x, dy = y - t.y, a = t.cos * dx + t.sin * dy, b = t.cos * dy - t.sin * dx, u = Math.abs(a) - t.l, v = Math.abs(b) - t.w;
     // Straight away from a side, or from a corner.
@@ -144,9 +146,9 @@ function and<T>(all: Near<T>, what: T, { x, y }: Pick<Disc, 'x' | 'y'>, far: num
 
 /** The same floor with some more on it: nobody's middle comes nearer to a disc than its `r`, and nothing is carried through a solid. */
 export function withMore(floor: Floor, discs: readonly Disc[], solids: readonly Solid[] = []): Floor {
-  if (!discs.length) return floor;
-  const more = { ...floor, things: new Map(floor.things), solids: new Map(floor.solids) };
-  for (const { x, y, r } of discs) and(more.things, { x, y, cos: 1, sin: 0, l: 0, w: 0, r: r - LEAST }, { x, y }, r - LEAST + FAR);
+  if (!discs.length && !solids.length) return floor;
+  const more = { ...floor, things: new Map(floor.things), solids: new Map(floor.solids) }, least = LEAST + (floor.wide ?? 0);
+  for (const { x, y, r } of discs) and(more.things, { x, y, cos: 1, sin: 0, l: 0, w: 0, r: r - least }, { x, y }, r - least + FAR);
   for (const s of solids) and(more.solids, s, s.at, Math.hypot(...halves(s)) + 1);
   return more;
 }

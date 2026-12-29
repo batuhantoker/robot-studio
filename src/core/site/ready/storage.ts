@@ -8,7 +8,7 @@ export const storage: Ready = {
   name: 'Storage aisle',
   items: [
     thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 14.4, width: 10.4, height: 5.4, floor: 'green' }),
-    thing('gate-1', -7.2, -3.4, 180, { stands: 'wall', width: 2.5, height: 2.8 }),
+    thing('dock-1', -7.2, -3.4, 180, { stands: 'wall' }),
     thing('rack-1', -2.6, 4.3, -90, { bays: 2, wide: 3, look: 3 }),
     thing('rack-2', 3.6, 4.3, -90, { bays: 2, wide: 3, look: 6 }),
     thing('rack-3', -6.3, 0.6, 0, { bays: 1, wide: 3, look: 5 }),
@@ -20,10 +20,11 @@ export const storage: Ready = {
     ...line(spot(3.2, -1.6), ['belt-1', { ...WAY, length: 1.5 }], ['outfeed-1', WAY]),
     thing('pallet-1', -5.4, -1.6, 0, { look: 4 }),
     // The robot stands between a pallet and the belt.
-    thing('pallet-2', 3.9, -3.3, 90, { cartons: 2, look: 6, swap: true }),
-    thing('passer-1', 0, 0, 0, { look: 7 }, [[-6, -4.2], [6, -4.2], [6, 2.4], [-4, 2.4]]),
+    thing('pallet-2', 3.9, -3.3, 90, { cartons: 3, look: 6 }),
+    thing('truck-1', 0.2, -4.6, 0),
+    thing('passer-1', 0, 0, 0, { look: 7 }, [[6.2, -4.5], [6.2, 2.4], [-4, 2.4]]),
   ],
-  robots: [arm('armor-fanuc-crx20ia-l', 'vacuum_pad', spot(3.63, -2.57), { from: 'pallet-2', to: 'belt-1', stand: 0.6 })],
+  robots: [arm('armor-fanuc-crx20ia-l', 'vacuum_pad', spot(3.63, -2.57), { from: 'pallet-2', to: 'belt-1', stand: 0.9 })],
   seconds: [arm('armor-kawasaki-rs025n', 'vacuum_pad', spot(3.45, -2.34), { from: 'pallet-2', to: 'belt-1', stand: 0.5 })],
-  places: [spot(3.9, -2.3), spot(-0.4, -1.8, 90), spot(-2, -3, 90), spot(4.6, 0.4)],
+  places: [spot(3.9, -2.3), spot(-0.4, -1.8, 90), spot(2.7, 0.6, 90), spot(4.6, 0.4)],
 };

@@ -19,6 +19,9 @@ export function nameOf({ items }: Layout, id: string): string {
 /** "on Pallet 2", "in CNC mill". */
 export const placeOf = (layout: Layout, id: string): string => `${layout.items.get(id)?.kind.group === 'machines' ? 'in' : 'on'} ${nameOf(layout, id)}`;
 
+/** What moves by itself and is let past: a robot at work, or a truck, each part of which has its id and a number. */
+export const lets = ({ items }: Layout, id: string): Say => say('waits', `Waits for the ${items.has(id.split(' ')[0]) ? 'truck' : 'robot'} to pass`);
+
 /** "a small box". */
 export function aGood(what: GoodId): string {
   const name = GOODS[what].label.toLowerCase();

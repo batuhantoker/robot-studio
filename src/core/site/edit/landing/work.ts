@@ -2,7 +2,7 @@
 import { out } from '../../frames';
 import { GOODS, type GoodId } from '../../goods';
 import type { Kind, Solid } from '../../kind';
-import type { Layout, Placed } from '../../layout';
+import { type Layout, type Placed, onFoot } from '../../layout';
 import { PERSON } from '../../people/person';
 import { Plant } from '../../run/plant';
 import type { Item, Settings, Spot } from '../../types';
@@ -22,7 +22,7 @@ const far = (a: { x: number; y: number }, b: { x: number; y: number }): number =
 const inOrder = <T>(all: readonly T[], ...by: ((t: T) => number)[]): T[] =>
   all.map((t) => ({ t, n: by.map((f) => f(t)) })).sort((a, b) => a.n.map((v, i) => v - b.n[i]).find((d) => d !== 0) ?? 0).map(({ t }) => t);
 
-const people = ({ items }: Layout): Placed[] => [...items.values()].filter((p) => p.kind.group === 'people');
+const people = ({ items }: Layout): Placed[] => [...items.values()].filter(onFoot);
 
 /** Whether someone other than `me` has it as one of their stops already. */
 const has = (layout: Layout, stop: Stop, id: string, me?: string): boolean => people(layout).some((p) => p.item.id !== me && p.it.set[stop] === id);

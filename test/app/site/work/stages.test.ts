@@ -9,9 +9,9 @@ import { READY, siteOf } from '@/core/site/ready/all';
 import { Things } from '@/core/site/run/things';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 
-/** What each lays, or gets done of a part, in this many seconds at the least; a machine that takes its time is what keeps a robot waiting. */
+/** What each lays, or gets done of a part, in this many seconds at the least; a machine that takes its time is what keeps a robot waiting, or a pallet that is away. */
 const SECONDS = 180;
-const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [18], sorting: [24], workshop: [9], storage: [16], finishing: [1, 2, 4] };
+const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [12], sorting: [24], workshop: [9], storage: [9], finishing: [1, 2, 4] };
 
 describe.skipIf(!pack)('the robots of a ready-made stage', () => {
   it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('do their jobs in %s, as the %s choice', async (id, choice) => {

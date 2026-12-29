@@ -2,26 +2,26 @@
 import { into, out, turned } from '../frames';
 import { type Good, type GoodId, lengthAlong } from '../goods';
 import type { Made, Solid } from '../kind';
-import { type Placed, end, solidsOn } from '../layout';
+import { type Placed, end } from '../layout';
 import type { Stroke } from '../surface/coat';
 import type { Pose, Spot } from '../types';
 import type { Around, Behaviour, Body, Mate, Now, Say } from './behaviour';
 import { SLIP, layAgain, layFlat, rows } from './lay';
-import { solidsNow } from './shape';
 import type { Plant } from './plant';
+import { bodiesOf, solidsNow } from './shape';
 
 export class Turn implements Now, Around {
   readonly around: Around = this;
   readonly it: Made;
   readonly runs: Behaviour | undefined;
-  /** Of someone who walks, as they stand after their last step. */
-  body: Body | null;
+  /** Of someone who moves about, as they stand after their last step. */
+  rounds: readonly Body[];
   private asked = false;
 
   constructor(private readonly plant: Plant, readonly id: string, readonly placed: Placed, readonly m: unknown) {
     this.it = placed.it;
     this.runs = placed.kind.runs;
-    this.body = this.whereabouts();
+    this.rounds = bodiesOf(placed, m);
   }
 
   get at(): Spot {
@@ -102,6 +102,10 @@ export class Turn implements Now, Around {
     return this.plant.says(item);
   }
 
+  memory(item: string): unknown {
+    return this.plant.memory(item);
+  }
+
   offers(item: string): Good[] {
     return this.plant.on(item).filter((g) => this.plant.free(g));
   }
@@ -116,6 +120,10 @@ export class Turn implements Now, Around {
 
   put(good: Good, item: string, at: Pose): boolean {
     return good.on === this.id && this.plant.put(good, item, at);
+  }
+
+  shift(from: string, to: string): void {
+    for (const good of this.plant.on(from)) if (!good.by) this.plant.move(good, to);
   }
 
   tell(item: string, order: string): void {
@@ -178,12 +186,7 @@ export class Turn implements Now, Around {
 
   step(): void {
     this.runs?.step(this);
-    this.body = this.whereabouts();
-  }
-
-  private whereabouts(): Body | null {
-    const s = this.placed.kind.group === 'people' ? solidsOn(this.placed, this.m).find((d) => d.moves) : undefined;
-    return s ? { id: this.id, x: s.at.x, y: s.at.y, r: s.size[0] / 2 } : null;
+    this.rounds = bodiesOf(this.placed, this.m);
   }
 
   /** Where one of its goods is on the stage. */

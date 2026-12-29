@@ -5,7 +5,7 @@ import { GROUPS } from '@/core/site/kinds';
 import { refused } from '@/ui/site/add/refused';
 import { found } from '@/ui/site/add/words';
 
-const slope = { id: 'slope', label: 'Slope' }, mill = { id: 'mill', label: 'CNC mill' }, shelf = { id: 'shelf', label: 'Shelf' };
+const slope = { id: 'slope', label: 'Slope' }, mill = { id: 'mill', label: 'CNC mill' }, shelf = { id: 'shelf', label: 'Shelf' }, truck = { id: 'truck', label: 'Pallet truck' }, dock = { id: 'dock', label: 'Loading dock' };
 
 describe('searching things to add', () => {
   it('goes by name, group and other words, from their beginning', () => {
@@ -13,6 +13,8 @@ describe('searching things to add', () => {
     for (const q of ['lope', 'ramp mill', 'slopes and', 'x']) expect(found(q, slope, 'Conveyors'), q).toBe(false);
     for (const q of ['cnc', 'mill', 'machines', 'milling']) expect(found(q, mill, 'Machines'), q).toBe(true);
     for (const q of ['shelf', 'shelves', 'storage', 'bin']) expect(found(q, shelf, 'Storage'), q).toBe(true);
+    for (const q of ['truck', 'forklift', 'AGV', 'pallet']) expect(found(q, truck, 'People and trucks'), q).toBe(true);
+    for (const q of ['dock', 'lorry', 'truck', 'loading']) expect(found(q, dock, 'Building'), q).toBe(true);
   });
 
   it('shows everything while nothing is asked, and finds every kind by its own name', () => {

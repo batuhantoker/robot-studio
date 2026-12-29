@@ -17,7 +17,7 @@ export interface GateMemory {
   up: number;
   /** Seconds it stays open yet, counted once it is all the way up. */
   wait: number;
-  /** Whether someone comes or is in the way of the leaf, and where everyone before it was a moment ago, in its own frame. */
+  /** Whether someone comes or is in the way of the leaf, and where everyone before it was a moment ago, in its own frame; a truck is there in two parts. */
   near: boolean;
   seen: Record<string, [number, number]>;
 }
@@ -76,10 +76,10 @@ export const gate: Kind<GateSet, GateMemory> = {
     step({ m, it: { set: { width, height, opens } }, at, dt, around }) {
       const was = m.seen;
       [m.seen, m.near] = [{}, false];
-      for (const { id, x, y, r } of around.bodies()) {
-        const p = into(at, { x, y, yaw: 0 }), before = was[id];
+      for (const { id, part = '', x, y, r } of around.bodies()) {
+        const p = into(at, { x, y, yaw: 0 }), who = id + part, before = was[who];
         if (Math.abs(p.x) > SEES + r || Math.abs(p.y) > width / 2 + r) continue;
-        m.seen[id] = [p.x, p.y];
+        m.seen[who] = [p.x, p.y];
         // Those who only stand before it don't keep it open, as a robot at its place would.
         const moves = opens === 'near' && !!before && Math.hypot(p.x - before[0], p.y - before[1]) > MOVES * dt;
         m.near ||= moves || Math.abs(p.x) < r + IN_WAY;

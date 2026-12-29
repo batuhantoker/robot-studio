@@ -1,8 +1,10 @@
-/** Draws a wooden pallet: five boards on three cross boards, on nine blocks, on three boards. */
+/** Draws a wooden pallet: five boards on three cross boards, on nine blocks, on three boards; and marks on the floor for the place it has there. */
 import * as THREE from 'three';
 import { rng } from '../../../core/math/random/rng';
-import type { PalletSet } from '../../../core/site/storage/pallet';
+import type { PalletMemory, PalletSet } from '../../../core/site/storage/pallet';
 import { PALLET } from '../../../core/site/storage/parts/stack';
+import { LAYER } from '../building/parts/floor-layers';
+import { type Corner, painted } from '../building/parts/floor-paint';
 import type { Draw } from '../drawing';
 import { Pieces, inTints } from '../goods/pieces';
 
@@ -32,7 +34,23 @@ const nail = (x: number, y: number): [number, number][] => Array.from({ length: 
 /** Pallets with the same look share their shape. */
 const kept = new Map<number, THREE.BufferGeometry>();
 
-export const drawPallet: Draw<PalletSet> = ({ set: { look } }) => {
+/** With its length along y, as it stands on its place. */
+export function palletShape(look: number): THREE.BufferGeometry {
   if (!kept.has(look)) kept.set(look, palletPieces(new Pieces(), look).shape().rotateZ(Math.PI / 2));
-  return { group: new THREE.Group().add(inTints(kept.get(look)!, undefined, true)) };
+  return kept.get(look)!;
+}
+
+/** An angle at each corner of its place: how far off, how wide and how long (m). */
+const MARK = { off: 0.05, wide: 0.045, long: 0.2 };
+const marks = (): Corner[][] => [1, -1].flatMap((i) => [1, -1].flatMap((j) => {
+  const { off, wide, long } = MARK, [x, y] = [PALLET.wide / 2 + off, PALLET.long / 2 + off];
+  return [[x, x + wide, y + wide - long, y + wide], [x + wide - long, x, y, y + wide]].map(([a, b, c, d]) => {
+    const box: Corner[] = [[i * a, j * c], [i * b, j * c], [i * b, j * d], [i * a, j * d]];
+    return i * j > 0 ? box : box.reverse();
+  });
+}));
+
+export const drawPallet: Draw<PalletSet, PalletMemory> = ({ set: { look } }) => {
+  const deck = inTints(palletShape(look), undefined, true);
+  return { group: new THREE.Group().add(deck), seeThrough: new THREE.Group().add(painted(marks(), 'yellow', LAYER.lane)), pose: ({ there }) => void (deck.visible = there) };
 };

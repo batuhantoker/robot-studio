@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
 import type { Item } from '@/core/site/types';
-import { groupsOf, shapeOf } from '@/ui/site/list/groups';
+import { groupsOf, shapeOf, whoOf } from '@/ui/site/list/groups';
 import { chain, item, site } from '../../../support/site/made';
 
 const groups = (...items: Item[]) => Object.fromEntries(groupsOf(layout(site(...items))).map((g) => [g.title, g.ids]));
@@ -30,6 +30,12 @@ describe('what stands on a stage', () => {
     const carries = item('operator-1', 3, 3, 0, { from: 'belt-1', at: 'mill-1', to: 'belt-2' });
     expect(groups(infeed, belt, item('mill-1', 9, 3), second[1], carries)).toEqual({ Line: ['infeed-1', 'belt-1', 'mill-1', 'belt-2'], People: ['operator-1'] });
   });
+});
+
+it('calls everyone else by what they are', () => {
+  const on = layout(site(item('passer-1', 0, 4), item('truck-1', 0, 8))), all = ['passer-1', 'truck-1', 'main'];
+  expect([all, all.slice(0, 2), all.slice(1), all.slice(2)].map((ids) => whoOf(on, ids))).toEqual(['People, trucks and robots', 'People and trucks', 'Trucks and robots', 'Robots']);
+  expect(Object.keys(groups(item('truck-1')))).toEqual(['Trucks']);
 });
 
 describe('the shape of a stage', () => {

@@ -13,7 +13,7 @@ export const packing: Ready = {
   name: 'Packing line',
   items: [
     thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 13.4, width: 10.4, height: 4.5 }),
-    thing('gate-1', -6.7, -2.2, 180, { stands: 'wall', width: 2.5, height: 2.8 }),
+    thing('dock-1', -6.7, -2.2, 180, { stands: 'wall' }),
     thing('lane-1', 0, 0, 0, { width: 2 }, [[-6.4, -2.2], [-2.4, -2.2]]),
     ...line(spot(-4.6, 4.45), ['infeed-1', { ...SUPPLY, every: 4 }], ['rollers-1', { ...SUPPLY, length: 7 }]),
     ...out,
@@ -21,7 +21,8 @@ export const packing: Ready = {
     // The robot's cell: open towards the gate, for the pallets.
     thing('fence-1', 0, 0, 0, { height: '2', door: 'none' }, [[-1.9, 0], [2.7, 0], [2.7, -4.4], [-1.9, -4.4]]),
     thing('curtain-1', -1.9, -2.2, 180, { width: 4.2 }),
-    thing('pallet-1', -0.6, -1, 90, { load: 'none', high: 1.05, swap: true }),
+    thing('pallet-1', -0.6, -1, 90, { load: 'none', high: 1.05 }),
+    thing('truck-1', -5.5, -4.55, 180),
     thing('pallet-2', -0.6, -3.3, 90, { cartons: 2, look: 3 }),
     thing('sign-1', -2.1, 0.25, 180, { what: 'robot' }),
     thing('passer-1', 0, 0, 0, { look: 7, walks: 'back' }, [[-5.4, -2.6], [-2.9, -2.6], [-2.9, -4.8], [5.9, -4.8], [5.9, 3]]),
@@ -29,5 +30,5 @@ export const packing: Ready = {
   ],
   robots: [arm('armor-kuka-kr16', 'vacuum_pad', spot(-0.6, -2.15, 45), JOB)],
   seconds: [arm('armor-kawasaki-rs025n', 'vacuum_pad', spot(-0.6, -2.15, 45), JOB)],
-  places: [spot(-0.05, -2.15), spot(-3.6, -0.4), spot(-4.8, 2.4, 90), spot(-4, -3.8)],
+  places: [spot(-0.05, -2.15), spot(-3.6, -0.4), spot(-4.8, 2.4, 90), spot(4.6, 2.5, -90)],
 };

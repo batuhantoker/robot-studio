@@ -35,6 +35,14 @@ describe('the little plan of a stage', () => {
     expect(paths(site(...line)).map((p) => p.fill)).toEqual(['#3b444e', '#8d97a3']);
   });
 
+  it('shows a truck as large as it is, and a dock without the lorry outside', () => {
+    const [truck] = paths(site(item('truck-1'))), dock = paths(site(item('dock-1'))).flatMap((p) => spots(p.d));
+    expect([planOf(site(item('truck-1'))).includes('<circle'), truck.fill]).toEqual([false, '#e07b2c']);
+    // Its door is far wider than the wall is thick.
+    const [wide, high] = [0, 1].map((i) => Math.max(...dock.map((p) => p[i])) - Math.min(...dock.map((p) => p[i])));
+    expect(high).toBeGreaterThan(3 * wide);
+  });
+
   it('draws every kind within its frame, and one small thing small', () => {
     for (const { id } of GROUPS.flatMap((g) => g.kinds)) for (const s of [site(item(`${id}-1`, 3, 4, 0.7)), site(item(`${id}-1`), item('hall-9'))]) {
       const svg = planOf(s, 118, 62);

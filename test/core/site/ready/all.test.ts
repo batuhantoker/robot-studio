@@ -6,12 +6,12 @@ import { moved } from '@/core/site/edit/change';
 import { READY, isUntouched, siteOf } from '@/core/site/ready/all';
 import { Plant } from '@/core/site/run/plant';
 import { readSite } from '@/core/site/saved';
-import type { Site } from '@/core/site/types';
+import type { Site, Spot } from '@/core/site/types';
 import { told } from '../../../support/site/checks';
 import { wornOn } from '../../../support/site/holder';
 
 /** The least that has gone out by then. */
-const OUT: Record<string, number> = { machining: 36, packing: 70, sorting: 155, workshop: 27, storage: 155, finishing: 45, empty: 0 };
+const OUT: Record<string, number> = { machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
 /** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */
 const PATIENT = 20;
 
@@ -23,9 +23,9 @@ function* standing(plant: Plant): Generator<string[], never> {
   for (;;) {
     yield [...plant.layout.items].flatMap(([id, { kind }]) => {
       if (kind.group !== 'people') return [];
-      const { at, walk } = plant.memory(id) as { at: { x: number; y: number }; walk: unknown }, now = `${at.x.toFixed(3)} ${at.y.toFixed(3)}`, was = last.get(id);
-      if (!walk || was?.at !== now) last.set(id, { at: now, since: plant.time });
-      return walk && plant.time - last.get(id)!.since > PATIENT ? [`${id}: ${plant.says(id)?.text}`] : [];
+      const { at, walk, way = walk } = plant.memory(id) as { at: Spot; walk?: unknown; way?: unknown }, now = `${at.x.toFixed(3)} ${at.y.toFixed(3)} ${at.yaw.toFixed(2)}`, was = last.get(id);
+      if (!way || was?.at !== now) last.set(id, { at: now, since: plant.time });
+      return way && plant.time - last.get(id)!.since > PATIENT ? [`${id}: ${plant.says(id)?.text}`] : [];
     });
   }
 }

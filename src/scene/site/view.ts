@@ -34,7 +34,7 @@ export class SiteView {
   /** Their frame is the stage's, and they move together: solid things, and what is seen through. */
   readonly group = new THREE.Group();
   readonly seeThrough = new THREE.Group();
-  /** What stands on the site and the box round each item, round all of them, and round those that throw shadows. */
+  /** What stands on the site and the box round each item, without what lies beyond the hall; then the boxes round everything, and round all that throws shadows. */
   solids: readonly Solid[] = [];
   boxes: readonly THREE.Box3[] = [];
   readonly bounds = new THREE.Box3();
@@ -65,7 +65,7 @@ export class SiteView {
   show(layout: Layout): void {
     const all = [...layout.items.values()];
     this.solids = all.flatMap((p) => p.solids);
-    this.boxes = all.map((p) => extent(p.solids));
+    this.boxes = all.map((p) => extent(p.solids.filter((s) => !s.beyond)));
     for (const id of this.items.keys()) if (!layout.items.has(id)) this.remove(id);
     for (const [id, placed] of layout.items) {
       const as = JSON.stringify([placed.kind.id, placed.it]);
@@ -80,10 +80,11 @@ export class SiteView {
       }
     }
     for (const box of [this.bounds, this.shading]) box.makeEmpty();
-    [...layout.items.keys()].forEach((id, i) => {
-      this.bounds.union(this.boxes[i]);
-      if (this.items.get(id)!.shades) this.shading.union(this.boxes[i]);
-    });
+    for (const { item: { id }, solids } of all) {
+      const box = extent(solids);
+      this.bounds.union(box);
+      if (this.items.get(id)!.shades) this.shading.union(box);
+    }
   }
 
   /** Mark what is picked, and nothing else. */

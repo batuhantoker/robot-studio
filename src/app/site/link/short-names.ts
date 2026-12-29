@@ -8,6 +8,7 @@ export const SHORT: readonly string[] = [
   'gap load boxes cartons totes trays panel lamp vice stand high swap',
   'holder part lean',
   'tool',
+  'truck dock',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

@@ -1,4 +1,4 @@
-/** Goods that come and go with the pallet they are on: seen through more and more, in a few steps that all of them share. */
+/** What comes and goes is seen through more and more, in a few steps that all of it shares. */
 import * as THREE from 'three';
 import { once } from '../paints';
 

@@ -38,18 +38,15 @@ describe.skipIf(!pack)('two robots', () => {
     ['one belt and one pallet', 'packing', { x: 0.47, y: -1.01, yaw: 270 * DEG }, { from: 'belt-4', to: 'pallet-1', stand: 0.5 }],
     ['a machine and past it', 'machining', { x: 0.13, y: 0.89, yaw: 135 * DEG }, { from: 'belt-1', to: 'belt-5', stand: 0.6 }],
   ])('%s: %s', async (_, id, at, set) => {
-    const { plant, crew } = await beside(id, at, set);
-    for (let minute = 0; minute < 2; minute++) {
-      const { laid, met } = works(plant, crew, 60);
-      expect(met).toEqual([]);
-      expect(Math.min(...laid)).toBeGreaterThanOrEqual(2);
-    }
+    const { plant, crew } = await beside(id, at, set), { laid, met } = works(plant, crew, 120);
+    expect(met).toEqual([]);
+    // For some of it a truck has the pallet.
+    expect(Math.min(...laid)).toBeGreaterThanOrEqual(3);
   });
 
   it('that stand too near to each other for some of it bring the rest, say so, and still never touch', async () => {
-    const { plant, crew } = await beside('storage', { x: 4.64, y: -2.51, yaw: 135 * DEG }, { from: 'pallet-2', to: 'belt-1', stand: 0.6 }), first = works(plant, crew, 60), then = works(plant, crew, 15);
-    expect([...first.met, ...then.met, ...then.laid]).toEqual([0, 0]);
-    expect(crew.every(({ key }) => plant.tally.of(key).parts > 20)).toBe(true);
+    const { plant, crew } = await beside('storage', { x: 4.64, y: -2.51, yaw: 135 * DEG }, { from: 'pallet-2', to: 'belt-1', stand: 0.6 }), { laid: [one, other], met } = works(plant, crew, 75);
+    expect([met, one > 3, other]).toEqual([[], true, 0]);
     expect(stuck(plant).map(({ words }) => words.at(-1))).toContain(' can’t get past another robot.');
   });
 });

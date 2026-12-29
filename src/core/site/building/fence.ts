@@ -35,14 +35,14 @@ export function planOf(it: Made<FenceSet>): FencePlan {
   return plans.get(it)!;
 }
 
-/** Who wants through the door: people whose course leads into it, who stand at it or are in it. Robots have to ask, or an arm would open the door of its own cell. */
+/** Who wants through the door: people whose course leads into it, who stand at it or are in it. Robots have to ask, or an arm would open the door of its own cell, and trucks are too wide for it. */
 function comer({ m, at, dt, around }: Now<FenceSet, FenceMemory>, door: Door): string {
   const here = out(at, door.at), was = m.seen;
   let who = '';
   m.seen = {};
-  for (const { id, x, y, r } of around.bodies()) {
+  for (const { id, part, x, y, r } of around.bodies()) {
     const p = into(here, flat(x, y)), off = Math.abs(p.y) - r, before = was[id];
-    if (around.layout.items.get(id)?.kind.group !== 'people' || off > SEES) continue;
+    if (part !== undefined || around.layout.items.get(id)?.kind.group !== 'people' || off > SEES) continue;
     m.seen[id] = [p.x, p.y];
     if (!before) continue;
     const along = (p.x - before[0]) / dt, nearer = (Math.abs(before[1]) - Math.abs(p.y)) / dt, comes = nearer > STILL, stands = !comes && Math.max(Math.abs(along), -nearer) < STILL;
