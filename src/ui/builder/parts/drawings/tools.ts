@@ -24,6 +24,10 @@ const suction = () => group(flange(), box(54, 33, 20, 24, METAL), box(50, 44, 28
 const vacuumPad = () => group(flange(), box(34, 33, 60, 24, DARK, 5), box(48, 41, 32, 5, BLUE), box(12, 57, 104, 9, METAL, 3),
   ...[24, 44, 64, 84, 104].map((x) => group(box(x - 4, 66, 8, 7, INK, 1), shape(`M${x - 5} 73H${x + 5}L${x + 8} 79 ${x + 5} 84 ${x + 8} 90 ${x + 5} 94 ${x + 9} ${GROUND - 4}H${x - 9}L${x - 5} 94 ${x - 8} 90 ${x - 5} 84 ${x - 8} 79Z`, BLUE, INK, 2))));
 
+const panelGripper = () => group(flange(), box(42, 33, 44, 9, METAL, 2), box(90, 32, 22, 11, DARK, 2), box(95, 35.5, 12, 4, BLUE), box(8, 43, 112, 11, METAL, 2), box(6, 42, 6, 13, INK, 1), box(116, 42, 6, 13, INK, 1),
+  ...[22, 64, 106].flatMap((x) => [box(x - 7, 54, 14, 9, INK, 2), line(`M${x} 62V84`, 4, METAL), line(`M${x - 5} 65L${x + 5} 68 ${x - 5} 71 ${x + 5} 74 ${x - 5} 77 ${x + 5} 80`, 2),
+    shape(`M${x - 4} 83H${x + 4}V87L${x + 8} 91 ${x + 6} 95 ${x + 14} ${GROUND - 4}H${x - 14}L${x - 6} 95 ${x - 8} 91 ${x - 4} 87Z`, BLUE, INK, 2.5)]));
+
 const magnet = () => group(flange(), box(36, 33, 56, 38, DARK, 6), box(36, 58, 56, 5, BLUE), box(38, 71, 52, 10, INK, 3),
   box(44, 80, 14, 25, METAL, 2), box(70, 80, 14, 25, METAL, 2), box(40, 90, 48, 8, INK, 3));
 
@@ -55,4 +59,4 @@ const scanner = () => group(flange(), box(57, 32, 14, 10, METAL, 1), line('M50 4
 
 const none = () => group(box(48, 8, 32, 40, METAL, 3), box(34, 46, 60, 12, INK, 4), line('M44 66V72M64 66V72M84 66V72', 5, LIGHT));
 
-export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, magnet, torch, weld_gun: weldGun, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };
+export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, panel_gripper: panelGripper, magnet, torch, weld_gun: weldGun, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };

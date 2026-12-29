@@ -61,6 +61,16 @@
     "source": "https://onrobot.com/storage/datasheets/vgp20/datasheet_vgp20_v1.7_en.pdf",
     "note": "10 kg is for ordinary cardboard under all the cups; the maker allows 20 kg when it moves gently. Smaller parts hold less, by the cups they cover. It has sixteen cups, drawn as fifteen so that one is in the middle."
   },
+  "panel_gripper": {
+    "product": "frame with six Schmalz SAG cups",
+    "size": 0.125,
+    "mass": null,
+    "hold": 80,
+    "width": null,
+    "top": [0.775, 0.44],
+    "source": "https://pimmedia.schmalz.com/MAM_Library/Dokumente/Datenblatt_Produktfamilie/0_/039/03997/Datasheet_Bell-Shaped%20Suction%20Cups%20SAG_en-EN.pdf",
+    "note": "Frames like this are built for one part each, so no maker states a figure. 80 kg is worked out here: cups 100 mm wide pull with 470 N each at 0.6 bar of vacuum, counted as 400 N, and that has to be twice what it takes to lift a panel and get it going. The frame weighs what its parts add up to."
+  },
   "magnet": {
     "product": "OnRobot MG10",
     "size": 0.04128,

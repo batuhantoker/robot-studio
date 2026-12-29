@@ -3,6 +3,7 @@ import type { EffectorKind } from '../../core/robot/schema/types';
 import { toolFlange } from '../parts/effectors/flange';
 import { cartonClamp } from '../parts/effectors/grippers/carton-clamp';
 import { magneticGripper } from '../parts/effectors/grippers/magnet';
+import { panelGripper } from '../parts/effectors/grippers/panel-gripper';
 import { parallelGripper } from '../parts/effectors/grippers/parallel';
 import { softGripper } from '../parts/effectors/grippers/soft-gripper';
 import { suctionCup } from '../parts/effectors/grippers/suction';
@@ -25,6 +26,7 @@ export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {
   carton_clamp: cartonClamp,
   suction: suctionCup,
   vacuum_pad: vacuumPad,
+  panel_gripper: panelGripper,
   magnet: magneticGripper,
   torch: weldingTorch,
   weld_gun: weldGun,

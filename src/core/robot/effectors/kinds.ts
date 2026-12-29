@@ -16,6 +16,7 @@ export const EFFECTOR_KINDS: Record<EffectorKind, EffectorInfo> = {
   carton_clamp: { kind: 'carton_clamp', grips: true, label: 'Carton clamp', use: 'Two wide plates for cartons and crates' },
   suction: { kind: 'suction', grips: true, label: 'Vacuum cup', use: 'Cartons, sheet metal and glass' },
   vacuum_pad: { kind: 'vacuum_pad', grips: true, label: 'Vacuum pad', use: 'Fifteen cups for cartons, sheets and trays' },
+  panel_gripper: { kind: 'panel_gripper', grips: true, label: 'Panel gripper', use: 'Six cups on springs for car doors, roofs and glass' },
   magnet: { kind: 'magnet', grips: true, label: 'Magnetic gripper', use: 'Steel plates and blocks, from above' },
   torch: { kind: 'torch', grips: false, label: 'Welding torch', use: 'Arc welding along a seam' },
   weld_gun: { kind: 'weld_gun', grips: false, label: 'Spot welding gun', use: 'Joins two sheets with a spot of melted steel' },

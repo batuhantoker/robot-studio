@@ -127,6 +127,10 @@
     "carton_clamp": {
       "low": 13161, "high": 13356, "source": "https://www.machinetoolproducts.com/onrobot-2fgp20-versatile-electric-gripper-for-palletizing-and-slip-sheet-handling-up-to-20kg-payload", "also": ["https://www.roboticscenter.ai/store/brand/onrobot"], "seen": "2026-12-27"
     },
+    "panel_gripper": {
+      "low": 2000, "high": 10000, "estimate": true, "source": "https://humbaventures.com/reference/robot-end-effectors/", "seen": "2026-12-29",
+      "note": "Such frames are built to order and no maker shows a price. An overview of robot tools gives this range for grippers with many cups."
+    },
     "magnet": {
       "low": 3158, "high": 3158, "source": "https://www.machinetoolproducts.com/onrobot-mg10-electric-magnetic-gripper-up-to-10kg-payload", "seen": "2026-12-27"
     },

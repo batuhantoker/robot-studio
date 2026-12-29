@@ -57,9 +57,12 @@ describe('the pads of the carton clamp', () => {
   });
 });
 
+/** Tools that hold a part by its top, and what of them touches it. */
+const TOPS = { vacuum_pad: /^Bellows cup$/, panel_gripper: /^Suction cup$/, magnet: /^Pole$/ } as const, tops = Object.keys(TOPS) as (keyof typeof TOPS)[];
+
 describe('tools that hold a part by its top', () => {
   it('say where their cups or poles are, with one lot on either side of the middle', () => {
-    for (const kind of ['vacuum_pad', 'magnet'] as const) {
+    for (const kind of tops) {
       const { cups } = made(kind, 0.04).grip!;
       expect(cups!.length, kind).toBeGreaterThanOrEqual(4);
       for (const k of [0, 1]) expect(cups!.reduce((sum, c) => sum + (c[k] as number), 0), kind).toBeCloseTo(0, 9);
@@ -67,12 +70,37 @@ describe('tools that hold a part by its top', () => {
   });
 
   it('have those at the working end once they are on, and light up', () => {
-    for (const kind of ['vacuum_pad', 'magnet'] as const) {
-      const e = made(kind, 0.04), at = () => Math.max(...boxes(e, kind === 'magnet' ? /^Pole$/ : /^Bellows cup$/).map((b) => b.max.y));
+    for (const kind of tops) {
+      const e = made(kind, 0.04), at = () => Math.max(...boxes(e, TOPS[kind]).map((b) => b.max.y));
       e.grip!.set(e.grip!.min);
       expect(at(), kind).toBeCloseTo(e.reach, 3);
       e.grip!.set(e.grip!.max);
       expect(at(), `${kind} off`).toBeGreaterThanOrEqual(e.reach - 0.002);
     }
+  });
+});
+
+describe('the panel gripper', () => {
+  const e = made('panel_gripper', 0.12), { cups, min, max } = e.grip!;
+  /** Where the lip of each cup is along the approach, in the order of `cups`. */
+  const lips = () => { const all = boxes(e, /^Suction cup$/); return cups!.map(([x, z]) => all.find((b) => Math.hypot((b.min.x + b.max.x) / 2 - x, (b.min.z + b.max.z) / 2 - z) < 1e-6)!.max.y - e.reach); };
+
+  it('has cups that follow the curve of a panel once it holds it, as far as their springs go', () => {
+    const deep = [0.02, 0, 0.02, -0.01, 0.3, -0.3];
+    e.grip!.follows!(deep);
+    e.grip!.set(min);
+    const [a, b, c, d, far, near] = lips();
+    [a, b, c, d].forEach((v, i) => expect(v).toBeCloseTo(deep[i], 6));
+    expect(far).toBeGreaterThan(0.03);
+    expect(far).toBeLessThan(0.05);
+    expect(near).toBeCloseTo(-far, 6);
+  });
+
+  it('has them all level without a panel, and on a flat one', () => {
+    e.grip!.set(max);
+    expect(Math.max(...lips()) - Math.min(...lips())).toBeLessThan(1e-9);
+    e.grip!.follows!();
+    e.grip!.set(min);
+    for (const v of lips()) expect(v).toBeCloseTo(0, 6);
   });
 });
