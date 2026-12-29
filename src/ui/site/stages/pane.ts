@@ -4,7 +4,7 @@ import type { Site } from '../../../core/site/types';
 import { CHECK, COPY, TRASH } from '../../builder/parts/icons';
 import { h, replace } from '../../dom/h';
 import { icon } from '../../widgets/icons';
-import type { Ready } from '../add/ready';
+import { type Ready, readyCard } from '../add/ready';
 import type { Desk } from '../desk';
 import { group } from '../group';
 import { drawn } from '../icons';
@@ -58,8 +58,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
   const bin = deleting(desk, () => yours(store.state.site), show, fill);
 
   const fresh = h('button.tb.primary', { title: 'An empty stage for the robots that are here', onclick: begin }, '+ New stage');
-  const mine = group('Yours', list), others = group('Ready-made', h('div.site-ready', {}, ...ready.map(({ id, name, plan, open }) =>
-    h('button.site-card', { dataset: { id }, title: 'Open a copy of it', onclick: (e: MouseEvent) => { open(); close(!e.detail); } }, drawn(plan), h('b', {}, name)))));
+  const mine = group('Yours', list), others = group('Ready-made', h('div.site-ready', {}, ...ready.map((r) => readyCard(r, close))));
   mine.firstElementChild?.append(h('span.cap.mu', {}, 'Saved in this browser'));
   others.firstElementChild?.append(h('span.cap.mu', {}, 'Opens as a copy'));
   others.hidden = !ready.length;

@@ -11,7 +11,7 @@ export class Element {
   title = '';
   hidden = false;
   private own = '';
-  private readonly heard = new Map<string, () => void>();
+  private readonly heard = new Map<string, (e: object) => void>();
 
   /** Text itself has no tag. */
   constructor(readonly tag = '', text = '') {
@@ -46,11 +46,11 @@ export class Element {
     this.append(...all);
   }
   setAttribute(): void {}
-  addEventListener(what: string, fn: () => void): void {
+  addEventListener(what: string, fn: (e: object) => void): void {
     this.heard.set(what, fn);
   }
   click(): void {
-    this.heard.get('click')?.();
+    this.heard.get('click')?.({ detail: 1 });
   }
 
   /** All of that class in it that show, in their order. */
