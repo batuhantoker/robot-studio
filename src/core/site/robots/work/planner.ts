@@ -15,7 +15,7 @@ import { endOf, facing, pointed } from '../arm/upright';
 import { type Held, type Load, carriedTo, heldAt, yawOf } from '../moves/held';
 import { barOf, isFree } from '../moves/panel';
 import { Around, OFF } from './around';
-import { type Asides, asides } from './aside';
+import { type Asides, asides, bent } from './aside';
 import { nextOn, waysOut } from './ways';
 
 /** What is asked of a way: that it `fits`, that it `rests` at the last spot with room before it gets there; and it may be one that `swings` there by the joints, wherever the tool points meanwhile, or even goes the `long` way back that it came. */
@@ -39,8 +39,6 @@ const TURNED = [0, 2, -2, 3, -3, 4], SWING = ROUNDS.length, FOLD = SWING + 1, FU
 /** So much is kept at the most; what was shut is tried again after so long, and what was clear is looked at again (s). */
 const FULL = 600, AGAIN = 4, SURE = 1;
 const WHOLE = 2 * Math.PI;
-/** Where it begins, from the pose it is bent over its work in: the nearest that is clear, so much higher (m) and turned round so far (in eighths). */
-const LIFTS = [0, 0.2, 0.4, 0.6, 0.8], EIGHTHS = [0, 1, -1, 2, -2, 3, -3, 4];
 
 /** One way that was tried from a stop to another: its poses, if there are any, since when it is shut or clear, and how the arm goes, straight through or with a rest before it gets there. */
 interface Way {
@@ -89,30 +87,30 @@ export class Planner {
 
   /** Bent over its work where it touches nothing and there is room for it, or as it comes where that is nowhere. */
   begin(load: Load, hasRoom: (stop: Stop) => boolean): Stop {
-    let first: Stop | null = null;
-    for (const stop of this.bent(load)) {
-      if (hasRoom(stop)) return stop;
-      first ??= stop;
+    const others: Stop[] = [];
+    for (const q of bent(this.arm)) {
+      if (!this.isClear([q], load)) continue;
+      const stop = { out: [q], lean: 0 };
+      if (hasRoom(stop) && this.staysClear(stop)) return stop;
+      others.push(stop);
     }
-    return this.asides.find(hasRoom) ?? first ?? { out: [this.arm.ready], lean: 0 };
+    return [...others, ...this.asides].find(hasRoom) ?? others[0] ?? { out: [this.arm.ready], lean: 0 };
+  }
+
+  /** Whether no truck will set down a pallet round it where it waits, which no way would lead out of. */
+  staysClear({ out: poses }: Stop): boolean {
+    const { arm, around: { next } } = this;
+    return !next.length || !arm.touches(poses.at(-1)!, next, arm.grip.max);
   }
 
   /** Where it could go now to make room for somebody. */
   get asides(): readonly Stop[] {
     const { arm, plant: { time } } = this, { stops } = (this.all ??= asides(arm));
-    if (!this.free || time - this.free.since > AGAIN) this.free = { stops: stops.filter(({ out: poses }) => this.isClear(poses, { gap: arm.grip.max })), since: time };
-    return this.free.stops;
-  }
-
-  /** The pose it is bent over its work in where that is clear, turned round and higher and higher. */
-  private *bent(load: Load): Generator<Stop> {
-    const { arm, arm: { ready, chain: { joints: [first] } } } = this;
-    for (const lift of LIFTS) for (const eighth of EIGHTHS) {
-      const q0 = ready[0] + (eighth * WHOLE) / 8, from = [q0, ...ready.slice(1)];
-      if (eighth && (first.type !== 'hinge' || (!first.continuous && (q0 < first.limits[0] || q0 > first.limits[1])))) continue;
-      const [x, y, z] = endOf(arm, from).p, q = lift ? pointed(arm, [x, y, z + lift], null, from) : from;
-      if (q && this.isClear([q], load)) yield { out: [q], lean: 0 };
+    if (!this.free || time - this.free.since > AGAIN) {
+      const clear = stops.filter(({ out: poses }) => this.isClear(poses, { gap: arm.grip.max })), stay = clear.filter((s) => this.staysClear(s));
+      this.free = { stops: stay.length ? stay : clear, since: time };
     }
+    return this.free.stops;
   }
 
   /** The ways to hold a good like this at a spot on an item, to take it or to set it down; none where it can't get there, undefined while that isn't known yet. */

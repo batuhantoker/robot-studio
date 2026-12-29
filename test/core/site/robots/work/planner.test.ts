@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Stop } from '@/core/site/robots/arm/types';
 import { Planner } from '@/core/site/robots/work/planner';
+import { nextOn } from '@/core/site/robots/work/ways';
 import { Plant } from '@/core/site/run/plant';
 import type { Covers } from '@/core/site/surface/finishes';
+import type { Item } from '@/core/site/types';
 import { armAt } from '../../../../support/site/arms';
-import { site } from '../../../../support/site/made';
+import { item, site } from '../../../../support/site/made';
 
 it('goes back the way it came where no other way is any good', () => {
   const arm = armAt({ x: 0, y: 0, yaw: 0 }), planner = new Planner(new Plant(site()), arm), turned = (first: number) => [first, ...arm.ready.slice(1)], round = turned(2);
@@ -29,6 +31,20 @@ it('looks all the way with a tool that works on parts, and at every other pose w
   expect([works[0][0], works.at(-1)![0]]).toEqual([-0.5, 0.5]);
   expect(holds.every(([, to]) => to === undefined)).toBe(true);
   expect(Math.abs(works.length - 2 * holds.length)).toBeLessThan(3);
+});
+
+it('begins and makes room where no truck will set down a full pallet round it', () => {
+  const arm = armAt({ x: 0, y: 0, yaw: 0 }, { up: 0.5, grip: { min: 0, max: 0, takes: 'top', cups: [[0, 0, 0.04]] } }), served = [item('truck-1', 5, 5), item('dock-1', 9)];
+  /** Whether it is in the way of the next one there while this one is empty: where it begins, and where it makes room. */
+  const inWay = (...more: Item[]) => {
+    const plant = new Plant(site(item('pallet-1', 0.75, 0, 0, { load: 'parcel', parcels: 7 }), ...more)), next = nextOn(new Plant(site(...plant.layout.site.items, ...served)).layout, 'pallet-1');
+    for (const good of plant.on('pallet-1')) plant.drop(good);
+    const planner = new Planner(plant, arm), all = [planner.begin({ gap: 0 }, () => true), ...planner.asides];
+    expect([next.length, all.length > 10]).toEqual([56, true]);
+    return all.map(({ out: [q] }) => arm.touches(q, next, 0));
+  };
+  const [none, some] = [inWay(), inWay(...served)];
+  expect([none[0], none.slice(1).includes(true), some.includes(true)]).toEqual([true, true, false]);
 });
 
 describe('a thought that takes many moments', () => {

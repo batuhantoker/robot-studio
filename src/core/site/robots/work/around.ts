@@ -2,11 +2,12 @@
 import { into } from '../../frames';
 import type { Good } from '../../goods';
 import type { Solid } from '../../kind';
-import type { Placed } from '../../layout';
+import type { Layout, Placed } from '../../layout';
 import { boxOf } from '../../run/lay';
 import type { Plant } from '../../run/plant';
 import { solidsNow } from '../../run/shape';
 import type { Arm } from '../arm/types';
+import { nextOn } from './ways';
 
 /** Past its reach (m): the longest good it could hold. */
 const MORE = 0.5;
@@ -17,6 +18,7 @@ export class Around {
   private when = '';
   private things: Solid[] = [];
   private goods = new Map<Good, Solid>();
+  private later: { of: Layout; solids: Solid[] } | null = null;
 
   constructor(private readonly plant: Plant, private readonly arm: Arm, private readonly far: number) {}
 
@@ -29,6 +31,13 @@ export class Around {
   misses(id: string): boolean {
     const [x, y] = this.arm.base.p, solids = this.plant.layout.items.get(id)?.solids.filter((s) => !s.mark) ?? [];
     return solids.every(({ at, size: [l, w] }) => { const p = into(at, { x, y, yaw: 0 }); return Math.hypot(Math.max(Math.abs(p.x) - l / 2, 0), Math.max(Math.abs(p.y) - w / 2, 0)) > OFF * this.far; });
+  }
+
+  /** What will stand there on the next pallets that trucks bring. */
+  get next(): readonly Solid[] {
+    const { layout } = this.plant;
+    if (this.later?.of !== layout) this.later = { of: layout, solids: [...layout.items.keys()].flatMap((id) => nextOn(layout, id)).filter(this.isNear) };
+    return this.later.solids;
   }
 
   /** Its solids without these goods. */
