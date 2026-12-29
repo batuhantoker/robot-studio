@@ -3,13 +3,15 @@ import { CRAFTS } from '../car/crafts/all';
 import type { Layout } from '../layout';
 import type { Mate } from '../run/behaviour';
 import type { Plant } from '../run/plant';
-import type { Wears } from '../surface/tools';
+import { FITS, WELDS, type Wears } from '../surface/tools';
 import type { Spot } from '../types';
 import type { Arm } from './arm/types';
 import type { AtCar, Feet } from './car/at-car';
 import { ByCar } from './car/by-car';
-import { Sprayer } from './car/sprayer';
-import { Welder } from './car/welder';
+import { ByFit } from './car/fit/by-fit';
+import { Fitter } from './car/fit/fitter';
+import { Sprayer } from './car/seams/sprayer';
+import { Welder } from './car/seams/welder';
 import { Brush } from './cover/brush';
 import { Finisher } from './cover/finisher';
 import type { JobSet } from './fields';
@@ -20,25 +22,34 @@ import { Worker } from './work/worker';
 export type AtWork = Worker | Finisher | AtCar;
 
 /** Somebody who does the job of a robot that hasn't come, and needs no arm for it. */
-export type Hand = StandIn | Brush | ByCar;
+export type Hand = StandIn | Brush | ByCar | ByFit;
 
 type OfCars = new (plant: Plant, key: string, set: JobSet, arm: Arm, feet: Feet, mates: () => readonly AtWork[], q?: readonly number[]) => AtCar;
-const AT_CARS: Readonly<Partial<Record<Mate['does'], OfCars>>> = { weld: Welder, paint: Sprayer };
+const AT_CARS: Readonly<Partial<Record<Mate['does'], OfCars>>> = { weld: Welder, paint: Sprayer, fit: Fitter };
 
-export const wornBy = ({ covers, welds }: Arm): Wears | null => covers ?? (welds ? { does: 'weld' } : null);
+export const wornBy = ({ covers, welds, grip }: Arm): Wears | null => covers ?? (welds ? WELDS : grip.takes === 'top' ? FITS : null);
 
 /** What somebody who wears that does to what stands still at an item; null where one has no use for the other. */
 export function doesAt({ items }: Layout, on: unknown, wears: Wears | null): Mate['does'] | null {
   const kind = items.get(String(on))?.kind;
-  if (!wears || !kind || (kind.cars ? !CRAFTS[wears.does] : wears.does === 'weld')) return null;
+  if (!wears || !kind || (kind.cars ? !CRAFTS[wears.does] : !('wide' in wears))) return null;
   return wears.does;
 }
 
+/** Panels only go onto cars, so there is no carrying them elsewhere. */
+const isForCars = ({ items }: Layout, { from, on }: JobSet): boolean => !!(items.get(from)?.kind.panels || items.get(on)?.kind.cars);
+
 /** Null where its tool has nothing to do. */
-function roleOf(layout: Layout, { on }: JobSet, arm: Arm): typeof Worker | typeof Finisher | OfCars | null {
-  const does = doesAt(layout, on, wornBy(arm));
-  if (arm.welds || layout.items.get(on)?.kind.cars) return (does && AT_CARS[does]) ?? null;
+function roleOf(layout: Layout, job: JobSet, arm: Arm): typeof Worker | typeof Finisher | OfCars | null {
+  const does = doesAt(layout, job.on, wornBy(arm));
+  if (arm.welds || isForCars(layout, job)) return (does && AT_CARS[does]) ?? null;
   return arm.covers ? Finisher : Worker;
+}
+
+/** Why it has nothing to do. */
+function lacks({ items }: Layout, { from, on }: JobSet): string {
+  if (!items.get(from)?.kind.panels) return 'Its tool has nothing to do there';
+  return items.get(on)?.kind.cars ? 'Its tool can’t hold panels' : 'Has no car line to put the panels on';
 }
 
 /** Whether its job is still one for the same sort of worker. */
@@ -47,7 +58,7 @@ export const isStill = (one: AtWork, layout: Layout, job: JobSet, arm: Arm): boo
 /** The robot itself, once it has come. `others` are the rest of them that work there, and `feet` where those stand that do the same to cars. A text says why it can't do anything there. */
 export function employed(plant: Plant, key: string, job: JobSet, arm: Arm, others: () => readonly AtWork[], feet: Feet, q?: readonly number[]): AtWork | string {
   const Role = roleOf(plant.layout, job, arm);
-  if (!Role) return 'Its tool has nothing to do there';
+  if (!Role) return lacks(plant.layout, job);
   if (Role === Worker) return new Worker(plant, key, job, arm, () => others().filter((w) => w instanceof Worker), others, q);
   if (Role === Finisher) return new Finisher(plant, key, job, arm, () => others().filter((w) => w instanceof Finisher), others, q);
   return new (Role as OfCars)(plant, key, job, arm, feet, others, q);
@@ -56,8 +67,9 @@ export function employed(plant: Plant, key: string, job: JobSet, arm: Arm, other
 /** Somebody who stands in for it; `brushes` are those who go all over parts as well. */
 export function standIn(plant: Plant, key: string, { at, entry }: { at: Spot; entry?: string }, job: JobSet, wears: Wears | null, feet: Feet, brushes: Brush[]): Hand {
   const does = doesAt(plant.layout, job.on, wears);
+  if (does === 'fit') return new ByFit(plant, key, job, feet);
   if (does && plant.layout.items.get(job.on)!.kind.cars) return new ByCar(plant, key, job, CRAFTS[does]!, feet);
-  if (!does || !wears || !('wide' in wears)) return new StandIn(plant, key, at, job, entry);
+  if (!does || !wears || !('wide' in wears)) return new StandIn(plant, key, at, isForCars(plant.layout, job) ? { ...job, from: '' } : job, entry);
   const brush: Brush = new Brush(plant, key, at, job, wears, () => brushes.filter((b) => b !== brush));
   brushes.push(brush);
   return brush;

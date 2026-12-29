@@ -16,7 +16,8 @@ it('has a job once it takes, loads, puts or works on something, however high it 
 it('takes things from where it can hold them upright, and loads the machines that need that', () => {
   const { from, at, to } = PLACE.fields;
   expect(taken(at.takes)).toEqual(['mill', 'press']);
-  expect(taken(from.takes)).toEqual(taken(to.takes));
+  // Panels only go onto cars.
+  expect(taken(from.takes)).toEqual([...taken(to.takes), 'hangers'].sort());
   expect(taken(from.takes)).toEqual(expect.arrayContaining(['bench', 'belt', 'mill', 'pallet', 'press', 'rack', 'shelf', 'trolley']));
   for (const id of ['lathe', 'fence', 'hall', 'operator']) expect(taken(from.takes)).not.toContain(id);
 });

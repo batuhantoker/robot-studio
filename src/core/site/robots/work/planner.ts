@@ -13,7 +13,8 @@ import { along, backed, joined, round, rounded, swung } from '../arm/path';
 import { lengthOf } from '../arm/ready';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import { endOf, facing, pointed } from '../arm/upright';
-import { type Held, type Load, heldAt, yawOf } from '../moves/held';
+import { type Held, type Load, carriedTo, heldAt, yawOf } from '../moves/held';
+import { barOf, isFree } from '../moves/panel';
 import { Around, OFF } from './around';
 import { type Asides, asides } from './aside';
 import { waysOut } from './ways';
@@ -188,6 +189,7 @@ export class Planner {
     const { arm } = this, solids = this.around.without([...at, held?.good]);
     return poses.every((q, i) => {
       if (!all && i % LOOKS && i < poses.length - 1) return true;
+      if (held?.fixed) return !arm.touches(q, solids, gap, undefined, all ? poses[i + 1] : undefined) && isFree(barOf(carriedTo(arm, q, held.fixed), held.good.size), solids, arm, q);
       const is = held && heldAt(arm, q, held.hold), box = is && boxOf(held.good, { ...is, z: is.z + TOUCH });
       return !arm.touches(q, solids, gap, box ?? undefined, all ? poses[i + 1] : undefined) && !(box && solids.some((s) => overlap(s, box) > TOUCH));
     });

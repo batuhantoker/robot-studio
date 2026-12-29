@@ -1,0 +1,70 @@
+/** Who stands in for a robot that puts panels on until it has come: cars get the same from them, in about the same time, and nothing is on the way when the robot takes over. */
+import { describe, expect, it } from 'vitest';
+import type { Cars } from '@/core/site/car/places/cars';
+import type { Fitter } from '@/core/site/robots/car/fit/fitter';
+import { Plant } from '@/core/site/run/plant';
+import type { Settings, Site } from '@/core/site/types';
+import { staffed } from '../../../../../support/site/arms';
+import { chain, item, site } from '../../../../../support/site/made';
+
+const LEFT = ['door-front-left', 'door-rear-left', 'bonnet'], YAW = -Math.PI / 2;
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'welded' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
+const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, THINGS = [...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' })], JOB = { on: 'carline-1', from: 'hangers-1' };
+
+function alone(set: Settings = JOB): Plant {
+  const plant = new Plant({ ...site(...THINGS), robots: [{ key: 'main', at: FOOT, set }] } as Site);
+  plant.team.wears = () => ({ does: 'fit' });
+  return plant;
+}
+const car = (plant: Plant) => plant.goods.get((plant.memory('carline-1') as Cars).rides.at(-1)?.good ?? '');
+const has = (plant: Plant) => LEFT.filter((what) => car(plant)?.done.includes(what));
+
+/** Seconds from the first car that stands there until so many have all of it. */
+function takes(plant: Plant, cars: number): number {
+  const whole = new Set<string>();
+  let since = 0;
+  while (plant.time < 300) {
+    plant.advance(1 / 30);
+    if ((plant.memory('carline-1') as Cars).stands) since ||= plant.time;
+    if (has(plant).length === 3) whole.add(car(plant)!.id);
+    if (whole.size === cars) return plant.time - since;
+  }
+  return Infinity;
+}
+
+describe('somebody who stands in for a robot that puts panels on', () => {
+  it('puts on the same, in about the same time', () => {
+    const plant = alone();
+    expect(plant.team.crew('carline-1')).toEqual([{ does: 'fit', gets: true, through: 0, clear: true }]);
+    let is = 0;
+    plant.team.standsIn(() => { is = takes(plant, 2); });
+    const real = takes(staffed(THINGS, { at: FOOT, set: JOB, arm: { big: 'cups', up: 0.6 } }), 2);
+    expect(is).toBeGreaterThan(0.75 * real);
+    expect(is).toBeLessThan(1.25 * real);
+  });
+
+  it('has each panel on its hanger or on the car whenever it is done, for the robot to go on', () => {
+    for (const seconds of [20, 34, 41, 52]) {
+      const plant = alone();
+      plant.team.standsIn(() => { for (let t = 0; t < seconds; t++) plant.advance(1); });
+      expect([...plant.goods.values()].filter((g) => g.by || (g.what !== 'car' && g.on !== 'hangers-1'))).toEqual([]);
+      const come = staffed(THINGS, { at: FOOT, set: JOB, arm: { big: 'cups', up: 0.6 } }).team.worker('main') as Fitter, had = has(plant).length;
+      plant.team.seat('main', come.arm);
+      for (let i = 0; i < 60 * 90 && has(plant).length < 3; i++) plant.advance(1 / 60);
+      expect([seconds, had < 3, has(plant)]).toEqual([seconds, true, LEFT]);
+    }
+  });
+
+  it('counts the cars it is through with, and leaves alone what it has no use for', () => {
+    const plant = alone();
+    plant.team.standsIn(() => { for (let t = 0; t < 150; t++) plant.advance(1); });
+    expect(plant.tally.of('main').parts).toBe(2);
+    for (const set of [{ from: 'hangers-1' }, { on: 'carline-1' }, { from: 'hangers-1', to: 'carline-1' }] as Settings[]) {
+      const idle = alone(set), count = () => idle.on('hangers-1').length;
+      idle.advance(1);
+      const had = count();
+      idle.team.standsIn(() => { for (let t = 0; t < 60; t++) idle.advance(1); });
+      expect([count(), idle.tally.of('main').parts, [...idle.goods.values()].some((g) => g.by)]).toEqual([had, 0, false]);
+    }
+  });
+});

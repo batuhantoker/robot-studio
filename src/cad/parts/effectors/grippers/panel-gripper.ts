@@ -12,7 +12,7 @@ import { adapterPlate, extension, opening, stackOpen, toolFrame } from '../mount
 import type { EffectorBuilder } from '../types';
 
 /** Tool sizes: flange to lips, where the cups are and how large, the tubes, and how far a cup stands out with nothing on it and gives way at the most. */
-const LONG = 3.1, ALONG = 2.7, ACROSS = 1.15, CUP = 0.4, TUBE = 0.28, SLACK = 0.1, GIVES = 0.35;
+const LONG = 3.1, ALONG = 2.7, ACROSS = 1, CUP = 0.4, TUBE = 0.28, SLACK = 0.1, GIVES = 0.35;
 /** Where the frame's cross tubes, its rails and what holds the cups begin, and where a cup's spring does and its neck. */
 const TIES = 0.36, RAILS = TIES + TUBE, HOLDERS = RAILS + TUBE, SPRING = 1.2, NECK = 2.42;
 const TIE = [-2.05, -0.7, 0.7, 2.05], END = ACROSS + TUBE / 2, BOX = 1.375;
@@ -74,16 +74,15 @@ export const panelGripper: EffectorBuilder = (o) => {
   adapterPlate(g, mats, s);
   let deep: readonly number[] | undefined;
   const set = (gap: number) => {
-    const on = 1 - Math.min(gap / s, 1);
     feet.forEach(({ cup, spring }, i) => {
-      const out = (1 - on) * SLACK + on * Math.min(Math.max((deep?.[i] ?? 0) / s, -GIVES), GIVES);
+      const out = deep ? Math.min(Math.max(deep[i] / s, -GIVES), SLACK) : Math.min(gap / s, 1) * SLACK;
       cup.position.y = y(NECK + out);
       spring.scale.y = 1 + out / (NECK - 0.18 - SPRING);
     });
     lightUp(lamp, gap <= 0);
   };
   const grip = {
-    min: 0, max: s, rest: s, takes: 'top' as const, cups: spots.map(([x, z]): [number, number, number] => [x * s, z * s, CUP * s]), set,
+    min: 0, max: s, rest: s, takes: 'top' as const, cups: spots.map(([x, z]): [number, number, number] => [x * s, z * s, CUP * s]), gives: (SLACK + GIVES) * s, set,
     follows: (to?: readonly number[]) => void (deep = to),
   };
   set(grip.rest);

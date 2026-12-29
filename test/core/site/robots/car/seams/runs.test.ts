@@ -1,8 +1,8 @@
 /** What an arm can do in one go: the longest run first, and of those as long the ones that turn it the least. */
 import { describe, expect, it } from 'vitest';
 import type { Arm } from '@/core/site/robots/arm/types';
-import type { Holding } from '@/core/site/robots/car/holding';
-import { runsOf } from '@/core/site/robots/car/runs';
+import type { Holding } from '@/core/site/robots/car/seams/holding';
+import { runsOf } from '@/core/site/robots/car/seams/runs';
 
 const joint = { type: 'hinge', limits: [-10, 10] }, slide = { type: 'slide', axis: [0, 0, 1], limits: [-1, 1] };
 /** A slide first, so that there is nothing to turn round to face a place. */

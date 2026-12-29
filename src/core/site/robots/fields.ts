@@ -25,7 +25,7 @@ export const BARE = 'none';
 export const PLACE = {
   fields: {
     tool: { type: 'choice', label: 'Tool', hint: 'What it can do here hangs on that', options: [[BARE, 'None'], ...EFFECTOR_LIST.map(({ kind, label }) => [kind, label] as const)], start: '' },
-    from: place('Takes from'),
+    from: place('Takes from', (kind) => reaches(kind) || !!kind.panels),
     at: place('Loads', (kind) => kind.group === 'machines' && reaches(kind)),
     to: place('Puts on'),
     on: place('Works on', ({ surface, cars }) => !!(surface || cars)),

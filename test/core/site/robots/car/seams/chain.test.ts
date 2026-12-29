@@ -1,8 +1,8 @@
 /** Things done one after the other without backing off, and the way out from each of them. */
 import { describe, expect, it } from 'vitest';
 import type { Arm } from '@/core/site/robots/arm/types';
-import { chained } from '@/core/site/robots/car/chain';
-import type { Held, Holding } from '@/core/site/robots/car/holding';
+import { chained } from '@/core/site/robots/car/seams/chain';
+import type { Held, Holding } from '@/core/site/robots/car/seams/holding';
 
 const I = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] };
 /** Its one joint slides, so that a pose is a place. */

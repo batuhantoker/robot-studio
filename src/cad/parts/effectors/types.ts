@@ -28,7 +28,8 @@ export interface GripControl {
   swings?: boolean;
   /** Where the cups or poles are, from the tool's middle: along the jaw axis and across it, and how far the tool reaches around each (m). */
   cups?: [x: number, z: number, around: number][];
-  /** For cups that give way: how much further than the working end the part lies under each of them (m); nothing for a flat one. Seen from the next `set` on. */
+  /** For cups that give way: from as far as one stands out to where it is pushed in all the way (m), and how much further than the working end the part is under each of them, or nothing for a flat one. Seen from the next `set` on. */
+  gives?: number;
   follows?(deep?: readonly number[]): void;
   /** `across` is for tools with a second pair of fingers at right angles, which can stop at another opening. */
   set(gap: number, across?: number): void;

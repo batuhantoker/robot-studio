@@ -46,7 +46,7 @@ function atWork(s: RobotSession): (Limb & { rig: EffectorRig; limb?: number }) |
 export function handOf(session: RobotSession, at: Transform): Hand | string {
   const on = atWork(session), { collision } = session;
   if (!on) return session.rigs.some((r) => r && r.kind !== 'flange') ? 'Its tool can’t do that' : 'Has no tool to work with';
-  const { chain, home, rig, limb, expand } = on, { grip, run } = rig, wide = weldsOf(rig), covers = coversOf(rig) ?? undefined, isFine = !!(covers || wide), whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
+  const { chain, home, rig, limb, expand } = on, { grip, run } = rig, wide = weldsOf(rig), covers = coversOf(rig) ?? undefined, isFine = !!(covers || wide), stands = isFine || grip?.takes === 'top', whole = (q: readonly number[]) => (expand ? expand([...q]) : [...q]);
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
   const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
   if (!ready) return 'Can’t point its tool straight down';
@@ -54,9 +54,14 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
     if (gap !== undefined) grip?.set(gap);
     if (gap !== undefined && wide) run!.set(1 - gap / wide, 0, Infinity);
   };
+  let others: number[][] | undefined;
   const arm: Arm = {
+    // Only worked out for one that asks.
+    get others() {
+      return stands ? (others ??= othersOf({ chain, tool: rig.tool }, ready, free)) : undefined;
+    },
     chain, tool: rig.tool, base: at, ready,
-    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: wide ?? 0 }, covers, welds: !!wide, others: isFine ? othersOf({ chain, tool: rig.tool }, ready, free) : undefined,
+    grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: wide ?? 0 }, covers, welds: !!wide,
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
     fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
     touches(q, solids, gap, held, to) {

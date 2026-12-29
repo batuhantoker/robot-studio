@@ -12,7 +12,7 @@ export const BY_TURNS = 'turns';
 /** By the last step that is done. */
 const STATES = [
   ['floor', 'Car floor'], ['roof', 'Body, not welded'], ['welded', 'Welded body'], ['tailgate', 'Body with doors'], ['primed', 'Primed body'], ['painted', 'Painted body'],
-  ['window-rear', 'With windscreen'], ['bumper-rear', 'Finished car'], ['checked', 'Checked car'],
+  ['window-rear', 'With windshield'], ['bumper-rear', 'Finished car'], ['checked', 'Checked car'],
 ] as const satisfies readonly (readonly [Step, string])[];
 
 export const carField = (label: string, start: string, none = true): ChoiceField => ({ type: 'choice', label, options: [...(none ? [[NONE, 'None'] as const] : []), ...STATES], start });

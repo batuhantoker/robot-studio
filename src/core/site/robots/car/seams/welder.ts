@@ -1,14 +1,14 @@
 /** A robot with a spot welding gun: it joins the panels of a body, spot by spot. */
-import { SPOT } from '../../../robot/effectors/spot';
-import { WELD } from '../../car/crafts/weld';
-import type { Good } from '../../goods';
-import { AtCar } from './at-car';
-import type { Berth } from './berth';
+import { SPOT } from '../../../../robot/effectors/spot';
+import { WELD } from '../../../car/crafts/weld';
+import type { Good } from '../../../goods';
+import type { Berth } from '../berth';
 import type { Deed } from './chain';
 import type { Holding } from './holding';
+import { Seamer } from './seamer';
 import { Spots } from './spots';
 
-export class Welder extends AtCar {
+export class Welder extends Seamer {
   readonly craft = WELD;
   protected readonly doing = 'Welds the body';
   /** Where the arm was at its last spot, and since when the current has been on there. */

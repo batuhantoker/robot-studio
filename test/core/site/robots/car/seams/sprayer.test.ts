@@ -5,12 +5,12 @@ import type { PlaceMemory } from '@/core/site/car/places/place';
 import { colourOf } from '@/core/site/car/steps';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { Good } from '@/core/site/goods';
-import type { Sprayer } from '@/core/site/robots/car/sprayer';
+import type { Sprayer } from '@/core/site/robots/car/seams/sprayer';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings, Site } from '@/core/site/types';
-import { runs, staffed } from '../../../../support/site/arms';
-import { PAINT } from '../../../../support/site/holder';
-import { chain, site } from '../../../../support/site/made';
+import { runs, staffed } from '../../../../../support/site/arms';
+import { PAINT } from '../../../../../support/site/holder';
+import { chain, site } from '../../../../../support/site/made';
 
 const items = (set: Settings = {}) => chain({ x: -12, y: 0, yaw: 0 }, ['carsin-1', { what: 'primed' }], ['carline-1', { stops: '2', apart: 2, ...set }], ['carsout-1', {}]), X = items().find((i) => i.id === 'carline-1')!.at.x;
 const beside = (side: number) => ({ x: X - 0.2, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };

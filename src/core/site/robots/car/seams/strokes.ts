@@ -1,14 +1,14 @@
 /** How a spray gun is led over a car: square to the sheets all along a stroke or leant a little, and as far off them as its spray is wide there. */
-import { chainFrames } from '../../../chain/kinematics/frames';
-import { matVec } from '../../../math/linear/mat3';
-import { applyTransform, compose, invert } from '../../../math/linear/transform';
-import { type Vec3, add, dot, norm, normalize, scale, sub } from '../../../math/linear/vec';
-import { strokes } from '../../car/crafts/paint';
-import type { Place } from '../../car/panels';
-import type { Finish } from '../../surface/finishes';
-import { aimed, led, pointsAt } from '../arm/aim';
-import type { Arm, Poses } from '../arm/types';
-import type { Berth } from './berth';
+import { chainFrames } from '../../../../chain/kinematics/frames';
+import { matVec } from '../../../../math/linear/mat3';
+import { applyTransform, compose, invert } from '../../../../math/linear/transform';
+import { type Vec3, add, dot, norm, normalize, scale, sub } from '../../../../math/linear/vec';
+import { strokes } from '../../../car/crafts/paint';
+import type { Place } from '../../../car/panels';
+import type { Finish } from '../../../surface/finishes';
+import { aimed, led, pointsAt } from '../../arm/aim';
+import type { Arm, Poses } from '../../arm/types';
+import type { Berth } from '../berth';
 import type { Held, Holding, Out } from './holding';
 
 /** From the end of one stroke the gun goes straight over to the next one when that is no further (m), in at least so many halvings of the way; and so it does along a stroke, from place to place. */

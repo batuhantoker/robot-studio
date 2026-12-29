@@ -1,8 +1,8 @@
 /** All that a robot does to each car that stops at its place: worked out once, bit by bit for the picture to go on meanwhile, and then done to one car after the other. */
-import { apart } from '../arm/path';
-import type { Arm, Leg, Stop } from '../arm/types';
-import type { Planner } from '../work/planner';
-import type { Berth } from './berth';
+import { apart } from '../../arm/path';
+import type { Arm, Leg, Stop } from '../../arm/types';
+import type { Planner } from '../../work/planner';
+import type { Berth } from '../berth';
 import { type Deed, chained } from './chain';
 import type { Held, Holding } from './holding';
 import { runsOf } from './runs';

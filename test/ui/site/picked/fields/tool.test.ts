@@ -31,7 +31,7 @@ describe('the tools', () => {
 });
 
 describe('what a robot can be set to', () => {
-  const shown = (skill: Skill, set = {}): string[] => Object.keys(PLACE.fields).filter((key) => suits(key, skill, set));
+  const shown = (skill: Skill, set = {}, panels = false): string[] => Object.keys(PLACE.fields).filter((key) => suits(key, skill, set, panels));
 
   it('is what its tool is for', () => {
     expect(shown(HOLDS)).toEqual(['from', 'at', 'to', 'stand']);
@@ -42,8 +42,13 @@ describe('what a robot can be set to', () => {
     expect(shown({ ...BARE, stands: false })).toEqual([]);
   });
 
+  it('is a line for cars once it takes panels, which don’t go anywhere else', () => {
+    expect(shown(HOLDS, { from: 'hangers-1' }, true)).toEqual(['from', 'on', 'stand']);
+    expect(shown(HOLDS, { from: 'hangers-1', at: 'mill-1', on: 'carline-1' }, true)).toEqual(['from', 'at', 'on', 'stand']);
+  });
+
   it('is also a job it was given with another tool, so that it can be taken off it', () => {
-    expect(shown(HOLDS, { on: 'holder-1' })).toEqual(['from', 'at', 'to', 'on', 'speed', 'stand']);
+    expect(shown(HOLDS, { on: 'holder-1' })).toEqual(['from', 'at', 'to', 'on', 'stand']);
     expect(shown(SANDS, { to: 'pallet-1' })).toEqual(['from', 'at', 'to', 'on', 'stand']);
   });
 });

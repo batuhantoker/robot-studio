@@ -16,6 +16,8 @@ const IDLE = say('waits', 'Waits for the next car');
 export class ByCar {
   says: Say = IDLE;
   private through = 0;
+  /** The last car it has done something to. */
+  private worked = '';
   private pause = 0;
   /** What it is at. */
   private now: { car: Good; i: number } | null = null;
@@ -29,12 +31,15 @@ export class ByCar {
   step(dt: number): void {
     this.pause -= dt;
     if (this.pause > 0) return;
-    if (this.now) this.craft.did(this.now.car, this.now.i);
+    if (this.now) {
+      this.craft.did(this.now.car, this.now.i);
+      this.worked = this.now.car.id;
+    }
     const { cars, car, i, isLast } = this.look();
     [this.now, this.says, this.pause] = [car && i !== undefined ? { car, i } : null, IDLE, LOOKS];
     if (this.now) [this.says, this.pause] = [say('works', 'Works on the car'), this.craft.time(this.now.i, this.set.speed / 100)];
     else if (car && this.through !== cars!.n) {
-      if (isLast) this.plant.tally.did(this.key);
+      if (isLast && this.worked === car.id) this.plant.tally.did(this.key);
       [this.through, this.pause] = [cars!.n, HOME];
     }
   }

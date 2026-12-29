@@ -6,10 +6,10 @@ import { type Vec3, add, dot, norm, scale, sub } from '@/core/math/linear/vec';
 import { strokes } from '@/core/site/car/crafts/paint';
 import { pointsAt } from '@/core/site/robots/arm/aim';
 import { Berth } from '@/core/site/robots/car/berth';
-import { Strokes } from '@/core/site/robots/car/strokes';
+import { Strokes } from '@/core/site/robots/car/seams/strokes';
 import { finishOf } from '@/core/site/surface/finishes';
-import { bigArm } from '../../../../support/site/car/big';
-import { PAINT } from '../../../../support/site/holder';
+import { bigArm } from '../../../../../support/site/car/big';
+import { PAINT } from '../../../../../support/site/holder';
 
 const arm = bigArm({ x: 0.8, y: 2.5, yaw: -Math.PI / 2 }, 0.8, PAINT), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0]), finish = finishOf(PAINT), led = new Strokes(arm, berth, finish, () => true);
 const back = compose(invert(berth.cars[0]), arm.base), FRONT = strokes().flatMap((s, i) => (s.seam === 'front-left' ? [i] : []));

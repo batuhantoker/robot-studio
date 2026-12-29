@@ -1,7 +1,7 @@
 /** What an arm does one after the other without backing off in between. */
-import { paced } from '../arm/pace';
-import { joined } from '../arm/path';
-import type { Arm, Leg, Poses, Stop } from '../arm/types';
+import { paced } from '../../arm/pace';
+import { joined } from '../../arm/path';
+import type { Arm, Leg, Poses, Stop } from '../../arm/types';
 import type { Held, Holding, Out } from './holding';
 
 /** One thing it does, and where the arm is before and after it: the same for what is done on the spot. */

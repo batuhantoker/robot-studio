@@ -19,6 +19,8 @@ export interface Grip {
   still?: number;
   /** Where the cups or poles are from the tool's middle, along the jaw axis and across it, and how far each reaches (m). */
   cups?: readonly (readonly [x: number, z: number, around: number])[];
+  /** From as far as a cup stands out to where it is pushed in all the way, for those that give (m). */
+  gives?: number;
   /** A magnet holds nothing else. */
   onlySteel?: boolean;
 }

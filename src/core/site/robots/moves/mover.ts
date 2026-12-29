@@ -5,7 +5,7 @@ import type { Plant } from '../../run/plant';
 import type { Arm, Leg, Stop } from '../arm/types';
 import { endOf } from '../arm/upright';
 import { Planner } from '../work/planner';
-import { type Held, type Load, heldAt } from './held';
+import { type Held, type Load, heldAt, ridesAt } from './held';
 
 /** It slows down for somebody in its way within so long (s), when they are that near to where its tool will be in as long again (s, m). */
 const BRAKES = 0.25, SEES = 0.45, AIR = 0.12, TOOL = 0.12;
@@ -32,7 +32,7 @@ export abstract class Mover {
   /** Until it goes on, from how far open its jaws were to how far they will be. */
   protected pause = 0;
   protected jaws: { from: number; to: number; time: number } | null = null;
-  private goal: Stop | null = null;
+  protected goal: Stop | null = null;
   private rate = 1;
   protected then: (() => void) | null = () => this.comes();
 
@@ -137,13 +137,13 @@ export abstract class Mover {
 
   protected carries(): void {
     const { arm, q, held } = this;
-    if (held) held.good.at = heldAt(arm, q, held.hold);
+    if (held) held.good.at = held.fixed ? ridesAt(arm, q, held.fixed) : heldAt(arm, q, held.hold);
   }
 
   /** Whether nobody is where its tool, or what that holds, will be in a moment. */
   private isFree(): boolean {
-    const { arm, plant, held } = this, [x, y, z] = applyTransform(arm.base, endOf(arm, this.ahead(SEES)).p), wide = held ? Math.hypot(held.good.size[0], held.good.size[1]) / 2 : TOOL;
-    if (z - (held?.hold.at[2] ?? 0) > HEADS) return true;
+    const { arm, plant, held } = this, [x, y, z] = applyTransform(arm.base, endOf(arm, this.ahead(SEES)).p), half = held?.fixed ? Math.hypot(...held.good.size) / 2 : 0, wide = half || (held ? Math.hypot(held.good.size[0], held.good.size[1]) / 2 : TOOL);
+    if (z - (half || (held?.hold.at[2] ?? 0)) > HEADS) return true;
     return !plant.bodies().some((b) => plant.layout.items.has(b.id) && Math.hypot(b.x - x, b.y - y) < b.r + wide + AIR);
   }
 }

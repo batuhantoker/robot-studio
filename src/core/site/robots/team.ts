@@ -105,11 +105,11 @@ export class Team {
     }));
   }
 
-  /** Where those stand that do the same as this one to the cars that stop there, whether they have come yet or not. */
+  /** Where those stand that do the same as this one to the cars that stop there, and what they take things from, whether they have come yet or not. */
   private feet = (key: string): Feet => () => {
     const { layout, layout: { site: { robots = [] } } } = this.plant, on = robots.find((r) => r.key === key)?.set?.on;
     const does = (one: string) => { const there = this.workers.get(one); return doesAt(layout, on, there ? wornBy(there.arm) : this.wears(one)); }, some = robots.filter((r) => r.set?.on === on && !this.unfit.has(r.key) && does(r.key) === does(key));
-    return { all: some.map((r) => r.at), me: some.findIndex((r) => r.key === key) };
+    return { all: some.map((r) => r.at), from: some.map((r) => String(r.set?.from ?? '')), me: some.findIndex((r) => r.key === key) };
   };
 
   /** It is steered by hand, its joints at `q`; null once it is let go. */

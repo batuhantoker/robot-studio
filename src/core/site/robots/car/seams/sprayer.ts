@@ -1,17 +1,17 @@
 /** A robot that paints cars: it goes over the body stroke by stroke, and the colour grows behind its gun. */
-import { COLOURS } from '../../car/colours';
-import { PAINT, sprayed } from '../../car/crafts/paint';
-import type { Good } from '../../goods';
-import { type Finish, finishOf } from '../../surface/finishes';
-import { AtCar } from './at-car';
-import type { Berth } from './berth';
+import { COLOURS } from '../../../car/colours';
+import { PAINT, sprayed } from '../../../car/crafts/paint';
+import type { Good } from '../../../goods';
+import { type Finish, finishOf } from '../../../surface/finishes';
+import type { Berth } from '../berth';
 import type { Deed } from './chain';
+import { Seamer } from './seamer';
 import { Strokes } from './strokes';
 
 /** A stroke is only done once the gun is at its end. */
 const ALMOST = 0.999;
 
-export class Sprayer extends AtCar {
+export class Sprayer extends Seamer {
   readonly craft = PAINT;
   protected readonly doing = 'Paints the body';
   /** Whether its gun is on. */

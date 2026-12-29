@@ -11,6 +11,8 @@ import { endOf } from '../arm/upright';
 export interface Held {
   good: Good;
   hold: Hold;
+  /** How a panel is fixed to the arm, whichever way that turns it; other goods stay upright. */
+  fixed?: Transform;
 }
 
 /** What goes along on a way. */
@@ -31,16 +33,21 @@ export function heldAt(arm: Arm, q: readonly number[], { at, turn }: Hold): Pose
   return { ...p, z: z - at[2] };
 }
 
+/** The arm's last link on the stage. */
 const wristOf = ({ base, chain }: Arm, q: readonly number[]): Transform => compose(base, chainFrames(chain, q).tip);
 
-/** How a good that lies at `at` is fixed to the arm. */
-export function fixedTo(arm: Arm, q: readonly number[], { x, y, z, yaw, tilt = 0, roll = 0 }: Pose): Transform {
-  const R = matMul(rodrigues([0, 0, 1], yaw), matMul(rodrigues([0, 1, 0], -tilt), rodrigues([1, 0, 0], roll)));
-  return compose(invert(wristOf(arm, q)), { R, p: [x, y, z] });
-}
+/** The frame of something that lies like that. */
+export const frameOf = ({ x, y, z, yaw, tilt = 0, roll = 0 }: Pose): Transform => ({ R: matMul(rodrigues([0, 0, 1], yaw), matMul(rodrigues([0, 1, 0], -tilt), rodrigues([1, 0, 0], roll))), p: [x, y, z] });
 
-/** Where that is once the arm has moved, whichever way it has turned it. */
+/** How something is fixed to the arm that has its frame there. */
+export const fixedAs = (arm: Arm, q: readonly number[], frame: Transform): Transform => compose(invert(wristOf(arm, q)), frame);
+export const fixedTo = (arm: Arm, q: readonly number[], at: Pose): Transform => fixedAs(arm, q, frameOf(at));
+
+/** Its frame once the arm has moved, whichever way it has turned it. */
+export const carriedTo = (arm: Arm, q: readonly number[], fixed: Transform): Transform => compose(wristOf(arm, q), fixed);
+
+/** Where that is. */
 export function ridesAt(arm: Arm, q: readonly number[], fixed: Transform): Pose {
-  const { R, p: [x, y, z] } = compose(wristOf(arm, q), fixed), [yaw, pitch, roll] = eulerZYX(R);
+  const { R, p: [x, y, z] } = carriedTo(arm, q, fixed), [yaw, pitch, roll] = eulerZYX(R);
   return { x, y, z, yaw, tilt: -pitch, roll };
 }

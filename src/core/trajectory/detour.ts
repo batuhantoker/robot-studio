@@ -4,15 +4,17 @@
  */
 import { rng } from '../math/random/rng';
 
-/** How far a tree grows at a time, and how close the poses looked at on the way are (rad, or m for a slide). */
+/** How far a tree grows at a time, and how close the poses looked at on the way are if nobody says more (rad, or m for a slide). */
 const STRIDE = 0.35, LOOK = 0.02;
-/** Poses looked at before giving up, and tries at a shorter way. */
+/** Poses looked at before giving up if nobody says more, and tries at a shorter way. */
 const MOST = 20000, TIGHTEN = 40;
 
 export interface Space {
   free(q: number[]): boolean;
   /** Range of each joint. */
   ranges: [number, number][];
+  look?: number;
+  most?: number;
 }
 
 /** Yields after each pose looked at, so that a search can be spread over frames. */
@@ -30,8 +32,8 @@ const back = (n: Node): number[][] => {
 };
 
 /** Whether the straight way from `a` to `b` is free after `a`. */
-export function* straight({ free }: Space, a: number[], b: number[]): Search<boolean> {
-  const n = Math.max(1, Math.ceil(gap(a, b) / LOOK));
+export function* straight({ free, look = LOOK }: Space, a: number[], b: number[]): Search<boolean> {
+  const n = Math.max(1, Math.ceil(gap(a, b) / look));
   for (let i = 1; i <= n; i++) {
     if (!free(lerp(a, b, i / n))) return false;
     yield;
@@ -43,7 +45,7 @@ export function* straight({ free }: Space, a: number[], b: number[]): Search<boo
 export function* detour(space: Space, from: number[], to: number[], seed = 1): Search<number[][] | null> {
   if (!space.free(to)) return null;
   let looks = 0;
-  const random = rng(seed), { ranges } = space, counted: Space = { ranges, free: (q) => (looks++, space.free(q)) };
+  const random = rng(seed), { ranges, most = MOST } = space, counted: Space = { ...space, free: (q) => (looks++, space.free(q)) };
 
   /** Grow a tree toward `goal`: its new end, or null when there was no room. */
   function* grow(tree: Node[], goal: number[]): Search<Node | null> {
@@ -56,7 +58,7 @@ export function* detour(space: Space, from: number[], to: number[], seed = 1): S
   }
 
   let [one, other]: Node[][] = [[{ q: from, from: null }], [{ q: to, from: null }]], ahead = true;
-  while (looks < MOST) {
+  while (looks < most) {
     const end = yield* grow(one, ranges.map(([lo, hi]) => lo + random() * (hi - lo)));
     let met = end && (yield* grow(other, end.q));
     while (end && met && met.q !== end.q) met = yield* grow(other, end.q);

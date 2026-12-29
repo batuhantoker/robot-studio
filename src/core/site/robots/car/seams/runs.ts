@@ -1,6 +1,6 @@
 /** What an arm can do of a seam in one go, for each way it can stand and hold its tool. */
-import type { Arm } from '../arm/types';
-import { facing } from '../arm/upright';
+import type { Arm } from '../../arm/types';
+import { facing } from '../../arm/upright';
 import type { Held, Holding } from './holding';
 
 /** Where a joint is this far off in the next pose the arm would have to stand another way, and runs whose joints are no further apart than that are the same (rad). */

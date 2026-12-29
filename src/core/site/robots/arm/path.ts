@@ -84,7 +84,7 @@ export const apart = (a: Stop, b: Stop): number => { const to = b.out.at(-1)!; r
 export const joined = (...parts: Poses[]): Poses => parts.reduce((all, p) => (all.length ? [...all, ...p.slice(1)] : p), []);
 
 /** With its corners rounded: every pose is the middle of those around it, of fewer and fewer towards the ends. */
-export const rounded = (poses: Poses): Poses => poses.map((q, i) => {
-  const w = Math.min(ROUND, i, poses.length - 1 - i);
+export const rounded = (poses: Poses, by = ROUND): Poses => poses.map((q, i) => {
+  const w = Math.min(by, i, poses.length - 1 - i);
   return q.map((_, k) => { let sum = 0; for (let j = i - w; j <= i + w; j++) sum += poses[j][k]; return sum / (2 * w + 1); });
 });

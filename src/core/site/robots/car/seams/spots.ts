@@ -1,11 +1,11 @@
 /** How a gun is held at the spots where a car is welded: an electrode on either side of the sheets, its back past their free edge. */
-import { matVec } from '../../../math/linear/mat3';
-import { applyTransform, compose, invert } from '../../../math/linear/transform';
-import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../math/linear/vec';
-import { weldSpots } from '../../car/joints/spots';
-import { fixed } from '../arm/fixed';
-import type { Arm, Poses } from '../arm/types';
-import type { Berth } from './berth';
+import { matVec } from '../../../../math/linear/mat3';
+import { applyTransform, compose, invert } from '../../../../math/linear/transform';
+import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../../math/linear/vec';
+import { weldSpots } from '../../../car/joints/spots';
+import { fixed } from '../../arm/fixed';
+import type { Arm, Poses } from '../../arm/types';
+import type { Berth } from '../berth';
 import type { Held, Holding, Out } from './holding';
 
 /** The gun may be turned about its electrodes by so much, the best first (rad). */

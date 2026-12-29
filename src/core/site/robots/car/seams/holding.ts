@@ -1,6 +1,6 @@
 /** How an arm holds its tool for one sort of work at a car: at each spot, along each stroke, and from one straight to the next. */
-import type { Vec3 } from '../../../math/linear/vec';
-import type { Poses } from '../arm/types';
+import type { Vec3 } from '../../../../math/linear/vec';
+import type { Poses } from '../../arm/types';
 
 /** One thing that is done to a car, and the poses it is done in, from where it begins to where it ends; a spot has only one. */
 export interface Held {

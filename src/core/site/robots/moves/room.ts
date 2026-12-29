@@ -3,7 +3,8 @@ import { between } from '../../../math/linear/segment';
 import type { Vec3 } from '../../../math/linear/vec';
 import { out } from '../../frames';
 import type { Arm, Bar, Leg } from '../arm/types';
-import { type Held, heldAt } from './held';
+import { type Held, carriedTo, heldAt } from './held';
+import { barOf as panel } from './panel';
 
 /** An arm in one pose, from its foot to what it holds. */
 export type Room = readonly Bar[];
@@ -27,7 +28,8 @@ function barOf(arm: Arm, q: readonly number[], { good: { size: [l, w, h] }, hold
   };
 }
 
-export const roomAt = (arm: Arm, q: readonly number[], held: Held | null): Room => (held ? [...arm.bars(q), barOf(arm, q, held)] : arm.bars(q));
+export const roomAt = (arm: Arm, q: readonly number[], held: Held | null): Room =>
+  (held ? [...arm.bars(q), held.fixed ? panel(carriedTo(arm, q, held.fixed), held.good.size) : barOf(arm, q, held)] : arm.bars(q));
 
 /** Ways with nothing in its hand, each looked at once. */
 const known = new WeakMap<Leg, Room[]>();

@@ -77,6 +77,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
     return [{ part: 'gap', shape: 'box', at: upon(0, -LOOP.r - long / 2), size: [long, BOX.wide + 0.1, BOX.high + 0.05] }];
   },
   grips: ({ set }) => [{ field: 'length', per: 1, at: flat(-set.length - lineOf(set).box, 0, Math.PI), across: 1 }, { field: 'length', per: 1, at: flat(KERB.out), across: 0 }],
+  nests: ({ set }, { what }) => brings(set.brings).filter((is) => is === what).map((is) => hungAt(is, 0)),
   panels: ({ set }) => brings(set.brings).map((what) => ({ what, at: hungAt(what, 0) })),
   stock({ set }) {
     const { panels, pitch, end } = lineOf(set);

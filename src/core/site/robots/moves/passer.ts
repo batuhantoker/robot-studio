@@ -177,7 +177,7 @@ export abstract class Passer extends Neighbour {
     for (; goals.length; goals.shift()) {
       const [goal] = goals;
       if (meets([this.roomIn(goal)], way)) continue;
-      const leg = planner.trip(here, goal, load, { swings: !held, fits: isFree });
+      const leg = planner.trip(here, goal, load, { swings: !held || !!held.fixed, fits: isFree });
       if (leg === undefined) return;
       if (!leg) continue;
       this.asked = this.wish = this.next = null;

@@ -1,7 +1,7 @@
 /** Who stands in at a car line for robots that haven't come yet: they do the same to each car, in about the same time. */
 import { describe, expect, it } from 'vitest';
 import type { Cars } from '@/core/site/car/places/cars';
-import type { Welder } from '@/core/site/robots/car/welder';
+import type { Welder } from '@/core/site/robots/car/seams/welder';
 import { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';
 import { staffed } from '../../../../support/site/arms';

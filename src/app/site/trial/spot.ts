@@ -111,7 +111,7 @@ async function bestOf(all: Generator<Fit, string>, goes: (place: Place, seconds:
 
 /** What it goes all over a part with, and that; null for one with another job. */
 export function overOn(site: Site, key: string, wears: Wears | null): HeldPart | null {
-  return wears && partOn(layout(site), site.robots!.find((r) => r.key === key)!.set?.on);
+  return wears && 'wide' in wears ? partOn(layout(site), site.robots!.find((r) => r.key === key)!.set?.on) : null;
 }
 
 /** `needs` are the same for whatever robot does the job. A text says why there is no place for it. */

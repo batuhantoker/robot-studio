@@ -1,0 +1,69 @@
+/** Puts panels on cars for a robot that hasn't come yet while a stage is run ahead. It takes one off its hanger and has it on the car in the same moment, so that nothing is on the way when the robot comes. */
+import { FIT, PIECES } from '../../../car/crafts/fit';
+import { type Cars, standing } from '../../../car/places/cars';
+import type { Good } from '../../../goods';
+import { say } from '../../../people/jobs/words';
+import type { Mate, Say } from '../../../run/behaviour';
+import type { Plant } from '../../../run/plant';
+import type { JobSet } from '../../fields';
+import type { Feet } from '../at-car';
+import { isShared, piecesOf } from './shares';
+
+/** It looks for something to do so often, and is home again after the last of it (s). */
+const LOOKS = 0.5, HOME = 4;
+const IDLE = say('waits', 'Waits for the next car');
+
+export class ByFit {
+  says: Say = IDLE;
+  private through = 0;
+  /** The last car it has done something to. */
+  private worked = '';
+  private pause = 0;
+  /** What it is at. */
+  private now: { car: Good; i: number } | null = null;
+
+  constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly feet: Feet) {}
+
+  get mate(): Mate {
+    return { does: 'fit', gets: this.pieces.length > 0, through: this.through, clear: true };
+  }
+
+  step(dt: number): void {
+    this.pause -= dt;
+    if (this.pause > 0) return;
+    const { plant, key, set: { from }, now } = this, front = plant.on(from).find((g) => plant.free(g));
+    if (now && front?.what === PIECES[now.i] && plant.take(front, null, key)) {
+      FIT.did(now.car, now.i);
+      this.worked = now.car.id;
+      plant.drop(front);
+      plant.tell(from, 'next');
+    }
+    const { cars, car, wants, isLast } = this.look(), i = wants.find((k) => PIECES[k] === front?.what);
+    [this.now, this.says, this.pause] = [null, IDLE, LOOKS];
+    if (car && i !== undefined && !now) [this.now, this.says, this.pause] = [{ car, i }, say('works', 'Works on the car'), FIT.time(i, 1)];
+    else if (wants.length && !now) plant.tell(from, 'next');
+    else if (car && !wants.length && this.through !== cars!.n) {
+      if (isLast && this.worked === car.id) plant.tally.did(key);
+      [this.through, this.pause] = [cars!.n, HOME];
+    }
+  }
+
+  /** Whether there is something for it to do. */
+  next(): boolean {
+    return this.look().wants.length > 0;
+  }
+
+  ends(): void {}
+
+  private get pieces(): { i: number; stop: number }[] {
+    const { plant: { layout }, key, set: { on, from }, feet } = this;
+    return isShared(layout, from, key) ? [] : piecesOf(layout, on, feet);
+  }
+
+  /** The car that stands there, what it wants of this one, and whether nothing of that falls to a later stop. */
+  private look(): { cars?: Cars; car?: Good; wants: number[]; isLast?: boolean } {
+    const { plant, set: { on }, pieces } = this, cars = plant.memory(on) as Cars | undefined, ride = cars && standing(cars), car = ride && plant.goods.get(ride.good);
+    if (!car) return { cars, wants: [] };
+    return { cars, car, wants: pieces.filter(({ i, stop }) => stop === ride.stop && FIT.wants(car, i)).map(({ i }) => i), isLast: !pieces.some(({ stop }) => stop > ride.stop) };
+  }
+}

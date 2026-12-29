@@ -10,11 +10,11 @@ import { moved } from '@/core/site/edit/change';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { Good } from '@/core/site/goods';
 import { endOf } from '@/core/site/robots/arm/upright';
-import type { Welder } from '@/core/site/robots/car/welder';
+import type { Welder } from '@/core/site/robots/car/seams/welder';
 import type { Plant } from '@/core/site/run/plant';
-import { runs, staffed } from '../../../../support/site/arms';
-import { bigArm } from '../../../../support/site/car/big';
-import { chain, item } from '../../../../support/site/made';
+import { runs, staffed } from '../../../../../support/site/arms';
+import { bigArm } from '../../../../../support/site/car/big';
+import { chain, item } from '../../../../../support/site/made';
 
 const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
 const beside = (side: number, x = X) => ({ x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
