@@ -19,7 +19,7 @@ export const seen = (good: Good, at: Pose): Seen => ({ good, at, half: lengthAlo
 export function beyond(now: Now, port: string, to: 'next' | 'from'): Seen[] {
   // The key is that of `end` in layout.ts, which can't be loaded here: it knows every kind.
   const joint = now.around.layout[to].get(`${now.id}.${port}`);
-  return joint ? now.around.allGoods().filter((g) => g.on === joint.item).map((g) => seen(g, into(now.at, now.around.where(g)))) : [];
+  return joint ? now.around.on(joint.item).map((g) => seen(g, into(now.at, now.around.where(g)))) : [];
 }
 
 /** What comes in next at a port, once it is about to. */

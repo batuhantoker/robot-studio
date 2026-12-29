@@ -14,15 +14,17 @@ export function amount(goods: readonly Pick<Good, 'what'>[]): string {
 export interface Count {
   on: number;
   text: string;
+  /** There is no room for more like them. */
+  full: boolean;
 }
 
-export const noGoods = (): Count => ({ on: 0, text: amount([]) });
+export const noGoods = (): Count => ({ on: 0, text: amount([]), full: false });
 
 /** Count again when goods have gone, or one has been `laid`; `full` says whether there is no room for more like them. */
 export function count(m: Count, goods: readonly Good[], laid?: Good, full?: () => boolean): void {
   if (!laid && m.on === goods.length) return;
-  [m.on, m.text] = [goods.length, amount(goods)];
-  if (goods.length && full?.()) m.text += ', full';
+  m.full = goods.length > 0 && !!full?.();
+  [m.on, m.text] = [goods.length, `${amount(goods)}${m.full ? ', full' : ''}`];
 }
 
 /** Full or empty, it waits: held up is whoever brings or fetches something. */

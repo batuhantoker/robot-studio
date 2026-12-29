@@ -59,7 +59,7 @@ function lingers(now: Now, way: Way, r: Ride, good: Good): boolean {
 function current(now: Now, rides: Ride[], way?: Way): Map<string, Good> {
   const goods = new Map(now.goods().map((g) => [g.id, g]));
   for (let i = rides.length; i--;) {
-    const r = rides[i], taken = way && !goods.has(r.good) ? now.around.allGoods().find((g) => g.id === r.good) : undefined;
+    const r = rides[i], taken = way && !goods.has(r.good) ? now.around.good(r.good) : undefined;
     if (taken && lingers(now, way!, r, taken)) goods.set(r.good, taken);
     else if (!goods.has(r.good)) rides.splice(i, 1);
   }

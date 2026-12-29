@@ -89,10 +89,10 @@ export const pallet: Kind<PalletSet, PalletMemory> = {
       const { m, dt, it: { set } } = now;
       // Whoever has taken it away won't bring another one.
       if (!m.there && !isComing(now.around, now.id)) renew(now);
-      const goods = now.goods(), isDone = !m.there || (set.load === 'none' ? isFull(deckIn(set), goods) : !goods.length);
+      counts(now);
+      const isDone = !m.there || (set.load === 'none' ? m.full : !m.on);
       m.done = isDone ? m.done + dt : 0;
       m.left = isDone && isLeft(now.around.layout, now.id, set.load !== 'none');
-      counts(now);
     },
     laid: counts,
     lay: (now, good, at) => (now.m.there ? lays(deckIn(now.it.set), now.goods(), good, at) : null),

@@ -64,6 +64,12 @@ describe('a light curtain', () => {
     expect(run(plant(0.2), 7)[0]).toBe('Belt is in the light');
   });
 
+  it('sees what lies on the bare floor, and what a robot holds into it from afar', () => {
+    const plant = new Plant(site(curtain({}, 0.7))), good = plant.make('carton', 'curtain-1', upon(0)), there = (by: string | null, x: number) => (plant.move(good, null, by), (good.at = upon(0.5, x)), says(plant).text);
+    plant.robots = [{ id: 'main', x: -6, y: 0, r: 0.3 }];
+    expect([there(null, 0.1), there(null, 1.5), there('main', 0.1), there('main', 1.5)]).toEqual(['Carton is in the light', 'Clear, crossed once', 'Carton is in the light', 'Clear, crossed 2 times']);
+  });
+
   it('sees what someone carries before them, and counts it with them', () => {
     const plant = new Plant(site(curtain(), item('walker-1', -1.5))), good = plant.make('carton', 'walker-1', upon(1, 0.4)), said: string[] = [];
     for (let i = 0; i < 200; i++) {

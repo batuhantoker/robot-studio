@@ -77,7 +77,7 @@ export function allAlong(from: number, to: number, gap: (s: number) => number): 
 export function traffic(now: Now, fork: Fork, lanes: Traffic['lanes'], runs: Run[]): Traffic {
   const goods = new Map(now.goods().map((g) => [g.id, g]));
   for (const r of runs) {
-    const taken = goods.has(r.good) ? undefined : now.around.allGoods().find((g) => g.id === r.good);
+    const taken = goods.has(r.good) ? undefined : now.around.good(r.good);
     if (!taken) continue;
     const place = lieOn(lanes[r.lane], r), at = into(now.at, now.around.where(taken));
     if (Math.abs(at.z - place.z) < TALL && between(taken, place, taken, { ...at, z: place.z }, 0) < 0) goods.set(r.good, taken);

@@ -1,6 +1,6 @@
 /** Tending a machine: taking out what is done, putting in what comes, and starting it. */
-import type { Good } from '../../goods';
 import { into, out } from '../../frames';
+import type { Good } from '../../goods';
 import type { Around, Say } from '../../run/behaviour';
 import type { Spot } from '../../types';
 import { type Work, restsFrom, worksAt } from '../hands/busy';
@@ -81,6 +81,6 @@ export function tends(now: Operator): Say {
   if (no) restsFrom(now);
   waits(now, set.at, set.pace);
   if (no) return say('blocked', no);
-  if (hasFrom && around.says(set.at)?.state === 'waits' && !around.allGoods().some((g) => g.on === set.at)) return say('waits', 'Waits for a part');
+  if (hasFrom && around.says(set.at)?.state === 'waits' && !around.on(set.at).length) return say('waits', 'Waits for a part');
   return hasFrom || hasTo ? say('waits', `Waits for ${name}`) : say('works', `Looks after ${name}`);
 }

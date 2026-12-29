@@ -50,7 +50,7 @@ function free({ way: { length }, count }: Zones, rear: number, by: number): numb
 
 /** Half of what a good takes up of the way, also when somebody has just taken it. */
 function halfOf(now: Now, { good, turn }: Ride): number {
-  const g = now.around.allGoods().find((o) => o.id === good);
+  const g = now.around.good(good);
   return g ? lengthAlong(g, turn) / 2 : 0;
 }
 
@@ -61,22 +61,22 @@ const endOf = (now: Now, { way, port, hold }: Zones, good: Good): number => {
 
 /** Where what was handed on ends by now; null when it was clear of the rollers before. */
 function overEnd(now: Now, { gone }: ZoneMemory, { way }: Zones): ZoneMemory['gone'] {
-  const good = gone && gone.rear < way.length - TINY && now.around.allGoods().find((g) => g.id === gone.good && g.on);
-  if (!good) return null;
+  const good = gone && gone.rear < way.length - TINY && now.around.good(gone.good);
+  if (!good || !good.on) return null;
   const { x, yaw } = into(now.at, now.around.where(good));
   return { good: good.id, rear: x + way.length / 2 - lengthAlong(good, yaw) / 2 };
 }
 
 /** Move everything on by up to `step` metres; returns whether any rollers turned. */
 export function roll(now: Now, m: ZoneMemory, z: Zones, step: number): boolean {
-  const all = new Map(now.around.allGoods().map((g) => [g.id, g])), here = (r: Ride) => all.get(r.good)?.on === now.id;
+  const { around } = now, here = (r: Ride) => around.good(r.good)?.on === now.id;
   const went: (number | undefined)[] = m.ran.map(() => undefined), over = overEnd(now, m, z);
   const turn = (rear: number, front: number, by: number) => went.fill(by, zoneOf(z, rear), zoneTo(z, front) + 1);
   // What the next good has in front of it: where that ends, and how far it has gone in this step.
   let before = over && { rear: over.rear, by: Math.max(0, over.rear - m.gone!.rear) };
   if (before) turn(before.rear, z.way.length, before.by);
-  const first = m.rides.find(here), end = first ? endOf(now, z, all.get(first.good)!) : 0;
-  for (const r of m.rides.filter((o) => all.has(o.good))) {
+  const first = m.rides.find(here), end = first ? endOf(now, z, around.good(first.good)!) : 0;
+  for (const r of m.rides.filter((o) => around.good(o.good))) {
     const half = halfOf(now, r), front = r.s + half, to = before ? free(z, before.rear, before.by) : Infinity;
     // On the same rollers as the one before it, it goes along with that; going already, it may follow it there; standing, it waits.
     const along = before && (front > to + TINY || m.stood[zoneTo(z, front)] < STANDS) ? Math.min(before.by, before.rear - GAP - front) : 0, most = Math.max(to - front, along);

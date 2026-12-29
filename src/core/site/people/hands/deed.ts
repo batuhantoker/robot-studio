@@ -21,7 +21,7 @@ const TRIES = 4, FURTHER = 0.01, ASKS = 1.6;
 /** So long they wait in all for a gap that comes by on a conveyor, and by then they should have got hold of what rides by (s). */
 const GAPS = 10, GETS = 1.5;
 
-const goodOf = (now: Walker, id: string): Good | undefined => now.around.allGoods().find((g) => g.id === id);
+const goodOf = (now: Walker, id: string): Good | undefined => now.around.good(id);
 
 /** On to the next step of it, with the hands at rest. */
 function goOn(deed: Deed, step: Deed['step']): void {

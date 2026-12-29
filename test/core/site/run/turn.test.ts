@@ -88,6 +88,16 @@ describe('someone who carries goods from one item to another', () => {
     expect(me.allGoods()).toEqual([lost]);
   });
 
+  it('finds one good by its id, and those on an item, in a robot’s hand or on the bare floor', () => {
+    const { plant, me, good } = stage(), [held, lies] = [0, 1].map(() => plant.make('box', 'bench-1', at(0, -0.4)));
+    plant.move(held, null, 'main');
+    plant.move(lies, null);
+    expect([me.good(good.id), me.good('box-9')]).toEqual([good, undefined]);
+    expect(['bench-1', 'main', ''].map((who) => me.on(who))).toEqual([[good], [held], [lies]]);
+    for (const gone of [held, lies]) plant.drop(gone);
+    expect([me.good(held.id), me.on('main'), me.on('')]).toEqual([undefined, [], []]);
+  });
+
   it('sees the others where they are now, and robots, but not itself', () => {
     const { plant, me } = stage(), robot = { id: 'main', x: 0, y: 0, r: 0.4 };
     plant.robots = [robot];

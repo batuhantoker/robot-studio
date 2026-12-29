@@ -117,6 +117,10 @@ export interface Around {
   /** Every good there is, also those that can't be taken, and where one of them is. */
   allGoods(): Good[];
   where(good: Good): Pose;
+  /** One of them by its id, for as long as there is one. */
+  good(id: string): Good | undefined;
+  /** What an item carries, or a robot by its key, also what can't be taken; what lies on the bare floor for ''. */
+  on(who: string): readonly Good[];
   says(item: string): Say | null;
   /** What an item remembers, for those who know its kind. */
   memory(item: string): unknown;

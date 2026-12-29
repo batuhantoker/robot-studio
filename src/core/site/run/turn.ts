@@ -1,16 +1,17 @@
-/** One item's turn in a step: what it sees of itself, of its goods and of the rest of the site. */
+/** One item's turn in a step: what it sees of itself and of its goods, and what it does with them. */
 import { into, out, turned } from '../frames';
 import { type Good, type GoodId, type Like, lengthAlong } from '../goods';
-import type { Made, Solid } from '../kind';
+import type { Made } from '../kind';
 import { type Placed, end } from '../layout';
 import type { Stroke } from '../surface/coat';
 import type { Pose, Spot } from '../types';
-import type { Around, Behaviour, Body, Mate, Now, Say } from './behaviour';
+import type { Around, Behaviour, Body, Now } from './behaviour';
 import { SLIP, layAgain, layFlat, rows } from './lay';
 import type { Plant } from './plant';
-import { bodiesOf, solidsNow } from './shape';
+import { bodiesOf } from './shape';
+import { Sight } from './sight';
 
-export class Turn implements Now, Around {
+export class Turn extends Sight implements Now {
   readonly around: Around = this;
   readonly it: Made;
   readonly runs: Behaviour | undefined;
@@ -18,7 +19,8 @@ export class Turn implements Now, Around {
   rounds: readonly Body[];
   private asked = false;
 
-  constructor(private readonly plant: Plant, readonly id: string, readonly placed: Placed, readonly m: unknown) {
+  constructor(plant: Plant, id: string, readonly placed: Placed, readonly m: unknown) {
+    super(plant, id);
     this.it = placed.it;
     this.runs = placed.kind.runs;
     this.rounds = bodiesOf(placed, m);
@@ -34,10 +36,6 @@ export class Turn implements Now, Around {
 
   get time(): number {
     return this.plant.time;
-  }
-
-  get layout() {
-    return this.plant.layout;
   }
 
   chance(): number {
@@ -80,66 +78,6 @@ export class Turn implements Now, Around {
 
   drop(good: Good): void {
     this.plant.drop(good);
-  }
-
-  bodies(): Body[] {
-    return this.plant.bodies().filter((b) => b.id !== this.id);
-  }
-
-  solids(item: string): readonly Solid[] {
-    return solidsNow(this.plant, item);
-  }
-
-  allGoods(): Good[] {
-    return [...this.plant.goods.values()];
-  }
-
-  where(good: Good): Pose {
-    return this.plant.poseOf(good);
-  }
-
-  says(item: string): Say | null {
-    return this.plant.says(item);
-  }
-
-  memory(item: string): unknown {
-    return this.plant.memory(item);
-  }
-
-  offers(item: string): Good[] {
-    return this.plant.on(item).filter((g) => this.plant.free(g));
-  }
-
-  take(good: Good): boolean {
-    return this.plant.take(good, this.id);
-  }
-
-  places(good: Good, item: string): Pose[] {
-    return this.plant.places(good, item);
-  }
-
-  put(good: Good, item: string, at: Pose): boolean {
-    return good.on === this.id && this.plant.put(good, item, at);
-  }
-
-  shift(from: string, to: string): void {
-    for (const good of this.plant.on(from)) if (!good.by) this.plant.move(good, to);
-  }
-
-  tell(item: string, order: string): void {
-    this.plant.tell(item, order);
-  }
-
-  crew(item: string): Mate[] {
-    return this.plant.team.crew(item);
-  }
-
-  comes(item: string): void {
-    this.plant.tally.begun(item);
-  }
-
-  goes(item: string): void {
-    this.plant.tally.finished(item);
   }
 
   /** A tool goes over what it holds, on the stage; false when that does nothing to it. */

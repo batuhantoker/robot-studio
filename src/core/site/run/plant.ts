@@ -108,9 +108,9 @@ export class Plant {
     t?.runs?.told?.(t, order);
   }
 
-  /** The goods an item carries. */
-  on(item: string): Good[] {
-    return [...(this.carried.get(item) ?? [])];
+  /** The goods an item carries, or a robot by its key; those on the bare floor for ''. */
+  on(who: string): Good[] {
+    return [...(this.carried.get(who) ?? [])];
   }
 
   /** Everyone on the floor: people and robots. */
@@ -152,16 +152,17 @@ export class Plant {
   drop(good: Good): void {
     this.tally.gone(good, this.dt > 0);
     this.move(good, null);
+    this.carried.set('', this.on('').filter((g) => g !== good));
     this.goods.delete(good.id);
   }
 
   /** Every change of hands goes through here; the good itself stays where it is on the stage. */
   move(good: Good, on: string | null, by: string | null = null): void {
     this.moves++;
-    const at = this.poseOf(good), to = on ? this.layout.items.get(on) : null;
-    if (on || by) this.tally.passes(good, on, by);
-    if (good.on) this.carried.set(good.on, this.on(good.on).filter((g) => g !== good));
-    if (on) this.carried.set(on, [...this.on(on), good]);
+    const at = this.poseOf(good), to = on ? this.layout.items.get(on) : null, was = good.on ?? good.by ?? '', who = on ?? by ?? '';
+    if (who) this.tally.passes(good, on, by);
+    this.carried.set(was, this.on(was).filter((g) => g !== good));
+    this.carried.set(who, [...this.on(who), good]);
     [good.on, good.by] = [on, by];
     good.at = to ? into(to.item.at, at) : at;
   }

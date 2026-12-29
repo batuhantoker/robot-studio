@@ -3,8 +3,9 @@ import type { Vec3 } from '../../math/linear/vec';
 import { flat, into, out, upon } from '../frames';
 import { typeOf } from '../goods';
 import type { Kind, Solid } from '../kind';
+import type { Layout } from '../layout';
 import type { Now } from '../run/behaviour';
-import type { Pose } from '../types';
+import type { Pose, Spot } from '../types';
 import { type Span, within } from './parts/strip';
 import { nameOf } from './parts/who';
 
@@ -43,34 +44,79 @@ function beamsOf(set: CurtainSet): number[] {
   return Array.from({ length: Math.round((high - low) / APART) }, (_, i) => low + (i + 0.5) * APART);
 }
 
+type Me = Now<CurtainSet, CurtainMemory>;
+/** What is in the light along the line between its posts, and from which height to which. */
+type Cut = readonly [key: string, name: string, span: Span, low: number, high: number];
+
+const lineOf = ({ at, it: { set: { width } } }: Me): Spot => out(at, flat(0, -width / 2, Math.PI / 2));
+
+/** Where a box is in the light, if it is. */
+function cutOf(now: Me, key: string, name: string, { x, y, z, yaw }: Pose, [long, wide, tall]: Vec3): Cut[] {
+  const { width } = now.it.set, { x: dx, y: dy } = into(now.at, flat(x, y)), r = (long + wide) / 2;
+  if (Math.abs(dx) >= r + EDGE || Math.abs(dy) >= r + width / 2) return [];
+  const span = within(lineOf(now), EDGE, { x, y, yaw }, long, wide);
+  return span ? [[key, name, span, z, z + tall]] : [];
+}
+
+/** The light from its post on the right, what stands in it, and whose goods may be in it: that stays so as long as nobody changes the stage. */
+interface Still {
+  line: Spot;
+  beams: readonly number[];
+  cuts: readonly Cut[];
+  near: readonly string[];
+}
+
+/** How far goods stick out over what they are on, and all of a truck lies round its middle (m). */
+const FAR = 3;
+const kept = new WeakMap<Layout, Map<string, Still>>();
+
+const isNear = ({ at, it: { set: { width } } }: Me, x: number, y: number, r: number): boolean => Math.hypot(x - at.x, y - at.y) < width / 2 + r + FAR;
+
+function stillOf(now: Me): Still {
+  const { layout } = now.around, all = kept.get(layout) ?? new Map<string, Still>(), was = all.get(now.id);
+  if (was) return was;
+  const others = [...layout.items].filter(([id, { kind }]) => id !== now.id && kind.group !== 'people');
+  const still: Still = {
+    line: lineOf(now),
+    beams: beamsOf(now.it.set),
+    cuts: others.flatMap(([id, { solids }]) => solids.flatMap((s) => (s.mark ? [] : cutOf(now, id, nameOf(layout, id), s.at, s.size)))),
+    near: ['', ...others.filter(([, { solids }]) => solids.some(({ at, size: [l, w] }) => isNear(now, at.x, at.y, Math.hypot(l, w) / 2))).map(([id]) => id)],
+  };
+  kept.set(layout, all.set(now.id, still));
+  return still;
+}
+
 /** Look what is in the light, and how far each beam gets. What someone in it carries counts with them. */
-function look({ id, m, it: { set }, at, around }: Now<CurtainSet, CurtainMemory>): void {
-  const { width } = set, beams = beamsOf(set), line = out(at, flat(0, -width / 2, Math.PI / 2)), met = new Map<string, string>(), reach = beams.map(() => width);
-  const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw);
-  const cut = (key: string, name: string, span: Span | null, low: number, high: number) => {
-    if (!span || span[1] <= 0 || span[0] >= width) return;
+function look(now: Me): void {
+  const { m, it: { set }, at, around, around: { layout } } = now, { width } = set, { line, beams, cuts, near } = stillOf(now), met = new Map<string, string>(), reach = beams.map(() => width), whose = new Set<string>();
+  const cut = (...[key, name, span, low, high]: Cut) => {
+    if (span[1] <= 0 || span[0] >= width) return;
     beams.forEach((z, i) => {
       if (z < low || z > high) return;
       reach[i] = Math.min(reach[i], Math.max(0, span[0]));
       if (!met.has(key)) met.set(key, name);
     });
   };
-  const box = (key: string, name: string, { x, y, z, yaw }: Pose, [long, wide, tall]: Vec3) => {
-    const dx = x - at.x, dy = y - at.y, r = (long + wide) / 2;
-    if (Math.abs(cos * dx + sin * dy) < r + EDGE && Math.abs(cos * dy - sin * dx) < r + width / 2) cut(key, name, within(line, EDGE, { x, y, yaw }, long, wide), z, z + tall);
-  };
   for (const { id: who, part, x, y, r } of around.bodies()) {
+    const isRobot = !layout.items.has(who);
+    if (!isNear(now, x, y, r) && !isRobot) continue;
+    whose.add(who);
     if (part !== undefined) {
-      if (!part) for (const s of around.solids(who)) box(who, nameOf(around.layout, who), s.at, s.size);
+      if (!part) for (const s of around.solids(who)) for (const c of cutOf(now, who, nameOf(layout, who), s.at, s.size)) cut(...c);
       continue;
     }
-    const p = into(line, flat(x, y)), half = Math.sqrt(Math.max(0, r * r - p.y * p.y)), tall = around.layout.items.get(who)?.solids.find((s) => s.moves)?.size[2];
-    if (half) cut(who, nameOf(around.layout, who), [p.x - half, p.x + half], 0, tall ?? Infinity);
+    const p = into(line, flat(x, y)), half = Math.sqrt(Math.max(0, r * r - p.y * p.y)), tall = layout.items.get(who)?.solids.find((s) => s.moves)?.size[2];
+    if (half) cut(who, nameOf(layout, who), [p.x - half, p.x + half], 0, tall ?? Infinity);
   }
-  for (const [other, { kind, solids }] of around.layout.items) {
-    if (other !== id && kind.group !== 'people') for (const s of solids) if (!s.mark) box(other, nameOf(around.layout, other), s.at, s.size);
+  for (const c of cuts) cut(...c);
+  for (const id of [...near, ...whose]) {
+    const goods = around.on(id), from = goods.length ? into(at, layout.items.get(id)?.item.at ?? flat()) : flat(), cos = Math.cos(from.yaw), sin = Math.sin(from.yaw);
+    for (const good of goods) {
+      const { at: p, size: [long, wide] } = good;
+      if (Math.abs(from.x + cos * p.x - sin * p.y) >= (long + wide) / 2 + EDGE) continue;
+      for (const c of cutOf(now, met.has(id) ? id : good.id, typeOf(good.what).label, around.where(good), good.size)) cut(...c);
+    }
   }
-  for (const good of around.allGoods()) box([good.on, good.by].find((k) => k && met.has(k)) ?? good.id, typeOf(good.what).label, around.where(good), good.size);
   if (met.size && !m.met.length) m.times++;
   m.met = [...met.values()];
   m.reach = reach;
