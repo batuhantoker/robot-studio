@@ -105,9 +105,10 @@ export function standAs(s: StudioState, wanted: readonly Placement[]): Partial<S
   claim((w, r) => r.entryId === w.entry);
   claim((w) => !w.entry);
   for (const [place, r] of found) scene.push(standing(r, place));
-  for (const r of arriving(wanted.filter((w) => !found.has(w)), s.library)) scene.push(scene.some((o) => o.key === r.key) ? { ...r, key: nextKey(scene) } : r);
+  const join = (r: SceneRobot) => scene.push(scene.some((o) => o.key === r.key) ? { ...r, key: nextKey(scene) } : r);
+  arriving(wanted.filter((w) => !found.has(w)), s.library).forEach(join);
   const front = Math.min(...wanted.map((w) => w.at.y)) - 1.5;
-  if (wanted.some((w) => !w.entry)) left.forEach((r, i) => scene.push({ ...r, base: { ...ORIGIN, x: i * SPACING, y: front } }));
+  if (wanted.some((w) => !w.entry)) left.forEach((r, i) => join({ ...r, base: { ...ORIGIN, x: i * SPACING, y: front } }));
   scene.splice(MAX_ROBOTS);
   const lead = scene.find((r) => r.key === s.activeKey) ?? scene[0];
   if (!lead) return {};

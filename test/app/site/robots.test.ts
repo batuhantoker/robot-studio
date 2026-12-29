@@ -40,6 +40,10 @@ describe('the robots of a stage that is opened', () => {
     expect(stands(stage('a', 'b'), [{ key: 'main', at: at(5, 2) }])).toEqual([['main a 5', 'r2 b 0'], 'main']);
     expect(stands(stage('a'), [{ key: 'main', at: at(5) }, { key: 'r2', at: at(6) }])).toEqual([['main a 5'], 'main']);
   });
+
+  it('never share a key: one that waits in front gives its own to one that comes for its place', () => {
+    expect(stands(stage('a', 'b'), [{ key: 'main', at: at(5) }, { key: 'r2', entry: 'c', at: at(6) }])).toEqual([['main a 5', 'r2 c 6', 'r3 b 0'], 'main']);
+  });
 });
 
 describe('robots on the stage that is built', () => {
