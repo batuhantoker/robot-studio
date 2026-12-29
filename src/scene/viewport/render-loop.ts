@@ -90,12 +90,14 @@ export class RenderLoop {
     if (this.offline) return;
     const now = performance.now();
     this.advance((now - this.clock) / 1000);
+    // What robots think meanwhile takes as long in a coarser picture.
+    const besides = performance.now() - now;
     this.source.applyInset((now - this.clock) / 1000);
     this.source.look();
     this.clock = now;
     renderFrame(this.stage, this.post, this.tier, this.source.transparentView());
     const end = performance.now();
-    this.governor.frame(end - this.last);
+    this.governor.frame(end - this.last - besides);
     this.last = end;
   }
 }
