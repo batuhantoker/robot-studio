@@ -1,12 +1,13 @@
 /** Loads library entries into sessions, one per stage placement; a newer load for a placement replaces the older. */
+import { LIMITS } from '../../core/site/saved';
 import type { Catalog } from '../library/catalog';
 import { sessionFromEntry } from '../robots/load/from-entry';
 import type { RobotSession } from '../robots/session';
 import type { LibraryEntry } from '../state/types';
 
-export const MAX_ROBOTS = 4;
-// MuJoCo's heap stops at 2 GB, and compiling a heavy CAD robot peaks about 1.1 GB above what is already held.
-const HELD_BUDGET = 500e6;
+export const MAX_ROBOTS = LIMITS.robots;
+// MuJoCo's heap stops at 2 GB. Robots are compiled in heaps of their own, but Physics and the look out for each other need room too.
+const HELD_BUDGET = 1200e6;
 
 /** Rough MuJoCo heap a session holds: its model, its MjData and the collision checker's own copy. */
 export function heldBytes(s: RobotSession): number {

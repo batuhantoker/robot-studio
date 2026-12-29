@@ -7,7 +7,7 @@ import { PLACE, WEARS } from './robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
-export const LIMITS = { items: 400, robots: 4, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
+export const LIMITS = { items: 400, robots: 16, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const within = (v: unknown): v is number => typeof v === 'number' && Math.abs(v) <= LIMITS.far;

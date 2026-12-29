@@ -133,7 +133,7 @@ account, and runs in any modern browser with WebGL.
     </td>
     <td width="50%" valign="top">
       <img src="docs/media/stage.jpg" alt="A PUMA 560, a UR5e and a KUKA iiwa moving on one stage, each in its own motion, with the On stage panel open">
-      <b>Several robots on one stage.</b> Add up to four, place each by arrows or by
+      <b>Several robots on one stage.</b> Add up to 16, place each by arrows or by
       millimetres and degrees, and click any of them to take control. The others go on with
       their path or motion on the same clock, and everyone stops before two of them touch.
     </td>
@@ -185,7 +185,7 @@ And around them:
 - **Sand, paint and scan.** With a sander, a spray gun or a scanner a robot goes all over a part, in rows set by the width of the tool, square to the surface and at a pace that suits the job. It says early on how much of the part it will get to, and the part shows what has been done. Others can share the part, or sand it before it gets painted.
 - **Which arm to take.** Pick a robot at work and press **Compare arms**: other arms try its job, each where it does it best, and you see what they make an hour, how much of a part they get done and what they cost, with a source for every price. **Best place** finds the best spot for the robot you have.
 - **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
-- **Several robots.** Up to four at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
+- **Several robots.** Up to 16 at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
 

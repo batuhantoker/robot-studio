@@ -3,6 +3,7 @@ import type { Transform } from '../../core/math/linear/transform';
 import { neatSpot } from '../../core/site/edit/snap/grid';
 import { out } from '../../core/site/frames';
 import type { Solid } from '../../core/site/kind';
+import { hasJob } from '../../core/site/robots/fields';
 import { standSolids } from '../../core/site/robots/stand';
 import type { Body } from '../../core/site/run/behaviour';
 import type { Placement, Spot } from '../../core/site/types';
@@ -91,7 +92,8 @@ export function gathered(scene: readonly SceneRobot[], away: readonly Placement[
 
 /**
  * What has to change for the robots to stand as `wanted`. One that is there already stays loaded and only moves; the
- * others go, or come. Places kept for a robot are taken by those there are, in turn; who is left over stands in front.
+ * others go, or come. Places kept for a robot are taken by those there are, in turn. Who is left over goes with the job
+ * they had, and those without one wait in front.
  */
 export function standAs(s: StudioState, wanted: readonly Placement[]): Partial<StudioState> {
   const left = [...s.scene], scene: SceneRobot[] = [], found = new Map<Placement, SceneRobot>();
@@ -108,7 +110,7 @@ export function standAs(s: StudioState, wanted: readonly Placement[]): Partial<S
   const join = (r: SceneRobot) => scene.push(scene.some((o) => o.key === r.key) ? { ...r, key: nextKey(scene) } : r);
   arriving(wanted.filter((w) => !found.has(w)), s.library).forEach(join);
   const front = Math.min(...wanted.map((w) => w.at.y)) - 1.5;
-  if (wanted.some((w) => !w.entry)) left.forEach((r, i) => join({ ...r, base: { ...ORIGIN, x: i * SPACING, y: front } }));
+  if (wanted.some((w) => !w.entry)) left.filter((r) => !hasJob(r.set)).forEach((r, i) => join({ ...r, base: { ...ORIGIN, x: i * SPACING, y: front } }));
   scene.splice(MAX_ROBOTS);
   const lead = scene.find((r) => r.key === s.activeKey) ?? scene[0];
   if (!lead) return {};

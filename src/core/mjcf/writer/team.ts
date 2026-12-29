@@ -27,8 +27,8 @@ export const teamBodies = (robots: BodyShape[][]): TeamBody[] => robots.flatMap(
 
 export function teamMjcf(robots: BodyShape[][]): string {
   const root = node('mujoco', { model: 'team' });
-  // Room to list the shapes that meet when up to four of the densest robots stand in one spot; without it MuJoCo throws.
-  child(root, 'size', { memory: `${Math.max(1, robots.length * (robots.length - 1))}M` });
+  // Room to list the shapes that meet when up to five of the densest robots stand in one spot; without it MuJoCo throws.
+  child(root, 'size', { memory: `${Math.min(24, Math.max(1, robots.length * (robots.length - 1)))}M` });
   // One contact is enough to know that two shapes touch.
   child(child(root, 'option'), 'flag', { multiccd: 'disable' });
   const asset = child(root, 'asset'), world = child(root, 'worldbody');

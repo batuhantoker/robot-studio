@@ -161,13 +161,13 @@ describe('robot loader', () => {
   it('refuses another robot at the cap or past the memory budget', async () => {
     const loader = new RobotLoader(() => null);
     expect(loader.roomForAnother()).toBeNull();
-    for (let i = 0; i < 3; i++) await loaded(loader, `r${i}`, `k${i}`);
+    const many = Math.floor(1200e6 / 180e6) + 1;
+    for (let i = 0; i < many; i++) await loaded(loader, `r${i}`, `k${i}`);
     expect(heldBytes(loader.get('k0')!)).toBe(180e6);
     expect(loader.roomForAnother()).toMatch(/memory/);
-    loader.remove('k2');
-    loader.remove('k1');
+    for (let i = 1; i < many; i++) loader.remove(`k${i}`);
     expect(loader.roomForAnother()).toBeNull();
     for (let i = 1; i < MAX_ROBOTS; i++) await loaded(loader, `s${i}`, `s${i}`);
-    expect(loader.roomForAnother()).toMatch(/up to 4/);
+    expect(loader.roomForAnother()).toBe(`The stage holds up to ${MAX_ROBOTS} robots.`);
   });
 });

@@ -1,5 +1,6 @@
 /** Robots standing in each other: each pair is found once, and MuJoCo outlives running out of room for contacts. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { LIMITS } from '@/core/site/saved';
 import { TeamChecker } from '@/physics/collision/team';
 import { ModelHandle } from '@/physics/model/handle';
 import { arrays } from '@/physics/runtime/arrays';
@@ -32,6 +33,17 @@ describe('a team of spec robots', () => {
       expect(pairs(t)).toEqual(['01', '02', '12']);
       // MuJoCo never ran out: each time it does, it throws.
       expect(t['handle'].model.narena).toBe(room);
+      t.dispose();
+    });
+
+    it('is found for a stage full of robots, all in one spot or two by two', () => {
+      const t = team(LIMITS.robots), all = (at: (r: number) => number) => Array.from({ length: LIMITS.robots }, (_, r) => t.place(r, arm.home, spot(at(r))));
+      all(() => 0);
+      expect(pairs(t)).toHaveLength((LIMITS.robots * (LIMITS.robots - 1)) / 2);
+      all((r) => 3 * (r % 8));
+      expect(t.touching().map(({ a, b }) => b - a)).toEqual(Array(8).fill(8));
+      all((r) => 3 * r);
+      expect(pairs(t)).toEqual([]);
       t.dispose();
     });
 

@@ -41,6 +41,13 @@ describe('the robots of a stage that is opened', () => {
     expect(stands(stage('a'), [{ key: 'main', at: at(5) }, { key: 'r2', at: at(6) }])).toEqual([['main a 5'], 'main']);
   });
 
+  it('go with the job they had when there is no place for them', () => {
+    const there = stage('a', 'b', 'c'), scene = there.scene.map((r, i) => (i ? { ...r, set: { from: 'belt-1' } } : r));
+    expect(stands({ ...there, scene }, [{ key: 'main', entry: 'b', at: at(5) }, { key: 'r2', at: at(6) }])).toEqual([['r2 b 5', 'main a 6'], 'main']);
+    expect(stands({ ...there, scene }, [{ key: 'main', entry: 'b', at: at(5) }])).toEqual([['r2 b 5'], 'r2']);
+    expect(stands({ ...there, scene: [scene[1], scene[0]] }, [{ key: 'main', at: at(6) }])).toEqual([['r2 b 6', 'main a 0'], 'main']);
+  });
+
   it('never share a key: one that waits in front gives its own to one that comes for its place', () => {
     expect(stands(stage('a', 'b'), [{ key: 'main', at: at(5) }, { key: 'r2', entry: 'c', at: at(6) }])).toEqual([['main a 5', 'r2 c 6', 'r3 b 0'], 'main']);
   });

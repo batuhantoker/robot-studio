@@ -52,13 +52,13 @@ describe('the model of a team', () => {
     expect([...xml.matchAll(/ mesh="(m\d+)"/g)].map((x) => x[1] === 'm0')).toEqual([true, true, true, false]);
   });
 
-  it('gets more room for more robots', async () => {
+  it('gets more room for more robots, up to a point', async () => {
     const room = [];
-    for (const n of [1, 2, 4]) {
+    for (const n of [1, 2, 4, 16]) {
       const h = await ModelHandle.fromXml(teamMjcf(Array.from({ length: n }, () => [shape(1)])));
       room.push(h.model.narena / 2 ** 20);
       h.dispose();
     }
-    expect(room).toEqual([1, 2, 12]);
+    expect(room).toEqual([1, 2, 12, 24]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flat } from '@/core/site/frames';
+import { LIMITS } from '@/core/site/saved';
 import { actsOn } from '@/ui/site/picked/acts';
 import { FULL } from '@/ui/site/picked/edits';
 import { deskOf, thing } from '../../../support/site/desk';
@@ -40,7 +41,7 @@ describe('Copy', () => {
     const full = Array.from({ length: FULL }, (_, i) => item(`bollard-${i + 1}`, i % 20, Math.floor(i / 20)));
     expect(copy(full, ['bollard-1'])).toMatchObject({ off: true, title: 'This stage is full: it holds 200 things' });
     expect(copy(full.slice(1), ['bollard-2']).off).toBe(false);
-    expect(copy([], ['main'], ['main', 'r2', 'r3', 'r4'])).toMatchObject({ off: true, title: 'The stage holds up to 4 robots' });
+    expect(copy([], ['main'], ['main', ...Array.from({ length: LIMITS.robots - 1 }, (_, i) => `r${i + 2}`)])).toMatchObject({ off: true, title: `The stage holds up to ${LIMITS.robots} robots` });
     expect(copy([], ['main']).off).toBe(false);
   });
 

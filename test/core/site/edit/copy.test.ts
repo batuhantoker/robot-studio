@@ -3,6 +3,7 @@ import { copied, freed, pasted } from '@/core/site/edit/copy';
 import { FULL, type Robots } from '@/core/site/edit/place';
 import { flat, upon } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
+import { LIMITS } from '@/core/site/saved';
 import type { Item, Site } from '@/core/site/types';
 import { arm, click, clicks } from '../../../support/site/clicks';
 import { clashes, joints, loose } from '../../../support/site/joints';
@@ -57,10 +58,10 @@ describe('a copy', () => {
     expect(copy(full, ['gone-1'])).toEqual({ site: full, ids: [] });
   });
 
-  it('can be another robot, up to four', () => {
+  it('can be another robot, as many as a stage holds', () => {
     let s: Site = { ...site(item('bench-1', 0, 1)), robots: [{ key: 'main', entry: 'ur5e', at: flat(0, 0, 0.5) }] };
     const standing = (): Robots => new Map(s.robots!.map(({ key, at }) => [key, { at, solids: [{ part: 'base', shape: 'drum', at: upon(0, at.x, at.y), size: [0.5, 0.5, 0.5] }] }]));
-    for (const key of ['r2', 'r3', 'r4']) {
+    for (const key of Array.from({ length: LIMITS.robots - 1 }, (_, i) => `r${i + 2}`)) {
       const { site: after, ids } = copy(s, ['main'], standing());
       expect([ids, after.robots!.at(-1)]).toEqual([[key], { key, entry: 'ur5e', at: expect.objectContaining({ yaw: 0.5 }) }]);
       s = after;

@@ -35,7 +35,7 @@ describe('a stage that somebody wrote', () => {
     ['names a robot’s place in another way', { robots: { R2: { ...here, robot: 'ur5e' } } }, '“R2” can’t be the name of a robot’s place. It is a few small letters and a number, as in r2.'],
     ['gives a robot two tools', { robots: { main: { ...here, robot: 'build=a.b.suction', tool: 'suction' } } }, 'main: a robot built from parts has its tool in "robot", so it takes no "tool".'],
     ['lifts a robot too high', { robots: { main: { ...here, robot: 'ur5e', stand: 3 } } }, 'main: stand goes from 0 to 1.2 m, not 3.'],
-    ['has five robots', { robots: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`r${n}`, { ...here, robot: 'ur5e' }])) }, 'A stage holds up to 4 robots, not 5.'],
+    ['has more robots than a stage holds', { robots: Object.fromEntries(Array.from({ length: 17 }, (_, n) => [`r${n + 1}`, { ...here, robot: 'ur5e' }])) }, 'A stage holds up to 16 robots, not 17.'],
     ['has more than a stage holds', { things: Object.fromEntries(Array.from({ length: 401 }, (_, i) => [`bollard-${i + 1}`, here])) }, 'A stage holds up to 400 things, and 1000 m of paths.'],
   ])('is told when it %s', (_, file, wrong) => {
     expect(siteFrom(file).wrong).toEqual([wrong]);
