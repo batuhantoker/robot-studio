@@ -14,8 +14,8 @@ const PANES = { many: 3, every: 1.55, wide: 1.2, high: 0.75, from: 1.05 };
 /** The plate with its name (m). */
 const PLATE = { wide: 1.7, high: 0.36, from: 2.3 };
 
-/** White on the colour of the box, as wide as the plate. */
-function plate(group: THREE.Group, words: string, color: string): void {
+/** White on the colour of the box, on both of its sides, so far from its middle. */
+export function plate(group: THREE.Group, words: string, color: string, x = 0, y = wide / 2): void {
   const m = once(`name plate ${words}`, () => new THREE.MeshStandardMaterial({ roughness: 0.5, map: picture(`name plate ${words}`, 1020, 216, (g) => {
     g.fillStyle = color;
     g.fillRect(0, 0, 1020, 216);
@@ -27,9 +27,9 @@ function plate(group: THREE.Group, words: string, color: string): void {
   }) }));
   for (const s of [1, -1]) {
     const o = new THREE.Mesh(new THREE.PlaneGeometry(PLATE.wide, PLATE.high).rotateX(Math.PI / 2).rotateZ(s > 0 ? Math.PI : 0), m);
-    o.position.set(0, s * (wide / 2 + 0.013), PLATE.from + PLATE.high / 2);
+    o.position.set(x, s * (y + 0.013), PLATE.from + PLATE.high / 2);
     o.receiveShadow = true;
-    block(group, [PLATE.wide + 0.03, 0.012, PLATE.high + 0.03], PAINT.trim(), 0, s * (wide / 2 + 0.006), PLATE.from - 0.015);
+    block(group, [PLATE.wide + 0.03, 0.012, PLATE.high + 0.03], PAINT.trim(), x, s * (y + 0.006), PLATE.from - 0.015);
     group.add(o);
   }
 }

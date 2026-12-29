@@ -1,4 +1,5 @@
 /** The conveyors, in the order they are offered. */
+import { hangers } from '../car/hangers/conveyor';
 import { carsIn, carsOut } from '../car/places/ends';
 import { place } from '../car/places/place';
 import type { Kind } from '../kind';
@@ -10,4 +11,4 @@ import { rollers } from './rollers';
 import { slope } from './slope';
 import { split } from './split';
 
-export const BELTS: readonly Kind[] = [belt, rollers, curve, slope, merge, split, infeed, outfeed, place, carsIn, carsOut];
+export const BELTS: readonly Kind[] = [belt, rollers, curve, slope, merge, split, infeed, outfeed, place, carsIn, carsOut, hangers];

@@ -1,5 +1,6 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
+import type { PanelId } from './car/panels';
 import type { Good, GoodId } from './goods';
 import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
@@ -153,6 +154,8 @@ export interface Kind<S extends Settings = any, M = any> {
   surface?(it: Made<S>): Patch;
   /** Where cars stop on it for robots to work on them, each as far along its x as the middle of a car is then; what it remembers are `Cars`. */
   cars?(it: Made<S>): readonly number[];
+  /** Panels that it holds out by turns for robots that put them on cars, each as it hangs there then; it goes on when it is told 'next'. */
+  panels?(it: Made<S>): readonly { what: PanelId; at: Pose }[];
   /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
   stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[] }[];
   /** Without it the item only stands there. */

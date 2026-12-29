@@ -44,7 +44,7 @@ export function taskObject(kind: EffectorKind, s: number, grip: GripRange): Task
   }
   if (kind === 'panel_gripper') {
     const h = 0.12 * s;
-    return { kind: 'plate', label: 'Steel sheet', size: [6.6 * s, 3.9 * s, h], hold: grip.min, open: grip.max, graspZ: h };
+    return { kind: 'plate', label: 'Steel sheet', size: [6.6 * s, 3.5 * s, h], hold: grip.min, open: grip.max, graspZ: h };
   }
   if (kind === 'magnet') {
     const h = 0.32 * s;

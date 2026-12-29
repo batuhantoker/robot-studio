@@ -12,7 +12,7 @@ import { adapterPlate, extension, opening, stackOpen, toolFrame } from '../mount
 import type { EffectorBuilder } from '../types';
 
 /** Tool sizes: flange to lips, where the cups are and how large, the tubes, and how far a cup stands out with nothing on it and gives way at the most. */
-const LONG = 3.1, ALONG = 2.7, ACROSS = 1.35, CUP = 0.4, TUBE = 0.28, SLACK = 0.1, GIVES = 0.35;
+const LONG = 3.1, ALONG = 2.7, ACROSS = 1.15, CUP = 0.4, TUBE = 0.28, SLACK = 0.1, GIVES = 0.35;
 /** Where the frame's cross tubes, its rails and what holds the cups begin, and where a cup's spring does and its neck. */
 const TIES = 0.36, RAILS = TIES + TUBE, HOLDERS = RAILS + TUBE, SPRING = 1.2, NECK = 2.42;
 const TIE = [-2.05, -0.7, 0.7, 2.05], END = ACROSS + TUBE / 2, BOX = 1.375;
@@ -36,7 +36,7 @@ export const panelGripper: EffectorBuilder = (o) => {
   const ends = TIE.flatMap((x) => [-1, 1].map((k): [number, number] => [x, k]));
   const hose = (x: number, k: number) => {
     const from = Math.sign(x || 1) * BOX, near = Math.sign(x - from) * 0.3;
-    const line = [[from, 0.42, 0.55 * k], [from, 0.62, 0.72 * k], [from + near, 0.98, 0.82 * k], [x - near, 1.04, 0.84 * k], [x - near / 4, 1.06, 0.98 * k], [x, 1.06, (ACROSS - 0.2) * k]];
+    const line = [[from, 0.42, 0.52 * k], [from, 0.62, 0.62 * k], [from + near, 0.98, 0.66 * k], [x - near, 1.04, 0.66 * k], [x - near / 4, 1.06, 0.8 * k], [x, 1.06, (ACROSS - 0.2) * k]];
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.map(([u, v, w]) => v3(u, v, w)), false, 'centripetal'), 28, 0.055 * s, 8);
   };
   const lamp = statusLight(mats, s, new THREE.Vector3(BOX, 0.42 + down, 0.61), 0.36, at(tieOpen));

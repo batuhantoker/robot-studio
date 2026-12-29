@@ -41,7 +41,7 @@ export const PANELS = {
   'door-rear-left': doorRear,
   'door-rear-right': right(doorRear, 'Rear right door'),
   bonnet: { label: 'Bonnet', mass: 13, steel: true, size: [1.037, 1.425, 0.255], at: [1.409, 0, 0.594], hold: on(above(1.42, 0)) },
-  tailgate: { label: 'Tailgate', mass: 14, steel: true, size: [0.523, 1.329, 0.741], at: [-1.721, 0, 0.492], hold: on(behind(0, 0.76)) },
+  tailgate: { label: 'Tailgate', mass: 14, steel: true, size: [0.523, 1.329, 0.741], at: [-1.721, 0, 0.492], hold: on(behind(0, 0.69)) },
   windscreen: { label: 'Windscreen', mass: 13, size: [0.817, 1.428, 0.427], at: [0.616, 0, 0.795], hold: on(above(0.62, 0)) },
   'window-rear': { label: 'Rear window', mass: 6, size: [0.322, 1.202, 0.272], at: [-1.724, 0, 0.866], hold: on(behind(0, 1)) },
   'windows-left': windows,

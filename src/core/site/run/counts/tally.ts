@@ -1,4 +1,5 @@
 /** Counts how a site runs: what came in and went out, what left each thing, and what each did with its time. */
+import { isPanel } from '../../car/steps';
 import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
 import { hasJob } from '../../robots/fields';
@@ -126,9 +127,9 @@ export class Tally {
     if (on) this.down.mark(k);
   }
 
-  /** A good is new on the site. */
+  /** A good is new on the site. Panels are only parts of what goes through it. */
   made(good: Good): void {
-    if (good.on) this.comes(good, good.on);
+    if (good.on && !isPanel(good.what)) this.comes(good, good.on);
   }
 
   /** A part has come to what holds it while it is worked on; and is done with there. */
@@ -167,7 +168,7 @@ export class Tally {
     const { id, on } = good, by = this.way.by(id), bad = isBad(good);
     if (!on) return;
     // It lay there from the start.
-    if (!by && !bad) return this.comes(good, on);
+    if (!by && !bad) return isPanel(good.what) ? this.passed(good, on) : this.comes(good, on);
     if (by !== on) this.passed(good, on);
     if (by && bad) {
       this.turned++;
