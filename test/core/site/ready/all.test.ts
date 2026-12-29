@@ -12,6 +12,8 @@ import { wornOn } from '../../../support/site/holder';
 
 /** The least that has gone out by then. */
 const OUT: Record<string, number> = { cars: 9, parcels: 560, machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
+/** The largest takes 12 s on a fast computer with nothing else to do (ms). */
+const LONG = 180_000;
 /** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */
 const PATIENT = 20;
 
@@ -46,7 +48,7 @@ describe.each(READY.map((r) => [r.id, r] as const))('the ready-made stage %s', (
     });
     expect([...said]).toEqual([]);
     expect(plant.tally.went).toBeGreaterThanOrEqual(OUT[id]);
-  });
+  }, LONG);
 
   it('is only itself for as long as nobody changes it', () => {
     const site = siteOf(ready, 'mine', 'Mine'), { items } = site, turned = { ...site, robots: site.robots!.slice(0, 2).map((r) => ({ ...r, entry: 'cad:ur5e', at: { ...r.at, yaw: r.at.yaw + Math.PI } })) };
