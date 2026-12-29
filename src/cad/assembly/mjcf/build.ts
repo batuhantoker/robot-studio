@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { ChainFrames } from '../../../core/chain/model/types';
 import type { ModelChain } from '../../../physics/extract/chain/from-model';
 import type { BodyInfo } from '../../../physics/extract/bodies';
-import { readGeoms, readMesh, visibleGeom } from '../../../physics/extract/geoms';
+import { meshIn, readGeoms, visibleGeom } from '../../../physics/extract/geoms';
 import { ALONE, type ModelRobot, ownName, ownersOf } from '../../../physics/model/attached';
 import type { ModelHandle } from '../../../physics/model/handle';
 import { OBJ, state } from '../../../physics/runtime/arrays';
@@ -128,7 +128,7 @@ export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: Mod
     modules,
     indicators: [],
     floorZ: 0,
-    drawn: drawnParts(groups.map((group, body) => ({ group, body })), new Map([...cache].map(([id, g]) => [g, () => readMesh(h, id)]))),
+    drawn: drawnParts(groups.map((group, body) => ({ group, body })), new Map([...cache].map(([id, g]) => [g, () => meshIn(h, id)]))),
     update,
     dispose() {
       cache.forEach((g) => g.dispose());

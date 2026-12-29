@@ -8,6 +8,7 @@ import type { Chain } from '../../core/chain/model/types';
 import { cover } from '../../core/collision/pieces/cover';
 import { type MeshData, type PlacedMesh, type Surface, join } from '../../core/collision/pieces/surface';
 import type { BodyShape } from '../../core/collision/shape';
+import { Digest } from '../../core/math/random/digest';
 import { matrixOf, transformOf } from '../common/orient';
 import { partOf } from '../common/part';
 import { swept } from '../parts/wheels/swept';
@@ -50,7 +51,8 @@ function copies(mesh: THREE.Mesh, at: THREE.Matrix4): number[][] {
   });
 }
 
-const surfaceOf = (parts: DrawnPart[]): Surface => join(parts.map(({ mesh, places }) => ({ mesh: mesh(), places })));
+const meshesOf = (parts: DrawnPart[]): PlacedMesh[] => parts.map(({ mesh, places }) => ({ mesh: mesh(), places }));
+const surfaceOf = (parts: DrawnPart[]): Surface => join(meshesOf(parts));
 
 /** All solids in these groups. `sources` holds leaner copies of some geometries, to be read in their stead. */
 export function drawnParts(carriers: Carrier[], sources = new Map<THREE.BufferGeometry, () => MeshData>()): DrawnPart[] {
@@ -75,6 +77,25 @@ export function drawnParts(carriers: Carrier[], sources = new Map<THREE.BufferGe
   });
 }
 
+/** So many kinds of robots are kept in mind, those that came last. */
+const KINDS = 24;
+const known = new Map<string, Float32Array[][]>();
+
+/** What covers each of these, worked out once for all robots that are drawn alike. */
+function covered(all: PlacedMesh[][]): Float32Array[][] {
+  const digest = new Digest();
+  for (const some of all) for (const { mesh: { vertices, faces }, places } of some) {
+    digest.add([some.length, places.length, faces ? 1 : 0]).keep(vertices);
+    if (faces) digest.keep(faces);
+    for (const at of places) digest.add(at);
+  }
+  const key = digest.text, pieces = known.get(key) ?? cover(all.map(join));
+  known.delete(key);
+  known.set(key, pieces);
+  if (known.size > KINDS) known.delete([...known.keys()][0]);
+  return pieces;
+}
+
 /** Convex shapes that cover the parts, each with the name `label` has for its module. */
 export function bodyShapes(parts: DrawnPart[], label: (module: string) => string): BodyShape[] {
   const groups: DrawnPart[][] = [];
@@ -83,6 +104,6 @@ export function bodyShapes(parts: DrawnPart[], label: (module: string) => string
     if (own) own.push(p);
     else groups.push([p]);
   }
-  const pieces = cover(groups.map(surfaceOf));
+  const pieces = covered(groups.map(meshesOf));
   return groups.flatMap(([{ body, on, module }], i) => pieces[i].map((points) => ({ part: label(module), body, on, points })));
 }

@@ -31,6 +31,33 @@ describe('a check that fails', () => {
   });
 });
 
+describe('robots that come one after the other', () => {
+  it('are looked after together once the last of them is there, and those that were there all the while', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {}), [a, b, c, d] = ['a', 'b', 'c', 'd'].map((key) => stand(key, robot(), 0));
+    let isComing = true;
+    const stage = new StageCheck(() => identityTransform(), () => {}, () => isComing), place = vi.fn(), team = { place, touching: () => [{ a: 0, b: 1, dist: 0 }], dispose: vi.fn() };
+    stage['robots'] = [a, b].map((r) => r.session);
+    stage['team'] = team as never;
+    // The third stands in front of them in the list, and still the two that touch are named right.
+    expect(stage.meetings([c, a, b, d]).map((m) => [m.a, m.b])).toEqual([['a', 'b']]);
+    expect([place.mock.calls.length, team.dispose.mock.calls.length]).toEqual([2, 0]);
+    isComing = false;
+    stage.meetings([c, a, b, d]);
+    expect([team.dispose.mock.calls.length, stage['robots'].length]).toEqual([1, 4]);
+    error.mockRestore();
+  });
+
+  it('are looked after anew as soon as one of them has gone, whoever else comes', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {}), [a, b, c] = ['a', 'b', 'c'].map((key) => stand(key, robot(), 0)), dispose = vi.fn();
+    const stage = new StageCheck(() => identityTransform(), () => {}, () => true);
+    stage['robots'] = [a, b].map((r) => r.session);
+    stage['team'] = { place() {}, touching: () => [], dispose } as never;
+    stage.meetings([a, c]);
+    expect([dispose.mock.calls.length, stage['robots']]).toEqual([1, [a.session, c.session]]);
+    error.mockRestore();
+  });
+});
+
 describe('where a robot stands', () => {
   it('is on its feet by its own pose, not as it was drawn, unless it is bolted down or a clip carries it', () => {
     const stage = new StageCheck(() => identityTransform()), place = vi.fn();

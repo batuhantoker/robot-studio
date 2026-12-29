@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { partOf } from '../../../cad/common/part';
 import { ROW, canTell, inked, painted, tell } from './paint';
-import { type Welded, numbered, together, weld } from './weld';
+import { type Piece, type Shape, borrowed, returned } from './shapes';
+import { numbered } from './weld';
 
 interface Part {
   mesh: THREE.Mesh;
@@ -11,11 +12,6 @@ interface Part {
   /** The ball round it in its own frame, and the middle of that where it is now. */
   ball: THREE.Sphere;
   middle: THREE.Vector3;
-}
-
-interface Piece {
-  part: number;
-  of: Welded;
 }
 
 const size = new THREE.Vector3(), back = new THREE.Matrix4(), place = new THREE.Matrix4(), box = new THREE.Box3(), paint: number[] = [];
@@ -39,7 +35,8 @@ export class Whole extends THREE.Group {
   private readonly parts: Part[] = [];
   /** Each where the robot's own is. */
   private readonly alone: { from: THREE.Mesh; copy: THREE.Mesh }[] = [];
-  private readonly shapes: THREE.BufferGeometry[] = [];
+  private readonly shapes: Shape[] = [];
+  private edges: THREE.BufferGeometry | null = null;
   /** Where each part is, and after that how each is painted. */
   private readonly rows: Float32Array;
   private readonly table: THREE.DataTexture;
@@ -63,9 +60,9 @@ export class Whole extends THREE.Group {
     this.table = new THREE.DataTexture(this.rows, ROW / 4, this.rows.length / ROW, THREE.RGBAFormat, THREE.FloatType);
     // What the renderer asks of the bones of a skin, which these are to it.
     const skin = { isSkinnedMesh: true, skeleton: { boneTexture: this.table, update() {} }, bindMatrix: new THREE.Matrix4(), bindMatrixInverse: new THREE.Matrix4(), boundingSphere: this.ball, raycast() {} };
-    const show = (o: THREE.Mesh | THREE.LineSegments) => (this.shapes.push(o.geometry), this.add(Object.assign(o, skin)));
-    for (const { first: { material, castShadow, receiveShadow }, pieces } of like.values()) show(Object.assign(new THREE.Mesh(together(pieces), painted(material as THREE.Material)), { castShadow, receiveShadow }));
-    if (ink.length) show(new THREE.LineSegments(this.edges(ink), inked(ink[0].line.material as THREE.LineBasicMaterial)));
+    const show = (o: THREE.Mesh | THREE.LineSegments) => this.add(Object.assign(o, skin));
+    for (const { first: { material, castShadow, receiveShadow }, pieces } of like.values()) show(Object.assign(new THREE.Mesh(this.shaped(pieces), painted(material as THREE.Material)), { castShadow, receiveShadow }));
+    if (ink.length) show(new THREE.LineSegments(this.edges = this.edged(ink), inked(ink[0].line.material as THREE.LineBasicMaterial)));
   }
 
   /** The renderer goes through a scene in order: where the robot's own meshes are is known by now if it hangs before this. */
@@ -76,23 +73,34 @@ export class Whole extends THREE.Group {
 
   dispose(): void {
     this.removeFromParent();
-    this.shapes.forEach((s) => s.dispose());
+    this.shapes.forEach(returned);
+    this.edges?.dispose();
     this.table.dispose();
     for (const { copy } of this.alone) (copy as Partial<THREE.InstancedMesh>).dispose?.();
   }
 
   /** A mesh becomes a part, however many times it is there. */
   private join(mesh: THREE.Mesh): Piece[] {
-    const { instanceMatrix: places, count = 1 } = mesh as THREE.InstancedMesh, own = sizeOf(mesh.matrixWorld), round = new THREE.Box3(), part = this.parts.length;
+    const { geometry: shape, instanceMatrix: places, count = 1 } = mesh as THREE.InstancedMesh, own = sizeOf(mesh.matrixWorld), part = this.parts.length;
     const pieces = Array.from({ length: count }, (_, i): Piece => {
-      const by = own?.clone() ?? new THREE.Matrix4(), of = weld(mesh.geometry, places ? by.multiply(place.fromArray(places.array, 16 * i)) : by);
-      round.union(box.setFromArray(of.place as unknown as number[]));
-      return { part, of };
+      const by = own?.clone() ?? new THREE.Matrix4();
+      return { part, shape, by: places ? by.multiply(place.fromArray(places.array, 16 * i)) : by };
     });
-    this.parts.push({ mesh, undo: own?.invert() ?? null, ball: round.getBoundingSphere(new THREE.Sphere()), middle: new THREE.Vector3() });
+    this.parts.push({ mesh, undo: own?.invert() ?? null, ball: new THREE.Sphere(), middle: new THREE.Vector3() });
     // The graphics card has no use for its own shape, and gets it again once the robot is in control.
-    mesh.geometry.dispose();
+    shape.dispose();
     return pieces;
+  }
+
+  /** All copies of a mesh follow one behind the other. */
+  private shaped(pieces: readonly Piece[]): THREE.BufferGeometry {
+    const shape = borrowed(pieces);
+    this.shapes.push(shape);
+    pieces.forEach(({ part }, i) => {
+      if (part !== pieces[i - 1]?.part) box.makeEmpty();
+      box.union(shape.boxes[i]).getBoundingSphere(this.parts[part].ball);
+    });
+    return shape.all;
   }
 
   private byItself(from: THREE.Mesh): void {
@@ -104,7 +112,7 @@ export class Whole extends THREE.Group {
   }
 
   /** The lines along the edges of parts. */
-  private edges(ink: readonly { part: number; line: THREE.LineSegments }[]): THREE.BufferGeometry {
+  private edged(ink: readonly { part: number; line: THREE.LineSegments }[]): THREE.BufferGeometry {
     const each = ink.map(({ part, line: { geometry } }) => {
       const { undo } = this.parts[part], { position } = (undo ? geometry.clone().applyMatrix4(undo.clone().invert()) : geometry).attributes;
       return { part, array: position.array, corners: position.count };

@@ -56,6 +56,25 @@ describe('the parts that count as drawn on a body', () => {
   });
 });
 
+describe('robots of a kind', () => {
+  const arm = (size = 1) => drawnParts([1, 2].map((body) => ({ group: new THREE.Group().add(box(size), box(0.5)), body, place: new THREE.Matrix4().makeTranslation(0, 0, body) })));
+
+  it('have the same shapes, each on its own bodies and under its own names', () => {
+    const [one, two] = ['one', 'two'].map((name) => bodyShapes(arm(), () => name));
+    expect(two.map((s) => s.points)).toEqual(one.map((s) => s.points));
+    two.forEach((s, i) => expect(s.points).toBe(one[i].points));
+    expect([one, two].map((all) => [...new Set(all.map((s) => s.part))])).toEqual([['one'], ['two']]);
+  });
+
+  it('but not where one of them is made a little larger, or has a part elsewhere', () => {
+    const [one, two] = [arm(), arm(1.001)].map((parts) => bodyShapes(parts, (m) => m)), other = arm();
+    other[0].places = [new THREE.Matrix4().makeTranslation(0, 0, 1.001).elements];
+    const three = bodyShapes(other, (m) => m);
+    expect(two[0].points).not.toEqual(one[0].points);
+    expect(three[0].points).not.toEqual(one[0].points);
+  });
+});
+
 describe('a wheel that turns', () => {
   it('takes a round room about its axle, a little larger than its furthest points reach', () => {
     const wheel = [0.1, -0.02, 0, 0.1, 0.02, 0, 0, 0.03, 0.05, 0.04, 0, 0], { position } = swept(wheel).attributes, all = Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i));

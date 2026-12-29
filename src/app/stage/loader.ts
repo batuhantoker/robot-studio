@@ -71,6 +71,11 @@ export class RobotLoader {
     return !!this.opening.get(key)?.wanted;
   }
 
+  /** Whether any robot is on its way. */
+  get isOpening(): boolean {
+    return [...this.opening.values()].some((o) => o.wanted);
+  }
+
   /** Only the newest request for a placement gets the robot, or hears that it failed; the others get null. */
   async load(entry: LibraryEntry, onStatus: Status, key = this.activeKey): Promise<RobotSession | null> {
     const token = this.bump(key), newest = () => token === this.tokens.get(key);
@@ -124,7 +129,7 @@ export class RobotLoader {
 
   /** What is said over the stage goes with the last robot still wanted. */
   private hush({ onStatus }: Opening): void {
-    if (![...this.opening.values()].some((o) => o.wanted)) onStatus(null);
+    if (!this.isOpening) onStatus(null);
   }
 
   private bump(key: string): number {

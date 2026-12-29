@@ -77,7 +77,7 @@ export class Studio {
     this.loader.activeKey = store.state.activeKey;
     this.viewport.activeKey = store.state.activeKey;
     this.crew = new Crew((key, body) => this.viewport.settleBystander(key, body));
-    this.check = new StageCheck((key) => this.viewport.placeOf(key), (unchecked) => store.set({ unchecked }));
+    this.check = new StageCheck((key) => this.viewport.placeOf(key), (unchecked) => store.set({ unchecked }), () => this.loader.isOpening);
     this.bystanders = new Bystanders(store, this.viewport, this.loader, this.crew, this.motion.extras, status);
     this.control = new Control(this, this.loader, this.bystanders, status);
     this.drafts = new Drafts(store, () => this.session, (resized) => void this.activate(false, resized));

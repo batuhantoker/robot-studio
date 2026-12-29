@@ -54,8 +54,8 @@ export class StageCheck {
   private team: TeamChecker | null = null;
   private robots: RobotSession[] = [];
 
-  /** `placeOf` is where a robot stands as drawn; null when it isn't on the stage. `failed` hears when the check gives up, and when it is back. */
-  constructor(private readonly placeOf: (key: string) => Transform | null, private readonly failed: (failed: boolean) => void = () => {}) {}
+  /** `placeOf` is where a robot stands as drawn; null when it isn't on the stage. `failed` hears when the check gives up, and when it is back. `isComing` says whether more robots are on their way. */
+  constructor(private readonly placeOf: (key: string) => Transform | null, private readonly failed: (failed: boolean) => void = () => {}, private readonly isComing: () => boolean = () => false) {}
 
   placed(stands: Stand[]): Placed[] {
     return stands.flatMap((r) => {
@@ -77,6 +77,7 @@ export class StageCheck {
     const keys: string[] = [];
     for (const r of solid) {
       const i = this.robots.indexOf(r.session);
+      if (i < 0) continue;
       keys[i] = r.key;
       // As drawn, the height of a robot on its feet is still that of the frame before.
       team.place(i, r.q, r.at, !r.body && groundingOf(r.session) === 'settle');
@@ -96,9 +97,10 @@ export class StageCheck {
     this.failed(false);
   }
 
-  /** The model is built again only when robots come or go. */
+  /** The model is built again only when robots come or go: when several come, once for all of them, and those that were there are looked after meanwhile. */
   private fit(sessions: RobotSession[]): void {
-    if (sessions.length === this.robots.length && sessions.every((s) => this.robots.includes(s))) return;
+    const isThere = this.robots.every((s) => sessions.includes(s));
+    if (isThere && (sessions.length === this.robots.length || this.isComing())) return;
     this.dispose();
     this.robots = sessions;
     try {

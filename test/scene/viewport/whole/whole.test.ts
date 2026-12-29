@@ -1,6 +1,6 @@
 /** A small model drawn as a whole: everything stands where its own mesh does, looks as that does, and goes on doing so. */
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { type PartOptions, tag } from '@/cad/common/part';
 import { Whole } from '@/scene/viewport/whole/whole';
 import { cornersOf } from './corners';
@@ -29,9 +29,14 @@ function robot() {
   return { root, arm, foot, beam, cover, lens, bolts, cable, line };
 }
 
+/** Those that stand there now: robots of a kind share their shapes until the last of them goes. */
+const there = new Set<Whole>();
+afterEach(() => { for (const whole of there) whole.dispose(); there.clear(); });
+
 /** As the stage has it: the model isn't shown, and what is drawn of it hangs beside it. */
 function stood(root: THREE.Object3D) {
   const holder = new THREE.Group(), carrier = new THREE.Group(), whole = new Whole(root);
+  there.add(whole);
   carrier.add(root);
   holder.add(carrier, whole);
   holder.position.set(4, -3, 0);
@@ -134,10 +139,21 @@ describe('a robot drawn as a whole', () => {
     expect(freed).toEqual([foot, bolts, beam]);
   });
 
+  it('has the shapes of another of its kind, and leaves them to that when it goes', () => {
+    const [one, two] = [robot(), robot()].map(({ root }) => stood(root).whole), [drawn, others] = [one, two].map((whole) => only(whole).filter((o) => o.skeleton)), freed: string[] = [];
+    // Their lines are as each of them is inked.
+    expect(drawn.map((o, i) => [o.isMesh, o.geometry === others[i].geometry])).toEqual([[true, true], [true, true], [true, true], [undefined, false]]);
+    for (const o of others) o.geometry.addEventListener('dispose', () => freed.push(o.uuid));
+    one.dispose();
+    there.delete(one);
+    expect(freed).toEqual([]);
+  });
+
   it('gives back what it took when it goes', () => {
     const { root } = robot(), { holder, whole } = stood(root), kept = root.children.length, freed: string[] = [];
     for (const o of only(whole)) if (o.skeleton) o.geometry.addEventListener('dispose', () => freed.push(o.uuid));
     whole.dispose();
+    there.delete(whole);
     expect(freed).toHaveLength(4);
     expect(holder.children).not.toContain(whole);
     expect(root.children).toHaveLength(kept);

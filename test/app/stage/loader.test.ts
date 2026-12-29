@@ -109,6 +109,20 @@ describe('robot loader', () => {
     expect(loader.current!.dispose).not.toHaveBeenCalled();
   });
 
+  it('knows whether any robot is still on its way', async () => {
+    const loader = new RobotLoader(() => null), says: boolean[] = [loader.isOpening], first = loader.load(entry('first'), () => {}, 'a'), second = loader.load(entry('second'), () => {}, 'b');
+    says.push(loader.isOpening);
+    opened.find((o) => o.id === 'first')!.release();
+    await first;
+    says.push(loader.isOpening);
+    // Nobody waits for one that isn't wanted any more.
+    loader.cancel('b');
+    says.push(loader.isOpening);
+    opened.find((o) => o.id === 'second')!.release();
+    await second;
+    expect([...says, loader.isOpening]).toEqual([false, true, true, false, false]);
+  });
+
   it('never hands out a robot it has freed, however close to its arrival it is asked for again', async () => {
     for (let ticks = 0; ticks < 8; ticks++) {
       const loader = new RobotLoader(() => null), one = entry(`after ${ticks}`), first = loader.load(one, () => {});

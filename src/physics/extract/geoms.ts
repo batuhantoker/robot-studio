@@ -49,6 +49,9 @@ export function readGeoms(h: Named): GeomInfo[] {
   });
 }
 
+/** To be looked at only: robots that are the same have the same ones, where they were compiled beside the page. */
+export const meshIn = (h: Named, id: number): Readonly<MeshBuffers> => h.shown?.meshes[id - arrays(h.model).nmesh] ?? readMesh(h, id);
+
 /** Copies, for the reader to change. */
 export function readMesh(h: Named, id: number): MeshBuffers {
   const m = arrays(h.model), beside = h.shown?.meshes[id - m.nmesh];
