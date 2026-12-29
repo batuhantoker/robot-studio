@@ -2,7 +2,7 @@
 import type { Vec3 } from '../../../math/linear/vec';
 import { SPOT } from '../../../robot/effectors/spot';
 import { type Good, becomes } from '../../goods';
-import { SPOTS } from '../joints/spots';
+import { weldSpots } from '../joints/spots';
 import type { Craft } from './craft';
 
 /** They close the holes that a gun reaches in through. */
@@ -12,21 +12,21 @@ const ON = 0.49, OVER = 4.3;
 
 const isBegun = (car: Good, i: number): boolean => car.done.includes('welded') || !!car.begun?.spots?.includes(i);
 
-const seam = (i: number): string => SPOTS[i].id.slice(0, SPOTS[i].id.lastIndexOf('-'));
+const seam = (i: number): string => weldSpots()[i].id.slice(0, weldSpots()[i].id.lastIndexOf('-'));
 
 let at: readonly Vec3[] | null = null;
 
 export const WELD: Craft = {
   does: 'weld',
   get at() {
-    return (at ??= SPOTS.map(({ p }) => p));
+    return (at ??= weldSpots().map(({ p }) => p));
   },
   seam,
-  wants: (car, i) => !isBegun(car, i) && SPOTS[i].joins.every((id) => car.done.includes(id)) && !car.done.some((w) => SHUT.test(w)),
+  wants: (car, i) => !isBegun(car, i) && weldSpots()[i].joins.every((id) => car.done.includes(id)) && !car.done.some((w) => SHUT.test(w)),
   did(car, i) {
     const spots = ((car.begun ??= {}).spots ??= []);
     if (!spots.includes(i)) spots.push(i);
-    if (spots.length < SPOTS.length) return;
+    if (spots.length < weldSpots().length) return;
     delete car.begun;
     becomes(car, [...car.done, 'welded']);
   },

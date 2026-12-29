@@ -25,4 +25,7 @@ function along({ id, spots, line, out, free, outer, with: other }: Seam, side: '
   });
 }
 
-export const SPOTS: readonly Spot[] = (['left', 'right'] as const).flatMap((side) => ORDER.flatMap((id) => along(SEAMS.find((s) => s.id === id)!, side)));
+let all: readonly Spot[] | null = null;
+
+/** Worked out when they are first asked for, as that takes a moment. */
+export const weldSpots = (): readonly Spot[] => (all ??= (['left', 'right'] as const).flatMap((side) => ORDER.flatMap((id) => along(SEAMS.find((s) => s.id === id)!, side))));

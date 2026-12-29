@@ -3,12 +3,14 @@ import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../.
 import { outOf } from '../../../../../core/site/car/body/cast';
 import type { Cuts, Net } from './net';
 import { points } from './net';
+import type { Sheet } from './sheet';
 
-/** A step of a bent edge: so far over the edge and so far down from the last one (m), and how light it is there. */
+/** A step of a bent edge: so far over the edge and so far down from the last one (m), how light it is there, and on which sheet if not on the panel's own. */
 export interface Bend {
   over?: number;
   down?: number;
   shade?: number;
+  on?: Sheet;
 }
 
 /** How an edge is bent, and how far back from the line it begins (m). */

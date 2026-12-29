@@ -7,8 +7,9 @@ import { WHEEL } from '../../../../../core/site/car/body/surface';
 import { FLANGE, SHEET } from '../../../../../core/site/car/joints/flanges';
 import { SILLS } from '../../../../../core/site/car/joints/seams';
 import { ACROSS } from '../../../../../core/site/car/lines/across';
-import { LINES, arch } from '../../../../../core/site/car/lines/side';
+import { CORNERS, LINES, arch } from '../../../../../core/site/car/lines/side';
 import { beam, even, folds, pressed, turned } from '../sheet/forms';
+import { straight } from '../sheet/net';
 import { Sheet } from '../sheet/sheet';
 import { UNDER, UP } from './side';
 
@@ -16,7 +17,7 @@ import { UNDER, UP } from './side';
 const LINE = [
   [0.925, 0.815, 0.7], [0.918, 0.68, 0.71], [0.9, 0.5, 0.72], [0.865, 0.33, 0.708], [0.74, 0.18, 0.705], [0.61, 0.09, 0.705], [0.45, 0.075, 0.705],
   [0, 0.075, 0.705], [-0.39, 0.075, 0.705], [-0.47, 0.115, 0.705], [-0.53, 0.235, 0.705], [-0.62, 0.27, 0.705], [-0.93, 0.267, 0.705], [-0.985, 0.265, 0.705],
-  [-0.988, 0.265, 0.505], [-1.3, 0.255, 0.5], [-1.66, 0.25, 0.505], [-1.71, 0.25, 0.77], [-1.835, 0.262, 0.77], [-1.862, 0.33, 0.77], [-1.866, 0.42, 0.77], [-1.862, 0.525, 0.72],
+  [-0.988, 0.265, 0.497], [-1.3, 0.255, 0.496], [-1.62, 0.25, 0.497], [-1.679, 0.25, 0.545], [-1.683, 0.25, 0.77], [-1.835, 0.262, 0.77], [-1.862, 0.33, 0.77], [-1.866, 0.42, 0.77], [-1.862, 0.511, 0.66], [-1.9, 0.545, 0.604],
 ] as const;
 /** Between these of them it reaches out to the sills. */
 const [TOES, SEAT] = [3, 13];
@@ -40,15 +41,17 @@ function pan(u: number, v: number): Vec3 {
   return [x + h * (1 - up) - 0.115 * (y / 0.7) ** 2 * ease(0.45, 0.8, z) * (x > 0 ? 1 : 0) + 0.09 * (y / 0.77) ** 4 * ease(-1.72, -1.84, x), y, z + h * up];
 }
 
-const steps = (x: number) => (x < 0.5 && x > -0.4 ? 6 : x < -1 && x > -1.7 ? 3 : 1);
+const steps = (x: number) => (x < 0.5 && x > -0.4 ? 6 : x < -1 && x > -1.65 ? 3 : 1);
 const US = far.flatMap((v, i) => (i ? even(steps(LINE[i][0])).slice(1).map((t) => (far[i - 1] + (v - far[i - 1]) * t) / long) : [0]));
-const VS = [0, 0.13, 0.22, 0.34, 0.5, 0.64, 0.8, 1].flatMap((v) => (v ? [0.5 - v / 2, 0.5 + v / 2] : [0.5])).sort((a, b) => a - b);
+const across = (...from: number[]) => from.flatMap((v) => (v ? [0.5 - v / 2, 0.5 + v / 2] : [0.5])).sort((a, b) => a - b);
+/** Its underside is cut at the same places round the tunnel, so that neither sheet comes through the other. */
+const VS = across(0, 0.13, 0.22, 0.34, 0.5, 0.64, 0.8, 1), BELOW = across(0, 0.13, 0.22, 0.34, 1);
 
 /** `below` is what its underside and the wheel houses are coated with against stones. */
 export function floor(m: THREE.Material, below: THREE.Material): THREE.Mesh[] {
   const s = new Sheet(), b = new Sheet(), seen = (sign: number) => (u: number): Vec3 => [sign * (px(u) > 0.6 ? -0.7 : px(u) < -1.8 ? 0.7 : 0), 0, sign * 0.7];
   pressed(s, pan, US, VS, seen(1), 0.92);
-  pressed(b, pan, even(24), even(8), seen(-1), 0.5);
+  pressed(b, pan, US, BELOW, seen(-1), 0.5);
   // The cowl: from the firewall up to the flange under the windscreen, and forward as a gutter.
   const cowl = (left: number, deep: number) => even(12).map(off(piece(ACROSS.foot, 0.025, 0.975), left, deep)), { deep, end } = FLANGE.glass;
   const lines = [cowl(-end, 0.08), cowl(-end, deep), cowl(-0.002, deep), cowl(0.004, 0.06), cowl(0.066, 0.06), cowl(0.066, 0.1)];
@@ -76,27 +79,30 @@ function half(s: Sheet, b: Sheet, side: number): void {
   folds(s, [up, up.map(([x]): Vec3 => [Math.min(0.855, Math.max(-0.967, x)), 0.705, WHEEL.z]), up.map(([x]): Vec3 => [x, 0.705, 0.04])].map(at), eye([0, 9, 3]), 0.6, true);
   folds(s, [sill.map(([x]): Vec3 => [x, 0.705, 0.04]), beside(0.04), beside(0)].map(at), eye([0, 9, 3]), [0.7, 0.8], true);
   const { deep, ledge, end } = FLANGE.door, plate = ([past, down]: readonly [number, number]) => at(UP.slice(0, 8).map(off(lines.front, -past, down)));
-  folds(s, ([[end, deep + 2 * SHEET], [ledge + 0.002, deep + 2 * SHEET], [ledge + 0.002, deep + 0.039], [-0.036, deep + 0.039], [-0.042, 0.14]] as const).map(plate), eye([-1, -3, 0.4]), 0.75, true);
-  house(s, b, side, WHEEL.front, 0.47, 6, 202);
-  house(s, b, side, WHEEL.rear, 0.5, -22, 174);
+  folds(s, ([[end, deep + 2 * SHEET], [ledge + 0.002, deep + 2 * SHEET], [ledge + 0.002, deep + 0.039], [-0.036, deep + 0.039], [-0.034, 0.14]] as const).map(plate), eye([-1, -3, 0.4]), 0.75, true);
+  // From the boot's floor and its rear wall out to the rear wing, as far up as its lamp.
+  const tail = off(straight(arch(WHEEL.rear, 155), CORNERS.heel), 0.03, 0.018), corner: Vec3[] = [[-1.655, 0.775, 0.312], [-1.68, 0.775, 0.245], [-1.75, 0.76, 0.256], [-1.777, 0.76, 0.33], [-1.781, 0.76, 0.42], [-1.82, 0.65, 0.51]];
+  folds(s, [corner, [...[0, 0.15, 0.35, 0.6, 0.92].map(tail), off(lines.floor, -0.001, 0.0605)(0.05)]].map(at), eye([-1, 0, 0.9]), 0.7, true);
+  house(s, b, side, WHEEL.front, 0.47, [-13, ...even(17).map((t) => 202 * t)]);
+  house(s, b, side, WHEEL.rear, 0.5, [...even(17).map((t) => 202 * t - 22), 190]);
   const axis: Vec3 = [0, side, 0];
   for (const x of [WHEEL.front, WHEEL.rear]) {
     // The hub with its brake disc.
     const hub = [[0.135, 0.685, 0.8], [0.135, 0.707, 0.8], [0.075, 0.707, 0.7], [0.07, 0.732, 0.8], [0.03, 0.732, 0.9], [0.03, 0.744, 0.9], [0, 0.744, 0.9]] as const;
-    turned(s, { line: hub, at: [x, 0, WHEEL.z], axis, sides: 18, sharp: true });
+    turned(s, { line: hub, at: [x, 0, WHEEL.z], axis, sides: 16, sharp: true });
     turned(s, { line: [[0.05, 0.47, 0.5], [0.05, 0.685, 0.6], [0.135, 0.685, 0.6]], at: [x, 0, WHEEL.z], axis, sides: 9, sharp: true });
   }
   turned(s, { line: [[0, 0.668], [0.045, 0.668], [0.05, 0.655], [0.088, 0.655], [0.102, 0.64], [0.128, 0.505]], at: [WHEEL.front - 0.02, side * 0.545, 0], axis: [0, 0, 1], sides: 14 });
 }
 
-/** A wheel house, from the flange inside the arch in to `inner`; coated on the wheel's side. */
-function house(s: Sheet, b: Sheet, side: number, x: number, inner: number, from: number, till: number): void {
-  const { deep, end } = FLANGE.arch, edge: Stretch = (t) => arch(x, from + (till - from) * t), angles = even(17), flip = ([a, b, c]: Vec3): Vec3 => [a, side * b, c];
-  const ring = (r: number, y: number) => angles.map((t) => { const a = ((from + (till - from) * t) * Math.PI) / 180; return flip([x + r * Math.cos(a), y, WHEEL.z + r * Math.sin(a)]); });
-  // Behind the bumper it ends short of the outside.
-  const free = ring(0.36, 0.775), hidden = (i: number) => x < 0 && from + (till - from) * angles[i] > 150;
-  const rim = (left: number) => angles.map(off(edge, left, deep + SHEET)).map((p, i) => (hidden(i) ? free[i] : flip(p)));
-  const lines = [rim(-end), rim(0.012), ring(0.36, 0.76), ring(0.36, inner + 0.045), ring(0.3, inner), ring(0.12, inner - 0.004)];
+/** A wheel house, from the flange inside the arch in to `inner`; coated on the wheel's side. It goes on down behind the bumper, or one looks under that through to the other side. */
+function house(s: Sheet, b: Sheet, side: number, x: number, inner: number, angles: readonly number[]): void {
+  const { deep, end } = FLANGE.arch, [from, till] = [angles[0], angles.at(-1)!], edge: Stretch = (t) => arch(x, from + (till - from) * t), flip = ([a, b, c]: Vec3): Vec3 => [a, side * b, c];
+  const ring = (r: number, y: number) => angles.map((v) => { const a = (v * Math.PI) / 180; return flip([x + r * Math.cos(a), y, WHEEL.z + r * Math.sin(a)]); });
+  // Without the flange where the rear wing ends in an edge.
+  const short = (v: number) => x < 0 && v > 150 && v < 160;
+  const rim = (left: number, y: number) => ring(0.36, y).map((p, i) => (short(angles[i]) ? p : flip(off(edge, left, deep + SHEET)((angles[i] - from) / (till - from)))));
+  const lines = [rim(-end, 0.82), rim(0.012, 0.8), ring(0.36, 0.76), ring(0.36, inner + 0.045), ring(0.3, inner), ring(0.08, inner - 0.004)];
   folds(b, lines, flip([x, 1, WHEEL.z]), [0.45, 0.3, 0.35, 0.35, 0.35]);
-  folds(s, lines, flip([x, -9, 9]), 0.85);
+  folds(s, lines, flip([x, 1, WHEEL.z]), 0.85, 'behind');
 }

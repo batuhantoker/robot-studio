@@ -17,7 +17,7 @@ const along = (z: number, from: number, to: number) => stroke((x) => flank(x, z)
 const over = (y: number, from: number, to: number) => stroke((x) => through([x, y, 0.5], [0, 0, 1]), from, to);
 
 /** On the left side: up the flank and over to the middle of roof and bonnet, or round to that of the tailgate. */
-export const STROKES: Record<'front' | 'rear', readonly (readonly Place[])[]> = {
+export const leftStrokes = (): Record<'front' | 'rear', readonly (readonly Place[])[]> => ({
   front: forth([
     along(0.12, 0.82, 0), along(0.32, 0.8, 0), along(0.52, 1.66, 0), along(0.68, 1.5, 0), along(0.85, 0.7, 0), along(1.02, 0.42, 0), over(0.5, 0.2, 0), over(0.3, 0.22, 0), over(0.1, 0.24, 0),
     over(0.62, 0.95, 1.7), over(0.44, 0.98, 1.82), over(0.26, 1, 1.88), over(0.09, 1.02, 1.9),
@@ -26,4 +26,4 @@ export const STROKES: Record<'front' | 'rear', readonly (readonly Place[])[]> = 
     along(0.12, 0, -0.94), along(0.32, 0, -0.96), along(0.52, 0, -1.72), along(0.68, 0, -1.68), along(0.85, 0, -1.6), along(1.02, 0, -1.5), over(0.5, 0, -1.42), over(0.3, 0, -1.44), over(0.1, 0, -1.45),
     ...[1.12, 0.93, 0.76, 0.58].map((z) => stroke((y) => behind(y, z), 0.09, z > 1 ? 0.5 : 0.6)),
   ]),
-};
+});

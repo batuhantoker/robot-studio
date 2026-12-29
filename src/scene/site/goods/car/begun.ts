@@ -1,6 +1,6 @@
 /** What robots have begun on cars and not finished yet, drawn on them as far as it has come. */
 import * as THREE from 'three';
-import { SPOTS } from '../../../../core/site/car/joints/spots';
+import { weldSpots } from '../../../../core/site/car/joints/spots';
 import { BODY } from '../../../../core/site/car/skid';
 import type { Good } from '../../../../core/site/goods';
 import { Alike } from '../alike';
@@ -9,7 +9,7 @@ import { BURNT } from './looks';
 
 /** Where each spot is on a car that rides, with its z out of the sheet. */
 let marks: THREE.Matrix4[] | null = null;
-const placed = () => SPOTS.map(({ p: [x, y, z], n, free }) => {
+const placed = () => weldSpots().map(({ p: [x, y, z], n, free }) => {
   const out = new THREE.Vector3(...n), along = new THREE.Vector3(...free);
   return new THREE.Matrix4().makeBasis(along, out.clone().cross(along), out).setPosition(x, y, z + BODY);
 });

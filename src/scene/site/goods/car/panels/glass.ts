@@ -1,7 +1,7 @@
 /** The windows: panes a little deeper than the sheet round them, black along their edges. The windscreen brings the strip below it, the side windows the covers of the posts and the mirror. */
 import type * as THREE from 'three';
 import { add, scale } from '../../../../../core/math/linear/vec';
-import { piece } from '../../../../../core/site/car/body/path';
+import { off, piece } from '../../../../../core/site/car/body/path';
 import { PANE } from '../../../../../core/site/car/joints/flanges';
 import { ACROSS, WINDOWS } from '../../../../../core/site/car/lines/across';
 import { LINES } from '../../../../../core/site/car/lines/side';
@@ -18,7 +18,8 @@ function pane(glass: Sheet, black: Sheet, frame: Frame, across: number, outline:
   const whole = net(frame, across), [edge] = joined([rim({ back: PANE.gap, bends: [] }, outline)], [whole]), at = pulled(edge);
   glass.net(sunk(drawnBack(whole, [edge]), PANE.deep));
   const row = (over: number, deep: number, shade: number, way: number) => at.map((p, i) => black.corner(add(p, add(scale(edge.over[i], over), scale(edge.n[i], -deep))), scale(edge.n[i], way), shade));
-  black.strip(row(0, PANE.deep + 0.001, 1, 1), row(-wide, PANE.deep + 0.001, 1, 1));
+  // The glass is flat between its corners: further in the border has to lie deeper, or it comes through.
+  black.strip(row(0, PANE.deep + 0.001, 1, 1), row(-wide, PANE.deep + PANE.thick - 0.0005, 1, 1));
   black.strip(row(0, PANE.deep + PANE.thick, 0.8, -1), row(-wide, PANE.deep + PANE.thick, 0.8, -1));
   black.bent({ ...edge, p: at.map((p, i) => add(p, scale(edge.n[i], -PANE.deep))), back: 0 }, [{ down: PANE.thick }]);
 }
@@ -26,9 +27,9 @@ function pane(glass: Sheet, black: Sheet, frame: Frame, across: number, outline:
 export function windscreen(glass: THREE.Material, black: THREE.Material): THREE.Mesh[] {
   const [g, b] = [new Sheet(), new Sheet()], line = [cut(L.screen, 8)], foot = [cut(ACROSS.foot, 14)], header = [cut(ACROSS.header, WIDE)];
   pane(g, b, { from: line, to: mirrored(line), start: foot, end: header }, 1, [...line, ...header, ...back(mirrored(line)), ...back(foot)], 0.045);
-  // The strip below it, as far as the bonnet.
-  const strip = net({ from: foot, to: [cut(ACROSS.cowl, 14)] }, [0.5, 0.93]);
-  b.net(sunk(strip, (_, v) => 0.004 + 0.02 * v));
+  // The strip below it, on under the bonnet's edge.
+  const strip = net({ from: foot, to: [cut(off(ACROSS.cowl, 0.009, 0), 14)] }, [0.5, 1]);
+  b.net(sunk(strip, (_, v) => 0.004 + 0.02 * v)).back(sunk(strip, (_, v) => 0.007 + 0.02 * v));
   return [g.mesh(glass), b.mesh(black)];
 }
 
@@ -48,6 +49,6 @@ export function windows(glass: THREE.Material, black: THREE.Material, gloss: THR
   const trim = (from: Cuts) => c.net(sunk(net({ from, to: [cut(piece(L.post, 0, 0.893), 5)] }, [0.93]), -0.0012));
   trim(back([cut(F.post, 5)]));
   trim([cut(R.post, 5)]);
-  mirror(c, g);
+  mirror(c);
   return [g.mesh(glass), b.mesh(black), c.mesh(gloss)];
 }

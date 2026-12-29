@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { WELD } from '@/core/site/car/crafts/weld';
-import { SPOTS } from '@/core/site/car/joints/spots';
+import { weldSpots } from '@/core/site/car/joints/spots';
 import { BODY } from '@/core/site/car/skid';
 import { upTo } from '@/core/site/car/steps';
 import { Plant } from '@/core/site/run/plant';
@@ -29,14 +29,14 @@ it('shows each spot from when it is made, on the car where that is, until the ca
   expect(marks(view)).toEqual([]);
   for (const i of [30, 4]) WELD.did(car, i);
   pose(view, plant);
-  const [first, second] = marks(view), { p: [x, y, z] } = SPOTS[30];
+  const [first, second] = marks(view), { p: [x, y, z] } = weldSpots()[30];
   expect([first.x, first.y, first.z]).toEqual([x + 2.5, y, z + 0.35 + BODY].map((v) => expect.closeTo(v, 5)));
   expect(second.distanceTo(first)).toBeGreaterThan(1);
   car.done.push('primed');
   pose(view, plant);
   expect(marks(view), 'under the paint').toEqual([]);
   car.done.pop();
-  SPOTS.forEach((_, i) => WELD.did(car, i));
+  weldSpots().forEach((_, i) => WELD.did(car, i));
   pose(view, plant);
   // They are a part of the car now.
   expect([marks(view), car.done.includes('welded')]).toEqual([[], true]);

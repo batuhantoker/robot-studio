@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyTransform } from '@/core/math/linear/transform';
 import { norm, sub } from '@/core/math/linear/vec';
 import { SPOT } from '@/core/robot/effectors/spot';
-import { SPOTS } from '@/core/site/car/joints/spots';
+import { weldSpots } from '@/core/site/car/joints/spots';
 import type { PlaceMemory } from '@/core/site/car/places/place';
 import { RIDES } from '@/core/site/car/places/size';
 import { moved } from '@/core/site/edit/change';
@@ -36,10 +36,10 @@ describe('a robot with a spot gun', () => {
     const plant = line(1, -1), one = robot(plant);
     let done = 0, shut = 0;
     until(plant, () => {
-      const now = spots(plant), mine = now.filter((i) => SPOTS[i].id.includes('left'));
+      const now = spots(plant), mine = now.filter((i) => weldSpots()[i].id.includes('left'));
       shut = one.gap === 0 ? shut + 1 / 60 : 0;
       if (mine.length > done) {
-        const [x, y, z] = applyTransform(one.arm.base, endOf(one.arm, one.q).p), { p } = SPOTS[mine.at(-1)!];
+        const [x, y, z] = applyTransform(one.arm.base, endOf(one.arm, one.q).p), { p } = weldSpots()[mine.at(-1)!];
         expect(norm(sub([x - X, y, z - RIDES], p))).toBeLessThan(1e-3);
         expect(shut).toBeGreaterThan(SPOT.flows - 0.03);
         expect(one.flash!.since).toBeCloseTo(plant.time - SPOT.flows, 1);
@@ -76,10 +76,10 @@ describe('a robot with a spot gun', () => {
   it('keeps the car waiting while somebody steers it, and then does the rest', () => {
     const plant = line(1, -1);
     until(plant, () => spots(plant).length > 20);
-    const had = spots(plant).filter((i) => SPOTS[i].id.includes('left')).length;
+    const had = spots(plant).filter((i) => weldSpots()[i].id.includes('left')).length;
     plant.team.leads('main', robot(plant).q);
     runs(plant, 60);
-    expect([spots(plant).filter((i) => SPOTS[i].id.includes('left')).length, place(plant).stands, plant.team.says('main')!.text]).toEqual([had, true, 'Steered by hand']);
+    expect([spots(plant).filter((i) => weldSpots()[i].id.includes('left')).length, place(plant).stands, plant.team.says('main')!.text]).toEqual([had, true, 'Steered by hand']);
     plant.team.leads('main', null);
     until(plant, () => !!car(plant)?.done.includes('welded'));
     expect(car(plant)!.done).toContain('welded');

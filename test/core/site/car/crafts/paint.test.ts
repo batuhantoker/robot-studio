@@ -13,7 +13,9 @@ describe('painting a body', () => {
     const [left, right] = [all.slice(0, all.length / 2), all.slice(all.length / 2)];
     expect(new Set(left.map(PAINT.seam))).toEqual(new Set(['front-left', 'rear-left']));
     expect(right.map(PAINT.seam)).toEqual(left.map((i) => PAINT.seam(i).replace('left', 'right')));
-    for (const i of left) expect(strokes()[right[i]].way.map(({ p: [x, y, z] }) => [x, -y, z])).toEqual(strokes()[i].way.map(({ p }) => p));
+    // The other way round there, so that two guns don't meet over the middle.
+    const ways = (some: readonly number[]) => some.map((i) => strokes()[i].way.map(({ p: [x, y, z] }) => [x, Math.abs(y), z].join()));
+    for (const half of ['front', 'rear']) expect(ways(right.filter((i) => PAINT.seam(i) === `${half}-right`)).map((w) => w.reverse()).reverse()).toEqual(ways(left.filter((i) => PAINT.seam(i) === `${half}-left`)));
     for (const { way } of strokes()) for (const { p } of way) expect(Math.abs(outside(p))).toBeLessThan(0.03);
     expect(PAINT.at).toHaveLength(all.length);
   });

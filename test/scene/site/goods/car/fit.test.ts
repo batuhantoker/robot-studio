@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { type Stretch, off, piece } from '@/core/site/car/body/path';
 import { WHEEL } from '@/core/site/car/body/surface';
@@ -56,4 +57,16 @@ it('lets no panel run through another', () => {
     if (places.length) crossed.push(`${a} and ${b} at ${places[0].toArray().map((v) => v.toFixed(3)).join(' ')}`);
   }
   expect(crossed).toEqual([]);
+});
+
+/** How far behind its like each stands in the racks beside the line (m). */
+const RACKS: [PanelId, number][] = [['side-left', 0.24], ['door-front-left', 0.27], ['door-rear-left', 0.27], ['windscreen', 0.14], ['window-rear', 0.14], ['windows-left', 0.27], ['bumper-front', 0.15], ['bumper-rear', 0.15]];
+
+it.each(RACKS)('lets %s stand %f m behind its like in a rack, and come out straight', (id, far) => {
+  for (const out of [0, 0.05, 0.15, 0.3]) {
+    const next = new THREE.Group().add(drawCar([id]));
+    next.position.fromArray(PANELS[id].hold.n).multiplyScalar(-far - out);
+    const behind = new Sheets(next);
+    expect([...sheets(id).through(behind, 0.001), ...behind.through(sheets(id), 0.001)].map((p) => p.toArray())).toEqual([]);
+  }
 });

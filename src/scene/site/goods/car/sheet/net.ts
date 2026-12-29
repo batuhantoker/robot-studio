@@ -1,5 +1,5 @@
 /** Nets of corners laid over the car's outside between four lines, so that a panel ends exactly where its neighbour does. */
-import { type Vec3, add, norm, scale, sub } from '../../../../../core/math/linear/vec';
+import { type Vec3, add, norm, normalize, scale, sub } from '../../../../../core/math/linear/vec';
 import { onto, outOf } from '../../../../../core/site/car/body/cast';
 import { type Stretch, piece } from '../../../../../core/site/car/body/path';
 import { arch } from '../../../../../core/site/car/lines/side';
@@ -33,6 +33,15 @@ export const back = (path: Cuts): Cuts => path.map(({ line, at }) => ({ line: pi
 export const over = (path: Cuts): Cuts => [...path, ...back(mirrored(path))];
 
 export const points = (path: Cuts): Vec3[] => [path[0].line(0), ...path.flatMap(({ line, at }) => at.map((t) => line(t)))];
+/** Each step cut in two, but straight from corner to corner: for a net that is finer than the one beside it, or a slit is left between them. */
+export function halved(of: Cut): Cut {
+  const p = points([of]), at = [0, ...of.at];
+  const line: Stretch = (t) => {
+    const i = Math.max(1, at.findIndex((v) => v > t - 1e-9));
+    return mix(p[i - 1], p[i], (t - at[i - 1]) / (at[i] - at[i - 1]));
+  };
+  return { line, at: of.at.flatMap((t, i) => [(at[i] + t) / 2, t]) };
+}
 
 /** From one line to the other, which are cut into as many corners; `start` and `end` lead across at the ends, straight without them. */
 export interface Frame {
@@ -51,6 +60,19 @@ function shares(line: readonly Vec3[]): number[] {
 
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
+/** Between the edges each way out is evened over a few centimetres, or light ripples where many lines run together. */
+const NEAR = 0.03;
+const calmed = (p: Vec3[][], n: Vec3[][]): Vec3[][] => n.map((row, i) => row.map((own, j) => {
+  if (!i || !j || i === n.length - 1 || j === row.length - 1) return own;
+  let sum = own;
+  for (let a = Math.max(0, i - 2); a <= Math.min(n.length - 1, i + 2); a++) {
+    for (let b = Math.max(0, j - 2); b <= Math.min(row.length - 1, j + 2); b++) {
+      if (a !== i || b !== j) sum = add(sum, scale(n[a][b], Math.exp(-((norm(sub(p[a][b], p[i][j])) / NEAR) ** 2))));
+    }
+  }
+  return normalize(sum);
+}));
+
 /** Laid over the outside inside this frame. `across` says where it is cut if neither end does. */
 export function net({ from, to, start, end }: Frame, across: number | readonly number[] = 1): Net {
   const a = points(from), b = points(to), rows = a.length - 1, ends = [start, end].map((path) => path && points(path)), whole = ends.find((line) => line);
@@ -65,7 +87,7 @@ export function net({ from, to, start, end }: Frame, across: number | readonly n
     const more = mix(ends[0] ? sub(ends[0][j], s) : [0, 0, 0], ends[1] ? sub(ends[1][j], e) : [0, 0, 0], u);
     return onto(add(mix(a[i], b[i], w), more));
   }));
-  return { p, n: p.map((row) => row.map(outOf)) };
+  return { p, n: calmed(p, p.map((row) => row.map(outOf))) };
 }
 
 /** As far below the outside at every corner as `deep` says for its place in the net and in the car (m). */

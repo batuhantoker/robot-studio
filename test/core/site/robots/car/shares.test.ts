@@ -1,12 +1,12 @@
 /** Who does which spots of a car, by where they stand and where the car stops. */
 import { describe, expect, it } from 'vitest';
-import { SPOTS } from '@/core/site/car/joints/spots';
+import { weldSpots } from '@/core/site/car/joints/spots';
 import { out } from '@/core/site/frames';
 import { shareOf } from '@/core/site/robots/car/shares';
 import type { Spot } from '@/core/site/types';
 
-const POINTS = SPOTS.map((s) => s.p), LINE: Spot = { x: 3, y: -2, yaw: 0.7 }, at = (x: number, y: number): Spot => out(LINE, { x, y, yaw: 0 });
-const ids = (some: readonly number[]) => some.map((i) => SPOTS[i].id);
+const POINTS = weldSpots().map((s) => s.p), LINE: Spot = { x: 3, y: -2, yaw: 0.7 }, at = (x: number, y: number): Spot => out(LINE, { x, y, yaw: 0 });
+const ids = (some: readonly number[]) => some.map((i) => weldSpots()[i].id);
 
 describe('sharing out a car', () => {
   it('gives each of two the side they stand on, however the line lies', () => {

@@ -6,7 +6,7 @@ import { piece } from '../../../../../core/site/car/body/path';
 import { ACROSS, WINDOWS } from '../../../../../core/site/car/lines/across';
 import { CORNERS, LINES } from '../../../../../core/site/car/lines/side';
 import { even, folds } from '../sheet/forms';
-import { DEEP, deeply, glued } from '../sheet/hems';
+import { DEEP, deeply, gluedDeep } from '../sheet/hems';
 import { back, cut, mirrored, net, over, straight, sunk } from '../sheet/net';
 import { rim } from '../sheet/rim';
 import { Sheet } from '../sheet/sheet';
@@ -27,9 +27,9 @@ export function tailgate(m: THREE.Material): THREE.Mesh[] {
     net({ from: low, to: mirrored(low), start: belt, end: sole }),
     net({ from: belt, to: under, start: corner, end: mirrored(corner) }),
     net({ from: outer, to: window, start: corner, end: mirrored(corner) }),
-  ], [rim(deeply, [...outer, ...mirrored(low), ...back(sole), ...back(low)]), rim(glued, [...window, ...back(under)])], [null, DEEP, DEEP]);
-  const { p } = skin, edges = [p.at(-1)!, p.map((row) => row[0]), p.map((row) => row.at(-1)!)];
-  s.net(sunk(skin, (_u, _v, q) => tray(edges, q)), 0.8, true);
+  ], [rim(deeply, [...outer, ...mirrored(low), ...back(sole), ...back(low)]), rim(gluedDeep, [...window, ...back(under)])], [null, DEEP, DEEP]);
+  const deep = tray(skin);
+  s.net(sunk(skin, (_u, _v, q) => deep(q)), 0.8, true);
   return [lip(s).mesh(m)];
 }
 

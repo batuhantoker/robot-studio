@@ -2,7 +2,7 @@
 import { matVec } from '../../../math/linear/mat3';
 import { applyTransform, compose, invert } from '../../../math/linear/transform';
 import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../math/linear/vec';
-import { SPOTS } from '../../car/joints/spots';
+import { weldSpots } from '../../car/joints/spots';
 import { fixed } from '../arm/fixed';
 import type { Arm, Poses } from '../arm/types';
 import type { Berth } from './berth';
@@ -69,12 +69,12 @@ export class Spots implements Holding {
 
   /** In the arm's own frame. */
   private place(i: number, stop: number, turn: number): Place {
-    const to = compose(invert(this.arm.base), this.berth.cars[stop]), { p, n, free } = SPOTS[i], [out, edge] = [n, free].map((v) => matVec(to.R, v)), along = squared(edge, out);
+    const to = compose(invert(this.arm.base), this.berth.cars[stop]), { p, n, free } = weldSpots()[i], [out, edge] = [n, free].map((v) => matVec(to.R, v)), along = squared(edge, out);
     return { p: applyTransform(to, p), n: out, free: along, side: add(scale(along, Math.cos(TURNS[turn])), scale(cross(out, along), Math.sin(TURNS[turn]))) };
   }
 
   /** To the side of the car that the spot is on. */
   private away(i: number, stop: number): Vec3 {
-    return matVec(compose(invert(this.arm.base), this.berth.cars[stop]).R, [0, Math.sign(SPOTS[i].p[1]), 0]);
+    return matVec(compose(invert(this.arm.base), this.berth.cars[stop]).R, [0, Math.sign(weldSpots()[i].p[1]), 0]);
   }
 }

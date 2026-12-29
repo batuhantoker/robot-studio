@@ -18,6 +18,29 @@ import { wheel } from './panels/wheel';
 
 type Draw = (done: readonly string[]) => THREE.Object3D[];
 
+const PRIMED = ['primed'], LAMP = { front: '#f2f7ff', rear: '#d01526' };
+
+/** Laid out only once, as primed; every look is a copy in other paints. */
+function laid(draw: Draw): Draw {
+  let first: THREE.Object3D[] | undefined;
+  return (done) => {
+    if (!first) {
+      first = draw(PRIMED);
+      // Or `merged` throws the shapes away.
+      for (const o of first) o.traverse((c) => (c.userData.shared = true));
+    }
+    const paints = new Map<unknown, THREE.Material>([[skinOf(PRIMED), skinOf(done)], [belowOf(PRIMED), belowOf(done)]]);
+    for (const lamp of Object.values(LAMP)) paints.set(light(lamp, false), light(lamp, done.includes('checked')));
+    return first.map((o) => {
+      const own = o.clone();
+      own.traverse((c) => {
+        if (c instanceof THREE.Mesh) c.material = paints.get(c.material) ?? c.material;
+      });
+      return own;
+    });
+  };
+}
+
 /** Drawn on the left and seen in a mirror on the right. */
 function flipped(draw: Draw): Draw {
   return (done) => {
@@ -28,41 +51,42 @@ function flipped(draw: Draw): Draw {
   };
 }
 
-const rolling = (x: number): Draw => () => {
+const rolls = laid(() => wheel(TYRE(), RIM(), BLACK()));
+const rolling = (x: number): Draw => (done) => {
   const g = new THREE.Group();
   g.position.set(x, WHEEL.y, WHEEL.z);
-  g.add(...wheel(TYRE(), RIM(), BLACK()));
+  g.add(...rolls(done));
   return [g];
 };
-const coat = (done: readonly string[], lamp: string) => ({ skin: skinOf(done), black: BLACK(), gloss: GLOSS(), light: light(lamp, done.includes('checked')) });
+const coat = (done: readonly string[], lamp: string) => ({ skin: skinOf(done), black: BLACK(), gloss: GLOSS(), light: light(lamp, false) });
 
 /** Each in the car's frame, where it sits. */
 const LEFT = {
-  side: (done) => side(skinOf(done)),
-  'door-front': (done) => doorFront(skinOf(done)),
-  'door-rear': (done) => doorRear(skinOf(done)),
-  windows: () => windows(glazing(), BLACK(), GLOSS()),
+  side: laid((done) => side(skinOf(done))),
+  'door-front': laid((done) => doorFront(skinOf(done))),
+  'door-rear': laid((done) => doorRear(skinOf(done))),
+  windows: laid(() => windows(glazing(), BLACK(), GLOSS())),
   'wheel-front': rolling(WHEEL.front),
   'wheel-rear': rolling(WHEEL.rear),
 } satisfies Record<string, Draw>;
 
 const DRAWN: Record<PanelId, Draw> = {
-  floor: (done) => floor(skinOf(done), belowOf(done)),
+  floor: laid((done) => floor(skinOf(done), belowOf(done))),
   'side-left': LEFT.side,
   'side-right': flipped(LEFT.side),
-  roof: (done) => roof(skinOf(done)),
+  roof: laid((done) => roof(skinOf(done))),
   'door-front-left': LEFT['door-front'],
   'door-front-right': flipped(LEFT['door-front']),
   'door-rear-left': LEFT['door-rear'],
   'door-rear-right': flipped(LEFT['door-rear']),
-  bonnet: (done) => bonnet(skinOf(done)),
-  tailgate: (done) => tailgate(skinOf(done)),
-  windscreen: () => windscreen(glazing(), BLACK()),
-  'window-rear': () => windowRear(glazing(), BLACK()),
+  bonnet: laid((done) => bonnet(skinOf(done))),
+  tailgate: laid((done) => tailgate(skinOf(done))),
+  windscreen: laid(() => windscreen(glazing(), BLACK())),
+  'window-rear': laid(() => windowRear(glazing(), BLACK())),
   'windows-left': LEFT.windows,
   'windows-right': flipped(LEFT.windows),
-  'bumper-front': (done) => bumperFront(coat(done, '#f2f7ff')),
-  'bumper-rear': (done) => bumperRear(coat(done, '#d01526')),
+  'bumper-front': laid((done) => bumperFront(coat(done, LAMP.front))),
+  'bumper-rear': laid((done) => bumperRear(coat(done, LAMP.rear))),
   'wheel-front-left': LEFT['wheel-front'],
   'wheel-front-right': flipped(LEFT['wheel-front']),
   'wheel-rear-left': LEFT['wheel-rear'],

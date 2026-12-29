@@ -4,12 +4,12 @@ import { type Stretch, behind, piece, stretch, tail } from '../../../../../core/
 import { WHEEL } from '../../../../../core/site/car/body/surface';
 import { ACROSS } from '../../../../../core/site/car/lines/across';
 import { CORNERS, LINES, arch } from '../../../../../core/site/car/lines/side';
-import { folded, recessed } from '../sheet/hems';
+import { folded, rounded, shallow, tucked } from '../sheet/hems';
 import { type Cut, arc, back, cut, net, part, straight, sunk } from '../sheet/net';
 import { rim } from '../sheet/rim';
 import { Sheet } from '../sheet/sheet';
-import { type Coat, both } from './coat';
-import { lampRear } from './lamps';
+import { type Coat, both, lined } from './coat';
+import { UNDER, lampRear } from './lamps';
 import { SOLE } from './tailgate';
 
 const L = LINES, C = CORNERS, B = WHEEL.rear;
@@ -25,15 +25,15 @@ export function bumperRear({ skin, black, gloss, light }: Coat): THREE.Mesh[] {
   const [s, dark, lamp, strip] = [new Sheet(), new Sheet(), new Sheet(), new Sheet()];
   const low = [round(LOW, 168)], top = [...back([cut(piece(ACROSS.sole, 0, 0.5), SOLE)]), ...back([cut(L.floor, 9)])];
   const heel = cut(straight(C.heel, arch(B, 155)), 5), down = arc(B, 155, 168, 2);
-  s.panel([net({ from: top, to: low, end: [heel, down] })], [rim(folded, [...top, heel, down]), rim(recessed, low)], [null]);
+  lined(dark, s.panel([net({ from: top, to: low, end: [heel, down] })], [rim(folded, [...top, heel, down]), rim(rounded, low)], [null]));
   const under = [round(CHIN, 192)];
-  dark.panel([net({ from: low, to: under }, 4)], [rim({ ...recessed, back: -0.004 }, low), rim(folded, under)], [null]);
-  const eye = lampRear(LIGHT);
-  lamp.net(sunk(eye, 0.004));
+  dark.panel([net({ from: low, to: under }, 4)], [rim(tucked, low), rim(shallow, under)]);
+  const eye = lampRear(LIGHT, UNDER);
+  lamp.net(sunk(eye, 0.004)).back(sunk(eye, 0.012), 0.4);
   strip.net(sunk(part(eye, [0, 12], [1, 2]), 0.0025));
   const [upper, , , lower] = [0, ...LIGHT].map((t): Stretch => { const [, y, z] = L.inner(t); return stretch(behind(0, z), behind(0.35, z), behind(y - 0.003, z)); });
   const band = net({ from: [cut(upper, 8)], to: [cut(lower, 8)] }, [0.37, 0.63, 1]);
-  lamp.net(sunk(band, -0.002));
+  lamp.net(sunk(band, -0.002)).back(sunk(band, -0.0006), 0.4);
   strip.net(sunk(part(band, [0, 8], [1, 2]), -0.003));
   return [...both(s, skin), ...both(dark, black), ...both(lamp, gloss), ...both(strip, light)];
 }

@@ -15,15 +15,15 @@ export function pressed(s: Sheet, at: (u: number, v: number) => Vec3, us: readon
   return s;
 }
 
-/** From one line of points to the next with an edge at each; seen from where `eye` is, or from both sides. */
-export function folds(s: Sheet, lines: readonly (readonly Vec3[])[], eye: Vec3, shades: number | readonly number[] = 1, both = false): Sheet {
+/** From one line of points to the next with an edge at each; seen from where `eye` is, from both sides, or only from behind. */
+export function folds(s: Sheet, lines: readonly (readonly Vec3[])[], eye: Vec3, shades: number | readonly number[] = 1, both: boolean | 'behind' = false): Sheet {
   for (let k = 1; k < lines.length; k++) {
     const [a, b] = [lines[k - 1], lines[k]], shade = typeof shades === 'number' ? shades : shades[k - 1];
     const out = a.map((p, i): Vec3 => {
       const n = normalize(cross(sub(a[Math.min(a.length - 1, i + 1)], a[Math.max(0, i - 1)]), sub(b[i], p)));
       return dot(n, sub(eye, p)) < 0 ? scale(n, -1) : n;
     });
-    for (const way of both ? [1, -1] : [1]) s.strip(a.map((p, i) => s.corner(p, scale(out[i], way), shade)), b.map((p, i) => s.corner(p, scale(out[i], way), shade)));
+    for (const way of both === 'behind' ? [-1] : both ? [1, -1] : [1]) s.strip(a.map((p, i) => s.corner(p, scale(out[i], way), shade)), b.map((p, i) => s.corner(p, scale(out[i], way), shade)));
   }
   return s;
 }

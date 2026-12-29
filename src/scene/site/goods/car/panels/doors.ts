@@ -20,8 +20,8 @@ function door(m: THREE.Material, { edge, sill, over, under, frame, ends }: { edg
   const s = new Sheet(), below = net({ from: edge, to: [doors], start: sill, end: [...ends[0], ...under, ...back(ends[1])] }), [first, last] = ends;
   const ring = net({ from: over, to: frame, start: first, end: last });
   const [skin] = s.panel([below, ring], [rim(deeply, [...sill, doors, ...back(over), ...back(edge)]), rim(sealed, [...frame, ...back(under)])], [null, DEEP]);
-  const { p } = skin, edges = [p[0], p.map((row) => row[0]), p.map((row) => row.at(-1)!)];
-  s.net(sunk(skin, (u, v, q) => tray(edges, q) - hill(u, v)), 0.8, true);
+  const deep = tray(skin);
+  s.net(sunk(skin, (u, v, q) => deep(q) - hill(u, v)), 0.8, true);
   return [s.mesh(m)];
 }
 

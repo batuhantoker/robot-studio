@@ -26,23 +26,23 @@ const wheel = (x: number, label: string): Panel => ({
 });
 
 const side: Panel = { label: 'Left side', mass: 42, steel: true, size: [3.649, 0.417, 1.251], at: [-0.056, 0.669, 0], hold: { p: flank(0, 0.6), n: [0, 1, 0] } };
-const doorFront: Panel = { label: 'Front left door', mass: 17, steel: true, size: [1.021, 0.258, 1.077], at: [0.309, 0.73, 0.088], hold: on(flank(0.35, 0.45)) };
-const doorRear: Panel = { label: 'Rear left door', mass: 14, steel: true, size: [1.11, 0.278, 1.086], at: [-0.688, 0.729, 0.088], hold: on(flank(-0.55, 0.45)) };
+const doorFront: Panel = { label: 'Front left door', mass: 17, steel: true, size: [1.021, 0.256, 1.077], at: [0.309, 0.731, 0.088], hold: on(flank(0.35, 0.45)) };
+const doorRear: Panel = { label: 'Rear left door', mass: 14, steel: true, size: [1.11, 0.276, 1.086], at: [-0.688, 0.73, 0.088], hold: on(flank(-0.55, 0.45)) };
 const windows: Panel = { label: 'Left windows', mass: 9, size: [1.879, 0.399, 0.334], at: [-0.256, 0.831, 0.8], hold: on(flank(-0.19, 0.98)) };
 const front = wheel(WHEEL.front, 'Front left wheel'), rear = wheel(WHEEL.rear, 'Rear left wheel');
 
 export const PANELS = {
-  floor: { label: 'Car floor', mass: 120, steel: true, size: [3.729, 1.719, 0.874], at: [-0.002, 0, 0], hold: { p: [0, 0, 0.17], n: [0, 0, 1] } },
+  floor: { label: 'Car floor', mass: 120, steel: true, size: [3.762, 1.719, 0.874], at: [-0.019, 0, 0], hold: { p: [0, 0, 0.17], n: [0, 0, 1] } },
   'side-left': side,
   'side-right': right(side, 'Right side'),
-  roof: { label: 'Roof', mass: 11, steel: true, size: [1.786, 1.098, 0.118], at: [-0.586, 0, 1.182], hold: on(above(-0.6, 0)) },
+  roof: { label: 'Roof', mass: 11, steel: true, size: [1.786, 1.098, 0.118], at: [-0.587, 0, 1.182], hold: on(above(-0.6, 0)) },
   'door-front-left': doorFront,
   'door-front-right': right(doorFront, 'Front right door'),
   'door-rear-left': doorRear,
   'door-rear-right': right(doorRear, 'Rear right door'),
   bonnet: { label: 'Bonnet', mass: 13, steel: true, size: [1.037, 1.425, 0.255], at: [1.409, 0, 0.594], hold: on(above(1.42, 0)) },
-  tailgate: { label: 'Tailgate', mass: 14, steel: true, size: [0.526, 1.329, 0.744], at: [-1.719, 0, 0.489], hold: on(behind(0, 0.76)) },
-  windscreen: { label: 'Windscreen', mass: 13, size: [0.808, 1.423, 0.42], at: [0.612, 0, 0.801], hold: on(above(0.62, 0)) },
+  tailgate: { label: 'Tailgate', mass: 14, steel: true, size: [0.523, 1.329, 0.741], at: [-1.721, 0, 0.492], hold: on(behind(0, 0.76)) },
+  windscreen: { label: 'Windscreen', mass: 13, size: [0.817, 1.428, 0.427], at: [0.616, 0, 0.795], hold: on(above(0.62, 0)) },
   'window-rear': { label: 'Rear window', mass: 6, size: [0.322, 1.202, 0.272], at: [-1.724, 0, 0.866], hold: on(behind(0, 1)) },
   'windows-left': windows,
   'windows-right': right(windows, 'Right windows'),

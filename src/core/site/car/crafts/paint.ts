@@ -5,7 +5,7 @@ import { finishOf } from '../../surface/finishes';
 import type { ColourId } from '../colours';
 import type { Place } from '../panels';
 import { colourOf, paintedIn } from '../steps';
-import { STROKES } from '../strokes';
+import { leftStrokes } from '../strokes';
 import type { Craft } from './craft';
 
 export interface Stroke {
@@ -29,9 +29,11 @@ const mirrored = ({ p, n }: Place): Place => ({ p: flip(p), n: flip(n) });
 let all: readonly Stroke[] | null = null;
 let at: readonly Vec3[] | null = null;
 
-/** On both sides, each half of one after the other. */
-export const strokes = (): readonly Stroke[] => (all ??= (['left', 'right'] as const).flatMap((side) => (['front', 'rear'] as const).flatMap((half) =>
-  STROKES[half].map((s) => ({ seam: `${half}-${side}`, way: side === 'left' ? s : s.map(mirrored), long: longOf(s) })))));
+/** On both sides, each half of one after the other. On the right one they go the other way round, or two guns would meet over the middle of the car. */
+export const strokes = (): readonly Stroke[] => (all ??= (['left', 'right'] as const).flatMap((side) => (['front', 'rear'] as const).flatMap((half) => {
+  const some = leftStrokes()[half].map((way): Stroke => ({ seam: `${half}-${side}`, way, long: longOf(way) }));
+  return side === 'left' ? some : some.reverse().map((s) => ({ ...s, way: s.way.map(mirrored).reverse() }));
+})));
 
 /** One stroke has come so far on a car, as a share of its length. */
 export function sprayed(car: Good, i: number, share: number): void {

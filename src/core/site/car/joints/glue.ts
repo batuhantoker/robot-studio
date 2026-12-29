@@ -42,9 +42,15 @@ function inside(outline: Path, far: number, deep: number, many: number): Dab[] {
   return places.map((p, i) => ({ p, n: scale(outOf(p), -1), way: normalize(sub(places[(i + 1) % many], places[(i + many - 1) % many])) }));
 }
 
+export type Pane = 'windscreen' | 'window-rear';
+
 const screen = [LINES.screen], side = [WINDOWS.back.side], deep = PANE.deep + PANE.thick;
-/** Each begins and ends in the middle of the lower edge; the first place comes after the last one again. */
-export const GLUE: Record<'windscreen' | 'window-rear', readonly Dab[]> = {
+const led = (): Record<Pane, readonly Dab[]> => ({
   windscreen: inside([piece(ACROSS.foot, 0.5, 0), ...screen, ACROSS.header, ...back(mirrored(screen)), piece(ACROSS.foot, 1, 0.5)], BEAD.in, deep, 120),
   'window-rear': inside([piece(WINDOWS.back.under, 0.5, 0), ...side, WINDOWS.back.over, ...back(mirrored(side)), piece(WINDOWS.back.under, 1, 0.5)], BEAD.in, deep, 90),
-};
+});
+
+let beads: ReturnType<typeof led> | null = null;
+
+/** Each begins and ends in the middle of the lower edge; the first place comes after the last one again. Worked out when they are first asked for, as that takes a moment. */
+export const glueLines = (): Record<Pane, readonly Dab[]> => (beads ??= led());

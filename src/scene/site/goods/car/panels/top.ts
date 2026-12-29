@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import { type Stretch, piece } from '../../../../../core/site/car/body/path';
 import { ACROSS } from '../../../../../core/site/car/lines/across';
 import { LINES } from '../../../../../core/site/car/lines/side';
-import { FOLD, channelled, dropped, folded, glued } from '../sheet/hems';
+import { FOLD, channelled, dropped, glued, hinged, shallow } from '../sheet/hems';
 import { type Cuts, back, cut, mirrored, net, sunk } from '../sheet/net';
 import { rim } from '../sheet/rim';
 import { Sheet } from '../sheet/sheet';
@@ -22,7 +22,7 @@ export function roof(m: THREE.Material): THREE.Mesh[] {
   const inner = (edge: Stretch): Cuts => [cut(piece(edge, a, b), WIDE.slice(1, -1).map((t) => (t - a) / (b - a)))];
   const corners = [ACROSS.header, ACROSS.back].flatMap((edge) => [[cut(piece(edge, 0, a), 1)], [cut(piece(edge, b, 1), 1)]]);
   const beside = [channel, mirrored(channel)].map((edge) => rim(channelled(false), edge));
-  s.panel([net({ from: line, to: mirrored(line), start, end })], [...beside, rim(glued, inner(ACROSS.header)), rim(folded, inner(ACROSS.back)), ...corners.map((edge) => rim(dropped, edge))]);
+  s.panel([net({ from: line, to: mirrored(line), start, end })], [...beside, rim(glued, inner(ACROSS.header)), rim(hinged, inner(ACROSS.back)), ...corners.map((edge) => rim(dropped, edge))]);
   return [s.mesh(m)];
 }
 
@@ -32,7 +32,7 @@ const ribs = (u: number, v: number): number => FOLD + 0.02 * Math.min(1, Math.mi
 export function bonnet(m: THREE.Material): THREE.Mesh[] {
   const s = new Sheet(), line = [cut(L.bonnet, [0.04, 0.12, 0.23, 0.35, 0.48, 0.61, 0.73, 0.84, 0.93, 1])], lash = [cut(L.lash, 5)];
   const start = [cut(ACROSS.cowl, 18)], end = [...lash, cut(ACROSS.lip, 8), ...back(mirrored(lash))];
-  const [skin] = s.panel([net({ from: line, to: mirrored(line), start, end })], [rim(folded, [...line, ...end, ...back(mirrored(line)), ...back(start)])], [null]);
+  const [skin] = s.panel([net({ from: line, to: mirrored(line), start, end })], [rim(shallow, [...line, ...end, ...back(mirrored(line)), ...back(start)])], [null]);
   s.net(sunk(skin, ribs), 0.75, true);
   return [s.mesh(m)];
 }
