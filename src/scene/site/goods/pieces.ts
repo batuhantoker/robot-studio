@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec3 } from '../../../core/math/linear/vec';
-import { once } from '../paints';
+import { once, plainly } from '../paints';
 
 export type Side = 'x' | '-x' | 'y' | '-y' | 'z';
 
@@ -17,7 +17,7 @@ const FACING: Record<Side, THREE.Matrix4> = {
 /** A sheet lies this far off what it is stuck on (m). */
 const OFF = 0.0006;
 
-export const tinted = (roughness = 0.82): THREE.MeshStandardMaterial => once(`tinted ${roughness}`, () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness }));
+export const tinted = (roughness = 0.82): THREE.MeshStandardMaterial => once(`tinted ${roughness}`, () => plainly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness })));
 
 export class Pieces {
   private readonly parts: THREE.BufferGeometry[] = [];

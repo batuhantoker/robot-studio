@@ -18,8 +18,13 @@ export function once<T extends THREE.Material>(key: string, make: () => T): T {
 /** Whether other items use it too, so that it must not be thrown away with one. */
 export const isShared = (m: THREE.Material): boolean => shared.has(m);
 
+const plain = new WeakSet<THREE.Material>();
+/** A corner can keep all there is to this one. */
+export const plainly = <T extends THREE.MeshStandardMaterial>(m: T): T => (plain.add(m), m);
+export const isPlain = (m: THREE.Material): boolean => plain.has(m);
+
 export const paint = (color: string, roughness = 0.55, metalness = 0): THREE.MeshStandardMaterial =>
-  once(`${color} ${roughness} ${metalness}`, () => new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  once(`${color} ${roughness} ${metalness}`, () => plainly(new THREE.MeshStandardMaterial({ color, roughness, metalness })));
 
 /** What the whole place is painted in, so that a machine and a shelf by different hands belong together. */
 export const PAINT = {

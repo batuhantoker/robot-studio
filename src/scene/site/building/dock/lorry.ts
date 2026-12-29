@@ -37,8 +37,8 @@ export function drawLorry(g: THREE.Group, look: number): void {
     block(g, [long, 0.012, 0.36], dark, x, y, 0.004);
     block(g, [long, 0.006, 0.16], stripe, x, y, 0.62);
     // Rails along its edges, and corner posts.
-    for (const z of [0.36, high - 0.02]) block(g, [long + 0.01, 0.03, 0.07], alu, x, y, z);
-    for (const end of [off + 0.04, off + long - 0.04]) block(g, [0.09, 0.034, high + 0.05], alu, end, y);
+    for (const z of [0.36, high - 0.02]) block(g, [long + 0.01, 0.03, 0.074], alu, x, y, z);
+    for (const end of [off + 0.04, off + long - 0.04]) block(g, [0.09, 0.034, high + 0.056], alu, end, y);
     for (const axle of WHEEL.axles) wheelAt(g, off + axle, y + s * 0.007, WHEEL.r);
     // A rear door, open all the way round.
     const door = y + s * 0.05;

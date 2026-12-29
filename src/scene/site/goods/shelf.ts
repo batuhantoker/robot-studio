@@ -23,7 +23,7 @@ export class GoodsShelf implements PropShelf {
   private readonly held = new Map<Prop, { good: Good; was: Pose }>();
 
   /** `frame` is the stage's. */
-  constructor(private readonly frame: THREE.Object3D, private readonly view: Pick<GoodsView, 'of' | 'lay'>) {}
+  constructor(private readonly frame: THREE.Object3D, private readonly view: Pick<GoodsView, 'of' | 'lay' | 'lift'>) {}
 
   /** The stage these are the goods of. */
   of(plant: Plant): void {
@@ -56,7 +56,7 @@ export class GoodsShelf implements PropShelf {
     if (!good) return;
     this.held.set(prop, { good, was: plant.poseOf(good) });
     plant.take(good, null, this.robot);
-    holder.attach(prop.object);
+    this.view.lift(prop.object, holder);
   }
 
   /** Lay it on what is under it. Where it can't lie it is kept; `anyway`, it goes back to where it was, or is gone. */

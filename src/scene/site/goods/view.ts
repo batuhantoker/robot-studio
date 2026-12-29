@@ -4,6 +4,7 @@ import type { Good } from '../../../core/site/goods';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Pose } from '../../../core/site/types';
 import { release } from '../shapes';
+import { Alike } from './alike';
 import { drawGood, lookOf } from './draw';
 
 /** Stand an object at a pose; a tilt lifts its front, a roll its left side. */
@@ -22,18 +23,33 @@ export function poseOf(o: THREE.Object3D, frame: THREE.Object3D): Pose {
   return { x: p.x, y: p.y, z: p.z, yaw, tilt: -y, roll };
 }
 
+/** Whether it draws itself. Its own `visible` is for others to set. */
+const alone = (object: THREE.Object3D, yes: boolean): void => object.traverse((o) => void (o !== object && (o.visible = yes)));
+
 export class GoodsView {
   readonly group = new THREE.Group();
   private readonly shown = new Map<string, { look: string; object: THREE.Object3D }>();
+  /** By their look. */
+  private readonly alike = new Map<string, Alike>();
 
   /** What shows a good. */
   of(good: Good): THREE.Object3D | undefined {
     return this.shown.get(good.id)?.object;
   }
 
+  /** Among the others on the stage. */
   lay(object: THREE.Object3D, at: Pose): void {
-    if (object.parent !== this.group) this.group.add(object);
+    if (object.parent !== this.group) {
+      this.group.add(object);
+      alone(object, false);
+    }
     stand(object, at);
+  }
+
+  /** Into a hand, where it is. */
+  lift(object: THREE.Object3D, holder: THREE.Object3D): void {
+    holder.attach(object);
+    alone(object, true);
   }
 
   pose(plant: Plant): void {
@@ -50,6 +66,22 @@ export class GoodsView {
       }
       this.lay(object, plant.poseOf(good));
     }
+    for (const all of this.alike.values()) all.clear();
+    for (const { look, object } of this.shown.values()) {
+      if (object.parent !== this.group || !object.visible) continue;
+      object.updateMatrix();
+      this.like(look, object).add(object.matrix);
+    }
+    for (const all of this.alike.values()) all.done();
+  }
+
+  private like(look: string, object: THREE.Object3D): Alike {
+    if (!this.alike.has(look)) {
+      const all = new Alike(object);
+      this.alike.set(look, all);
+      this.group.add(all.group);
+    }
+    return this.alike.get(look)!;
   }
 
   private remove(id: string, object: THREE.Object3D): void {

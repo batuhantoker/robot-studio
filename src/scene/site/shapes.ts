@@ -1,6 +1,7 @@
-/** Shapes in metres that stand on a height, and merging of what never moves into one mesh per material. */
+/** Shapes in metres that stand on a height, and merging of what never moves: into one mesh in plain paint, and one for each other material. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { canMix, mixed, mixedShape } from './mixed';
 import { isShared } from './paints';
 
 const shade = <T extends THREE.Mesh>(m: T): T => {
@@ -48,35 +49,43 @@ export function profile(parent: THREE.Object3D, outline: readonly (readonly [num
 /** Left as it is by `merged`, for parts that `pose` stands elsewhere. */
 export const moving = <T extends THREE.Object3D>(o: T): T => ((o.userData.moving = true), o);
 
-/** Merge what doesn't move into one mesh per material: a stage has hundreds of these, and each mesh costs a draw. */
+/** One shape of meshes that have other materials than plain paint, all the same. */
+function joined(meshes: readonly THREE.Mesh[], home: THREE.Matrix4): THREE.BufferGeometry {
+  const parts = meshes.map((m) => {
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    return g.applyMatrix4(home.clone().multiply(m.matrixWorld));
+  }), one = mergeGeometries(parts);
+  parts.forEach((g) => g.dispose());
+  return one;
+}
+
+/** Merge what doesn't move into as few meshes as its materials let: a stage has hundreds of these, and each mesh costs a draw. */
 export function merged(root: THREE.Group): THREE.Group {
   const still = new Map<string, THREE.Mesh[]>();
   const visit = (o: THREE.Object3D) => {
     if (o.userData.moving) return;
     const mesh = o as THREE.Mesh, alone = mesh.isMesh && !Array.isArray(mesh.material) && !(o as THREE.InstancedMesh).isInstancedMesh;
     if (alone) {
-      const key = `${(mesh.material as THREE.Material).uuid} ${o.castShadow} ${o.receiveShadow} ${o.renderOrder}`;
-      still.set(key, [...(still.get(key) ?? []), mesh]);
+      const m = mesh.material as THREE.Material, plain = canMix(m) && !mesh.children.length, key = `${plain ? '' : m.uuid} ${o.castShadow} ${o.receiveShadow} ${o.renderOrder}`;
+      if (!still.has(key)) still.set(key, []);
+      still.get(key)!.push(mesh);
     }
     o.children.forEach(visit);
   };
-  visit(root);
+  // It may itself be a part that moves.
+  root.children.forEach(visit);
   root.updateMatrixWorld(true);
   const home = root.matrixWorld.clone().invert();
-  for (const meshes of still.values()) {
-    if (meshes.length < 2 || meshes.some((m) => m.children.length)) continue;
-    const parts = meshes.map((m) => {
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
-      return g.applyMatrix4(home.clone().multiply(m.matrixWorld));
-    });
-    const [first] = meshes, one = new THREE.Mesh(mergeGeometries(parts), first.material);
+  for (const [key, meshes] of still) {
+    const [first] = meshes, plain = key.startsWith(' ');
+    if (!plain && (meshes.length < 2 || meshes.some((m) => m.children.length))) continue;
+    const one = plain ? new THREE.Mesh(mixedShape(meshes, home), mixed()) : new THREE.Mesh(joined(meshes, home), first.material);
     [one.castShadow, one.receiveShadow, one.renderOrder] = [first.castShadow, first.receiveShadow, first.renderOrder];
     for (const m of meshes) {
-      m.geometry.dispose();
+      if (!m.userData.shared) m.geometry.dispose();
       m.removeFromParent();
     }
-    parts.forEach((g) => g.dispose());
     root.add(one);
   }
   return root;
