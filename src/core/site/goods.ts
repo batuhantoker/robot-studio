@@ -41,8 +41,8 @@ export interface Good {
   done: string[];
   /** The letter on a parcel's label: where it goes. */
   to?: string;
-  /** What robots have begun on a car and not finished: the spots it has been welded at, by their place in the list of all, and how far each stroke of paint has come, as a share, in the colour it gets. It goes along with the car. */
-  begun?: { spots?: number[]; strokes?: number[]; colour?: ColourId };
+  /** What robots have begun on it and not finished: on a car the spots it has been welded at, by their place in the list of all, and how far each stroke of paint has come, as a share, in the colour it gets; and on a pane, how much of its glue. It goes along with it. */
+  begun?: { spots?: number[]; strokes?: number[]; colour?: ColourId; glue?: number };
   /** The item that carries it; null on the floor or in a robot's hand. */
   on: string | null;
   /** The robot that holds it, by its key on the stage. */

@@ -1,5 +1,6 @@
 /** Puts panels on cars for a robot that hasn't come yet while a stage is run ahead. It takes one off its hanger and has it on the car in the same moment, so that nothing is on the way when the robot comes. */
 import { FIT, PIECES } from '../../../car/crafts/fit';
+import { isPane } from '../../../car/joints/glue';
 import { type Cars, standing } from '../../../car/places/cars';
 import type { Good } from '../../../goods';
 import { say } from '../../../people/jobs/words';
@@ -7,10 +8,13 @@ import type { Mate, Say } from '../../../run/behaviour';
 import type { Plant } from '../../../run/plant';
 import type { JobSet } from '../../fields';
 import type { Feet } from '../at-car';
+import { nozzleBy } from './glued';
 import { isShared, piecesOf } from './shares';
 
 /** It looks for something to do so often, and is home again after the last of it (s). */
 const LOOKS = 0.5, HOME = 4;
+/** It gets to a nozzle that is no further off (m). */
+const FAR = 3;
 const IDLE = say('waits', 'Waits for the next car');
 
 export class ByFit {
@@ -56,8 +60,10 @@ export class ByFit {
   ends(): void {}
 
   private get pieces(): { i: number; stop: number }[] {
-    const { plant: { layout }, key, set: { on, from }, feet } = this;
-    return isShared(layout, from, key) ? [] : piecesOf(layout, on, feet);
+    const { plant: { layout }, key, set: { on, from }, feet } = this, { all, me } = feet(), at = all[me];
+    if (!at || isShared(layout, from, key)) return [];
+    const hasGlue = !!nozzleBy(layout, [at.x, at.y, 0], FAR);
+    return piecesOf(layout, on, feet).filter(({ i }) => hasGlue || !isPane(PIECES[i]));
   }
 
   /** The car that stands there, what it wants of this one, and whether nothing of that falls to a later stop. */

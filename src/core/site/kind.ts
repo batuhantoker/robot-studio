@@ -164,6 +164,8 @@ export interface Kind<S extends Settings = any, M = any> {
   cars?(it: Made<S>): readonly number[];
   /** Panels that it holds out by turns for robots that put them on cars, each as it hangs there then; it goes on when it is told 'next'. */
   panels?(it: Made<S>): readonly { what: PanelId; at: Pose }[];
+  /** Where glue comes out of it, straight ahead, for robots that lead panes of glass past it. */
+  glues?(it: Made<S>): Vec3;
   /** Which ports parcels leave it by, each with the letter of those that do. */
   sorts?(it: Made<S>): readonly (readonly [port: string, letter: string])[];
   /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */

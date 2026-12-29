@@ -3,9 +3,12 @@ import { matVec } from '../../../../math/linear/mat3';
 import { type Transform, applyTransform, compose, invert } from '../../../../math/linear/transform';
 import { type Vec3, add, scale } from '../../../../math/linear/vec';
 import { fixed } from '../../arm/fixed';
-import type { Arm, Poses } from '../../arm/types';
+import type { Arm, Hold, Poses } from '../../arm/types';
 import { facing } from '../../arm/upright';
 import type { Grasp } from './grasps';
+
+/** A panel is held whichever way it is turned, so none of this counts but how far the jaws are open. */
+export const holdOf = ({ grip: { min, max } }: Pick<Arm, 'grip'>): Hold => ({ at: [0, 0, 0], turn: 0, lean: 0, gap: min, open: max });
 
 const WHOLE = 2 * Math.PI;
 /** Poses are the same when no joint is further off than that; and one that turns further from one to the next has jumped to another way of standing (rad). */

@@ -36,7 +36,7 @@ export class Touches {
     const { plant, crew, check, things } = this, { team, time } = plant;
     const stands = check.placed(crew.map(({ key, session, hand }) => {
       const worker = team.worker(key);
-      if (worker) hand?.opens(worker.gap);
+      if (worker) hand?.opens(worker.gap, worker.cups);
       return { key, session, q: hand && worker ? hand.whole(worker.q) : session.home, body: null, running: !!worker };
     }));
     for (const robot of stands) for (const { part, id } of this.scraped(robot, things)) this.meets(robot.key, part, id, time);

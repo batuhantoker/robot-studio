@@ -51,3 +51,10 @@ it.skipIf(!pack)('has other ways to stand where its tool takes things by their t
   for (const q of all) expect([endOf(arm, q).lean < 1e-3, Math.max(...q.map((v, i) => Math.abs(v - arm.ready[i]))) > 0.5]).toEqual([true, true]);
   expect(arm.others).toBe(all);
 });
+
+it.skipIf(!pack)('has its cups touch nothing where a panel has pushed them in, and stand out again without one', async () => {
+  const { arm } = handOf(await fromLibrary('armor-abb-irb6640', 'panel_gripper'), at) as Hand, [x, y, z] = endOf(arm, arm.ready).p, flat = (deep: number) => arm.grip.cups!.map(() => deep);
+  // A plate right under it, 2 cm into the cups.
+  const plate: Solid = { part: 'plate', shape: 'box', at: { x: at.p[0] - y, y: at.p[1] + x, z: at.p[2] + z + 0.01, yaw: 0 }, size: [1.2, 1.2, 0.01] }, hits = (deep?: readonly number[]) => arm.touches(arm.ready, [plate], 0, undefined, undefined, deep);
+  expect([hits(), hits(flat(-0.04)), hits(flat(0)), hits()]).toEqual([true, false, true, true]);
+});

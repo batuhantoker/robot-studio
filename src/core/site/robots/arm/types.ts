@@ -56,8 +56,8 @@ export interface Arm {
   fast?: readonly number[];
   /** It works beside people, so its tool goes slower. */
   cobot?: boolean;
-  /** Whether it touches itself, its stand or one of these in this pose, its jaws that far open; or what it has `held`, but for its tool. With `to`, also one of these on the way to that pose. */
-  touches(q: readonly number[], solids: readonly Solid[], gap: number, held?: Solid, to?: readonly number[]): boolean;
+  /** Whether it touches itself, its stand or one of these in this pose, its jaws that far open; or what it has `held`, but for its tool. With `to`, also one of these on the way to that pose. A panel under its cups is so much further than the tool under each, `deep`. */
+  touches(q: readonly number[], solids: readonly Solid[], gap: number, held?: Solid, to?: readonly number[], deep?: readonly number[]): boolean;
   /** Where its parts are on the stage in this pose, from its foot on, for other arms to keep clear of. */
   bars(q: readonly number[]): Bar[];
 }

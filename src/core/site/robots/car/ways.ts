@@ -1,5 +1,4 @@
 /** The ways of an arm beside a line that cars stop at: one of the planner's, or where none of those is clear one that is searched for bit by bit. */
-import type { Vec3 } from '../../../math/linear/vec';
 import { detour } from '../../../trajectory/detour';
 import type { Plant } from '../../run/plant';
 import { paced } from '../arm/pace';
@@ -13,8 +12,8 @@ import type { Berth } from './berth';
 const PAST = 1.2, ROUND = 0.6;
 /** It looks every so far (rad), at so many poses at the most and at so many at a time, and takes the quickest of so many ways. */
 const LOOK = 0.08, MOST = 5000, ONCE = 20, WAYS = 3;
-/** What it holds counts as so much larger while it searches (m), or as less where nothing turns up: it looks more closely at what it has found. */
-const MORE = [0.04, 0.015, 0];
+/** What it holds counts as so much thicker while it searches (m), or as less where nothing turns up: it looks more closely at what it has found. */
+const MORE = [0.02, 0.008, 0];
 /** Corners are rounded over as many poses to each side as there is room for, or it comes to rest there. */
 const SOFT = [6, 3, 1];
 /** What was clear is looked at again after so long, and a search that has found nothing is begun again after so long (s). */
@@ -92,7 +91,7 @@ export class Ways {
     const { arm, planner, berth } = this, [a, b] = [from, to].map(({ out }) => out.at(-1)!);
     let best: Omit<Found, 'since'> = { poses: [], leg: null };
     for (const more of held ? MORE : [0]) {
-      const big = held && { ...held, good: { ...held.good, size: held.good.size.map((v) => v + more) as Vec3 } }, load = { ...this.load(big), at: [held?.good ?? null] };
+      const big = held && { ...held, more }, load = this.load(big);
       for (let seed = 1; seed <= WAYS; seed++) {
         const corners = yield* searched(arm, a, b, (q) => berth.isBeside(q, stop, true, big) && planner.isClear([q], load), seed);
         if (!corners) break;

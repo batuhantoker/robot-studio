@@ -1,4 +1,5 @@
 /** What to say about parts that robots go all over, and about cars: nobody works on them, too much is left out, or what takes the time. */
+import type { Lack } from '../../robots/gets';
 import { DONE } from '../../surface/finishes';
 import type { Work } from '../../surface/work';
 import type { Plant } from '../plant';
@@ -28,7 +29,10 @@ const lastOf = (plant: Plant) => holders(plant).flatMap((id) => { const last = l
 interface Short {
   share: number;
   words: Word[];
+  lacks?: Lack;
 }
+
+const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = { nozzle: 'Glass needs a glue nozzle near the robot.' };
 
 const percent = (share: number): string => `${Math.floor(100 * share)}%`;
 
@@ -41,8 +45,8 @@ function short(plant: Plant, id: string): Short[] {
 
 /** On a car every spot, stroke and panel counts. */
 function shortOnCars(plant: Plant, id: string): Short[] {
-  return plant.team.gets(id).filter(({ share }) => share < 1).map(({ does, share, of }) => ({
-    share, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} panels get onto a car on `, { thing: id }, '.'] : [`Only ${percent(share)} of a car on `, { thing: id }, ` gets ${DONE[does][1]}.`],
+  return plant.team.gets(id).filter(({ share }) => share < 1).map(({ does, share, of, lacks }) => ({
+    share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} panels get onto a car on `, { thing: id }, '.'] : [`Only ${percent(share)} of a car on `, { thing: id }, ` gets ${DONE[does][1]}.`],
   }));
 }
 
@@ -53,7 +57,7 @@ export function lacking(plant: Plant): Verdict | null {
   if (idle) return nobody(idle, 'a sander, a spray gun or a scanner');
   if (cars.length && cars.every(isIdle)) return nobody(cars[0], 'a spot welding gun, a panel gripper or a spray gun');
   const [worst] = [...holders(plant).flatMap((id) => short(plant, id)), ...cars.flatMap((id) => shortOnCars(plant, id))].sort((a, b) => a.share - b.share);
-  return worst ? { words: [...worst.words.slice(0, -1), `${worst.words.at(-1)} Another place or a larger arm may get to more.`] } : null;
+  return worst ? { words: [...worst.words.slice(0, -1), `${worst.words.at(-1)} ${worst.lacks ? NEEDS[worst.lacks] : HELPS}`] } : null;
 }
 
 /** "81 s a part, 66 s of it for painting." */

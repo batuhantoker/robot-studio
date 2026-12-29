@@ -5,7 +5,7 @@ const ALSO: Record<string, string> = {
   belt: 'conveyor', rollers: 'conveyor', curve: 'bend corner conveyor', slope: 'ramp incline conveyor', merge: 'junction conveyor', split: 'sort divert conveyor',
   infeed: 'start source goods', outfeed: 'end exit goods',
   carline: 'vehicle automotive body skid station', carsin: 'vehicle automotive body start source', carsout: 'vehicle automotive end exit', cartunnel: 'vehicle automotive primer oven dryer light check', booth: 'car vehicle automotive spray room', hangers: 'overhead monorail vehicle automotive door bonnet hood tailgate roof',
-  mill: 'machine milling', lathe: 'machine turning cnc', press: 'machine punch', sealer: 'tape packing machine', inspection: 'camera check quality',
+  mill: 'machine milling', lathe: 'machine turning cnc', press: 'machine punch', sealer: 'tape packing machine', inspection: 'camera check quality', gluer: 'adhesive sealant dispenser pump barrel windshield glass bead',
   operator: 'worker person', carrier: 'worker person porter', passer: 'person visitor', truck: 'forklift agv amr vehicle jack robot',
   bench: 'table desk', rack: 'warehouse storage', shelf: 'bins storage shelves', pallet: 'stack skid', trolley: 'cart', cabinet: 'cupboard tools',
   hall: 'hangar building wall room', gate: 'door', dock: 'lorry truck gate door bay ramp trailer', column: 'pillar post', lane: 'walkway path zebra', area: 'zone floor', fence: 'cage guard', curtain: 'sensor barrier',

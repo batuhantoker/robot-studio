@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Cars } from '@/core/site/car/places/cars';
 import type { Fitter } from '@/core/site/robots/car/fit/fitter';
 import { Plant } from '@/core/site/run/plant';
-import type { Settings, Site } from '@/core/site/types';
+import type { Item, Settings, Site } from '@/core/site/types';
 import { staffed } from '../../../../../support/site/arms';
 import { chain, item, site } from '../../../../../support/site/made';
 
@@ -41,6 +41,21 @@ describe('somebody who stands in for a robot that puts panels on', () => {
     const real = takes(staffed(THINGS, { at: FOOT, set: JOB, arm: { big: 'cups', up: 0.6 } }), 2);
     expect(is).toBeGreaterThan(0.7 * real);
     expect(is).toBeLessThan(1.4 * real);
+  });
+
+  it('takes longer for glass, for the glue on it, and leaves it alone where no nozzle is near', () => {
+    const items = [...LINE.map((i) => (i.id === 'carsin-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }], nozzle = item('gluer-1', FOOT.x + 1, FOOT.y + 2);
+    const done = (seconds: number, ...more: Item[]) => {
+      const plant = new Plant({ ...site(...items, ...more), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), stands = () => (plant.memory('carline-1') as Cars).stands;
+      plant.team.wears = () => ({ does: 'fit' });
+      plant.team.standsIn(() => {
+        while (!stands()) plant.advance(1 / 30);
+        for (let t = 0; t < seconds; t += 1 / 30) plant.advance(1 / 30);
+      });
+      return ['windscreen', 'window-rear'].filter((what) => car(plant)?.done.includes(what));
+    };
+    expect([done(30, nozzle), done(60, nozzle), done(30)]).toEqual([[], ['windscreen'], []]);
+    expect(done(60, { ...nozzle, at: { ...nozzle.at, y: nozzle.at.y + 3 } })).toEqual([]);
   });
 
   it('has each panel on its hanger or on the car whenever it is done, for the robot to go on', () => {

@@ -13,6 +13,9 @@ export interface Held {
   hold: Hold;
   /** How a panel is fixed to the arm, whichever way that turns it; other goods stay upright. */
   fixed?: Transform;
+  /** A panel counts as so much thicker to every side; and it is so much further than the tool under each cup (m). */
+  more?: number;
+  deep?: readonly number[];
 }
 
 /** What goes along on a way. */
@@ -22,6 +25,8 @@ export interface Load {
   gap: number;
   /** Goods that the tool is at, before it has them or when it has let go. */
   at?: readonly (Good | null)[];
+  /** What it holds goes right past parts that go by this name. */
+  past?: string;
 }
 
 /** Which way the arm's own frame is turned on the stage. */

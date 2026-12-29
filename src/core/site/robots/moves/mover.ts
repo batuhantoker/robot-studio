@@ -43,6 +43,11 @@ export abstract class Mover {
     this.rest = this.here = { out: [q], lean: 0 };
   }
 
+  /** How much further than its tool each of its cups finds what they are at now (m); nothing while they are at none. */
+  get cups(): readonly number[] | undefined {
+    return undefined;
+  }
+
   /** From wherever its joints are to where it begins its work. */
   protected abstract comes(): void;
   /** What it does next when nothing was said. */

@@ -30,6 +30,8 @@ export interface Task {
   /** So many of the things that fall to it, and so many it gets to. */
   readonly share: number;
   readonly gets: number;
+  /** What it would take to get to more, unless that is another place or a larger arm. */
+  readonly lacks?: 'nozzle';
 }
 
 /** A car that stands there, at which stop, and which stand of all that is. */
@@ -68,9 +70,9 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   }
 
   /** How much of what falls to it it gets to; null until that is known. */
-  get gets(): { all: number; some: number } | null {
+  get gets(): { all: number; some: number; lacks?: Task['lacks'] } | null {
     const { task } = this;
-    return task?.isReady ? { all: task.share, some: task.gets } : null;
+    return task?.isReady ? { all: task.share, some: task.gets, ...(task.lacks && { lacks: task.lacks }) } : null;
   }
 
   override moved(arm: Arm): void {

@@ -15,6 +15,11 @@ const STAYS = 1e-6, LEAST = 1e-3;
 
 type Paced = Pick<Arm, 'chain' | 'tool' | 'fast' | 'cobot'>;
 
+interface Passed {
+  /** How many of its poses are behind it after so long, the last of them by how far it is on to the next. */
+  passed(t: number): number;
+}
+
 /** How fast its joints go at the most (rad/s, m/s), and any part of it (m/s). */
 export const mostOf = ({ chain, fast, cobot }: Pick<Paced, 'chain' | 'fast' | 'cobot'>): { joints: number[]; parts: number } =>
   ({ joints: chain.joints.map((j, k) => Math.min(fast?.[k] ?? (j.type === 'hinge' ? TURNS : SLIDES), WHIRLS)), parts: cobot ? BESIDE : PARTS });
@@ -23,9 +28,9 @@ export const mostOf = ({ chain, fast, cobot }: Pick<Paced, 'chain' | 'fast' | 'c
 const places = (arm: Paced, q: readonly number[]): Vec3[] => [...chainFrames(arm.chain, q).origins, endOf(arm, q).p];
 
 /** `stops` are poses it comes to rest at on the way, by their place in the list; its tool goes no faster than `pace` (m/s). */
-export function paced(arm: Paced, poses: Poses, stops: readonly number[] = [], pace?: number): Leg {
+export function paced(arm: Paced, poses: Poses, stops: readonly number[] = [], pace?: number): Leg & Passed {
   const n = poses.length, last = n - 1, { joints, parts } = mostOf(arm), most = joints.map((fast) => ({ fast, hard: fast / RISES }));
-  if (poses.every((q) => q.every((v, k) => Math.abs(v - poses[0][k]) < STAYS))) return { time: 0, at: () => [...poses[0]] };
+  if (poses.every((q) => q.every((v, k) => Math.abs(v - poses[0][k]) < STAYS))) return { time: 0, at: () => [...poses[0]], passed: () => last };
   // It has to get going in between.
   if (n === 2) return paced(arm, [poses[0], poses[0].map((v, k) => (v + poses[1][k]) / 2), poses[1]], [], pace);
   const are = poses.map((q) => places(arm, q)), far = (a: number, b: number) => Math.max(...are[a].map((p, j) => norm(sub(are[b][j], p))), 1e-9), rests = new Set([0, last, ...stops]);
@@ -43,14 +48,23 @@ export function paced(arm: Paced, poses: Poses, stops: readonly number[] = [], p
   for (let i = last; i > 0; i--) fast[i - 1] = Math.min(fast[i - 1], fast[i] + gains[i - 1]);
   const speeds = fast.map(Math.sqrt), when = [0];
   for (let i = 0; i < last; i++) when.push(when[i] + (2 * steps[i]) / Math.max(speeds[i] + speeds[i + 1], 1e-6));
+  /** The pose it has passed last, and what share of the way to the next one. */
+  const behind = (t: number): [i: number, u: number] => {
+    let lo = 0, hi = last;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (when[mid] <= t) lo = mid; else hi = mid; }
+    const dt = Math.max(t - when[lo], 0);
+    return [lo, Math.min((speeds[lo] * dt + ((speeds[hi] - speeds[lo]) / (when[hi] - when[lo])) * dt * dt / 2) / steps[lo], 1)];
+  };
   return {
     time: when[last], pace,
     at(t) {
       if (t >= when[last]) return [...poses[last]];
-      let lo = 0, hi = last;
-      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (when[mid] <= t) lo = mid; else hi = mid; }
-      const dt = Math.max(t - when[lo], 0), u = Math.min((speeds[lo] * dt + ((speeds[hi] - speeds[lo]) / (when[hi] - when[lo])) * dt * dt / 2) / steps[lo], 1);
-      return poses[lo].map((v, k) => v + u * (poses[hi][k] - v));
+      const [i, u] = behind(t);
+      return poses[i].map((v, k) => v + u * (poses[i + 1][k] - v));
+    },
+    passed(t) {
+      const [i, u] = t >= when[last] ? [last, 0] : behind(t);
+      return i + u;
     },
   };
 }

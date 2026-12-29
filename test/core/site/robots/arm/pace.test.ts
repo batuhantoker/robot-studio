@@ -29,6 +29,11 @@ describe('on its way it', () => {
     v.slice(1).forEach((s, i) => expect(Math.abs(s - v[i]) / DT).toBeLessThan(9));
   });
 
+  it('tells how many of its poses are behind it', () => {
+    expect([leg.passed(0), leg.passed(leg.time), leg.passed(leg.time + 1)]).toEqual([0, 40, 40]);
+    for (let t = 0; t < leg.time; t += 0.05) expect((leg.passed(t) * 1.8) / 40).toBeCloseTo(leg.at(t)[0] - arm.ready[0], 9);
+  });
+
   it('comes to rest where it is told to on the way', () => {
     const rests = paced(arm, poses(40), [20]), all = speeds(rests), middle = all.findIndex((_, i) => rests.at(i * DT)[0] >= poses(40)[20][0] - 1e-3);
     expect(rests.time).toBeGreaterThan(leg.time);

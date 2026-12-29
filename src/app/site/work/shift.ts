@@ -1,6 +1,5 @@
 /** The robots that have a job on the stage that is built: each gets to work once it has loaded, and is drawn where that has it. */
 import type { Transform } from '../../../core/math/linear/transform';
-import { Fitter } from '../../../core/site/robots/car/fit/fitter';
 import { Sprayer } from '../../../core/site/robots/car/seams/sprayer';
 import { Welder } from '../../../core/site/robots/car/seams/welder';
 import { Finisher } from '../../../core/site/robots/cover/finisher';
@@ -110,10 +109,7 @@ export class Shift {
         else tool.stops();
       } else if (worker instanceof Finisher || worker instanceof Sprayer) tool?.goesOn(dt, worker, arm ?? worker.q);
       // Steered by hand its jaws are the mode's, but for what they hold.
-      else if (!worker?.isLed || (worker.held && !shelf.lends(worker.held.good))) {
-        hand?.rig.grip?.follows?.(worker instanceof Fitter ? worker.cups : undefined);
-        hand?.opens(worker?.gap);
-      }
+      else if (!worker?.isLed || (worker.held && !shelf.lends(worker.held.good))) hand?.opens(worker?.gap, worker?.cups);
     }
   }
 

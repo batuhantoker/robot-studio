@@ -12,8 +12,8 @@ import { along, backed, joined, round, rounded, swung } from '../arm/path';
 import { lengthOf } from '../arm/ready';
 import type { Arm, Leg, Poses, Stop } from '../arm/types';
 import { endOf, facing, pointed } from '../arm/upright';
-import { type Held, type Load, carriedTo, heldAt, yawOf } from '../moves/held';
-import { barOf, isFree } from '../moves/panel';
+import { type Held, type Load, heldAt, yawOf } from '../moves/held';
+import { heldBar, isFree } from '../moves/panel';
 import { Around, OFF } from './around';
 import { type Asides, asides, bent } from './aside';
 import { nextOn, waysOut } from './ways';
@@ -182,11 +182,11 @@ export class Planner {
   }
 
   /** Whether nothing is touched on the way, neither by the arm nor by what it holds; `all` the way, or only at every other pose. */
-  isClear(poses: Poses, { held, gap, at = [] }: Load, all = false): boolean {
-    const { arm } = this, solids = this.around.without([...at, held?.good]);
+  isClear(poses: Poses, { held, gap, at = [], past }: Load, all = false): boolean {
+    const { arm } = this, solids = this.around.without([...at, held?.good]), beside = past ? solids.filter((s) => s.part !== past) : solids;
     return poses.every((q, i) => {
       if (!all && i % LOOKS && i < poses.length - 1) return true;
-      if (held?.fixed) return !arm.touches(q, solids, gap, undefined, all ? poses[i + 1] : undefined) && isFree(barOf(carriedTo(arm, q, held.fixed), held.good.size), solids, arm, q);
+      if (held?.fixed) return !arm.touches(q, solids, gap, undefined, all ? poses[i + 1] : undefined, held.deep) && isFree(heldBar(arm, q, held, held.fixed), beside, arm, q);
       const is = held && heldAt(arm, q, held.hold), box = is && boxOf(held.good, { ...is, z: is.z + TOUCH });
       return !arm.touches(q, solids, gap, box ?? undefined, all ? poses[i + 1] : undefined) && !(box && solids.some((s) => overlap(s, box) > TOUCH));
     });

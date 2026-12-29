@@ -1,5 +1,6 @@
 /** The lines of glue that windscreen and rear window are fixed with: once round, on the inner face of the glass. */
 import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../math/linear/vec';
+import type { Good } from '../../goods';
 import { onto, outOf } from '../body/cast';
 import { type Path, piece } from '../body/path';
 import { ACROSS, WINDOWS } from '../lines/across';
@@ -43,6 +44,16 @@ function inside(outline: Path, far: number, deep: number, many: number): Dab[] {
 }
 
 export type Pane = 'windscreen' | 'window-rear';
+export const isPane = (what: string): what is Pane => what === 'windscreen' || what === 'window-rear';
+
+/** So much of its glue is on a pane by now, as a share. */
+export function lays(pane: Good, share: number): void {
+  if (isGlued(pane)) return;
+  if (share < 1) pane.begun = { glue: Math.max(pane.begun?.glue ?? 0, share) };
+  else [pane.done, pane.begun] = [[...pane.done, 'glued'], undefined];
+}
+
+export const isGlued = ({ done }: Pick<Good, 'done'>): boolean => done.includes('glued');
 
 const screen = [LINES.screen], side = [WINDOWS.back.side], deep = PANE.deep + PANE.thick;
 const led = (): Record<Pane, readonly Dab[]> => ({

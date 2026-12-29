@@ -1,30 +1,27 @@
 /** A panel in a robot's hand, turned whichever way: the room it takes up, and whether that is free. */
-import { matVec } from '../../../math/linear/mat3';
 import { between } from '../../../math/linear/segment';
 import { type Transform, applyTransform } from '../../../math/linear/transform';
 import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
+import type { PanelId } from '../../car/panels';
+import { barsOf } from '../../car/sheet';
 import { into } from '../../frames';
 import type { Solid } from '../../kind';
 import type { Arm, Bar } from '../arm/types';
+import { type Held, carriedTo } from './held';
 
-/** It is made of bars that lie side by side, each about as wide as that, and is looked at every so far along them (m). */
-const THIN = 0.18, THICK = 0.28, PIECE = 0.12;
-/** So much of its round ends is past the end of the panel, as a share. */
-const PAST = 0.4;
+/** Its bars are looked at every so far (m). */
+const PIECE = 0.12;
 /** The parts next to its tool are always near what that holds, and all others keep so far off it (m). */
 const NEXT = 2, AIR = 0.02;
 
-/** Its box as one bar, and more exactly as some that are about as wide as it is thick. */
-export function barOf(at: Transform, size: Vec3): Bar {
-  const all = [0, 1, 2].sort((a, b) => size[b] - size[a]), [long, wide, thin] = all.map((k) => size[k]), middle = applyTransform(at, [0, 0, size[2] / 2]), [along, across, through] = all.map((k) => matVec(at.R, [0, 1, 2].map((i) => Number(i === k)) as Vec3));
-  const by = Math.min(Math.max(thin, THIN), THICK), n = Math.max(1, Math.round(wide / by)), m = Math.max(1, Math.round(thin / by)), r = Math.hypot(wide / n, thin / m) / 2, end = scale(along, Math.max(long / 2 - (1 - PAST) * r, 0));
-  const rows = (k: number, far: number) => Array.from({ length: k }, (_, i) => ((i + 0.5) / k - 0.5) * far), bar = (aside: number, deep: number, w = r): Bar => {
-    const p = add(middle, add(scale(across, aside), scale(through, deep)));
-    return { from: add(p, end), to: sub(p, end), wide: w };
-  };
-  // The one bar has all the others in it, or what is clear of it might not be clear of them.
-  return { ...bar(0, 0, r + Math.hypot(wide * (1 - 1 / n), thin * (1 - 1 / m)) / 2), fine: () => rows(n, wide).flatMap((a) => rows(m, thin).map((d) => bar(a, d))) };
+/** All of it as one bar, and more exactly as those that lie on its sheet, each `more` wide than it is (m). */
+export function barOf(at: Transform, what: PanelId, more = 0): Bar {
+  const { one, all } = barsOf(what), put = ({ from, to, wide }: Bar): Bar => ({ from: applyTransform(at, from), to: applyTransform(at, to), wide: wide + more });
+  return { ...put(one), fine: () => all.map(put) };
 }
+
+/** The one that an arm has, and how that is fixed to it. */
+export const heldBar = (arm: Arm, q: readonly number[], { good, more }: Held, fixed: Transform): Bar => barOf(carriedTo(arm, q, fixed), good.what as PanelId, more);
 
 /** Points along a bar. */
 export function dots({ from, to }: Bar, every: number): Vec3[] {

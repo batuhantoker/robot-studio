@@ -1,15 +1,19 @@
 /** How much of a part, or of what there is to do to each car, gets done from where the robots stand. */
 import type { Mate } from '../run/behaviour';
 import { ORDER } from '../surface/finishes';
-import { AtCar } from './car/at-car';
+import { AtCar, type Task } from './car/at-car';
 import { Finisher } from './cover/finisher';
 import type { AtWork } from './roles';
+
+export type Lack = NonNullable<Task['lacks']>;
 
 export interface Gets {
   does: Mate['does'];
   share: number;
   /** Of so many places, spots, strokes or panels. */
   of: number;
+  /** What it would take to get to the rest, unless that is another place or a larger arm. */
+  lacks?: Lack;
 }
 
 const AT_CARS: readonly Mate['does'][] = ['weld', 'fit', 'paint'];
@@ -18,8 +22,8 @@ function onCars(all: readonly AtCar[]): Gets[] {
   const known = all.map(({ gets, craft: { does } }) => ({ does, gets }));
   if (known.some(({ gets }) => !gets)) return [];
   return AT_CARS.flatMap((does) => {
-    const some = known.filter((k) => k.does === does), sum = (what: 'all' | 'some') => some.reduce((n, { gets }) => n + gets![what], 0), of = sum('all');
-    return of ? [{ does, share: sum('some') / of, of }] : [];
+    const some = known.filter((k) => k.does === does), sum = (what: 'all' | 'some') => some.reduce((n, { gets }) => n + gets![what], 0), of = sum('all'), lacks = some.map(({ gets }) => gets!.lacks).find(Boolean);
+    return of ? [{ does, share: sum('some') / of, of, ...(lacks && { lacks }) }] : [];
   });
 }
 

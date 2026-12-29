@@ -10,6 +10,9 @@ const SETS: Readonly<Record<string, { label: string; panels: readonly PanelId[] 
   bonnet: { label: 'Hoods', panels: ['bonnet'] },
   tailgate: { label: 'Tailgates', panels: ['tailgate'] },
   roof: { label: 'Roofs', panels: ['roof'] },
+  glass: { label: 'Windshields, rear windows', panels: ['windscreen', 'window-rear'] },
+  front: { label: 'Front glass and bumpers', panels: ['windscreen', 'windows-left', 'bumper-front'] },
+  rear: { label: 'Rear glass and bumpers', panels: ['window-rear', 'windows-right', 'bumper-rear'] },
 };
 
 export const brings = (set: string): readonly PanelId[] => SETS[set].panels;

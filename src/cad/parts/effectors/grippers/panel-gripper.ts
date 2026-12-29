@@ -58,6 +58,7 @@ export const panelGripper: EffectorBuilder = (o) => {
   const feet = spots.map(([x, z]) => {
     const cup = new THREE.Group(), spring = new THREE.Group(), lip = part(bell, mats, 'rubber', { label: 'Suction cup', layer: 'structure', explode: at(cupOpen) });
     lip.material = blue;
+    cup.userData.moves = true;
     cup.position.set(x * s, y(NECK), z * s);
     cup.add(part(rod, mats, 'steel', { label: 'Plunger', layer: 'structure', explode: at(cupOpen) }), lip);
     spring.position.set(x * s, y(SPRING), z * s);

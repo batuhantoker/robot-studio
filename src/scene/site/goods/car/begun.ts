@@ -1,9 +1,11 @@
-/** What robots have begun on cars and not finished yet, drawn on them as far as it has come. */
+/** What robots have begun on cars and panes and not finished yet, drawn on them as far as it has come. */
 import * as THREE from 'three';
+import { isPane } from '../../../../core/site/car/joints/glue';
 import { weldSpots } from '../../../../core/site/car/joints/spots';
 import { BODY } from '../../../../core/site/car/skid';
 import type { Good } from '../../../../core/site/goods';
 import { Alike } from '../alike';
+import { Gluing } from './gluing';
 import { spots } from './joints';
 import { BURNT } from './looks';
 
@@ -17,22 +19,30 @@ const placed = () => weldSpots().map(({ p: [x, y, z], n, free }) => {
 export class Begun {
   readonly group = new THREE.Group();
   private marks: Alike | null = null;
+  private readonly glue = new Gluing();
   private readonly at = new THREE.Matrix4();
+
+  constructor() {
+    this.group.add(this.glue.group);
+  }
 
   /** From here on they are told anew. */
   clear(): void {
+    this.glue.clear();
     this.marks?.clear();
   }
 
-  add(car: THREE.Matrix4, { begun, done }: Pick<Good, 'begun' | 'done'>): void {
+  add(at: THREE.Matrix4, { what, begun, done }: Pick<Good, 'what' | 'begun' | 'done'>): void {
+    if (begun?.glue && isPane(what)) this.glue.add(at, what, begun.glue);
     // Paint hides them.
     if (!begun?.spots?.length || done.includes('primed')) return;
     this.marks ??= this.mark();
-    for (const i of begun.spots) this.marks.add(this.at.multiplyMatrices(car, (marks ??= placed())[i]));
+    for (const i of begun.spots) this.marks.add(this.at.multiplyMatrices(at, (marks ??= placed())[i]));
   }
 
   /** All of them have been told. */
   done(): void {
+    this.glue.done();
     this.marks?.done();
   }
 

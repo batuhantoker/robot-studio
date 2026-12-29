@@ -8,8 +8,8 @@ import type { Craft } from './craft';
 /** All panels in one order, for their places in lists. */
 export const PIECES = Object.keys(PANELS) as PanelId[];
 
-/** To take one, bring it over and hold it until it is fixed (s). */
-const TAKES = 17;
+/** To take one, bring it over and hold it until it is fixed; and for glass, to lead it past a nozzle first (s). */
+const TAKES = 17, GLUES: Partial<Record<PanelId, number>> = { windscreen: 25, 'window-rear': 21 };
 
 /** What has to be there first. */
 function needs(what: PanelId): readonly string[] {
@@ -31,5 +31,5 @@ export const FIT: Craft = {
     if (!car.done.includes(PIECES[i])) becomes(car, [...car.done, PIECES[i]]);
   },
   lacks: ({ done }) => (!done.includes('welded') ? 'Cars aren’t welded yet' : colourOf(done) ? 'Cars are painted already' : done.includes('primed') ? 'Cars are primed already' : 'Cars have their panels already'),
-  time: () => TAKES,
+  time: (i) => TAKES + (GLUES[PIECES[i]] ?? 0),
 };

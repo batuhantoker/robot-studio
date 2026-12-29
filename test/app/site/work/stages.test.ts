@@ -27,12 +27,13 @@ describe.skipIf(!pack)('the robots of a ready-made stage', () => {
       plant.advance(1 / 60);
       for (const one of all) if (one.worker.says.state === 'works') one.begins ||= plant.time;
       if (i % 12) continue;
-      for (const { key, session, hand: { arm, whole }, worker: { q, held } } of all) {
+      for (const { key, session, hand: { arm, whole, opens }, worker: { q, held, gap, cups } } of all) {
+        opens(gap, cups);
         // Its own stand is a part of it.
         const near = things.all().filter((t) => t.id !== key && t.good?.id !== held?.good.id);
         for (const s of scrapes([{ key, session, q: whole(q), at: arm.base, body: null, running: false }], near)) hits.add(`${key}: ${s.part} in ${s.id.replace(/^g\d+$/, 'a good')}`);
       }
-      const stands = all.map(({ key, session, hand, worker }) => { hand.opens(worker.gap); return { key, session, q: hand.whole(worker.q), body: null, running: true }; });
+      const stands = all.map(({ key, session, hand, worker }) => ({ key, session, q: hand.whole(worker.q), body: null, running: true }));
       for (const { contact: { a, b } } of all.length > 1 ? check.meetings(check.placed(stands)) : []) hits.add(`${a} touches ${b}`);
       for (const { words } of stuck(plant)) wrong.add(words.map((w) => (typeof w === 'string' ? w : w.id)).join(''));
     }

@@ -20,8 +20,8 @@ export interface Hand {
   /** The whole robot with its arm like this, and the arm of a whole robot. */
   whole(q: readonly number[]): number[];
   own(q: readonly number[]): number[];
-  /** Its jaws, if it has any, are that far open; as they are with nothing to do when nothing is said. */
-  opens(gap?: number): void;
+  /** Its jaws, if it has any, are that far open; as they are with nothing to do when nothing is said. Cups follow what is so much further than the tool under each. */
+  opens(gap?: number, deep?: readonly number[]): void;
 }
 
 const things = new WeakMap<readonly Solid[], Thing[]>();
@@ -50,7 +50,8 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
   const own = (q: readonly number[]) => (limb === undefined ? [...q] : session.limbs[limb].index.map((i) => q[i])), free = (q: number[]) => !collision?.hit(whole(q));
   const ready = readied({ chain, tool: rig.tool }, home, free), id = session.recipe?.arm ?? session.id, { rating, speeds } = armPart(id) ?? {}, payload = rating?.payload ?? null;
   if (!ready) return 'Can’t point its tool straight down';
-  const opens = (gap = grip?.rest ?? wide) => {
+  const opens = (gap = grip?.rest ?? wide, deep?: readonly number[]) => {
+    grip?.follows?.(deep);
     if (gap !== undefined) grip?.set(gap);
     if (gap !== undefined && wide) run!.set(1 - gap / wide, 0, Infinity);
   };
@@ -64,8 +65,8 @@ export function handOf(session: RobotSession, at: Transform): Hand | string {
     grip: grip ? { ...grip, takes: grip.takes, onlySteel: rig.kind === 'magnet' } : { min: 0, max: wide ?? 0 }, covers, welds: !!wide,
     lifts: payload && payload - (session.fitted ? toolWeight(id, session.fitted).kg : 0),
     fast: speeds?.joints.map((v, k) => (chain.joints[k]?.type === 'hinge' ? (v * Math.PI) / 180 : v / 1000)), cobot: speeds?.cobot,
-    touches(q, solids, gap, held, to) {
-      opens(gap);
+    touches(q, solids, gap, held, to, deep) {
+      opens(gap, deep);
       const pose = whole(q);
       return !!collision?.hit(pose) || scrapes([{ key: '', session, q: pose, to: to && whole(to), at: arm.base, body: null, running: false }], held ? [...thingsOf(solids), { ...thing(held), held: true }] : thingsOf(solids), isFine ? PLANNED : undefined).length > 0;
     },

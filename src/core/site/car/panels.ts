@@ -46,7 +46,7 @@ export const PANELS = {
   'window-rear': { label: 'Rear window', mass: 6, size: [0.322, 1.202, 0.272], at: [-1.724, 0, 0.866], hold: on(behind(0, 1)) },
   'windows-left': windows,
   'windows-right': right(windows, 'Right windows'),
-  'bumper-front': { label: 'Front bumper with lamps', mass: 12, size: [0.461, 1.69, 0.573], at: [1.769, 0, 0.077], hold: on(nose(0, 0.47)) },
+  'bumper-front': { label: 'Front bumper with lamps', mass: 12, size: [0.461, 1.69, 0.573], at: [1.769, 0, 0.077], hold: on(nose(0, 0.42)) },
   'bumper-rear': { label: 'Rear bumper with lamps', mass: 10, size: [0.355, 1.703, 0.633], at: [-1.826, 0, 0.089], hold: on(tail(0, 0.36)) },
   'wheel-front-left': front,
   'wheel-front-right': right(front, 'Front right wheel'),
