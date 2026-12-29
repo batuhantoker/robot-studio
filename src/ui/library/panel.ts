@@ -5,7 +5,7 @@ import type { LibraryFilter } from '../../app/library/filter/types';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import { h, replace } from '../dom/h';
-import { AUTHOR, SOURCE } from '../shell/credit';
+import { SOURCE } from '../shell/source';
 import { filterBar } from './filter-bar';
 import { newRobotButton } from './new-robot';
 import { robotRow } from './robot-row';
@@ -43,7 +43,7 @@ export function mountLibrary(el: HTMLElement, store: Store<StudioState>, actions
     search,
     h('div.note', { style: 'margin:4px 0 2px' }, 'Try ', h('span.mono', {}, 'kuka'), ' · ', h('span.mono', {}, 'humanoid'), ' · ', h('span.mono', {}, 'dof:6-7'), ' · ', h('span.mono', {}, 'dof>20')),
     h('div.section.lib-filters', { dataset: { fold: '' } }, h('header', {}, h('span.cap', {}, 'Filters'), tally), filters), list,
-    h('footer.lib-credit', {}, `Made by ${AUTHOR} · MIT · `, h('a', { href: SOURCE, target: '_blank', rel: 'noopener' }, 'GitHub')));
+    h('footer.lib-source', {}, 'MIT license · ', h('a', { href: SOURCE, target: '_blank', rel: 'noopener' }, 'GitHub')));
   let shown: StudioState['library'] = [];
   const render = (s: StudioState) => {
     shown = applyFilter(s.library, filter);

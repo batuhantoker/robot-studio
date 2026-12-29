@@ -70,7 +70,7 @@
   .side input.num, .side input.text, .side select { height: 34px; }
   .side .fchip { height: 32px; padding: 0 12px; }
   .side .robot-row { padding: 11px 10px; }
-  .lib-credit { bottom: -24px; }
+  .lib-source { bottom: -24px; }
   .side .section > header { min-height: 28px; align-items: center; }
 }
 

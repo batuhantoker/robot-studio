@@ -4,9 +4,9 @@ import type { Mode, StudioState } from '../../app/state/types';
 import markUrl from '../brand/mark.svg';
 import { h, replace } from '../dom/h';
 import { ICON, icon } from '../widgets/icons';
-import { AUTHOR, SOURCE } from './credit';
 import { modeMenu, modeSwitch } from './modes';
 import { reveal } from './reveal';
+import { SOURCE } from './source';
 
 /** `enabled` greys out modes the loaded robot cannot use (Pilot needs an arm, legs or wheels). */
 export function mountTopbar(el: HTMLElement, store: Store<StudioState>, titleOf: () => [string, string], extra: HTMLElement,
@@ -22,8 +22,7 @@ export function mountTopbar(el: HTMLElement, store: Store<StudioState>, titleOf:
   const menu = modeMenu(store, [phoneTour, h('button.tb', { onclick: onHelp }, icon(ICON.help), 'Show me around')]);
   el.append(
     h('div.top-left', {},
-      h('a.brand', { href: SOURCE, target: '_blank', rel: 'noopener', title: `Robot Studio by ${AUTHOR} · source on GitHub` },
-        h('img', { src: markUrl, alt: '' }), h('span', {}, 'Robot Studio', h('small', {}, `by ${AUTHOR}`))),
+      h('a.brand', { href: SOURCE, target: '_blank', rel: 'noopener', title: 'Source on GitHub' }, h('img', { src: markUrl, alt: '' }), h('span', {}, 'Robot Studio')),
       title, extra),
     modes.el,
     h('div.top-right', {}, menu.button, graphs, tour, help),
