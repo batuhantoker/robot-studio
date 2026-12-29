@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { GOODS, type Good, type GoodId } from '@/core/site/goods';
+import { describe, expect, it, vi } from 'vitest';
 import { into } from '@/core/site/frames';
+import { GOODS, type Good, type GoodId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
+import { lanesOf, slide } from '@/core/site/storage/parts/flow';
 import type { Settings } from '@/core/site/types';
 import { clashes } from '../../../support/site/joints';
 import { item, site } from '../../../support/site/made';
@@ -47,6 +48,16 @@ describe('a flow rack', () => {
       was = x(plant, next);
     }
     expect([was, plant.free(next)]).toEqual([expect.closeTo(front, 9), true]);
+  });
+
+  it('looks round for what people have in their hands only while something slides', () => {
+    const plant = flow({ filled: 100 }), held = vi.fn(() => []), step = () => slide(lanesOf(3), plant.on(ID), 0.05, held);
+    wait(plant, 1);
+    step();
+    expect(held).not.toHaveBeenCalled();
+    plant.take(offered(plant, ID)[0], null);
+    step();
+    expect(held).toHaveBeenCalledTimes(1);
   });
 
   it('takes the next one in at the back once there is room, and gives them out in the order they came', () => {
