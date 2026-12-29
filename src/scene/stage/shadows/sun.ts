@@ -1,6 +1,7 @@
 /** The key light of a built stage: it shines as the studio's does, and its shadows are drawn in slices of the view. */
 import * as THREE from 'three';
 import { Cascades, NEVER, SLICES, axesTo, sightOf, span } from './cascades';
+import { GRAIN } from './map';
 import { cornersOf } from './overlap';
 
 const CHUNK = 'shadowmap_pars_fragment', LOOKUP = 'sunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition';
@@ -63,7 +64,7 @@ class SlicedShadow extends THREE.LightShadow<THREE.OrthographicCamera> {
       const seen = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       map.frustum.planes.forEach((plane, k) => plane.copy(s.sides[k]).applyMatrix4(stage));
       // From -1..1 to the slice's part of the map, the bias taken off the depth.
-      map.matrix.set(0.5 / SLICES, 0, 0, (i + 0.5) / SLICES, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - (s.texel * BIAS) / camera.far, 0, 0, 0, 1).multiply(seen);
+      map.matrix.set(0.5 / SLICES, 0, 0, (i + 0.5) / SLICES, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - Math.max((s.texel * BIAS) / camera.far, GRAIN), 0, 0, 0, 1).multiply(seen);
     });
   }
 }

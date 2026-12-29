@@ -7,6 +7,7 @@ import type { Stance } from './scenery/setting';
 import { createFloor } from './floor';
 import { createGround } from './ground/ground';
 import { type PropShelf, eitherShelf } from './props';
+import { shareOut } from './shadows/map';
 import { Sun } from './shadows/sun';
 import { BACKDROPS, DEFAULT_SURROUNDINGS, type Surroundings } from './surroundings';
 
@@ -91,6 +92,7 @@ export function createStudio(): Studio {
       shadow.map?.dispose();
       shadow.map = null;
     }
+    shareOut([key, sun]);
   };
   /** Light and floor follow what stands on a built stage, and what moves on it. */
   const cover = () => {
@@ -124,6 +126,7 @@ export function createStudio(): Studio {
     setGradient(backdrop.uniforms, b.top, b.bottom);
     site.visible = sun.visible = ground.group.visible = s.environment === 'built';
     key.visible = floor.group.visible = !site.visible;
+    shareOut([key, sun]);
     turn();
     if (environment.id !== s.environment) {
       environment.apply(s.environment);

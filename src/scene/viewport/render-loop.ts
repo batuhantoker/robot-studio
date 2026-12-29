@@ -64,8 +64,7 @@ export class RenderLoop {
     this.advance(dt);
     prepare?.();
     this.source.look();
-    if (this.source.transparentView()) renderer.render(this.stage.scene, camera);
-    else this.post.composer.render();
+    this.post.render(this.source.transparentView());
   }
 
   endOffline(): void {

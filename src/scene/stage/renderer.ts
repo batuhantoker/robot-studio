@@ -17,13 +17,14 @@ export interface Stage {
 }
 
 export function createStage(host: HTMLElement): Stage {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  // Finished pictures are copied onto the canvas, so it is neither smoothed nor has depths.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   // Neutral keeps authored colours (a KUKA orange stays orange) where ACES would shift them.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.localClippingEnabled = true;
   host.appendChild(renderer.domElement);
 
