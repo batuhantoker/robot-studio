@@ -31,7 +31,8 @@ function holds(all: Layout, does: string): void {
 
 it('random clicks leave exact joints, nothing in anything else where the place was free to choose, and a site that reads back', () => {
   let [met, told] = [0, 0];
-  for (let seed = 1; seed <= 16; seed++) {
+  // Among these there are clicks that change something else as well.
+  for (let seed = 125; seed <= 140; seed++) {
     const { next, one, view: look, spot } = dice(seed), robots = robotsAt(...Array.from({ length: seed % 4 }, () => spot(3)));
     let now = layout(site()), last: string[] = [], stood = new Set(clashes(now, robots));
     for (let i = 0; i < 40; i++) {

@@ -89,7 +89,7 @@ export function waysOn(layout: Layout, id: string): WayOn[] {
 function pastWorker(layout: Layout, { item, kind, it }: Placed): WayOn[] {
   const [own] = kind.stands?.(it) ?? [];
   if (!own) return [];
-  const stand = out(item.at, own), before = [...layout.items].flatMap(([id, { ports }]) => ports.filter((p) => p.way === 'out' && !layout.next.has(end(id, p.id))));
+  const stand = out(item.at, own), before = [...layout.items].flatMap(([id, { ports }]) => ports.filter((p) => p.way === 'out' && !p.cars && !layout.next.has(end(id, p.id))));
   const come = before.map(({ at }) => {
     const c = Math.cos(at.yaw), s = Math.sin(at.yaw), dx = stand.x - at.x, dy = stand.y - at.y;
     return { at, ahead: c * dx + s * dy, aside: Math.abs(c * dy - s * dx) };

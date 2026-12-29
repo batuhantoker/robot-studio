@@ -38,7 +38,7 @@ export const JOIN = { gap: 0.002, step: 0.002, turn: 0.1 };
 const apart = (from: Port, to: Port): number => Math.hypot(from.at.x - to.at.x, from.at.y - to.at.y);
 
 export const meets = (from: Port, to: Port): boolean =>
-  apart(from, to) <= JOIN.gap && Math.abs(from.at.z - to.at.z) <= JOIN.step && Math.abs(turned(from.at.yaw - to.at.yaw)) <= JOIN.turn;
+  from.cars === to.cars && apart(from, to) <= JOIN.gap && Math.abs(from.at.z - to.at.z) <= JOIN.step && Math.abs(turned(from.at.yaw - to.at.yaw)) <= JOIN.turn;
 
 export const solidsOn = ({ item, kind, it }: Pick<Placed, 'item' | 'kind' | 'it'>, m?: unknown): Solid[] =>
   kind.solids(it, m).map((s) => ({ ...s, at: out(item.at, s.at) }));

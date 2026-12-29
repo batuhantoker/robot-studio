@@ -1,6 +1,6 @@
 /** Sloping lanes with rollers: goods are put in at the back, slide to the front by themselves, and are taken there. */
 import { leaning, turned, upon } from '../../frames';
-import { GOODS, type Good, type GoodId } from '../../goods';
+import { type Good, type GoodId, typeOf } from '../../goods';
 import type { Solid } from '../../kind';
 import { SLIP } from '../../run/lay';
 import type { Pose } from '../../types';
@@ -51,7 +51,7 @@ export function slide(lanes: readonly Lane[], goods: readonly Good[], dt: number
 export const isFirst = (lanes: readonly Lane[], goods: readonly Good[], good: Good): boolean => frontOf(good) < 0.002 && lanes.some((lane) => inLane(lane, goods)[0]?.id === good.id);
 
 /** At the high end of each lane. */
-export const waysIn = (lanes: readonly Lane[], what: GoodId): Pose[] => (RIDES.includes(what) ? lanes.map((lane) => at(lane, GOODS[what], FLOW.long - GOODS[what].size[0])) : []);
+export const waysIn = (lanes: readonly Lane[], what: GoodId): Pose[] => (RIDES.includes(what) ? lanes.map((lane) => at(lane, typeOf(what), FLOW.long - typeOf(what).size[0])) : []);
 
 /** Where a good lies that is let go at the high end of a lane, if the last one in it has moved on far enough. */
 export function layIn(lanes: readonly Lane[], goods: readonly Good[], good: Good, to: Pose): Pose | null {
@@ -62,11 +62,11 @@ export function layIn(lanes: readonly Lane[], goods: readonly Good[], good: Good
 }
 
 /** How many of a kind there is room for in a lane. */
-export const inOne = (what: GoodId): number => Math.floor((FLOW.long + GAP) / (GOODS[what].size[0] + GAP));
+export const inOne = (what: GoodId): number => Math.floor((FLOW.long + GAP) / (typeOf(what).size[0] + GAP));
 
 /** Lanes filled from the stop on, `share` of each more or less. */
 export const filledLanes = (lanes: readonly Lane[], what: GoodId, share: number, next: () => number): { what: GoodId; at: Pose }[] =>
-  lanes.flatMap((lane) => Array.from({ length: inOne(what) }, () => next() < share).filter(Boolean).map((_, i) => ({ what, at: at(lane, GOODS[what], i * (GOODS[what].size[0] + GAP), next() < 0.5 ? Math.PI : 0) })));
+  lanes.flatMap((lane) => Array.from({ length: inOne(what) }, () => next() < share).filter(Boolean).map((_, i) => ({ what, at: at(lane, typeOf(what), i * (typeOf(what).size[0] + GAP), next() < 0.5 ? Math.PI : 0) })));
 
 /** Each level in two steps that stay under its slope. */
 export const laneSolids = (wide: number): Solid[] =>

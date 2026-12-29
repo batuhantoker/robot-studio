@@ -9,7 +9,7 @@ import { QUIET, type Work, gets, goesOn, newWork, seen, shareOf } from '@/core/s
 
 const patch = patchOf('panel', 0.6, 0.4, { R: rodrigues([0, 0, 1], 0), p: [0, 0, 0] }), EVERY = 6, DT = 0.1;
 const { p: spot, n: out } = patch.at(0.5, 0.5), tool = { p: spot, way: scale(out, -1) };
-const mate = (does: Does, through = 0, gets = true): Mate => ({ does, gets, through });
+const mate = (does: Does, through = 0, gets = true): Mate => ({ does, gets, through, clear: true });
 
 /** A part with these at work on it; `goes` lets so many seconds go by. */
 function bench(...crew: Mate[]) {

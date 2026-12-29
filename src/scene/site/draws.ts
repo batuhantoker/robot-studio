@@ -1,9 +1,10 @@
 /** How every kind of item is drawn. */
 import { BELT_DRAWS } from './belts/all';
 import { BUILDING_DRAWS } from './building/all';
+import { CAR_DRAWS } from './car/all';
 import type { Draw } from './drawing';
 import { MACHINE_DRAWS } from './machines/all';
 import { PEOPLE_DRAWS } from './people/all';
 import { STORAGE_DRAWS } from './storage/all';
 
-export const DRAWS: Readonly<Record<string, Draw>> = { ...BELT_DRAWS, ...MACHINE_DRAWS, ...PEOPLE_DRAWS, ...STORAGE_DRAWS, ...BUILDING_DRAWS };
+export const DRAWS: Readonly<Record<string, Draw>> = { ...BELT_DRAWS, ...MACHINE_DRAWS, ...PEOPLE_DRAWS, ...STORAGE_DRAWS, ...BUILDING_DRAWS, ...CAR_DRAWS };

@@ -4,7 +4,7 @@ import { legsOf } from '../../../core/site/belts/belt';
 import { type RollersMemory, rollersOf } from '../../../core/site/belts/rollers';
 import type { Draw } from '../drawing';
 import { PAINT, once, picture } from '../paints';
-import { merged } from '../shapes';
+import { many, merged } from '../shapes';
 import { between, eye, legs, sides } from './belt';
 import { loop, sweep } from './parts/sweep';
 
@@ -27,15 +27,6 @@ const zinc = () => once('roller', () => new THREE.MeshStandardMaterial({ roughne
   g.fillRect(0, 0, 256, 4);
   g.fillRect(0, 124, 256, 4);
 }) }));
-
-/** So many of one thing, placed by their number. */
-function many(parent: THREE.Object3D, n: number, g: THREE.BufferGeometry, m: THREE.Material, at: (i: number) => readonly [number, number, number]): THREE.InstancedMesh {
-  const all = new THREE.InstancedMesh(g, m, n), place = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) all.setMatrixAt(i, place.setPosition(...at(i)));
-  all.castShadow = all.receiveShadow = true;
-  parent.add(all);
-  return all;
-}
 
 export const drawRollers: Draw<{ length: number; width: number; height: number; hold: boolean }, RollersMemory> = ({ set: { length, width, height, hold } }) => {
   const group = new THREE.Group(), { zones, each, pitch } = rollersOf(length), n = zones * each, xOf = (i: number) => (i + 0.5) * pitch - length / 2;

@@ -5,7 +5,7 @@ import { MaterialSet } from '../../../cad/materials/library';
 import { outAt } from '../../../core/build/checks/reach';
 import { armPart } from '../../../core/build/parts/table';
 import type { EffectorKind } from '../../../core/robot/schema/types';
-import { GOODS, type GoodKind } from '../../../core/site/goods';
+import { typeOf } from '../../../core/site/goods';
 import type { Layout } from '../../../core/site/layout';
 import { holdsFor } from '../../../core/site/robots/arm/holds';
 import type { Grip } from '../../../core/site/robots/arm/types';
@@ -46,7 +46,7 @@ export function ruledOut(layout: Layout, arm: string, tool: EffectorKind, needs:
   if (no || !part) return no ?? '';
   const known = new Map<string, Point[]>();
   for (const { good, lies, places, any } of needs) {
-    const [{ at: [, , up] }] = holdsFor(grip, good, (GOODS[good.what] as GoodKind).steel);
+    const [{ at: [, , up] }] = holdsFor(grip, good, typeOf(good.what).steel);
     for (const ps of [[lies], any ? places : places.slice(0, 1)]) {
       const points = ps.map((p): Point => [p.x, p.y, p.z + up]);
       known.set(points[0].map((v) => v.toFixed(2)).join(), points);

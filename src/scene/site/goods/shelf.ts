@@ -1,6 +1,6 @@
 /** The goods of the built stage as loose parts: hands and grippers take the very thing that is drawn, and lay it back into the stage. */
 import * as THREE from 'three';
-import { GOODS, type Good, type GoodKind } from '../../../core/site/goods';
+import { type Good, typeOf } from '../../../core/site/goods';
 import { letGo } from '../../../core/site/run/hands';
 import { SLIP } from '../../../core/site/run/lay';
 import type { Plant } from '../../../core/site/run/plant';
@@ -89,7 +89,7 @@ export class GoodsShelf implements PropShelf {
   private propOf(good: Good): Prop | null {
     const object = this.view.of(good), prop = this.known.get(good);
     if (!object || prop?.object === object) return (object && prop) || null;
-    const { label, steel }: GoodKind = GOODS[good.what], made: Prop = { object, label, size: good.size, steel };
+    const { label, steel } = typeOf(good.what), made: Prop = { object, label, size: good.size, steel };
     this.known.set(good, made);
     return made;
   }

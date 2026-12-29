@@ -140,9 +140,11 @@ export interface Around {
 
 /** One of those that work on the same part: what it does to it, whether it gets to any of it, and the number of the last one it has done all it can to. */
 export interface Mate {
-  does: Does;
+  does: Does | 'weld' | 'fit';
   gets: boolean;
   through: number;
+  /** It is back where it waits, out of the way of what goes on from there. */
+  clear: boolean;
 }
 
 /** The longest step (s): anything longer is split, so that nothing jumps past what it should meet. */

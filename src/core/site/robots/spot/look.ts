@@ -1,6 +1,6 @@
 /** Where an arm could stand to get to all that its job asks for: the quickest places first, as far as that shows from how far out and how high everything is. */
 import { turned } from '../../frames';
-import { GOODS, type GoodKind } from '../../goods';
+import { typeOf } from '../../goods';
 import type { Pose, Spot } from '../../types';
 import { holdsFor } from '../arm/holds';
 import { mostOf } from '../arm/pace';
@@ -42,7 +42,7 @@ function workOf({ grip }: Arm, needs: readonly Need[]): { points: Pose[][]; ways
     return points.push(all.map((p) => ({ ...p, z: p.z + up }))) - 1;
   };
   const ways = needs.map(({ good, from, lies, to, places, any, times }): [number, number, number] => {
-    const [{ at: [, , up] }] = holdsFor(grip, good, (GOODS[good.what] as GoodKind).steel);
+    const [{ at: [, , up] }] = holdsFor(grip, good, typeOf(good.what).steel);
     return [number(from, [lies], up), number(to, any ? places : places.slice(0, 1), up), times];
   });
   return { points, ways };

@@ -1,4 +1,5 @@
 /** The machines, in the order they are offered. */
+import { tunnel } from '../car/places/tunnel';
 import type { Kind } from '../kind';
 import { holder } from './holder';
 import { inspection } from './inspection';
@@ -7,4 +8,4 @@ import { mill } from './mill';
 import { press } from './press';
 import { sealer } from './sealer';
 
-export const MACHINES: readonly Kind[] = [mill, lathe, press, sealer, inspection, holder];
+export const MACHINES: readonly Kind[] = [mill, lathe, press, sealer, inspection, holder, tunnel];

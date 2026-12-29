@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/goods';
 import { drawGood } from '@/scene/site/goods/draw';
 
 const DONE = [[], ['begun'], ['sealed'], ['pressed'], ['milled'], ['turned'], ['checked'], ['sealed', 'rejected']];
 
-it.each(Object.keys(GOODS) as GoodId[])('draws a %s inside its own size whatever was done to it, so that others can lie on it', (what) => {
+it.each(Object.keys(GOODS) as LooseId[])('draws a %s inside its own size whatever was done to it, so that others can lie on it', (what) => {
   const [l, w, h] = GOODS[what].size;
   for (const done of DONE) {
     const { min, max } = new THREE.Box3().setFromObject(drawGood({ what, done }), true);

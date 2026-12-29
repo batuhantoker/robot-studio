@@ -1,5 +1,7 @@
 /** Goods: what belts carry, machines work on, and people and robots take. */
 import type { Vec3 } from '../math/linear/vec';
+import { PANELS, type PanelId } from './car/panels';
+import { RIDING, weighs } from './car/skid';
 import type { Pose } from './types';
 
 export interface GoodKind {
@@ -12,6 +14,7 @@ export interface GoodKind {
   steel?: boolean;
 }
 
+/** What lies loose on belts, shelves and pallets. */
 export const GOODS = {
   carton: { label: 'Carton', size: [0.5, 0.4, 0.3], mass: 6 },
   box: { label: 'Small box', size: [0.3, 0.2, 0.15], mass: 2 },
@@ -20,7 +23,12 @@ export const GOODS = {
   bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 1.8, steel: true },
 } satisfies Record<string, GoodKind>;
 
-export type GoodId = keyof typeof GOODS;
+export type LooseId = keyof typeof GOODS;
+/** A car on its skid and its panels go only where something is made for them. */
+export type GoodId = LooseId | 'car' | PanelId;
+
+export const isLoose = (what: string): what is LooseId => what in GOODS;
+export const typeOf = (what: GoodId): GoodKind => (isLoose(what) ? GOODS[what] : what === 'car' ? RIDING : PANELS[what]);
 
 export interface Good {
   id: string;
@@ -40,12 +48,18 @@ export interface Good {
 /** How long a good is along a line it is turned `yaw` from. */
 export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math.abs(l * Math.cos(yaw)) + Math.abs(w * Math.sin(yaw));
 
-/** What is in store has been shut before. */
-export function inStore(good: Good): Good {
+/** What is in store has been shut before, and a car there has come so far. */
+export function inStore(good: Good, done: readonly string[] = []): Good {
   if (good.what === 'carton' || good.what === 'box') good.done.push('sealed');
+  if (good.what === 'car') becomes(good, done);
   return good;
+}
+
+/** All that has been done to a car, now. */
+export function becomes(car: Good, done: readonly string[]): void {
+  [car.done, car.mass] = [[...done], weighs(done)];
 }
 
 /** A new good, before it has a place; also to ask whether there is room for one like it. */
 export const newGood = (what: GoodId, id = ''): Good =>
-  ({ id, what, size: [...GOODS[what].size], mass: GOODS[what].mass, done: [], on: null, by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
+  ({ id, what, size: [...typeOf(what).size], mass: typeOf(what).mass, done: [], on: null, by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });

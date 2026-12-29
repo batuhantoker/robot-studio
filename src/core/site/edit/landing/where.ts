@@ -61,7 +61,7 @@ function anywhere(layout: Layout, kind: Kind, { view, robots }: Asked, set: Sett
 
 /** The new thing at a free end: one with ends joins it, a machine without any stands beside whoever will work there. Null when it goes with neither. */
 export function atEnd(layout: Layout, kind: Kind, to: End, { view, robots }: Pick<Asked, 'view' | 'robots'>, set: Settings = {}): Landed | null {
-  const fit = kind.ports ? sided(layout, robots, kind, to, set) : to.port && works(kind) ? besideLine(layout, robots, kind, to, view, set) : null;
+  const fit = kind.ports ? sided(layout, robots, kind, to, set) : to.port && !to.cars && works(kind) ? besideLine(layout, robots, kind, to, view, set) : null;
   if (!fit) return null;
   const [site, id] = added(layout.site, kind, fit.at, fit.set);
   if (!kind.ports) return { ...(to.way === 'out' && kind.takes ? supplied(layout, site, to.id, kind.takes) : { site }), id };

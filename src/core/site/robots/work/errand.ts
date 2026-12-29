@@ -1,5 +1,5 @@
 /** What a robot brings next: from where to where, held how, and by which way; or why there is nothing it can bring. */
-import { GOODS, type Good, type GoodKind } from '../../goods';
+import { type Good, typeOf } from '../../goods';
 import { refusal, suited } from '../../people/jobs/suits';
 import { finished } from '../../people/jobs/tend';
 import { aGood, nameOf, say } from '../../people/jobs/words';
@@ -96,7 +96,7 @@ const roundOf = ({ pick, put }: Pick<Errand, 'pick' | 'put'>): number => Math.ro
 export function unfit({ grip, lifts }: Pick<Arm, 'grip' | 'lifts'>, good: Good): string {
   const a = aGood(good.what);
   if (lifts !== null && good.mass > lifts) return `${a[0].toUpperCase()}${a.slice(1)} is too heavy for it`;
-  return holdsFor(grip, good, (GOODS[good.what] as GoodKind).steel).length ? '' : `Its tool can’t hold ${a}`;
+  return holdsFor(grip, good, typeOf(good.what).steel).length ? '' : `Its tool can’t hold ${a}`;
 }
 
 /** It doesn't get there as things are now. */
@@ -134,7 +134,7 @@ function idle({ plant, set }: Chooser): Say {
 
 /** The way to bring a good that lies there to one of these places, or why there is none; undefined while that is still being worked out. */
 export function errandFor(now: Omit<Chooser, 'set' | 'stateOf'>, { from, to, text }: Omit<Task, 'goods'>, good: Good, lies: Pose, places: readonly Pose[]): Errand | Say | undefined {
-  const { plant: { layout }, planner, planner: { arm }, here, left } = now, holds = holdsFor(arm.grip, good, (GOODS[good.what] as GoodKind).steel), goes = spots(now, good, to, places), ways: Omit<Errand, 'go'>[] = [];
+  const { plant: { layout }, planner, planner: { arm }, here, left } = now, holds = holdsFor(arm.grip, good, typeOf(good.what).steel), goes = spots(now, good, to, places), ways: Omit<Errand, 'go'>[] = [];
   let gets = false, passes = true;
   const past = (held: Held | null) => ({ fits: (leg: Leg) => { const ok = now.passes(leg, held); passes &&= ok; return ok; } });
   for (const [i, hold] of holds.entries()) {

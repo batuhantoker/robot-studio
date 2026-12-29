@@ -45,7 +45,7 @@ export class Brush implements Goes {
   }
 
   get mate(): Mate {
-    return { does: this.finish.does, gets: true, through: this.through };
+    return { does: this.finish.does, gets: true, through: this.through, clear: true };
   }
 
   far(at: number): number {

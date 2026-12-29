@@ -1,7 +1,7 @@
 /** Shelving: bins on boards and goods on those at hand height; or lanes that goods slide forward in. */
 import { rng } from '../../math/random/rng';
 import { endsOf, upon } from '../frames';
-import { GOODS, type Good, type GoodId } from '../goods';
+import { GOODS, type Good, type GoodId, type LooseId } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { layFlat } from '../run/lay';
@@ -16,8 +16,8 @@ export interface ShelfSet extends Record<string, number | string> {
   depth: number;
   levels: number;
   /** What is on the boards, and what is in the lanes. */
-  load: GoodId | 'none';
-  boxes: GoodId | 'none';
+  load: LooseId | 'none';
+  boxes: LooseId | 'none';
   filled: number;
   look: number;
 }

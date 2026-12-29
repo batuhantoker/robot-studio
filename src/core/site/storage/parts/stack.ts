@@ -1,7 +1,7 @@
 /** Goods in layers on a wooden pallet: the pattern they lie in, what carries them, and which of them can be taken. */
 import { rng, uniform } from '../../../math/random/rng';
 import { out, turned, upon } from '../../frames';
-import { GOODS, type Good, type GoodId } from '../../goods';
+import { GOODS, type Good, type GoodId, type LooseId, isLoose, typeOf } from '../../goods';
 import type { Solid } from '../../kind';
 import { SLIP, boxOf } from '../../run/lay';
 import { covers, overlap, topOf } from '../../solids';
@@ -42,7 +42,7 @@ interface Pattern {
 }
 
 /** Each with a gap of a few millimetres to the next. Small boxes lie across those below, so that the stack holds together. */
-const PATTERNS: Record<GoodId, Pattern> = {
+const PATTERNS: Record<LooseId, Pattern> = {
   carton: { layers: [block(2, 2, 0.52, 0.412)], by: 0.003, turn: 0.008 },
   tote: { layers: [block(2, 2, 0.603, 0.403)], by: 0.001, turn: 0 },
   box: { layers: [block(4, 4, 0.303, 0.203), [...block(6, 2, 0.203, 0.303, Math.PI / 2, -0.1015), ...block(4, 1, 0.303, 0, 0, 0.3045)]], by: 0.001, turn: 0 },
@@ -53,7 +53,7 @@ const PATTERNS: Record<GoodId, Pattern> = {
 /** In this layer of cartons one lies askew, pulled out a little. */
 const ASKEW = { layer: 2, by: 0.009, turn: 0.045 };
 
-function laidOut({ at, high, look, fore = 0, back }: Deck, what: GoodId): Pose[] {
+function laidOut({ at, high, look, fore = 0, back }: Deck, what: LooseId): Pose[] {
   const { layers: all, once, by, turn } = PATTERNS[what], layers = back === undefined ? all : [all[0].filter(([u]) => u + fore > back)], h = GOODS[what].size[2], n = once ? 1 : Math.max(0, Math.floor((high - PALLET.high) / h + 1e-6)), next = rng(101 * look + 7);
   return Array.from({ length: n }, (_, i) => {
     const layer = layers[i % layers.length], odd = what === 'carton' && i === ASKEW.layer ? Math.floor(next() * layer.length) : -1;
@@ -70,7 +70,7 @@ const kept = new WeakMap<Deck, Partial<Record<GoodId, readonly Pose[]>>>();
 export function placesOn(deck: Deck, what: GoodId): readonly Pose[] {
   const all = kept.get(deck) ?? {};
   kept.set(deck, all);
-  return (all[what] ??= laidOut(deck, what));
+  return (all[what] ??= isLoose(what) ? laidOut(deck, what) : []);
 }
 
 const inFirst = (deck: Deck, what: GoodId): number => placesOn(deck, what).filter((p) => p.z < PALLET.high + 0.01).length;
@@ -116,7 +116,7 @@ export const isOnTop = (on: readonly Good[], { at, size }: Good): boolean => !on
 
 /** So many layers of one kind of goods, from below. */
 export function stacked(deck: Deck, what: GoodId, layers: number): { what: GoodId; at: Pose }[] {
-  const top = PALLET.high + layers * GOODS[what].size[2] - 0.01;
+  const top = PALLET.high + layers * typeOf(what).size[2] - 0.01;
   return placesOn(deck, what).filter((p) => p.z < top).map((at) => ({ what, at: { ...at } }));
 }
 

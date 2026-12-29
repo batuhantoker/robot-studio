@@ -6,8 +6,8 @@ import { bar, block, merged, profile } from '../../shapes';
 import { lamp } from '../parts/lamp';
 
 const { wide, high, x: X, rail, roll } = DOOR;
-/** Its curtain ends in the housing of the roll, over the way (m). */
-const TOP = high + 0.14;
+/** Its curtain ends in the housing of the roll, so far over the way (m). */
+const OVER = 0.14;
 /** Of the curtain, the row of panes in it and its lower edge (m). */
 const CLOTH = 0.008, PANES = { from: 1.2, to: 1.8, many: 4, post: 0.09 }, EDGE = 0.11;
 
@@ -16,14 +16,22 @@ export interface DoorLeaf {
   lift(up: number): void;
 }
 
-export function drawDoorLeaf(): DoorLeaf {
-  const group = new THREE.Group(), cloth = paint('#2f62a6', 0.75), across = wide + 0.05, pane = (across - PANES.post) / PANES.many;
+/** The way it shuts, where it hangs, and its colour. */
+export interface Way {
+  wide: number;
+  high: number;
+  x: number;
+  color?: string;
+}
+
+export function drawDoorLeaf({ wide, high, x: X, color = '#2f62a6' }: Way = DOOR): DoorLeaf {
+  const group = new THREE.Group(), cloth = paint(color, 0.75), across = wide + 0.05, TOP = high + OVER, pane = (across - PANES.post) / PANES.many;
   const piece = (w: number, z0: number, z1: number, y = 0, of = cloth, thick = CLOTH) => block(group, [thick, w, z1 - z0], of, X, y, z0);
   piece(across, EDGE, PANES.from);
   piece(across, PANES.to, TOP);
   for (let i = 0; i <= PANES.many; i++) piece(PANES.post, PANES.from, PANES.to, (i - PANES.many / 2) * pane);
   piece(across - PANES.post, PANES.from, PANES.to, 0, paint('#b7c8d2', 0.18), CLOTH / 2);
-  for (const z of [0.62, PANES.from, PANES.to, 2.35]) block(group, [0.024, across, 0.022], PAINT.alu(), X, 0, z - 0.011);
+  for (const z of [0.62, PANES.from, PANES.to, high - 0.25]) block(group, [0.024, across, 0.022], PAINT.alu(), X, 0, z - 0.011);
   // Yellow and black, so that nobody walks into it while it comes down.
   const stripes = 16, each = across / stripes;
   for (let i = 0; i < stripes; i++) block(group, [0.045, each, EDGE], i % 2 ? PAINT.rubber() : PAINT.yellow(), X, (i + 0.5) * each - across / 2);

@@ -1,5 +1,5 @@
 /** What the user reads about somebody: what they do, where, and with what. */
-import { GOODS, type GoodId } from '../../goods';
+import { type GoodId, typeOf } from '../../goods';
 import type { Layout } from '../../layout';
 import type { Say, State } from '../../run/behaviour';
 
@@ -24,7 +24,7 @@ export const lets = ({ items }: Layout, id: string): Say => say('waits', `Waits 
 
 /** "a small box". */
 export function aGood(what: GoodId): string {
-  const name = GOODS[what].label.toLowerCase();
+  const name = typeOf(what).label.toLowerCase();
   return `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
 }
 

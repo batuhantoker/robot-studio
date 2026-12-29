@@ -27,10 +27,12 @@ describe('a saved site', () => {
     });
   });
 
-  it('has its robots, four at most, each with a key of its own', () => {
+  it('has its robots, no more than a stage can hold, each with a key of its own', () => {
     const at = { x: 1, y: 2, yaw: 0 }, robots = [{ key: 'main', entry: 'cad:ur5e', at }, { key: 'r2', at }];
     expect(readSite({ items: [], robots })!.robots).toEqual(robots);
-    expect(readSite({ items: [], robots: [...robots, { key: 'r2', at }, { key: 'belt-1', at }, { key: 'r3' }, { key: 'r4', at }] })!.robots).toEqual(robots);
+    expect(readSite({ items: [], robots: [...robots, { key: 'r2', at }, { key: 'belt-1', at }, { key: 'r3' }] })!.robots).toEqual(robots);
+    const many = Array.from({ length: 20 }, (_, i) => ({ key: `r${i + 1}`, at }));
+    expect(readSite({ items: [], robots: many })!.robots).toEqual(many.slice(0, 16));
     expect('robots' in readSite({ items: [], robots: [7, null] })!).toBe(false);
   });
 

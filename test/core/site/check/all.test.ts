@@ -22,13 +22,13 @@ function dice(seed: number) {
 
 const robotAt = (at: Spot): Robots => new Map([['main', { at, solids: [{ part: 'base', shape: 'box', at: upon(0, at.x, at.y, at.yaw), size: [0.6, 0.6, 0.5] }] }]]);
 
-/** A stage as clicks on cards make it, and nothing wrong with it but that some people have nothing to do. */
+/** A stage as clicks on cards make it, and nothing wrong with it but that some people have nothing to do. What there is no room for in the hall is left out. */
 function proper(seed: number, many: number): { all: Layout; robots: Robots } {
   const { next, one, view } = dice(seed), robots = robotAt(view(3));
   let all = layout(site()), last: string[] = [];
   for (let i = 0; i < many; i++) {
     const kind = one(KINDS), on = kind.group === 'belts' && next() < 0.6, { site: s, id } = click(all, kind.id, { picked: on ? last : [], view: view(5), robots }), after = layout(s);
-    if (problems(after, robots).some((p) => p.level === 'wrong')) continue;
+    if (problems(after, robots).some((p) => p.level === 'wrong' || p.id.startsWith('outside:'))) continue;
     [all, last] = [after, id ? [id] : []];
   }
   return { all, robots };

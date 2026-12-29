@@ -26,7 +26,7 @@ export function chain(from: Spot, ...links: readonly (readonly [id: string, set?
   const items: Item[] = [];
   let at = from;
   for (const [id, set = {}, enter = 'in', leave = 'out'] of links) {
-    const next = joined(id, set, id.startsWith('infeed') ? leave : enter, at);
+    const isFirst = !portsOf(item(id, 0, 0, 0, set)).some((p) => p.id === enter), next = joined(id, set, isFirst ? leave : enter, at);
     items.push(next);
     at = portsOf(next).find((p) => p.id === leave)?.at ?? at;
   }

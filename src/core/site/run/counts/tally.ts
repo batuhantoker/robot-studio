@@ -63,7 +63,7 @@ export class Tally {
 
   /** Parts an hour, over all the places where they go out; those that were turned down don't count. */
   get rate(): number {
-    const { layout } = this.plant, ends = [...layout.items].filter(([id, p]) => isEnd(layout, id) || p.kind.surface).map(([id]) => ({ id, parts: this.of(id).parts }));
+    const { layout } = this.plant, ends = [...layout.items].filter(([id, p]) => isEnd(layout, id) || (p.kind.surface && !p.ports.length)).map(([id]) => ({ id, parts: this.of(id).parts }));
     return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
   }
 

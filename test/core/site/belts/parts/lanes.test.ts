@@ -1,7 +1,7 @@
 /** Curves, merges, splits and belts joined to each other. */
 import { describe, expect, it } from 'vitest';
 import { rng } from '@/core/math/random/rng';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/goods';
 import type { Port } from '@/core/site/kind';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
@@ -10,7 +10,7 @@ import { chain, joined, portsOf, site } from '../../../../support/site/made';
 import { but, count, fed, lay } from '../../../../support/site/stages/junctions';
 import { Watch } from '../../../../support/site/watch';
 
-const WHAT = Object.keys(GOODS) as GoodId[];
+const WHAT = Object.keys(GOODS) as LooseId[];
 const total = (plant: Plant, kind: string) => [...plant.layout.items.keys()].filter((id) => id.startsWith(kind)).reduce((n, id) => n + count(plant, id), 0);
 
 /** Up to four of them one after the other, as `chance` has it, with lines that bring goods and take them away at all other ends. */

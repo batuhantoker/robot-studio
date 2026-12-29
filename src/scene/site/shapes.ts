@@ -46,6 +46,14 @@ export function profile(parent: THREE.Object3D, outline: readonly (readonly [num
   return o;
 }
 
+/** So many of one thing, placed by their number. */
+export function many(parent: THREE.Object3D, n: number, g: THREE.BufferGeometry, m: THREE.Material, at: (i: number) => readonly [number, number, number]): THREE.InstancedMesh {
+  const all = shade(new THREE.InstancedMesh(g, m, n)), place = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) all.setMatrixAt(i, place.setPosition(...at(i)));
+  parent.add(all);
+  return all;
+}
+
 /** Left as it is by `merged`, for parts that `pose` stands elsewhere. */
 export const moving = <T extends THREE.Object3D>(o: T): T => ((o.userData.moving = true), o);
 

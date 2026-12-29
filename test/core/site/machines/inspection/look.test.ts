@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/goods';
 import { cut } from '@/core/site/machines/inspection/look';
 
-const lies = (side = 0, turn = 0) => ({ side, turn }), good = (what: GoodId) => ({ what, size: [...GOODS[what].size] as [number, number, number] });
+const lies = (side = 0, turn = 0) => ({ side, turn }), good = (what: LooseId) => ({ what, size: [...GOODS[what].size] as [number, number, number] });
 
 it('runs over a part from edge to edge, wherever and however it lies', () => {
   expect(cut(good('carton'), lies(0.05), 0.1)).toEqual([0.05 - 0.2, 0.05 + 0.2]);

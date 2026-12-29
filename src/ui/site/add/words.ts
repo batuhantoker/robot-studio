@@ -4,6 +4,7 @@ import type { Kind } from '../../../core/site/kind';
 const ALSO: Record<string, string> = {
   belt: 'conveyor', rollers: 'conveyor', curve: 'bend corner conveyor', slope: 'ramp incline conveyor', merge: 'junction conveyor', split: 'sort divert conveyor',
   infeed: 'start source goods', outfeed: 'end exit goods',
+  carline: 'vehicle automotive body skid station', carsin: 'vehicle automotive body start source', carsout: 'vehicle automotive end exit', cartunnel: 'vehicle automotive primer oven dryer light check', booth: 'car vehicle automotive spray room',
   mill: 'machine milling', lathe: 'machine turning cnc', press: 'machine punch', sealer: 'tape packing machine', inspection: 'camera check quality',
   operator: 'worker person', carrier: 'worker person porter', passer: 'person visitor', truck: 'forklift agv amr vehicle jack robot',
   bench: 'table desk', rack: 'warehouse storage', shelf: 'bins storage shelves', pallet: 'stack skid', trolley: 'cart', cabinet: 'cupboard tools',

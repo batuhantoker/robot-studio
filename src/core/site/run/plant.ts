@@ -181,8 +181,8 @@ export class Plant {
     const placed = this.layout.items.get(id)!, { kind, it } = placed, turn = new Turn(this, id, placed, kind.runs?.start(it));
     this.empty(id);
     this.turns.set(id, turn);
-    for (const { what, at } of kind.stock?.(it) ?? []) {
-      const good = inStore(this.make(what, id, at));
+    for (const { what, at, done } of kind.stock?.(it, placed.item.at) ?? []) {
+      const good = inStore(this.make(what, id, at), done);
       kind.runs?.laid?.(turn, good);
     }
   }

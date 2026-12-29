@@ -1,14 +1,14 @@
 /** A cart with trays that goods lie on. */
 import { rng } from '../../math/random/rng';
 import { upon } from '../frames';
-import { GOODS, type Good, type GoodId } from '../goods';
+import { GOODS, type Good, type LooseId } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Pose } from '../types';
 import { rowsOn } from './parts/rows';
 
 export interface TrolleySet extends Record<string, number | string> {
   trays: number;
-  load: GoodId | 'none';
+  load: LooseId | 'none';
   look: number;
 }
 

@@ -65,6 +65,8 @@ export interface Port {
   way: 'in' | 'out';
   at: Pose;
   width: number;
+  /** Only cars on their skids cross it, and they cross no other. */
+  cars?: true;
 }
 
 /**
@@ -149,8 +151,8 @@ export interface Kind<S extends Settings = any, M = any> {
   takes?: readonly GoodId[];
   /** What robots go all over with a tool, for a thing that holds a part for that; what it remembers is a `Work` then. */
   surface?(it: Made<S>): Patch;
-  /** Goods that lie on it when the site starts. Each is `laid`, after `start`. */
-  stock?(it: Made<S>): { what: GoodId; at: Pose }[];
+  /** Goods that lie on it when the site starts, a car with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
+  stock?(it: Made<S>, stands?: Spot): { what: GoodId; at: Pose; done?: readonly string[] }[];
   /** Without it the item only stands there. */
   runs?: Behaviour<S, M>;
 }

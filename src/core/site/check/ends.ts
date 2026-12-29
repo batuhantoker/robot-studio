@@ -51,12 +51,12 @@ function round(layout: Layout, robots: Robots, a: End, b: End): (() => Site)[] {
 
 export function ends(layout: Layout, robots: Robots): Problem[] {
   const outs = allFree(layout, 'out'), ins = allFree(layout, 'in'), found: Problem[] = [];
-  const near = (a: End, all: readonly End[]) => all.filter((b) => b.id !== a.id && far(a, b) <= NEAR && askew(a, b) <= ASKEW && Math.abs(a.at.z - b.at.z) <= NEAR).sort((p, q) => far(a, p) - far(a, q))[0];
+  const near = (a: End, all: readonly End[]) => all.filter((b) => b.id !== a.id && a.cars === b.cars && far(a, b) <= NEAR && askew(a, b) <= ASKEW && Math.abs(a.at.z - b.at.z) <= NEAR).sort((p, q) => far(a, p) - far(a, q))[0];
   for (const a of outs) {
     const b = near(a, ins);
     if (b) found.push(gap(layout, robots, a, b));
   }
-  const facing = (all: readonly End[]) => all.flatMap((a, i) => all.slice(i + 1).filter((b) => b.id !== a.id && far(a, b) <= FACING && askew(a, b, Math.PI) <= ASKEW && Math.abs(a.at.z - b.at.z) <= NEAR).map((b) => [a, b] as const));
+  const facing = (all: readonly End[]) => all.flatMap((a, i) => all.slice(i + 1).filter((b) => b.id !== a.id && a.cars === b.cars && far(a, b) <= FACING && askew(a, b, Math.PI) <= ASKEW && Math.abs(a.at.z - b.at.z) <= NEAR).map((b) => [a, b] as const));
   for (const [a, b] of facing(outs)) found.push({ id: pair('against', a.id, b.id), level: 'care', words: [{ id: a.id }, ' runs against ', { id: b.id }, '.'], label: 'Turn it round', tries: round(layout, robots, a, b) });
   for (const [a, b] of facing(ins)) found.push({ id: pair('against', a.id, b.id), level: 'care', words: [{ id: a.id }, ' and ', { id: b.id }, ' lead away from each other.'], label: 'Turn it round', tries: round(layout, robots, a, b) });
   return found;

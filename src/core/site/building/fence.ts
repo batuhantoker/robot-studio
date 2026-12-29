@@ -1,6 +1,6 @@
 /** A safety fence round a robot or a machine. Its door opens for whoever comes to it, and it is open where something goes through. */
 import { flat, into, out } from '../frames';
-import { GOODS } from '../goods';
+import { typeOf } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { overlap } from '../solids';
@@ -69,7 +69,7 @@ function inTheWay({ id, at, around }: Now, door: Door, open: number, next: numbe
   if (body) return nameOf(around.layout, body.id);
   for (const [other, { kind, solids }] of around.layout.items) if (other !== id && kind.group !== 'people' && solids.some(more)) return nameOf(around.layout, other);
   const good = around.allGoods().find((g) => more({ part: '', shape: 'box', at: around.where(g), size: g.size }));
-  return good ? GOODS[good.what].label : '';
+  return good ? typeOf(good.what).label : '';
 }
 
 export const fence: Kind<FenceSet, FenceMemory> = {

@@ -1,8 +1,11 @@
 /** Draws goods by what they are and what has been done to them; goods that look alike share their shape. */
 import * as THREE from 'three';
-import { GOODS, type Good, type GoodId } from '../../../core/site/goods';
+import { inOrder } from '../../../core/site/car/steps';
+import { GOODS, type Good, type LooseId, isLoose } from '../../../core/site/goods';
 import { BEGUN } from '../../../core/site/machines/cnc/tended';
 import { block, drum, merged } from '../shapes';
+import { drawPanel } from './car/draw';
+import { drawRiding } from './car/skid';
 import { drawCarton } from './carton';
 import { RAW } from './metal';
 import { milled } from './milled';
@@ -27,17 +30,18 @@ const roundBar: DrawGood = ([d, , h], done) => {
   return g;
 };
 
-const DRAWN: Record<GoodId, DrawGood> = { carton: drawCarton, box: drawCarton, tote: (size) => drawTote(size), blank, bar: roundBar };
+const DRAWN: Record<LooseId, DrawGood> = { carton: drawCarton, box: drawCarton, tote: (size) => drawTote(size), blank, bar: roundBar };
 
 const kept = new Map<string, THREE.Group>();
 
 /** What it looks like now, as a key: goods with the same one look the same. */
-export const lookOf = ({ what, done }: Pick<Good, 'what' | 'done'>): string => [what, ...done].join(' ');
+export const lookOf = ({ what, done }: Pick<Good, 'what' | 'done'>): string => [what, ...(what === 'car' ? inOrder(done) : done)].join(' ');
 
-export function drawGood(good: Pick<Good, 'what' | 'done'>): THREE.Group {
-  const look = lookOf(good);
+export function drawGood({ what, done }: Pick<Good, 'what' | 'done'>): THREE.Group {
+  if (!isLoose(what)) return what === 'car' ? drawRiding(done) : drawPanel(what, done);
+  const look = lookOf({ what, done });
   if (!kept.has(look)) {
-    const g = merged(DRAWN[good.what]([...GOODS[good.what].size], good.done));
+    const g = merged(DRAWN[what]([...GOODS[what].size], done));
     g.traverse((o) => (o.userData.shared = true));
     kept.set(look, g);
   }

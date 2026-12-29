@@ -1,4 +1,5 @@
 /** Halls, fences and what marks the floor, in the order they are offered. */
+import { booth } from '../car/places/booth';
 import type { Kind } from '../kind';
 import { area } from './area';
 import { bollard } from './bollard';
@@ -12,4 +13,4 @@ import { lane } from './lane';
 import { rail } from './rail';
 import { sign } from './sign';
 
-export const BUILDING: readonly Kind[] = [hall, gate, dock, column, lane, area, fence, curtain, bollard, rail, sign];
+export const BUILDING: readonly Kind[] = [hall, gate, dock, column, lane, area, fence, curtain, bollard, rail, sign, booth];

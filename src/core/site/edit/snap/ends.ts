@@ -67,7 +67,7 @@ export function atEnds(layout: Layout, ids: ReadonlySet<string>, ends: Ends, mov
     const { x, y, z, yaw } = move(e.port.at);
     for (const b of others) {
       const { at, way } = b.port, far = Math.hypot(x - at.x, y - at.y) - (near.stays && heldAt(near.was, at) ? near.stays : 0), round = e.port.way === way ? 1 : 0;
-      if (far > near.gap + SAME || Math.abs(z - at.z) > near.step || Math.abs(turned(yaw - at.yaw + round * Math.PI)) > near.turn + SAME) continue;
+      if (b.port.cars !== e.port.cars || far > near.gap + SAME || Math.abs(z - at.z) > near.step || Math.abs(turned(yaw - at.yaw + round * Math.PI)) > near.turn + SAME) continue;
       // Two outlets, or two inlets: another end of the piece takes the place.
       for (const a of round ? (near.round ? own.filter((o) => o.port.way !== way) : []) : [e]) {
         const was = held.get(end(a.item, a.port.id));

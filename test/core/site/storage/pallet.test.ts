@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/goods';
 import { Plant } from '@/core/site/run/plant';
 import type { PalletMemory } from '@/core/site/storage/pallet';
 import type { Settings } from '@/core/site/types';
@@ -30,7 +30,7 @@ describe('a pallet', () => {
     }
   });
 
-  it.each(Object.keys(GOODS) as GoodId[])('takes as many as there is room for of %s, and gives them all back', (what) => {
+  it.each(Object.keys(GOODS) as LooseId[])('takes as many as there is room for of %s, and gives them all back', (what) => {
     const plant = of({ load: 'none' }), goods = fill(plant, ID, what);
     expect([goods.length, meet(plant, ID), Math.max(...goods.map((g) => g.at.z + g.size[2])) <= 1.651]).toEqual([{ carton: 20, tote: 24, box: 160, blank: 35, bar: 70 }[what], [], true]);
     expect(down(plant, ID)).toHaveLength(goods.length);

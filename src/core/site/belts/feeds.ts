@@ -1,7 +1,7 @@
 /** Where goods come onto the site, and where they leave it: closed housings, with strips that hide what happens inside. */
 import { THICK } from '../building/parts/shell';
 import { into, upon } from '../frames';
-import { GOODS, type GoodId, lengthAlong, newGood } from '../goods';
+import { GOODS, type GoodId, lengthAlong, newGood, typeOf } from '../goods';
 import type { Kind, Port, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import type { Settings } from '../types';
@@ -58,7 +58,7 @@ const LOOSE = ['belt', 'rollers'];
 function why(now: Now, { good, at, wide }: Seen, width: number): string {
   const from = now.around.layout.items.get(good.on ?? '')?.kind.id ?? '', open = openOf(width);
   if (!LOOSE.includes(from) || Math.abs(at.y) + wide / 2 < open + HOUSING.wall) return '';
-  const what = GOODS[good.what].label.toLowerCase(), straight = Math.round(at.yaw / (Math.PI / 2)) * (Math.PI / 2);
+  const what = typeOf(good.what).label.toLowerCase(), straight = Math.round(at.yaw / (Math.PI / 2)) * (Math.PI / 2);
   return lengthAlong(good, straight + Math.PI / 2) / 2 > open ? `Too narrow for a ${what}` : `A ${what} hangs too far over the edge`;
 }
 

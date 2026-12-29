@@ -1,7 +1,7 @@
 /** What comes to the way in of a machine in a line: whether it can go in as it lies, and how far. */
 import { lying, nextIn } from '../../belts/parts/rails';
 import { type Ride, type Way, room } from '../../belts/parts/ride';
-import { GOODS, type Good } from '../../goods';
+import { type Good, typeOf } from '../../goods';
 import type { Now } from '../../run/behaviour';
 
 export type Lies = Pick<Ride, 'side' | 'turn'>;
@@ -12,7 +12,7 @@ export type Why = (good: Good, lies: Lies) => string;
 /** What stands at a way in is this close to it (m). */
 const THERE = 0.02;
 
-export const nameOf = ({ what }: Good): string => GOODS[what].label.toLowerCase();
+export const nameOf = ({ what }: Good): string => typeOf(what).label.toLowerCase();
 
 /** Why the good that waits at the way in doesn't come in; '' when none waits there for that. */
 export function refused(now: Now, why: Why): string {

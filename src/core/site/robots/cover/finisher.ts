@@ -50,7 +50,7 @@ export class Finisher extends AtPart {
   /** What whoever holds the part has to know of it. */
   get mate(): Mate {
     const course = this.over?.course;
-    return { does: this.finish.does, gets: !this.isShut && (!course?.isReady || course.gets > 0), through: this.through };
+    return { does: this.finish.does, gets: !this.isShut && (!course?.isReady || course.gets > 0), through: this.through, clear: this.here === this.rest && !this.leg };
   }
 
   refit(set: JobSet): void {

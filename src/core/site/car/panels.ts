@@ -1,0 +1,57 @@
+/** The car's panels: what each weighs, where it sits, how large it is, and where a gripper with vacuum cups holds it. */
+import type { Vec3 } from '../../math/linear/vec';
+import type { GoodKind } from '../goods';
+import { outOf } from './body/cast';
+import { above, behind, flank, nose, tail } from './body/path';
+import { WHEEL } from './body/surface';
+
+/** A place on a sheet and the way out of it, both in the car's frame. */
+export interface Place {
+  p: Vec3;
+  n: Vec3;
+}
+
+export interface Panel extends GoodKind {
+  /** The middle of the underside of its box in the car's frame: where its own frame begins, which is turned as the car's is. */
+  at: Vec3;
+  /** Where the middle of a gripper goes when the panel is in its place on the car. */
+  hold: Place;
+}
+
+const on = (p: Vec3): Place => ({ p, n: outOf(p) });
+const flip = ([x, y, z]: Vec3): Vec3 => [x, -y, z];
+const right = (panel: Panel, label: string): Panel => ({ ...panel, label, at: flip(panel.at), hold: { p: flip(panel.hold.p), n: flip(panel.hold.n) } });
+const wheel = (x: number, label: string): Panel => ({
+  label, mass: 17, size: [2 * WHEEL.r, WHEEL.wide, 2 * WHEEL.r], at: [x, WHEEL.y, WHEEL.z - WHEEL.r], hold: { p: [x, WHEEL.y + WHEEL.wide / 2, WHEEL.z], n: [0, 1, 0] },
+});
+
+const side: Panel = { label: 'Left side', mass: 42, steel: true, size: [3.649, 0.417, 1.251], at: [-0.056, 0.669, 0], hold: { p: flank(0, 0.6), n: [0, 1, 0] } };
+const doorFront: Panel = { label: 'Front left door', mass: 17, steel: true, size: [1.021, 0.258, 1.077], at: [0.309, 0.73, 0.088], hold: on(flank(0.35, 0.45)) };
+const doorRear: Panel = { label: 'Rear left door', mass: 14, steel: true, size: [1.11, 0.278, 1.086], at: [-0.688, 0.729, 0.088], hold: on(flank(-0.55, 0.45)) };
+const windows: Panel = { label: 'Left windows', mass: 9, size: [1.879, 0.399, 0.334], at: [-0.256, 0.831, 0.8], hold: on(flank(-0.19, 0.98)) };
+const front = wheel(WHEEL.front, 'Front left wheel'), rear = wheel(WHEEL.rear, 'Rear left wheel');
+
+export const PANELS = {
+  floor: { label: 'Car floor', mass: 120, steel: true, size: [3.729, 1.719, 0.874], at: [-0.002, 0, 0], hold: { p: [0, 0, 0.17], n: [0, 0, 1] } },
+  'side-left': side,
+  'side-right': right(side, 'Right side'),
+  roof: { label: 'Roof', mass: 11, steel: true, size: [1.786, 1.098, 0.118], at: [-0.586, 0, 1.182], hold: on(above(-0.6, 0)) },
+  'door-front-left': doorFront,
+  'door-front-right': right(doorFront, 'Front right door'),
+  'door-rear-left': doorRear,
+  'door-rear-right': right(doorRear, 'Rear right door'),
+  bonnet: { label: 'Bonnet', mass: 13, steel: true, size: [1.037, 1.425, 0.255], at: [1.409, 0, 0.594], hold: on(above(1.42, 0)) },
+  tailgate: { label: 'Tailgate', mass: 14, steel: true, size: [0.526, 1.329, 0.744], at: [-1.719, 0, 0.489], hold: on(behind(0, 0.76)) },
+  windscreen: { label: 'Windscreen', mass: 13, size: [0.808, 1.423, 0.42], at: [0.612, 0, 0.801], hold: on(above(0.62, 0)) },
+  'window-rear': { label: 'Rear window', mass: 6, size: [0.322, 1.202, 0.272], at: [-1.724, 0, 0.866], hold: on(behind(0, 1)) },
+  'windows-left': windows,
+  'windows-right': right(windows, 'Right windows'),
+  'bumper-front': { label: 'Front bumper with lamps', mass: 12, size: [0.461, 1.69, 0.573], at: [1.769, 0, 0.077], hold: on(nose(0, 0.47)) },
+  'bumper-rear': { label: 'Rear bumper with lamps', mass: 10, size: [0.355, 1.703, 0.633], at: [-1.826, 0, 0.089], hold: on(tail(0, 0.36)) },
+  'wheel-front-left': front,
+  'wheel-front-right': right(front, 'Front right wheel'),
+  'wheel-rear-left': rear,
+  'wheel-rear-right': right(rear, 'Rear right wheel'),
+} satisfies Record<string, Panel>;
+
+export type PanelId = keyof typeof PANELS;

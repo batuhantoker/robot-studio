@@ -1,12 +1,12 @@
 /** What something with goods on it says: how many there are, and of what. */
-import { GOODS, type Good } from '../../goods';
+import { type Good, typeOf } from '../../goods';
 import type { Say } from '../../run/behaviour';
 
 /** "12 cartons"; "5 parts" when they are of more than one kind. */
 export function amount(goods: readonly Pick<Good, 'what'>[]): string {
   const [first] = goods;
   if (!first) return 'Empty';
-  const name = goods.every((g) => g.what === first.what) ? GOODS[first.what].label.toLowerCase() : 'part';
+  const name = goods.every((g) => g.what === first.what) ? typeOf(first.what).label.toLowerCase() : 'part';
   return `${goods.length} ${name}${goods.length === 1 ? '' : name.endsWith('x') ? 'es' : 's'}`;
 }
 

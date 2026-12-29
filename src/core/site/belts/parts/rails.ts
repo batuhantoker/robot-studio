@@ -1,6 +1,6 @@
 /** Guide rails along a lane: which goods fit between them, and how they push straight what lies askew. */
 import { into, out, turned } from '../../frames';
-import { type Good, GOODS, lengthAlong } from '../../goods';
+import { type Good, GOODS, lengthAlong, typeOf } from '../../goods';
 import type { Port } from '../../kind';
 import type { Now } from '../../run/behaviour';
 import type { Pose } from '../../types';
@@ -75,6 +75,6 @@ export function nextIn(now: Now, port: string): { good: Good; front: number } | 
 export function refused(now: Now, port: string, width: number): string {
   const { good, front } = nextIn(now, port) ?? {};
   if (!good || Math.abs(front!) > AIR || fits(good, lying(now, port, good), width)) return '';
-  const what = GOODS[good.what].label.toLowerCase();
+  const what = typeOf(good.what).label.toLowerCase();
   return tooWide(good, lying(now, port, good).turn, width) ? `Too narrow for a ${what}` : `A ${what} hangs too far over the edge`;
 }

@@ -1,7 +1,7 @@
 /** A light curtain: two posts with light between them, which know when someone or something stands in it. */
 import type { Vec3 } from '../../math/linear/vec';
 import { flat, into, out, upon } from '../frames';
-import { GOODS } from '../goods';
+import { typeOf } from '../goods';
 import type { Kind, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import type { Pose } from '../types';
@@ -70,7 +70,7 @@ function look({ id, m, it: { set }, at, around }: Now<CurtainSet, CurtainMemory>
   for (const [other, { kind, solids }] of around.layout.items) {
     if (other !== id && kind.group !== 'people') for (const s of solids) if (!s.mark) box(other, nameOf(around.layout, other), s.at, s.size);
   }
-  for (const good of around.allGoods()) box([good.on, good.by].find((k) => k && met.has(k)) ?? good.id, GOODS[good.what].label, around.where(good), good.size);
+  for (const good of around.allGoods()) box([good.on, good.by].find((k) => k && met.has(k)) ?? good.id, typeOf(good.what).label, around.where(good), good.size);
   if (met.size && !m.met.length) m.times++;
   m.met = [...met.values()];
   m.reach = reach;

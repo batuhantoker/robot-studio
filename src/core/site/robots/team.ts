@@ -52,7 +52,7 @@ export class Team {
     return (this.plant.layout.site.robots ?? []).filter((r) => r.set?.on === item).flatMap(({ key }) => {
       const one = this.workers.get(key) ?? this.standIns.get(key), covers = one || this.unfit.has(key) ? null : this.wears(key);
       if (one) return 'mate' in one ? [one.mate] : [];
-      return covers ? [{ does: covers.does, gets: true, through: 0 }] : [];
+      return covers ? [{ does: covers.does, gets: true, through: 0, clear: true }] : [];
     });
   }
 

@@ -2,7 +2,7 @@
 import { DEEP, FIELDS, SIDE } from '../belts/belt';
 import { type Ride, type Way, join, keep, straight } from '../belts/parts/ride';
 import { turned, upon } from '../frames';
-import { GOODS, type Good } from '../goods';
+import { GOODS, type Good, typeOf } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
 import type { Now } from '../run/behaviour';
 import { BEGUN } from './cnc/tended';
@@ -44,7 +44,7 @@ const HANGS = 0.05;
 const lane = ({ set: { height } }: Made<SealerSet>): Way => straight(LONG, height);
 
 const why = ({ set: { width } }: Made<SealerSet>) => (good: Good, lies: Lies): string => {
-  if (good.what === 'blank' || good.what === 'bar') return `${GOODS[good.what].label}s are too small for rollers`;
+  if (good.what === 'blank' || good.what === 'bar') return `${typeOf(good.what).label}s are too small for rollers`;
   if (across(good, lies) > WIDEST) return `A ${nameOf(good)} that lies crosswise is too wide`;
   return Math.abs(lies.side) + across(good, lies) / 2 > frameOf(width) + HANGS ? `A ${nameOf(good)} hangs too far over the edge` : '';
 };
