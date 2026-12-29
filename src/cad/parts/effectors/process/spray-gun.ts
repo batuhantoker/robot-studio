@@ -66,5 +66,5 @@ export const sprayGun: EffectorBuilder = (o) => {
     cloud.set(power, t, room);
   };
   set(0, 0, Infinity);
-  return { group: g, grip: null, run: { label: 'Spray', lays: { look: 'paint', wide: 2 * SPREAD * (LONG - NOZZLE) * s, spread: 2 * SPREAD, within: FAR * s }, glow: cloud.glow, set }, reach, payload: null };
+  return { group: g, grip: null, run: { label: 'Spray', lays: { look: 'paint', wide: 2 * SPREAD * (LONG - NOZZLE) * s, spread: 2 * SPREAD, within: FAR * s }, glow: cloud.glow, tint: cloud.tint, set }, reach, payload: null };
 };

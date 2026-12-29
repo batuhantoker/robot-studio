@@ -70,11 +70,14 @@ const MIST = {
     }`,
 };
 
+/** Paint in the air is so much paler than on a part. */
+const BLUE = '#5f9fd8', PALE = 0.35;
+
 /** A cone of paint from `y`, the nozzle's place behind the working end, that widens by `spread` to each side and ends at the surface or `far` off (tool sizes). */
-export function mist(s: number, y: number, spread: number, far: number): Required<Pick<RunControl, 'glow' | 'set'>> {
-  const glow = new THREE.Group(), start = 0.06 * s;
+export function mist(s: number, y: number, spread: number, far: number): Required<Pick<RunControl, 'glow' | 'set' | 'tint'>> {
+  const glow = new THREE.Group(), color = { value: new THREE.Color(BLUE) }, start = 0.06 * s;
   const cones = [1, 0.7, 0.4].map((share) => {
-    const uniforms = { color: { value: new THREE.Color('#5f9fd8') }, dense: { value: 0 }, t: { value: 0 }, meets: { value: 0 } };
+    const uniforms = { color, dense: { value: 0 }, t: { value: 0 }, meets: { value: 0 } };
     const cone = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...MIST, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     glow.add(cone);
     return { cone, uniforms, share };
@@ -82,6 +85,7 @@ export function mist(s: number, y: number, spread: number, far: number): Require
   let drawn = -1;
   return {
     glow,
+    tint: (of) => void (of ? color.value.set(of).lerp(new THREE.Color('white'), PALE) : color.value.set(BLUE)),
     set(power, t, room) {
       const long = Math.min(room, far * s) - y * s;
       for (const { cone, uniforms, share } of cones) {

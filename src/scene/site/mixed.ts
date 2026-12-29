@@ -6,7 +6,7 @@ import { isPlain, once } from './paints';
 const GLOW = 4;
 
 /** A class of its own, so that a copy of one, pale or fading, is drawn the same way. */
-class Mixed extends THREE.MeshStandardMaterial {
+export class Mixed extends THREE.MeshStandardMaterial {
   override onBeforeCompile(shader: THREE.WebGLProgramParametersWithUniforms): void {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 finish;\nvarying vec3 vFinish;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;');

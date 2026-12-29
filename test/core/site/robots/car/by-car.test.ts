@@ -29,7 +29,7 @@ describe('somebody who stands in at a car line', () => {
     expect(plant.team.crew('carline-1')).toEqual(Array(2).fill({ does: 'weld', gets: true, through: 0, clear: true }));
     let alone = 0;
     plant.team.standsIn(() => { alone = takes(plant); });
-    const real = takes(staffed(LINE, ...CREW.map(({ at, set }) => ({ at, set, arm: { welds: true, up: 0.6 } }))));
+    const real = takes(staffed(LINE, ...CREW.map(({ at, set }) => ({ at, set, arm: { big: true, up: 0.6 } }))));
     expect(alone).toBeGreaterThan(0.8 * real);
     expect(alone).toBeLessThan(1.2 * real);
   });
@@ -41,7 +41,7 @@ describe('somebody who stands in at a car line', () => {
     const car = plant.goods.get((plant.memory('carline-1') as Cars).rides.at(-1)!.good)!, had = [...car.begun!.spots!];
     expect(had.length).toBeGreaterThan(20);
     expect(had.length).toBeLessThan(80);
-    const come = staffed(LINE, ...CREW.map(({ at, set }) => ({ at, set, arm: { welds: true, up: 0.6 } })));
+    const come = staffed(LINE, ...CREW.map(({ at, set }) => ({ at, set, arm: { big: true, up: 0.6 } })));
     for (const [key, { arm }] of CREW.map(({ key }) => [key, come.team.worker(key) as Welder] as const)) plant.team.seat(key, arm);
     for (let i = 0; i < 60 * 80 && !car.done.includes('welded'); i++) plant.advance(1 / 60);
     expect(car.done).toContain('welded');

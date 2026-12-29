@@ -25,7 +25,7 @@ describe('what a tool is for', () => {
 
 describe('a robot', () => {
   it('is another sort of worker with each tool', () => {
-    const plant = staffed(THINGS, at(0, { on: 'holder-1' }, { covers: SAND }), at(-8, { from: 'bench-1' }, {}), at(8, { on: 'carline-1' }, { welds: true }));
+    const plant = staffed(THINGS, at(0, { on: 'holder-1' }, { covers: SAND }), at(-8, { from: 'bench-1' }, {}), at(8, { on: 'carline-1' }, { big: true }));
     expect(['main', 'r2', 'r3'].map((key) => plant.team.worker(key)!.constructor)).toEqual([Finisher, Worker, Welder]);
   });
 

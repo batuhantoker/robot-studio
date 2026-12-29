@@ -18,7 +18,7 @@ import { chain, item } from '../../../../support/site/made';
 
 const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
 const beside = (side: number, x = X) => ({ x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
-const line = (...sides: number[]): Plant => staffed(LINE, ...sides.map((side) => ({ at: beside(side), set: on, arm: { welds: true, up: 0.6 } })));
+const line = (...sides: number[]): Plant => staffed(LINE, ...sides.map((side) => ({ at: beside(side), set: on, arm: { big: true, up: 0.6 } })));
 
 const robot = (plant: Plant, key = 'main') => plant.team.worker(key) as Welder;
 const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
@@ -110,7 +110,7 @@ describe('a robot with a spot gun', () => {
   });
 
   it('has nothing to do at anything else', () => {
-    const plant = staffed([...LINE, item('bench-1', 0, 6)], { at: beside(1), set: on, arm: { welds: true, up: 0.6 } });
+    const plant = staffed([...LINE, item('bench-1', 0, 6)], { at: beside(1), set: on, arm: { big: true, up: 0.6 } });
     plant.refit(adjusted(plant.layout, 'main', { on: 'bench-1' }));
     expect(plant.team.says('main')).toMatchObject({ state: 'blocked', text: 'Its tool has nothing to do there' });
   });

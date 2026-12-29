@@ -2,10 +2,11 @@
 import { upon } from '../../frames';
 import type { Kind, Made } from '../../kind';
 import type { Now, Say } from '../../run/behaviour';
-import { COLOURS } from '../colours';
-import { type Cars, type Run, comesIn, goOn, keepCars, noCars, roomFor } from './cars';
+import { COLOURS, type ColourId } from '../colours';
+import { isToPaint } from '../crafts/paint';
+import { type Cars, type Run, comesIn, goOn, keepCars, noCars, roomFor, standing } from './cars';
 import { LINE, SPEED, bed, portOf } from './size';
-import { BY_TURNS, NONE, carField, doneAs } from './start';
+import { BY_TURNS, NONE, carField, colourOn, doneAs } from './start';
 
 export interface PlaceSet extends Record<string, number | string> {
   stops: '1' | '2';
@@ -19,6 +20,8 @@ export interface PlaceSet extends Record<string, number | string> {
 export interface PlaceMemory extends Cars {
   /** So many robots are still at work on the car that stands there, or have yet to begin. */
   busy: number;
+  /** So many cars have been given their colour here. */
+  painted: number;
 }
 
 export const isTwice = ({ stops }: PlaceSet): boolean => stops === '2';
@@ -31,6 +34,14 @@ export const stopsOf = (set: PlaceSet): number[] => (isTwice(set) ? [-set.apart 
 export function runOf({ set }: Made<PlaceSet>): Run {
   const long = longOf(set);
   return { long, stops: stopsOf(set).map((x) => x + long / 2), speed: set.speed };
+}
+
+/** A body gets its colour from the place where it is painted, as soon as it stands there. */
+function colours(now: Now<PlaceSet, PlaceMemory>): void {
+  const { m, it: { set }, id, around } = now, ride = standing(m), car = ride && now.goods().find((g) => g.id === ride.good);
+  if (!car || car.begun?.colour || !isToPaint(car) || !around.crew(id).some((c) => c.does === 'paint')) return;
+  car.begun = { ...car.begun, colour: set.colour === BY_TURNS ? colourOn(around.layout.items.get(id)!.item.at, -m.painted) : (set.colour as ColourId) };
+  m.painted++;
 }
 
 /** All who work on it are through with the car as it stands there, and out of its way. */
@@ -65,8 +76,11 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
   stock: ({ set }, stands) => (set.car === NONE ? [] : [{ what: 'car', at: upon(LINE.high, stopsOf(set)[0]), done: doneAs(set.car, stands) }]),
   runs: {
-    start: () => ({ ...noCars(), busy: 0 }),
-    step: (now) => goOn(now, runOf(now.it), { isDone: () => isDone(now) }),
+    start: () => ({ ...noCars(), busy: 0, painted: 0 }),
+    step(now) {
+      goOn(now, runOf(now.it), { isDone: () => isDone(now) });
+      colours(now);
+    },
     says,
     room: (now) => roomFor(now, runOf(now.it)),
     enter: (now, good, _port, over) => comesIn(now, runOf(now.it), good, over),

@@ -12,6 +12,6 @@ export interface Craft {
   /** Whether it can be done to a car as that is now, and hasn't been yet. */
   wants(car: Good, i: number): boolean;
   did(car: Good, i: number): void;
-  /** About how long an arm takes for it, with the way there (s). */
-  time(i: number): number;
+  /** About how long an arm takes for it, with the way there (s), where it is set to go `speed` times as fast as usual. */
+  time(i: number, speed: number): number;
 }

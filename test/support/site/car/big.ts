@@ -1,4 +1,4 @@
-/** An arm that is large enough for a car, with a spot welding gun, for tests that load no robot: its joints are as far apart as in those that weld cars. */
+/** An arm that is large enough for a car, with a spot welding gun or a tool that goes all over things, for tests that load no robot: its joints are as far apart as in those that weld cars. */
 import { chainFrames } from '@/core/chain/kinematics/frames';
 import type { Chain } from '@/core/chain/model/types';
 import { rodrigues } from '@/core/math/linear/mat3';
@@ -8,6 +8,7 @@ import { othersOf, readied } from '@/core/site/robots/arm/ready';
 import type { Arm } from '@/core/site/robots/arm/types';
 import { endOf } from '@/core/site/robots/arm/upright';
 import { overlap } from '@/core/site/solids';
+import type { Covers } from '@/core/site/surface/finishes';
 import type { Spot } from '@/core/site/types';
 
 const I = identityTransform(), DEG = Math.PI / 180;
@@ -27,12 +28,12 @@ export const BIG: Chain = {
   joints: JOINTS.map(([p, axis, lo, hi], i) => ({ name: `J${i + 1}`, type: 'hinge', fixed: { ...I, p }, axis, limits: [lo * DEG, hi * DEG], q0: 0 })),
 };
 
-/** `up` on a stand (m). */
-export function bigArm({ x, y, yaw }: Spot, up = 0): Arm {
-  const tool = { approach: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, beyond: 0.45 }, base = { R: rodrigues([0, 0, 1], yaw), p: [x, y, up] as Vec3 };
+/** `up` on a stand (m); with a gun that welds unless it `covers` things. */
+export function bigArm({ x, y, yaw }: Spot, up = 0, covers?: Covers): Arm {
+  const tool = { approach: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, beyond: covers ? 0.3 : 0.45 }, base = { R: rodrigues([0, 0, 1], yaw), p: [x, y, up] as Vec3 };
   const joints = (q: readonly number[]): Vec3[] => [...chainFrames(BIG, q).origins.slice(1), endOf(arm, q).p].map((p) => applyTransform(arm.base, p));
   const arm: Arm = {
-    chain: BIG, tool, grip: { min: 0, max: OPEN }, welds: true, lifts: null, base, ready: [], fast: FAST.map((v) => v * DEG),
+    chain: BIG, tool, grip: { min: 0, max: covers ? 0 : OPEN }, ...(covers ? { covers } : { welds: true }), lifts: null, base, ready: [], fast: FAST.map((v) => v * DEG),
     touches: (q, solids) => joints(q).some(([px, py, pz]) => pz < WIDE || solids.some((s) => overlap(s, { part: 'arm', shape: 'box', at: { x: px, y: py, z: pz - WIDE, yaw: 0 }, size: [2 * WIDE, 2 * WIDE, 2 * WIDE] }) > 0)),
     bars: (q) => joints(q).map((to, i, all) => ({ from: i ? all[i - 1] : [x, y, up], to, wide: WIDE, tool: i === all.length - 1 || undefined })),
   };

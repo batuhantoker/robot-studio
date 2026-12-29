@@ -57,6 +57,8 @@ export interface RunControl {
   sees?: { wide: number; long: number; off: number; far: number };
   /** Light or mist, with its origin at the working end and +y on to the part; drawn by whoever runs the tool. */
   glow?: THREE.Object3D;
+  /** For one that sprays paint: in which colour; without one in its own. */
+  tint?(color?: string): void;
   /**
    * Draw it at `power`, which goes from 0 to 1 as it starts and back as it stops, after `t` seconds of full power.
    * `room` is how far the surface ahead is from the working end (m).

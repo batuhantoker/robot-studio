@@ -32,7 +32,7 @@ export class ByCar {
     if (this.now) this.craft.did(this.now.car, this.now.i);
     const { cars, car, i, isLast } = this.look();
     [this.now, this.says, this.pause] = [car && i !== undefined ? { car, i } : null, IDLE, LOOKS];
-    if (this.now) [this.says, this.pause] = [say('works', 'Works on the car'), this.craft.time(this.now.i)];
+    if (this.now) [this.says, this.pause] = [say('works', 'Works on the car'), this.craft.time(this.now.i, this.set.speed / 100)];
     else if (car && this.through !== cars!.n) {
       if (isLast) this.plant.tally.did(this.key);
       [this.through, this.pause] = [cars!.n, HOME];

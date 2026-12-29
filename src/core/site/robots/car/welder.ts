@@ -19,7 +19,7 @@ export class Welder extends AtCar {
   }
 
   /** The gun shuts, the current flows, and it opens again. */
-  protected works(_deed: Deed, _car: Good, then: () => void): void {
+  protected works(_deed: Deed, _car: Good, _stop: number, then: () => void): void {
     this.waits(SPOT.shuts, () => {
       this.flash = { q: this.q, since: this.plant.time };
       // Its jaws count as at work for as long as they are shut, so that nobody asks it to make room.

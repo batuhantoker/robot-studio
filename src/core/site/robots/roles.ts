@@ -8,6 +8,7 @@ import type { Spot } from '../types';
 import type { Arm } from './arm/types';
 import type { AtCar, Feet } from './car/at-car';
 import { ByCar } from './car/by-car';
+import { Sprayer } from './car/sprayer';
 import { Welder } from './car/welder';
 import { Brush } from './cover/brush';
 import { Finisher } from './cover/finisher';
@@ -21,7 +22,8 @@ export type AtWork = Worker | Finisher | AtCar;
 /** Somebody who does the job of a robot that hasn't come, and needs no arm for it. */
 export type Hand = StandIn | Brush | ByCar;
 
-const AT_CARS: Readonly<Partial<Record<Mate['does'], typeof Welder>>> = { weld: Welder };
+type OfCars = new (plant: Plant, key: string, set: JobSet, arm: Arm, feet: Feet, mates: () => readonly AtWork[], q?: readonly number[]) => AtCar;
+const AT_CARS: Readonly<Partial<Record<Mate['does'], OfCars>>> = { weld: Welder, paint: Sprayer };
 
 export const wornBy = ({ covers, welds }: Arm): Wears | null => covers ?? (welds ? { does: 'weld' } : null);
 
@@ -33,7 +35,7 @@ export function doesAt({ items }: Layout, on: unknown, wears: Wears | null): Mat
 }
 
 /** Null where its tool has nothing to do. */
-function roleOf(layout: Layout, { on }: JobSet, arm: Arm): typeof Worker | typeof Finisher | typeof Welder | null {
+function roleOf(layout: Layout, { on }: JobSet, arm: Arm): typeof Worker | typeof Finisher | OfCars | null {
   const does = doesAt(layout, on, wornBy(arm));
   if (arm.welds || layout.items.get(on)?.kind.cars) return (does && AT_CARS[does]) ?? null;
   return arm.covers ? Finisher : Worker;
@@ -48,7 +50,7 @@ export function employed(plant: Plant, key: string, job: JobSet, arm: Arm, other
   if (!Role) return 'Its tool has nothing to do there';
   if (Role === Worker) return new Worker(plant, key, job, arm, () => others().filter((w) => w instanceof Worker), others, q);
   if (Role === Finisher) return new Finisher(plant, key, job, arm, () => others().filter((w) => w instanceof Finisher), others, q);
-  return new (Role as typeof Welder)(plant, key, job, arm, feet, others, q);
+  return new (Role as OfCars)(plant, key, job, arm, feet, others, q);
 }
 
 /** Somebody who stands in for it; `brushes` are those who go all over parts as well. */

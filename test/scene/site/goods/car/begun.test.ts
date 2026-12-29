@@ -32,6 +32,10 @@ it('shows each spot from when it is made, on the car where that is, until the ca
   const [first, second] = marks(view), { p: [x, y, z] } = SPOTS[30];
   expect([first.x, first.y, first.z]).toEqual([x + 2.5, y, z + 0.35 + BODY].map((v) => expect.closeTo(v, 5)));
   expect(second.distanceTo(first)).toBeGreaterThan(1);
+  car.done.push('primed');
+  pose(view, plant);
+  expect(marks(view), 'under the paint').toEqual([]);
+  car.done.pop();
   SPOTS.forEach((_, i) => WELD.did(car, i));
   pose(view, plant);
   // They are a part of the car now.

@@ -24,8 +24,9 @@ export class Begun {
     this.marks?.clear();
   }
 
-  add(car: THREE.Matrix4, begun: Good['begun']): void {
-    if (!begun?.spots?.length) return;
+  add(car: THREE.Matrix4, { begun, done }: Pick<Good, 'begun' | 'done'>): void {
+    // Paint hides them.
+    if (!begun?.spots?.length || done.includes('primed')) return;
     this.marks ??= this.mark();
     for (const i of begun.spots) this.marks.add(this.at.multiplyMatrices(car, (marks ??= placed())[i]));
   }

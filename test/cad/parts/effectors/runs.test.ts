@@ -145,4 +145,13 @@ describe('the spray gun', () => {
     expect(long(0.1)).toBeCloseTo(0.1, 6);
     expect(long(10)).toBeCloseTo(run!.lays!.within, 6);
   });
+
+  it('sprays the colour it is told to, and its own again after that', () => {
+    const { run } = made('spray_gun'), cones = run!.glow!.children as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[], colours = () => [...new Set(cones.map((c) => (c.material.uniforms.color.value as THREE.Color).getHexString()))], own = colours();
+    run!.tint!('#b3151f');
+    const [red] = colours(), { r, g, b } = new THREE.Color(`#${red}`);
+    expect([own.length, colours().length, r > g + 0.15, r > b + 0.15]).toEqual([1, 1, true, true]);
+    run!.tint!();
+    expect(colours()).toEqual(own);
+  });
 });

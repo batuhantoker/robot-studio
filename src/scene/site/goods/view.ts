@@ -6,6 +6,7 @@ import type { Pose } from '../../../core/site/types';
 import { release } from '../shapes';
 import { Alike } from './alike';
 import { Begun } from './car/begun';
+import { Painting } from './car/painting';
 import { drawGood, lookOf } from './draw';
 
 /** Stand an object at a pose; a tilt lifts its front, a roll its left side. */
@@ -24,12 +25,19 @@ export function poseOf(o: THREE.Object3D, frame: THREE.Object3D): Pose {
   return { x: p.x, y: p.y, z: p.z, yaw, tilt: -y, roll };
 }
 
+interface Shown {
+  look: string;
+  object: THREE.Object3D;
+  /** While it is being painted it looks like no other. */
+  painting?: Painting;
+}
+
 /** Whether it draws itself. Its own `visible` is for others to set. */
 const alone = (object: THREE.Object3D, yes: boolean): void => object.traverse((o) => void (o !== object && (o.visible = yes)));
 
 export class GoodsView {
   readonly group = new THREE.Group();
-  private readonly shown = new Map<string, { look: string; object: THREE.Object3D }>();
+  private readonly shown = new Map<string, Shown>();
   /** By their look. */
   private readonly alike = new Map<string, Alike>();
   private readonly begun = new Begun();
@@ -59,26 +67,28 @@ export class GoodsView {
   }
 
   pose(plant: Plant): void {
-    for (const [id, { object }] of this.shown) if (!plant.goods.has(id)) this.remove(id, object);
+    for (const id of [...this.shown.keys()]) if (!plant.goods.has(id)) this.remove(id);
     for (const good of plant.goods.values()) {
-      const look = lookOf(good), was = this.shown.get(good.id), rides = was?.object.parent && was.object.parent !== this.group;
+      const { begun: { strokes, colour = 'blue' } = {} } = good, look = strokes ? `${lookOf(good)} ${colour} grows` : lookOf(good), was = this.shown.get(good.id), rides = was?.object.parent && was.object.parent !== this.group;
       // It rides on the tool that has it, unless that is at work here.
       if (good.by && (rides || !plant.team.holds(good))) continue;
-      if (was && was.look !== look) this.remove(good.id, was.object);
-      let object = this.shown.get(good.id)?.object;
-      if (!object) {
-        object = drawGood(good);
-        this.shown.set(good.id, { look, object });
+      if (was && was.look !== look) this.remove(good.id);
+      let now = this.shown.get(good.id);
+      if (!now) {
+        const painting = strokes && new Painting(good.done, colour);
+        this.shown.set(good.id, (now = { look, object: painting?.group ?? drawGood(good), painting }));
       }
-      this.lay(object, plant.poseOf(good));
+      now.painting?.goes(strokes!);
+      this.lay(now.object, plant.poseOf(good));
     }
     const { alike, begun } = this;
     for (const all of [...alike.values(), begun]) all.clear();
-    for (const [id, { look, object }] of this.shown) {
+    for (const [id, { look, object, painting }] of this.shown) {
       if (object.parent !== this.group || !object.visible) continue;
       object.updateMatrix();
-      this.like(look, object).add(object.matrix);
-      begun.add(object.matrix, plant.goods.get(id)?.begun);
+      if (painting) alone(object, true);
+      else this.like(look, object).add(object.matrix);
+      begun.add(object.matrix, plant.goods.get(id)!);
     }
     for (const all of [...alike.values(), begun]) all.done();
   }
@@ -92,8 +102,10 @@ export class GoodsView {
     return this.alike.get(look)!;
   }
 
-  private remove(id: string, object: THREE.Object3D): void {
+  private remove(id: string): void {
+    const { object, painting } = this.shown.get(id)!;
     release(object);
+    painting?.dispose();
     this.shown.delete(id);
   }
 }

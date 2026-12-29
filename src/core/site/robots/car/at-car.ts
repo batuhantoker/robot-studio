@@ -74,7 +74,7 @@ export abstract class AtCar extends Passer {
 
   protected abstract holding(berth: Berth, isGood: (q: readonly number[], stop: number) => boolean): Holding;
   /** It is where that begins, and does it. */
-  protected abstract works(deed: Deed, car: Good, then: () => void): void;
+  protected abstract works(deed: Deed, car: Good, stop: number, then: () => void): void;
 
   protected arrives(): void {}
 
@@ -102,7 +102,7 @@ export abstract class AtCar extends Passer {
       return void (this.says = noWay(`Finds no way to ${nameOf(layout, on)}`));
     }
     this.says = say('works', this.doing);
-    this.starting(leg, deed.from, () => this.works(deed, car, () => this.did(deed, car)), { next: deed.along, gives: () => this.misses.add(deed.i) });
+    this.starting(leg, deed.from, () => this.works(deed, car, ride.stop, () => this.did(deed, car)), { next: deed.along, gives: () => this.misses.add(deed.i) });
   }
 
   protected did(deed: Deed, car: Good): void {
@@ -138,8 +138,8 @@ export abstract class AtCar extends Passer {
 
   /** All that its work there hangs on. */
   private get now(): string {
-    const { set: { on }, plant: { layout } } = this, there = layout.items.get(on);
-    return JSON.stringify([on, there?.item.at, there?.kind.cars?.(there.it), this.feet()]);
+    const { set: { on, speed }, plant: { layout } } = this, there = layout.items.get(on);
+    return JSON.stringify([on, speed, there?.item.at, there?.kind.cars?.(there.it), this.feet()]);
   }
 
   private forgets(): void {
@@ -158,7 +158,7 @@ export abstract class AtCar extends Passer {
     this.made = now;
     const berth = this.at();
     if (!berth || this.plan) return this.plan;
-    const { all, me } = this.feet(), { item: { at } } = this.plant.layout.items.get(this.set.on)!, holding = this.holding(berth, (q, stop) => berth.isBeside(q, stop) && planner.isClear([q], { gap: arm.grip.max }));
+    const { all, me } = this.feet(), { item: { at } } = this.plant.layout.items.get(this.set.on)!, holding = this.holding(berth, (q, stop) => berth.isBeside(q, stop, !arm.welds) && planner.isClear([q], { gap: arm.grip.max }));
     const share = shareOf(craft.at, at, berth.stops, all, me).map((mine) => [...new Set(mine.map(craft.seam))].map((seam) => mine.filter((i) => craft.seam(i) === seam)));
     return (this.plan = new Plan({ arm, planner, berth, holding, share, waits: () => [this.rest, ...this.asides].filter((s) => this.hasRoom(s)) }));
   }

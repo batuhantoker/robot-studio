@@ -34,7 +34,7 @@ describe('welding a body', () => {
 
   it('takes longer where it goes over to another seam', () => {
     expect([WELD.seam(0), WELD.seam(11), WELD.seam(12)]).toEqual(['sill-left', 'sill-left', 'arch-left']);
-    expect(WELD.time(12)).toBeGreaterThan(2 * WELD.time(11));
+    expect(WELD.time(12, 1)).toBeGreaterThan(2 * WELD.time(11, 1));
     expect(WELD.at[5]).toEqual(SPOTS[5].p);
   });
 });

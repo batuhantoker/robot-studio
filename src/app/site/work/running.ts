@@ -15,7 +15,7 @@ export class Running {
   constructor(private readonly hand: Pick<Hand, 'arm' | 'rig'>, private readonly mists: THREE.Object3D) {}
 
   /** `dt` seconds of the stage later, with the arm at `q`. */
-  goesOn(dt: number, { runs, hits, finish: { off } }: Pick<Finisher, 'runs' | 'hits' | 'finish'>, q: readonly number[]): void {
+  goesOn(dt: number, { runs, hits, finish: { off }, color }: Pick<Finisher, 'runs' | 'hits' | 'finish'> & { color?: string }, q: readonly number[]): void {
     const { arm, rig: { run } } = this.hand;
     if (!run || (!runs && !this.power)) return;
     this.power = Math.min(1, Math.max(0, this.power + (runs ? dt : -dt) / RAMP));
@@ -23,6 +23,7 @@ export class Running {
     // A part shows itself where light falls on it.
     run.set(this.power, this.t, hits && !run.sees ? off : Infinity);
     if (!run.glow) return;
+    if (runs) run.tint?.(color);
     if (this.power) glowAt(run.glow, this.mists, arm, q);
     else run.glow.removeFromParent();
   }
@@ -32,6 +33,7 @@ export class Running {
     const { run } = this.hand.rig;
     this.power = this.t = 0;
     run?.set(0, 0, Infinity);
+    run?.tint?.();
     run?.glow?.removeFromParent();
   }
 }

@@ -23,5 +23,8 @@ export function colourAt(i: number): ColourId {
   return all[((i % all.length) + all.length) % all.length];
 }
 
-/** All that has been done to such a car; its colour hangs on where the item stands, so that cars behind each other differ. */
-export const doneAs = (state: string, { x, y }: Pick<Spot, 'x' | 'y'> = { x: 0, y: 0 }): string[] => upTo(state as Step, colourAt(Math.round((x + y) / LINE.pitch)));
+type Where = Pick<Spot, 'x' | 'y'>;
+/** The colour of a car at an item, `more` cars further on: cars behind each other differ. */
+export const colourOn = ({ x, y }: Where, more = 0): ColourId => colourAt(Math.round((x + y) / LINE.pitch) + more);
+/** All that has been done to such a car. */
+export const doneAs = (state: string, at: Where = { x: 0, y: 0 }): string[] => upTo(state as Step, colourOn(at));
