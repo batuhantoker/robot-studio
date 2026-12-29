@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
+import { boxAt } from '@/core/site/trucks/body';
 import { hitIn } from '@/core/site/trucks/ways/along';
 import { berthsAt } from '@/core/site/trucks/ways/berth';
 import { nearTo, truckFloor } from '@/core/site/trucks/ways/fits';
+import { NOBODY, leadsOn } from '@/core/site/trucks/ways/onward';
 import { routeTo } from '@/core/site/trucks/ways/route';
 import type { Leg } from '@/core/site/trucks/ways/run';
 import type { Item } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
+import { hallOf } from '../halls';
 
-const Q = Math.PI / 2, NOBODY = { blocks: [], others: [] };
+const Q = Math.PI / 2;
 const TRUCK = item('truck-1', 0, 0), PALLET = item('pallet-1', 6, 0);
 
 /** The way from one item into the other, and whether all of the truck fits along it. */
@@ -43,6 +46,35 @@ describe('the way of a truck', () => {
 
   it('is none where a pallet stands too tight', () => {
     expect(way([TRUCK, PALLET, item('bench-1', 6, 1.6, Q, { length: 2 }), item('bench-2', 6, -1.6, Q, { length: 2 })])).toBe(null);
+  });
+
+  it('leads from the lorry back to every place it has come from', () => {
+    const lost: string[] = [];
+    let ways = 0;
+    for (let seed = 300; seed < 330; seed++) {
+      const on = layout(site(...hallOf(seed).items)), of = (kind: string) => [...on.items.values()].filter((p) => p.kind.id === kind), [home] = berthsAt(on.items.get('truck-1')!);
+      for (const pallet of of('pallet')) for (const dock of of('dock')) {
+        const from = leadsOn(on, pallet.item.id, [dock.item.id]), [at] = berthsAt(dock);
+        if (!routeTo(on, { at: home, berth: null }, from, NOBODY)) continue;
+        ways++;
+        if (!routeTo(on, { at, berth: at }, from, NOBODY)) lost.push(`${seed} ${dock.item.id} ${pallet.item.id}`);
+      }
+    }
+    expect([lost, ways > 25]).toEqual([[], true]);
+  });
+
+  it('is with the head first where only its forks have room beside something, and there and back', () => {
+    // Its end stands 10 cm beside where a pallet on them would.
+    const shelf = item('shelf-1', 0.45, 1.3, -Q), out = way([TRUCK, item('pallet-1', 6, 0, Q), shelf])!, home = way([TRUCK, item('pallet-1', 6, 0, Q), shelf], 'pallet-1', 'truck-1')!;
+    expect([out.hit, home.hit, out.legs[0].forks, home.legs.at(-1)!.forks]).toEqual([null, null, false, true]);
+  });
+
+  it('doesn’t end where it would touch another truck, but may end right beside it', () => {
+    const on = layout(site(TRUCK, PALLET)), at = on.items.get('truck-1')!.item.at, [a, b] = berthsAt(on.items.get('pallet-1')!), to = (by: number) => {
+      const others = [a, b].map((berth) => boxAt({ ...berth, x: berth.x + 0.8 + by }));
+      return routeTo(on, { at, berth: null }, [a, b], { blocks: [], others });
+    };
+    expect([to(-0.02), to(0.02) && 'there']).toEqual([null, 'there']);
   });
 
   it('comes out of a blind lane with its head first, and goes back in with its forks', () => {

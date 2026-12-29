@@ -72,6 +72,27 @@ describe('a truck', () => {
     expect([places, watch.changed, ...watch.wrong]).toEqual([['pallet-2', P, 'pallet-3'], 3]);
   });
 
+  it('leaves a pallet to another that has nothing to do and stands nearer to it', () => {
+    const { plant, watch, m } = on(item(P, -3, -2.5, 0, OUT), ...DOCKED, item('truck-2', -1.5, -4.5, 0)), other = memoryOf(plant, 'truck-2');
+    fill(plant, P, 'carton');
+    watch.run(4);
+    expect([m.does, other.does, other.place]).toEqual(['rests', 'fetches', P]);
+  });
+
+  it('makes way for nobody on its way out of the lorry, and does so once it is out', () => {
+    const { plant, watch, m } = on(item(P, -3, -1.5, 0.3, OUT), ...DOCKED, item('truck-2', 2.5, -6, 0)), other = memoryOf(plant, 'truck-2'), told = new Set<string>();
+    fill(plant, P, 'carton');
+    let steps = 0;
+    watch.run(60, () => {
+      if (m.does !== 'brings' || !m.way) return;
+      told.add(`${m.berth?.of ?? 'out'} ${m.yields}`);
+      Object.assign(other, { asks: TRUCK, wants: [{ x: 3, y: 0, r: 0.4 }] });
+      // As if somebody stood before it every now and then.
+      if (!(++steps % 60)) [m.speed, m.stuck] = [0, 1];
+    });
+    expect([[...told], ...watch.wrong]).toEqual([[`${DOCK} `, 'out ', 'out truck-2']]);
+  });
+
   it('says so where there is no dock, or no way to one', () => {
     const [, truck] = DOCKED, wall = item('fence-1', 0, 0, 0, { height: '2', door: 'none' }, [[1, -6], [1, 6], [9, 6], [9, -6], [1, -6]]);
     const none = on(item(P, -3, -1.5, 0, OUT), truck, item(DOCK, 40, 0)), shut = on(item(P, -3, -1.5, 0, OUT), { ...truck, at: { x: -5, y: 2, yaw: 0 } }, DOCKED[0], wall);

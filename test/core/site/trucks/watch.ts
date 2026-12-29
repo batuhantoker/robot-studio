@@ -1,5 +1,5 @@
 /** Runs a site and writes down what must never happen where trucks drive: that one stands in something or somebody, or gets anywhere but by driving there. */
-import { out, turned } from '@/core/site/frames';
+import { into, out, turned } from '@/core/site/frames';
 import type { Solid } from '@/core/site/kind';
 import { boxOf } from '@/core/site/run/lay';
 import type { Plant } from '@/core/site/run/plant';
@@ -11,8 +11,8 @@ import { besideIt } from '@/core/site/trucks/ways/fits';
 import { TURN } from '@/core/site/trucks/ways/run';
 import type { Spot } from '@/core/site/types';
 
-/** The fastest one is set to (m/s); how near its box comes to the middle of somebody (m), and how deep what only touches may seem to be. */
-const FAST = 2, NEAR = 0.2, TOUCH = 0.005;
+/** The fastest one is set to (m/s); how near its box comes to the middle of somebody (m), how deep what only touches may seem to be, and how far from its own middle a load may be. */
+const FAST = 2, NEAR = 0.2, TOUCH = 0.005, ON = 1.3;
 const HZ = 30;
 
 export const memoryOf = (plant: Plant, id: string): TruckMemory => plant.memory(id) as TruckMemory;
@@ -80,6 +80,13 @@ export class TruckWatch {
       if (other === id || kind.id === 'pallet' || (kind.group === 'people' && kind.id !== 'truck')) continue;
       for (const s of solidsNow(plant, other)) if (!s.mark && s.part !== 'dock plate') tell(s, `${s.part} of ${other}`);
     }
+    const here = placeOf(plant, id), { x, y } = here;
+    for (const dock of ofKind(plant, 'dock')) {
+      const p = into(plant.layout.items.get(dock)!.item.at, here);
+      // Over the plate it only gets in line.
+      if (p.x > 0 && p.x < 3 && Math.abs(p.y) < 1.2 && Math.abs(Math.sin(p.yaw)) > 0.15) this.tell(`${id} turns in the lorry`, m.does);
+    }
+    for (const g of plant.on(id)) { const p = plant.poseOf(g); if (Math.hypot(p.x - x, p.y - y) > ON) this.tell(`the load of ${id} isn’t on it`, m.does); }
     for (const g of goods) if (g.on !== id && g.on !== m.place && g.on !== m.in) tell(solid(g), `${g.what} on ${g.on}`);
   }
 }

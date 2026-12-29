@@ -125,8 +125,18 @@ function piecewise(layout: Layout, { at, berth }: Start, goals: readonly Berth[]
   return found && { ...found, goal: ways[found.goal].k };
 }
 
+/** The way from there to here, driven backwards: it always gets back to where it has come from, but may find it only from that end. */
+function back(layout: Layout, { at, berth }: Start, goals: readonly Berth[], there: Known): Route | null {
+  const floor = truckFloor(layout);
+  if (berth && isAt(xy(at), xy(berth))) for (const [goal, from] of goals.entries()) {
+    const start = { at: from, berth: from }, known = { ...there, near: nearTo(floor, there.others, from, [berth]) }, way = smooth(layout, start, [berth], known) ?? piecewise(layout, start, [berth], known), legs = way && reversed(way.legs);
+    if (legs && !hitIn(floor, legs, there, own(berth, from))) return { legs, goal };
+  }
+  return null;
+}
+
 /** The shortest way into one of some berths; null when it can't get to any of them. */
 export function routeTo(layout: Layout, start: Start, goals: readonly Berth[], there: There): Route | null {
   const known = { ...there, near: nearTo(truckFloor(layout), there.others, { ...start.at, of: start.berth?.of }, goals) };
-  return smooth(layout, start, goals, known) ?? piecewise(layout, start, goals, known);
+  return smooth(layout, start, goals, known) ?? piecewise(layout, start, goals, known) ?? back(layout, start, goals, known);
 }

@@ -6,7 +6,7 @@ import { type Floor, HEAD, STEP, floorOf, fromSolid, solidsNear, withMore } from
 import type { Around, Body } from '../../run/behaviour';
 import { overlap, topOf } from '../../solids';
 import type { Spot } from '../../types';
-import { TRUCK, type TruckBody, boxAt } from '../body';
+import { TRUCK, type TruckBody, boxAt, halvesAt } from '../body';
 import { hereOf } from '../moves/here';
 import type { Berth } from './berth';
 
@@ -19,8 +19,9 @@ export const TURNS = Math.hypot(TRUCK.long, TRUCK.wide) / 2 + AIR;
 export const SLIGHT = 0.12;
 /** The base of a robot that says no more of itself (m). */
 const BASE = 0.25;
-/** Deeper than this it stands in something (m). */
+/** Deeper than this it stands in something (m); and so much narrower than a pallet the forks are on each side. */
 export const IN = 0.02;
+const BARE = (TRUCK.wide - TRUCK.forks) / 2;
 /** A door is no thicker than this (m), and gone through this straight at least (the cosine). */
 const LEAF = 0.2, STRAIGHT = 0.94;
 
@@ -65,16 +66,20 @@ function isInLine(berth: Berth, at: Spot): boolean {
   return x < 0.05 && Math.abs(y) < 0.08 && Math.abs(Math.sin(yaw)) < 0.1;
 }
 
-/** What is nearer to it at some spots than it would go, but for what they are a berth `of`, and how deep it stands in that (m). */
-export type Near = ReadonlyMap<Solid, number>;
+/** How deep its two halves stand in something (m): what only the forks have room beside is in the way of the rest of it. */
+type Deep = readonly [head: number, rest: number];
+const deepIn = (s: Solid, at: Spot): Deep => { const [head, rest] = halvesAt(at); return [overlap(s, head), overlap(s, rest)]; };
 
-/** From where it stands now it has to get away whatever it stands in, but it goes nowhere where it would stand in something. */
+/** What is nearer to it at some spots than it would go, but for what they are a berth `of`, and how deep it stands in that. */
+export type Near = ReadonlyMap<Solid, Deep>;
+
+/** From where it stands now it has to get away whatever it stands in, but it goes nowhere where it would stand in something; nor would it touch another truck, which can go. */
 export function nearTo(floor: Floor, others: readonly Solid[], now: Spot & { of?: string }, goals: readonly Berth[]): Near {
-  const near = new Map<Solid, number>();
+  const near = new Map<Solid, Deep>();
   for (const at of [now, ...goals]) for (const s of [...solidsNear(floor, at.x, at.y), ...others]) {
     if (!isMet(s) || overlap(s, boxAt(at, AIR)) <= 0 || (at.of && items.get(s) === at.of)) continue;
-    const deep = overlap(s, boxAt(at));
-    if (at === now || deep < IN) near.set(s, Math.max(near.get(s) ?? 0, deep));
+    const [head, rest] = deepIn(s, at), most = s.part === 'truck' ? 1e-3 : IN, was = near.get(s) ?? [0, 0];
+    if (at === now || (head < most && rest < ('bare' in at ? BARE : most))) near.set(s, [Math.max(was[0], head), Math.max(was[1], rest)]);
   }
   return near;
 }
@@ -82,7 +87,7 @@ export function nearTo(floor: Floor, others: readonly Solid[], now: Spot & { of?
 /** What it would stand in with its middle at a spot, but for the doors it goes through and the berths it is on its way into or out of; what was too near before mustn't come any nearer. */
 export function meetsAt(floor: Floor, others: readonly Solid[], at: Spot, berths: readonly Berth[], near?: Near): Solid | undefined {
   const body = boxAt(at, AIR), own = berths.filter((b) => isInLine(b, at)).map((b) => b.of);
-  const isHit = (s: Solid) => overlap(s, body) > 1e-3 && (!near?.has(s) || overlap(s, boxAt(at)) > near.get(s)! + 1e-3);
+  const isHit = (s: Solid) => { const was = near?.get(s); return overlap(s, body) > 1e-3 && (!was || deepIn(s, at).some((deep, i) => deep > was[i] + 1e-3)); };
   return [...solidsNear(floor, at.x, at.y), ...others].find((s) => isMet(s) && isHit(s) && !own.includes(items.get(s)!) && !isThrough(s, at.yaw));
 }
 

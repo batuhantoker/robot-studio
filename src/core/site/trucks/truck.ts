@@ -20,7 +20,7 @@ export const truck: Kind<TruckSet, TruckMemory> = {
     look: { type: 'number', label: 'Looks', min: 1, max: 5, step: 1, start: 1, unit: '' },
   },
   solids: (_it, m) => solidsOf(m ?? atHome()),
-  rounds: (_it, m) => roundsOf(m).map((round) => (m.asks ? { ...round, asks: { who: m.asks, line: m.wants.map(({ x, y }) => [x, y]) } } : round)),
+  rounds: (_it, m) => roundsOf(m).map((round) => ({ ...round, ...(m.way && { line: m.way.legs[m.way.leg].line }), ...(m.asks && { asks: { who: m.asks, line: m.wants.map(({ x, y }) => [x, y]) } }) })),
   runs: {
     start: atHome,
     step: (now) => works(now as Trucker),

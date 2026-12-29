@@ -42,6 +42,17 @@ describe('a loading dock', () => {
     expect([up(plant), plant.says(DOCK)!.text, plant.orders(DOCK).map((o) => o.id)]).toEqual([0, 'Shut, opens for a truck', ['open']]);
   });
 
+  it('shuts beside a truck that is parked next to it, and not over one', () => {
+    const past = (y: number) => {
+      const plant = new Plant(site(item(DOCK, 0, 0), item('truck-1', -0.5, y, 0)));
+      plant.tell(DOCK, 'open');
+      plant.advance(2);
+      plant.tell(DOCK, 'shut');
+      return watch(plant, 10, () => up(plant)).at(-1);
+    };
+    expect([past(1.75), past(0)]).toEqual([0, DOOR.high]);
+  });
+
   it.each(['free', 'wall'])('has room for a truck in the lorry and on the way there, standing %s', (stands) => {
     const plant = of({ stands }), [berth] = berthsAt(plant.layout.items.get(DOCK)!);
     const hits = (by: number) => solidsNow(plant, DOCK).filter((s) => s.part !== 'dock plate' && overlap(s, boxAt(out(berth, flat(-by)))) > 0).map((s) => s.part);

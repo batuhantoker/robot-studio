@@ -1,6 +1,7 @@
 /** Drives a truck along its way: gently off and gently in, round on the spot, and not into anybody. */
 import { turned } from '../../frames';
 import type { Solid } from '../../kind';
+import type { PersonMemory } from '../../people/person';
 import { untilDoor } from '../../people/walk/doors';
 import { clean, toward } from '../../people/walk/walker';
 import { fromSolid } from '../../people/ways/floor';
@@ -47,18 +48,34 @@ const SPEEDS_UP = 0.6;
 /** On the spot (rad/s²). */
 const TURNS_UP = 1.3;
 /** So far ahead it looks, step by step, and so far it stays away from people, and before doors (m). */
-const LOOKS = 2.2, STEP = 0.2, PEOPLE = 0.12, BEFORE = 0.2;
+const LOOKS = 2.2, STEP = 0.1, PEOPLE = 0.12, BEFORE = 0.2;
+/** It counts on people to go on for so long as they do now (s). */
+const SOON = 1;
 /** Half of what it needs of a doorway (m). */
 const HALF = TRUCK.wide / 2 + 0.05;
+
+/** Where another truck is by the time it has come to a stop: both may be on their way to the same place. */
+function stopOf({ around }: Driver, id: string): Solid[] {
+  const { way, speed } = around.memory(id) as Driven;
+  if (!way || !speed) return [];
+  const leg = way.legs[way.leg], run = runOf(leg, truckFloor(around.layout));
+  return [boxAt(spotOn(leg, run, Math.min(run.long, way.s + (speed * speed) / (4 * SLOWS))))];
+}
+
+/** How fast somebody walks along the stage's x and y (m/s). */
+function walks({ around }: Driver, id: string): { vx: number; vy: number } {
+  const { speed, at } = around.memory(id) as PersonMemory, yaw = around.layout.items.get(id)!.item.at.yaw + at.yaw;
+  return { vx: speed * Math.cos(yaw), vy: speed * Math.sin(yaw) };
+}
 
 /** Who comes nearer than it likes when it goes on along a leg, and after how many metres. */
 function whoIn(now: Driver, run: Run, leg: Leg, s: number): { id: string; far: number } | null {
   const here = hereOf(now), { around } = now, near = around.bodies().filter(({ id, x, y }) => around.layout.items.has(id) && Math.hypot(x - here.x, y - here.y) < LOOKS + 2);
-  const people = near.filter((b) => b.part === undefined).map((b) => ({ ...b, was: besideIt(here, b.x, b.y) - b.r })), trucks = near.flatMap((b) => (b.part === 0 ? bulksOf(around, b).map((s) => ({ id: b.id, s, air: overlap(s, boxAt(here, AIR)) > 0 ? 0 : 0.02, was: overlap(s, boxAt(here)) + 1e-3 })) : []));
+  const people = near.filter((b) => b.part === undefined).map((b) => ({ ...b, ...walks(now, b.id), was: besideIt(here, b.x, b.y) - b.r })), trucks = near.flatMap((b) => (b.part === 0 ? [...bulksOf(around, b), ...stopOf(now, b.id)].map((s) => ({ id: b.id, s, air: [here, now.m.way!.berth].some((at) => overlap(s, boxAt(at, AIR)) > 0) ? 0 : 0.04, was: overlap(s, boxAt(here)) + 1e-3 })) : []));
   if (!near.length) return null;
   for (let far = STEP; far <= LOOKS && s + far - STEP < run.long; far += STEP) {
-    const at = spotOn(leg, run, s + far);
-    const who = people.find((b) => { const gap = besideIt(at, b.x, b.y) - b.r; return gap < PEOPLE && gap < b.was - 0.01; }) ?? trucks.find((t) => overlap(t.s, boxAt(at, t.air)) > t.was);
+    const at = spotOn(leg, run, s + far), soon = Math.min(far / Math.max(now.m.speed, STEP), SOON);
+    const who = people.find((b) => [0, soon].some((t) => { const gap = besideIt(at, b.x + b.vx * t, b.y + b.vy * t) - b.r; return gap < PEOPLE && gap < b.was - 0.01; })) ?? trucks.find((t) => overlap(t.s, boxAt(at, t.air)) > t.was);
     if (who) return { id: who.id, far: far - STEP };
   }
   return null;

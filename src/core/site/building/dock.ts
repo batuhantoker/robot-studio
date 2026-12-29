@@ -1,7 +1,8 @@
 /** A loading dock: a quick door in the wall with a lorry behind it. What a truck takes in there leaves the stage, and what it brings out comes from there, both behind the shut door. */
-import { into, upon } from '../frames';
+import { flat, into, out, upon } from '../frames';
 import type { Kind, Made, Solid } from '../kind';
 import type { Say } from '../run/behaviour';
+import { overlap } from '../solids';
 import type { Setting } from '../types';
 import { lorry } from './parts/lorry';
 import { THICK } from './parts/shell';
@@ -67,8 +68,11 @@ export const dock: Kind<DockSet, DockMemory> = {
   runs: {
     start: () => ({ up: 0, wait: 0, met: false }),
     step({ m, at, dt, around }) {
-      m.met = around.bodies().some(({ x, y, r }) => {
-        const p = into(at, { x, y, yaw: 0 });
+      const under: Solid = { part: 'way', shape: 'box', at: { ...out(at, flat(DOOR.x)), z: 0 }, size: [2 * IN_WAY, DOOR.wide, DOOR.high] };
+      m.met = around.bodies().some(({ id, part, x, y, r }) => {
+        // A truck that is parked beside it isn't in its way.
+        if (part !== undefined) return !part && around.solids(id).some((s) => overlap(s, under) > 0);
+        const p = into(at, flat(x, y));
         return Math.abs(p.x - DOOR.x) < r + IN_WAY && Math.abs(p.y) < DOOR.wide / 2 + r;
       });
       if (m.up >= DOOR.high) m.wait = Math.max(0, m.wait - dt);

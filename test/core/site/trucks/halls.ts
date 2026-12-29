@@ -1,4 +1,4 @@
-/** A random hall with docks in its walls, pallets, trucks, things and passers-by: the same one for the same seed. */
+/** A random hall with docks in its walls, pallets, trucks, things and passers-by: the same one for the same seed. `about` more people walk about in it. */
 import { rng } from '@/core/math/random/rng';
 import { problems } from '@/core/site/check/all';
 import { newGood } from '@/core/site/goods';
@@ -15,13 +15,14 @@ export interface Hall {
   works(plant: Plant): void;
 }
 
-export function hallOf(seed: number): Hall {
+export function hallOf(seed: number, about = 0): Hall {
   const next = rng(seed), from = (a: number, b: number) => a + (b - a) * next(), one = <T>(all: readonly T[]): T => all[Math.floor(next() * all.length)], long = from(10, 15), wide = from(8, 11), items: Item[] = [];
   const add = (id: string, x: number, y: number, yaw: number, set: Settings = {}, path?: Path) => items.push(item(id, x, y, yaw, set, path)), isClear = () => !problems(layout(site(...items)), new Map()).length;
-  const put = (id: string, set: Settings, edge = 1.2) => {
-    for (let k = 0; k < 40; k++) {
+  const put = (id: string, set: Settings, off = 0) => {
+    for (let k = 0, edge = 1.2; k < 40; k++) {
       add(id, from(edge - long / 2, long / 2 - edge), from(edge - wide / 2, wide / 2 - edge), (one([0, 1, 2, 3]) * Math.PI) / 2, set);
-      if (isClear()) return;
+      const { x, y } = items[items.length - 1].at;
+      if (isClear() && items.every((i) => i.kind !== 'truck' || Math.hypot(i.at.x - x, i.at.y - y) >= off)) return;
       items.pop();
     }
   };
@@ -38,6 +39,7 @@ export function hallOf(seed: number): Hall {
     add(`passer-${i}`, 0, 0, 0, { walks: one(['back', 'round']) }, path);
     if (!isClear()) items.pop();
   }
+  for (let i = 1; i <= about; i++) put(`passer-${10 + i}`, { walks: 'about' }, 1.5);
   const due = new Map(items.filter((i) => i.kind === 'pallet').map(({ id }) => [id, from(5, 40)]));
   return {
     items,

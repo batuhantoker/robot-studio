@@ -9,12 +9,13 @@ import type { Placed } from '../layout';
 import { nameOf, say } from '../people/jobs/words';
 import { toward } from '../people/walk/walker';
 import { BOARDS, type PalletMemory } from '../storage/pallet';
-import type { Pose } from '../types';
+import type { Pose, Spot } from '../types';
 import { HOLDS, LIFTS } from './body';
 import { type Does, PARKED, type Trucker, carries, does, moved } from './memory';
 import { makesWay } from './moves/aside';
 import { HOME } from './moves/drive';
 import { type Arrival, goes, isIn, isStill } from './moves/go';
+import { hereOf } from './moves/here';
 import { SOMEBODY, leftOf, mates } from './moves/mates';
 import { leadsOn } from './ways/onward';
 
@@ -24,8 +25,8 @@ const SURE = 2;
 const PATIENT = 20, LEFT = 8;
 /** How fast the forks go up and down (m/s), and how long unloading takes in the lorry, and then loading (s). */
 const LIFT = 0.07, UNLOADS = 1.2, LOADS = 1.2;
-/** So far from a dock its door is opened, and so far from it another truck may have it (m). */
-const OPENS = 4.5, LEAVES = 1;
+/** So far from a dock its door is opened, and so far from it another truck may have it; and a truck has to be so much nearer to a place to be left to it (m). */
+const OPENS = 4.5, LEAVES = 1, NEARER = 0.5;
 
 const NO_DOCK = say('blocked', 'Finds no loading dock'), TAKEN = say('waits', 'Waits until the loading dock is free');
 /** The frame of a pallet's place, in that of the truck that has come for it. */
@@ -36,10 +37,16 @@ const pallet = ({ around }: Trucker, id: string): PalletMemory | null => (around
 /** Whether the place it is at work for still waits for its next pallet. */
 const isAwaited = (now: Trucker): boolean => pallet(now, now.m.place)?.there === false;
 
+/** Whether another truck that has nothing to do is nearer to a place, and may get there. */
+function isOthers(now: Trucker, place: string): boolean {
+  const { layout } = now.around, { at } = layout.items.get(place)!.item, far = ({ x, y }: Spot) => Math.hypot(x - at.x, y - at.y);
+  return mates(now).some(([id, o]) => o.does === 'rests' && !(o.misses[place]?.until > now.time) && far(out(layout.items.get(id)!.item.at, o.at)) < far(hereOf(now)) - NEARER);
+}
+
 /** The place that has waited longest for another pallet, and that no other truck looks after; those it didn't get to come last. */
 function due(now: Trucker): string {
   const { misses } = now.m, taken = mates(now).map(([, o]) => o.place), all = itemsOf(now, 'pallet').map(({ item: { id } }) => ({ id, m: pallet(now, id)! }));
-  const waits = all.filter(({ id, m }) => !taken.includes(id) && (m.done > SURE || !m.there));
+  const waits = all.filter(({ id, m }) => !taken.includes(id) && (m.done > SURE || !m.there) && !isOthers(now, id));
   return waits.sort((a, b) => (misses[a.id]?.until ?? 0) - (misses[b.id]?.until ?? 0) || b.m.done - a.m.done)[0]?.id ?? '';
 }
 
@@ -96,7 +103,10 @@ function lifts({ m, dt }: Trucker, to: number): boolean {
 function takes(now: Trucker): void {
   const { m, around } = now, docks = itemsOf(now, 'dock').map(({ item }) => item.id), held = mates(now).map(([, o]) => o.dock), free = docks.filter((id) => !held.includes(id));
   if (!m.load && !(docks.length && isAwaited(now))) return does(now, 'rests', '');
-  if (!free.length) return void (m.say = makesWay(now, now.it.set.pace) ? waysFor(now) : docks.length ? TAKEN : NO_DOCK);
+  if (!free.length) {
+    m.asks = '';
+    return void (m.say = makesWay(now, now.it.set.pace) ? waysFor(now) : docks.length ? TAKEN : NO_DOCK);
+  }
   const got = heads(now, free.includes(m.dock) ? [m.dock] : free, m.load ? 'Takes it to the lorry' : 'Gets the next pallet');
   // The one it can get to is another truck's just now.
   if (got === 'none' && free.length < docks.length) m.say = TAKEN;
@@ -144,8 +154,8 @@ function brings(now: Trucker): void {
   if (!lifts(now, LIFTS)) return;
   // The place is gone, or has got another one.
   if (!isAwaited(now)) return does(now, 'takes', '');
-  const isIn = !m.way && m.in === m.dock, got = heads(now, [m.place], Object.keys(m.load!.goods).length ? 'Brings a full pallet' : 'Brings an empty pallet');
-  if (isIn && m.way) turnsLoad(now);
+  const isInLorry = !m.way && !!m.dock && m.in === m.dock, got = heads(now, [m.place], Object.keys(m.load!.goods).length ? 'Brings a full pallet' : 'Brings an empty pallet');
+  if (isInLorry && m.way) turnsLoad(now);
   if (got === 'there') does(now, 'lowers');
 }
 

@@ -12,6 +12,8 @@ export interface Berth extends Spot {
   of: string;
   straight: number;
   pace: number;
+  /** It never has a pallet on its forks there. */
+  bare?: boolean;
 }
 
 export const isSame = (a: Berth, b: Berth): boolean => a.of === b.of && Math.hypot(a.x - b.x, a.y - b.y) < 1e-6 && Math.abs(a.yaw - b.yaw) < 1e-6;
@@ -25,5 +27,5 @@ export function berthsAt({ kind: { id }, item: { id: of, at } }: Placed): Berth[
   const berth = (x: number, y: number, yaw: number, straight: number, pace: number): Berth => ({ ...out(at, flat(x, y, yaw)), of, straight, pace });
   if (id === 'pallet') return [BOARDS, -BOARDS].map((yaw) => berth(0, -Math.sign(yaw) * HOLDS, yaw, PALLET.long + BEFORE, 0.45));
   if (id === 'dock') return [berth(INSIDE, 0, 0, INSIDE + TRUCK.long / 2 + DOOR, 0.8)];
-  return [berth(0, 0, 0, PARKS, 0.6)];
+  return [{ ...berth(0, 0, 0, PARKS, 0.6), bare: true }];
 }

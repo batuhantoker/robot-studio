@@ -30,9 +30,10 @@ function berthsOf({ id, around: { layout } }: Driver, item: string): Berth[] {
 export const isStill = (now: Driver, berth: Berth): boolean => berthsOf(now, berth.of).some((b) => isSame(b, berth));
 
 /** Whether something has been put where it stands. */
-export const isIn = (now: Driver): boolean => [...nearTo(truckFloor(now.around.layout), [], { ...hereOf(now), of: now.m.berth?.of }, []).values()].some((deep) => deep > IN);
+export const isIn = (now: Driver): boolean => [...nearTo(truckFloor(now.around.layout), [], { ...hereOf(now), of: now.m.berth?.of }, []).values()].flat().some((deep) => deep > IN);
 
-const isTruck = ({ around }: Going, id: string): boolean => around.layout.items.get(id)?.kind.id === 'truck';
+const isA = ({ around }: Going, id: string, kind: string): boolean => around.layout.items.get(id)?.kind.id === kind;
+const isTruck = (now: Going, id: string): boolean => isA(now, id, 'truck');
 
 /** Whether the way it is on still leads there, on the stage as it is now. */
 function isGood(now: Driver, way: Way): boolean {
@@ -54,7 +55,9 @@ function mayLook({ time, around: { layout } }: Going): boolean {
 /** Asks the first one that stands on a line to make way for it, or whoever is in its way where it is. */
 function asks(now: Going, way: Pick<Way, 'legs' | 'leg' | 's'>): void {
   const { m, around } = now, line = restOf(way), { yaw } = hereOf(now), all = around.bodies().filter((b) => around.layout.items.has(b.id)).flatMap((b) => bulksOf(around, b).map((bulk) => ({ id: b.id, bulk })));
-  const isOn = (bulk: Solid) => line.findIndex(([x, y], i) => { const to = line[i + 1]; return overlap(bulk, boxAt({ x, y, yaw: to ? Math.atan2(to[1] - y, to[0] - x) : yaw }, 0.1)) > 0; });
+  // At its end it stands as it came.
+  const yawAt = (i: number) => { const j = Math.min(i, line.length - 2); return j < 0 ? yaw : Math.atan2(line[j + 1][1] - line[j][1], line[j + 1][0] - line[j][0]); };
+  const isOn = (bulk: Solid) => line.findIndex(([x, y], i) => overlap(bulk, boxAt({ x, y, yaw: yawAt(i) }, 0.1)) > 0);
   const [first] = all.map(({ id, bulk }) => ({ id, at: isOn(bulk) })).filter(({ at }) => at >= 0).sort((a, b) => a.at - b.at);
   m.asks = first?.id ?? (all.some(({ id }) => id === m.met) ? m.met : '');
   m.wants = m.asks ? roomOf(way) : [];
@@ -87,7 +90,9 @@ export function goes(now: Going, items: readonly string[], pace: number, on?: re
   const { m, time } = now;
   // Where it is parked it stands free, and may leave either way.
   if (m.in === HOME) m.berth = null;
-  if (makesWay(now, pace)) return 'aside';
+  // In a lorry it is in nobody's way, and what it has there is turned for the way it sets off on; and on its way in or out it gets back over the plate only in line.
+  const isInLorry = isA(now, m.in || (m.berth?.of ?? ''), 'dock');
+  if (!isInLorry && makesWay(now, pace)) return 'aside';
   if (!m.way && items.includes(m.in)) {
     m.asks = '';
     return 'there';
@@ -104,10 +109,10 @@ export function goes(now: Going, items: readonly string[], pace: number, on?: re
     // Who can't be gone round is asked to go, or waited for, and somebody on foot let past.
     else if (leads) {
       m.lost = Math.max(m.lost, time + AGAIN);
-      if (stuck > BACK && met && letsPass(now)) return 'aside';
+      if (stuck > BACK && met && !isInLorry && letsPass(now)) return 'aside';
     } else {
       [m.way, m.speed, m.spin, m.stuck] = [null, 0, 0, m.after === SOMEBODY ? m.stuck + now.dt : 0];
-      if (m.stuck > BACK && letsPass(now)) return 'aside';
+      if (m.stuck > BACK && !isInLorry && letsPass(now)) return 'aside';
       return next ? (m.after ? 'waits' : 'looks') : 'none';
     }
   }
