@@ -2,13 +2,15 @@
 import { leaning, turned, upon } from '../../frames';
 import { type Good, type GoodId, typeOf } from '../../goods';
 import type { Solid } from '../../kind';
+import { type Boxed, boxRound } from '../../people/hands/lean';
 import { SLIP } from '../../run/lay';
+import { overlap } from '../../solids';
 import type { Pose } from '../../types';
 
 /** Its depth and how high its posts are; how long its lanes are, how far apart, and how much they slope (m, rad). */
 export const FLOW = { deep: 1.65, high: 1.9, long: 1.6, wide: 0.5, tilt: (7 * Math.PI) / 180, levels: 3, first: 0.35, step: 0.5 };
-/** How fast they slide (m/s), and how near they get to each other: fingers go in between (m). */
-const SPEED = 0.3, GAP = 0.04;
+/** How fast they slide (m/s), and how near they get to each other: fingers go in between (m); less than this is no move at all (m). */
+const SPEED = 0.3, GAP = 0.04, REST = 1e-6;
 /** What the rollers carry. */
 const RIDES: readonly GoodId[] = ['carton', 'tote', 'box'];
 
@@ -36,13 +38,18 @@ const isIn = ({ y, z }: Lane, { x, y: v, z: h }: Pose): boolean => Math.abs(v - 
 /** The goods in a lane, the one at the front first. */
 const inLane = (lane: Lane, goods: readonly Good[]): Good[] => goods.filter((g) => isIn(lane, g.at)).sort((a, b) => b.at.x - a.at.x);
 
-export function slide(lanes: readonly Lane[], goods: readonly Good[], dt: number): void {
+const solidOf = ({ at: on, size }: Boxed, air = 0): Solid => ({ part: 'good', shape: 'box', at: on, size: [size[0] + 2 * air, size[1], size[2]] });
+
+/** On by one step; what is `held` by somebody is in the way of the next one until it is out of the lane. */
+export function slide(lanes: readonly Lane[], goods: readonly Good[], dt: number, held: () => readonly Boxed[]): void {
+  let all: readonly Boxed[] | undefined;
   for (const lane of lanes) {
     let free = 0;
     for (const good of inLane(lane, goods)) {
-      const s = Math.max(free, frontOf(good) - SPEED * dt);
-      good.at = at(lane, good, s, good.at.yaw);
-      free = s + good.size[0] + GAP;
+      const front = frontOf(good), s = Math.max(free, front - SPEED * dt), to = at(lane, good, s, good.at.yaw);
+      const stays = front - s > REST && (all ??= held()).some((h) => h.at.x > to.x && overlap(solidOf(h), solidOf(boxRound(good.size, to), GAP)) > 0);
+      if (!stays) good.at = to;
+      free = (stays ? front : s) + good.size[0] + GAP;
     }
   }
 }

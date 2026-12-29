@@ -1,8 +1,9 @@
 /** Shelving: bins on boards and goods on those at hand height; or lanes that goods slide forward in. */
 import { rng } from '../../math/random/rng';
-import { endsOf, upon } from '../frames';
+import { endsOf, into, upon } from '../frames';
 import { GOODS, type Good, type GoodId, type LooseId } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
+import { boxRound } from '../people/hands/lean';
 import type { Now } from '../run/behaviour';
 import { layFlat } from '../run/lay';
 import type { Pose } from '../types';
@@ -100,7 +101,8 @@ export const shelf: Kind<ShelfSet, Count> = {
   runs: {
     start: noGoods,
     step(now) {
-      if (isFlow(now.it.set)) slide(lanesOf(now.it.set.bays), now.goods(), now.dt);
+      const { id, it: { set }, at, dt, around } = now;
+      if (isFlow(set)) slide(lanesOf(set.bays), now.goods(), dt, () => around.allGoods().filter((g) => g.on !== id && (g.on || g.by)).map((g) => boxRound(g.size, into(at, around.where(g)))));
       counts(now);
     },
     laid: counts,

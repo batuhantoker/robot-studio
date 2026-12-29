@@ -30,8 +30,11 @@ function goOn(deed: Deed, step: Deed['step']): void {
 
 /** Whether the hands have come to where they go, and the feet to within `near` metres; `held` counts the time in which they don't get on. */
 function gets(now: Walker, deed: Deed, aim: Parameters<typeof reach>[2], near = 0.002): boolean {
+  const { met } = now.m;
+  now.m.met = '';
   const left = reach(now, deed, aim), { load, hands } = now.m, [x, y, z] = load ? [load.x, load.y, load.z] : hands!, [u, v, w] = deed.last;
-  if (Math.hypot(x - deed.off - u, y - v, z - w) > FURTHER) [deed.last, deed.held, now.m.met] = [[x - deed.off, y, z], 0, ''];
+  // Whoever was in the way has gone.
+  if (Math.hypot(x - deed.off - u, y - v, z - w) > FURTHER || (met && !now.m.met)) [deed.last, deed.held] = [[x - deed.off, y, z], 0];
   else deed.held += now.dt;
   return left < 0.002 && Math.abs(deed.off - aim.off) < near;
 }
