@@ -11,7 +11,7 @@ import { told } from '../../../support/site/checks';
 import { wornOn } from '../../../support/site/holder';
 
 /** The least that has gone out by then. */
-const OUT: Record<string, number> = { cars: 9, machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
+const OUT: Record<string, number> = { cars: 9, parcels: 560, machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
 /** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */
 const PATIENT = 20;
 
@@ -69,7 +69,7 @@ it('is another one once a robot there has another tool, but not as it was saved 
 });
 
 it('has another robot for the same job where the library lacks one', () => {
-  for (const ready of READY.filter((r) => r.robots)) {
+  for (const ready of READY.filter((r) => r.seconds)) {
     const [first, second, half] = [() => true, () => false, (robot: string) => !ready.robots![0].entry!.startsWith(robot)].map((has) => siteOf(ready, 'mine', 'Mine', has)), jobsOf = ({ robots }: Site) => robots!.map(({ set: { stand: _, ...job } = {} }) => job), who = ({ robots }: Site) => robots!.map((r) => r.entry);
     expect(who(second)).not.toEqual(who(first));
     expect([jobsOf(second), half, isUntouched(second)]).toEqual([jobsOf(first), second, true]);

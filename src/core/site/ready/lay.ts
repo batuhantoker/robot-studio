@@ -1,5 +1,5 @@
 /** What a ready-made stage is written down with: things one by one, and conveyors one behind the other. */
-import { neatSpot } from '../edit/snap/grid';
+import { neat, neatSpot } from '../edit/snap/grid';
 import { into as inside, out } from '../frames';
 import { kindOf, made } from '../kinds';
 import type { Item, Path, Placement, Settings, Spot } from '../types';
@@ -14,21 +14,22 @@ export interface Ready {
   seconds?: readonly Omit<Placement, 'key'>[];
   /** Where others go, in turn. */
   places: readonly Spot[];
-  /** The side it is first seen from, where its work is hidden from the usual one. */
+  /** The side it is first seen from, where its work is hidden from the usual one, or looks small. */
   seen?: Side;
 }
 
-/** Where one looks from: round the stage from +x towards +y, and up from the floor (degrees). */
+/** Where one looks from: round the stage from +x towards +y, and up from the floor (degrees); and how much is in view, in sizes of where the robots work. */
 export interface Side {
   turn: number;
   lift: number;
+  room?: number;
 }
 
 /** Neat, here and below, as a file has it: even the last digit can send a robot another way. */
 export const spot = (x: number, y: number, degrees = 0): Spot => neatSpot({ x, y, yaw: (degrees * Math.PI) / 180 });
 
 export const thing = (id: string, x: number, y: number, degrees = 0, set: Settings = {}, path?: Path): Item =>
-  ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path }) });
+  ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path: path.map(([x, y]) => [neat(x), neat(y)] as const) }) });
 
 /** The same things, some of them by names of their own. */
 export const named = (names: Readonly<Record<string, string>>, items: readonly Item[]): Item[] => items.map((i) => (names[i.id] ? { ...i, name: names[i.id] } : i));

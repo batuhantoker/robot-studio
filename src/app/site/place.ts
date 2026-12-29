@@ -54,7 +54,7 @@ export function seeThings(studio: Seen, ids: readonly string[]): void {
 /** A stage that has just been opened: where its robots work, and what is round that; all of it where none does. */
 export function seeWork({ viewport: { siteCamera }, store }: Pick<Studio, 'viewport' | 'store'>, from?: Side): void {
   const cells = (store.state.site.robots ?? []).filter((r) => hasJob(r.set)).map(({ at: { x, y } }) => new Box3(new Vector3(x - CELL.wide, y - CELL.wide, 0), new Vector3(x + CELL.wide, y + CELL.wide, CELL.high)));
-  siteCamera.all(cells.length ? cells.reduce((all, box) => all.union(box)) : undefined, from && { turn: MathUtils.degToRad(from.turn), lift: MathUtils.degToRad(from.lift) });
+  siteCamera.all(cells.length ? cells.reduce((all, box) => all.union(box)) : undefined, from && { ...from, turn: MathUtils.degToRad(from.turn), lift: MathUtils.degToRad(from.lift) });
 }
 
 /** How the robot in control is seen once the stage is left: with the place round it that it works in. */

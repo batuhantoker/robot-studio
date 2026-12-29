@@ -17,7 +17,7 @@ function studio() {
   robot.position.z = 0.6;
   robot.updateMatrixWorld();
   const say = ({ min, max }: THREE.Box3) => asked.push([min.x, min.y, max.x, max.y].map((v) => v.toFixed(1)).join(' '));
-  const siteCamera = { working: false, enter: (on: () => boolean) => void (siteCamera.working = on()), whole: () => asked.push('all'), all: (box?: THREE.Box3, from?: { turn: number; lift: number }) => { if (box) say(box); else asked.push('all'); if (from) asked.push(`${from.turn.toFixed(2)} ${from.lift.toFixed(2)}`); }, close: say, show: (box: THREE.Box3) => { asked.push('show'); say(box); }, lookDown: () => asked.push('down') };
+  const siteCamera = { working: false, enter: (on: () => boolean) => void (siteCamera.working = on()), whole: () => asked.push('all'), all: (box?: THREE.Box3, from?: { turn: number; lift: number; room?: number }) => { if (box) say(box); else asked.push('all'); if (from) asked.push([from.turn.toFixed(2), from.lift.toFixed(2), ...(from.room ? [from.room] : [])].join(' ')); }, close: say, show: (box: THREE.Box3) => { asked.push('show'); say(box); }, lookDown: () => asked.push('down') };
   const viewport = {
     siteCamera, site: { group }, canvas: { addEventListener: (_: string, fn: (e: object) => void) => clicks.push(fn) },
     ray: (x: number, y: number) => new THREE.Raycaster(above(x, y), new THREE.Vector3(0, 0, -1)), aim: { ray: (x: number, y: number) => ({ from: above(x, y).toArray(), dir: [0, 0, -1] }) },
@@ -85,7 +85,8 @@ it('shows where the robots of a stage work once it is opened, or all of it where
   opens(robot('main', 4, { stand: 0.5 }));
   expect(asked).toEqual(['2.8 -1.2 5.2 1.2', '2.8 -1.2 10.2 1.2', 'all']);
   seeWork(all, { turn: -90, lift: 30 });
-  expect(asked.slice(3)).toEqual(['all', '-1.57 0.52']);
+  seeWork(all, { turn: -90, lift: 30, room: 1.1 });
+  expect(asked.slice(3)).toEqual(['all', '-1.57 0.52', 'all', '-1.57 0.52 1.1']);
 });
 
 it('brings what is new and picked into view, and leaves the view alone for what was there', () => {

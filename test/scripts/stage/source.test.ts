@@ -36,7 +36,7 @@ describe('the stage somebody asks for', () => {
   });
 
   it('is what a link of the studio has in it', async () => {
-    const site = siteOf(READY[1], 'x', 'Mine'), { site: now } = await ask(`https://studio.example/#stage=${await packed(site)}`);
+    const site = siteOf(READY.find((r) => r.id === 'machining')!, 'x', 'Mine'), { site: now } = await ask(`https://studio.example/#stage=${await packed(site)}`);
     expect([now.name, now.items.length, now.robots!.length]).toEqual(['Mine', site.items.length, 1]);
     expect(await wrong('https://studio.example/#stage=1abc')).toEqual(['This link is incomplete, so there is no stage in it. In a terminal it has to stand in quotes.']);
   });
@@ -55,7 +55,7 @@ describe('the stage somebody asks for', () => {
     write('broken.json', '{ "things": ');
     expect(await wrong('a.json')).toEqual(['a.json starts from itself.']);
     expect(await wrong('broken.json')).toEqual([expect.stringMatching(/^broken\.json can’t be read as JSON: .+\.$/)]);
-    expect(await wrong('packng')).toEqual(['There is no stage or file called “packng”. The ready-made stages are cars, machining, packing, finishing, sorting, workshop, storage and empty.']);
+    expect(await wrong('packng')).toEqual(['There is no stage or file called “packng”. The ready-made stages are cars, parcels, machining, packing, finishing, sorting, workshop, storage and empty.']);
     expect(await wrong('packing', 5)).toEqual(['A stage runs for 10 minutes or more, not 5.']);
     write('null.json', 'null');
     write('on.json', { stage: 'odd.json' });

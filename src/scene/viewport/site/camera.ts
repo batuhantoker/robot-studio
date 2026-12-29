@@ -82,9 +82,9 @@ export class SiteCamera {
   }
 
   /** All of the place, or some of it with what is round that, however often it is asked for. */
-  all(box?: THREE.Box3, from: Side = this.move.goal): void {
+  all(box?: THREE.Box3, from: Side & { room?: number } = this.move.goal): void {
     this.near = null;
-    this.move.go(box ? this.about(box, ROUND, from) : this.fits.whole(from));
+    this.move.go(box ? this.about(box, from.room ?? ROUND, from) : this.fits.whole(from));
   }
 
   private about(box: THREE.Box3, room: number, { turn, lift }: Side = this.move.goal): () => Look {

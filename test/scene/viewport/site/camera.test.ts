@@ -116,6 +116,10 @@ it('shows some of the place from the side that is asked for, or else from where 
   s.frames();
   near(side(), [2, 0.5], 5);
   expect(reach(s, corners(work))).toBeLessThan(0.65);
+  s.view.all(work, { turn: 2, lift: 0.5, room: 1 });
+  s.frames();
+  near(side(), [2, 0.5], 5);
+  expect(reach(s, corners(work))).toBeCloseTo(0.88);
   s.view.all(undefined, { turn: 1, lift: 0.7 });
   s.frames();
   near(side(), [1, 0.7], 5);

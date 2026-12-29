@@ -58,7 +58,7 @@ describe.skipIf(!pack)('a stage with robots', () => {
   };
 
   it('says first why its robot can’t do the job', async () => {
-    const r = await tried({ robots: { main: { robot: 'armor-ur5e' } } }), [arm] = r.robots;
+    const r = await tried({ robots: { main: { robot: 'armor-ur5e' } }, things: { 'bollard-9': { place: packing.things!['rack-1']!.place } } }), [arm] = r.robots;
     expect([r.rate, r.went, arm.parts, arm.blocked, r.verdict]).toEqual([0, 0, 0, 1, 'Universal Robots UR5e, manufacturer model: A carton is too heavy for it.']);
     expect(r.problems[0]).toBe(r.verdict);
     expect(r.problems.length).toBeGreaterThan(1);
