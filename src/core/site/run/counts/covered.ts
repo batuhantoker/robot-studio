@@ -1,4 +1,6 @@
 /** What to say about parts that robots go all over, and about cars: nobody works on them, too much is left out, or what takes the time. */
+import { isWheel } from '../../car/panels';
+import { broughtBy } from '../../robots/car/fit/shares';
 import type { Lack } from '../../robots/gets';
 import { DONE } from '../../surface/finishes';
 import type { Work } from '../../surface/work';
@@ -52,12 +54,20 @@ function shortOnCars(plant: Plant, id: string): Short[] {
   }));
 }
 
+/** Panels for cars that no robot takes. */
+function untaken({ layout, layout: { items, site: { robots = [] } } }: Plant): Verdict | null {
+  const id = [...items.keys()].find((k) => broughtBy(layout, k).length && !robots.some((r) => r.set?.from === k));
+  return id ? { words: ['Nobody takes from ', { thing: id }, `. Give a robot a ${broughtBy(layout, id).some(isWheel) ? 'wheel' : 'panel'} gripper, and set what it takes from.`] } : null;
+}
+
 /** One where nobody works, or whose parts or cars go before they are done. */
 export function lacking(plant: Plant): Verdict | null {
   const { robots = [] } = plant.layout.site, isIdle = (id: string) => !robots.some((r) => r.set?.on === id), cars = places(plant), nobody = (thing: string, tools: string): Verdict => ({ words: ['Nobody works on ', { thing }, `. Give a robot ${tools}, and set what it works on.`] });
   const idle = holders(plant).find(isIdle);
   if (idle) return nobody(idle, 'a sander, a spray gun or a scanner');
   if (cars.length && cars.every(isIdle)) return nobody(cars[0], 'a spot welding gun, a panel gripper or a spray gun');
+  const left = untaken(plant);
+  if (left) return left;
   const [worst] = [...holders(plant).flatMap((id) => short(plant, id)), ...cars.flatMap((id) => shortOnCars(plant, id))].sort((a, b) => a.share - b.share);
   return worst ? { words: [...worst.words.slice(0, -1), `${worst.words.at(-1)} ${worst.lacks ? NEEDS[worst.lacks] : HELPS}`] } : null;
 }

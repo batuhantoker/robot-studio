@@ -98,6 +98,13 @@ describe('a stage where robots work on cars', () => {
     expect(after(20, welder(1), welder(-1))).toBe('The first car is on its way.');
   });
 
+  it('says that nobody takes the panels or wheels that come, and what that would need', () => {
+    const told = (brings: string, set?: Settings) => said(staffed([...LINE, item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings })], { ...welder(1), ...(set && { set }) }));
+    expect(told('left')).toBe('Nobody takes from [Panel conveyor]. Give a robot a panel gripper, and set what it takes from.');
+    expect(told('wheels-left')).toBe('Nobody takes from [Panel conveyor]. Give a robot a wheel gripper, and set what it takes from.');
+    expect(told('left', { on: 'carline-1', from: 'hangers-1' })).not.toContain('takes from');
+  });
+
   it('says how many pieces get onto it', () => {
     const panels = item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings: 'left' }), at = { x: x + 2, y: 2.2, yaw: -Math.PI / 2 };
     const plant = staffed([...LINE, panels], { at, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
