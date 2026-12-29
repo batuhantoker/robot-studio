@@ -14,6 +14,14 @@ export interface Ready {
   seconds?: readonly Omit<Placement, 'key'>[];
   /** Where others go, in turn. */
   places: readonly Spot[];
+  /** The side it is first seen from, where its work is hidden from the usual one. */
+  seen?: Side;
+}
+
+/** Where one looks from: round the stage from +x towards +y, and up from the floor (degrees). */
+export interface Side {
+  turn: number;
+  lift: number;
 }
 
 /** Neat, here and below, as a file has it: even the last digit can send a robot another way. */
@@ -21,6 +29,9 @@ export const spot = (x: number, y: number, degrees = 0): Spot => neatSpot({ x, y
 
 export const thing = (id: string, x: number, y: number, degrees = 0, set: Settings = {}, path?: Path): Item =>
   ({ id, kind: id.slice(0, id.lastIndexOf('-')), at: spot(x, y, degrees), set, ...(path && { path }) });
+
+/** The same things, some of them by names of their own. */
+export const named = (names: Readonly<Record<string, string>>, items: readonly Item[]): Item[] => items.map((i) => (names[i.id] ? { ...i, name: names[i.id] } : i));
 
 /** An arm of the library with the tool it needs there. */
 export const arm = (id: string, tool: string, at: Spot, set: Settings): Omit<Placement, 'key'> => ({ entry: `cad:${id}`, at, set: { tool, ...set } });

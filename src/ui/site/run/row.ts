@@ -1,6 +1,7 @@
 /** A row for a thing, a person or a robot. It is kept while they are there, and only what has changed is touched. */
 import type { Say, State } from '../../../core/site/run/behaviour';
 import type { Lately } from '../../../core/site/run/counts/past';
+import type { Unit } from '../../../core/site/run/counts/units';
 import { h } from '../../dom/h';
 import { dotOf } from '../says';
 
@@ -46,7 +47,7 @@ function shareBar(): { el: HTMLElement; show(of: Lately): void } {
 
 export interface Row {
   el: HTMLElement;
-  show(name: string, said: Say, of?: Lately): void;
+  show(name: string, said: Say, of?: Lately, unit?: Unit): void;
 }
 
 /** `flow` is something parts go through, `end` where they only arrive, and `who` a person or a robot. */
@@ -55,13 +56,13 @@ export function row(shape: 'flow' | 'end' | 'who', pick: () => void): Row {
   const el = h('button.site-flow', { class: shape === 'who' ? 'who' : '', title: 'Select it on the stage', onclick: pick }, h('span', {}, name, shape === 'who' ? null : parts), h('span.site-state', {}, dot, text), bar?.el);
   return {
     el,
-    show(called, said, of) {
+    show(called, said, of, unit = 'part') {
       const look = dotOf(said.state);
       say(name, called);
       say(text, said.text);
       if (dot.className !== look) dot.className = look;
       if (!of) return;
-      say(parts, of.parts === 1 ? '1 part' : `${of.parts} parts`);
+      say(parts, `${of.parts} ${unit}${of.parts === 1 ? '' : 's'}`);
       bar?.show(of);
     },
   };

@@ -27,8 +27,8 @@ export interface Finish extends Covers {
 /** In the order they are done to a part. */
 export const ORDER: readonly Does[] = ['sand', 'paint', 'scan'];
 
-/** How it is said of a part that it is being done, and that it was. */
-export const DONE: Readonly<Record<Does, readonly [doing: string, done: string]>> = { sand: ['Sanding', 'sanded'], paint: ['Painting', 'painted'], scan: ['Scanning', 'scanned'] };
+/** How it is said of a part or a car that it is being done, and that it was. */
+export const DONE: Readonly<Record<Does | 'weld' | 'fit', readonly [doing: string, done: string]>> = { sand: ['Sanding', 'sanded'], paint: ['Painting', 'painted'], scan: ['Scanning', 'scanned'], weld: ['Welding', 'welded'], fit: ['Fitting', 'fitted'] };
 
 /**
  * Painting robots go at 0.5 to 0.8 m/s, 0.2 m off, with each row half over the one before; a scanner for robots sees 0.31 m wide

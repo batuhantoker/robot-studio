@@ -30,5 +30,6 @@ export const WELD: Craft = {
     delete car.begun;
     becomes(car, [...car.done, 'welded']);
   },
+  lacks: ({ done }) => (done.includes('welded') ? 'Cars are welded already' : done.includes('roof') ? 'Cars have their doors on already' : 'Cars have no roof yet'),
   time: (i) => SPOT.shuts + SPOT.flows + SPOT.opens + (i && seam(i) === seam(i - 1) ? ON : OVER),
 };

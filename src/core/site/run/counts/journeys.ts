@@ -7,7 +7,7 @@ export class Journeys {
   /** So many came in and went out since the start. */
   came = 0;
   went = 0;
-  private readonly all = new Map<string, { by: string; at: number }>();
+  private readonly all = new Map<string, { by: string; at: number | null }>();
   private readonly took: number[] = [];
 
   /** The first to come in first. */
@@ -25,7 +25,8 @@ export class Journeys {
     return this.all.get(id)?.by;
   }
 
-  begins(id: string, by: string, time: number): void {
+  /** Without a time where it had come some of the way before. */
+  begins(id: string, by: string, time: number | null): void {
     this.came++;
     this.all.set(id, { by, at: time });
   }
@@ -36,7 +37,7 @@ export class Journeys {
     if (!since) return;
     this.all.delete(id);
     this.went++;
-    this.took.push(time - since.at);
+    if (since.at !== null) this.took.push(time - since.at);
     if (this.took.length > LATEST) this.took.shift();
   }
 

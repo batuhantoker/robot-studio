@@ -30,5 +30,6 @@ export const FIT: Craft = {
   did(car, i) {
     if (!car.done.includes(PIECES[i])) becomes(car, [...car.done, PIECES[i]]);
   },
+  lacks: ({ done }) => (!done.includes('welded') ? 'Cars aren’t welded yet' : colourOf(done) ? 'Cars are painted already' : done.includes('primed') ? 'Cars are primed already' : 'Cars have their panels already'),
   time: () => TAKES,
 };

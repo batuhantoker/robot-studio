@@ -1,13 +1,13 @@
 /** What is said of stages where robots go all over parts, alone and beside a line. */
 import { describe, expect, it } from 'vitest';
 import type { Finisher } from '@/core/site/robots/cover/finisher';
-import { Plant } from '@/core/site/run/plant';
 import { lastOn } from '@/core/site/run/counts/covered';
 import { duration } from '@/core/site/run/counts/duration';
+import { Plant } from '@/core/site/run/plant';
 import type { Covers } from '@/core/site/surface/finishes';
 import type { Work } from '@/core/site/surface/work';
 import type { Item, Settings } from '@/core/site/types';
-import { runs, staffed } from '../../../../support/site/arms';
+import { type Worker, runs, staffed } from '../../../../support/site/arms';
 import { chain, item, site } from '../../../../support/site/made';
 import { said } from '../../../../support/site/stages/shops';
 
@@ -81,5 +81,28 @@ describe('a stage where robots go all over parts', () => {
     expect(said(alone)).toMatch(/ sets the pace: /);
     expect(said(both)).toMatch(/ sets the pace of its line: /);
     expect([lastOn(both, 'belt-1'), lastOn(both, 'gone'), !!lastOn(both, 'holder-1')]).toEqual([null, null, true]);
+  });
+});
+
+describe('a stage where robots work on cars', () => {
+  const LINE = chain({ x: 0, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1'], ['carsout-1']), { x } = LINE[1].at;
+  const welder = (side: number): Worker => ({ at: { x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }, set: { on: 'carline-1' }, arm: { big: true, up: 0.6 } });
+  const after = (seconds: number, ...workers: Worker[]) => { const plant = staffed(LINE, ...workers); runs(plant, seconds); return said(plant); };
+
+  it('lacks somebody to do that', () => {
+    expect(after(1)).toBe('Nobody works on [Car line]. Give a robot a spot welding gun, a panel gripper or a spray gun, and set what it works on.');
+  });
+
+  it('says how much of each car they get to, once that is known, and nothing of it where that is all', () => {
+    expect(after(20, welder(1))).toMatch(/^Only \d\d% of a car on \[Car line\] gets welded\. Another place or a larger arm may get to more\.$/);
+    expect(after(20, welder(1), welder(-1))).toBe('The first car is on its way.');
+  });
+
+  it('says how many panels get onto it', () => {
+    const panels = item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings: 'left' }), at = { x: x + 2, y: 2.2, yaw: -Math.PI / 2 };
+    const plant = staffed([...LINE, panels], { at, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+    runs(plant, 40);
+    expect(plant.team.gets('carline-1')).toEqual([{ does: 'fit', share: expect.any(Number), of: 3 }]);
+    expect(said(plant)).toMatch(/^Only [12] of 3 panels get onto a car on \[Car line\]\. Another place/);
   });
 });

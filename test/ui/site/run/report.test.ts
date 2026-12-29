@@ -3,7 +3,7 @@ import type { Item, Site } from '@/core/site/types';
 import { type Watched, siteReport } from '@/ui/site/run/report';
 import { type Element, stubPage } from '../../../support/page/elements';
 import { type Worker, armAt, away, feed, runs, staffed } from '../../../support/site/arms';
-import { item, site } from '../../../support/site/made';
+import { chain, item, site } from '../../../support/site/made';
 
 afterEach(() => void vi.unstubAllGlobals());
 
@@ -26,7 +26,7 @@ function panel(items: Item[], ...workers: Worker[]) {
     for (const { key, at } of next.robots!) plant.team.seat(key, armAt(at, { up: 0.5 }));
     state.site = next;
   };
-  return { stage: plant.layout.site, after, open };
+  return { stage: plant.layout.site, after, open, words: () => el.textContent };
 }
 
 it('tells of every robot and thing again when a stage is opened once more', () => {
@@ -44,4 +44,13 @@ it('heads the list of everyone else with who they are', () => {
   expect(who(item('passer-1', 0, 4))).toBe('People');
   expect(who(item('truck-1', 0, 6))).toBe('Trucks');
   expect(who(item('passer-1', 0, 4), item('truck-1', 0, 6))).toBe('People and trucks');
+});
+
+it('counts cars on a line for them, and tells of each place there', () => {
+  const line = chain({ x: 0, y: 0, yaw: 0 }, ['carsin-1'], ['carline-1', { wait: 5, car: 'roof' }], ['cartunnel-1'], ['carsout-1']), cars = panel(line.map((i) => (i.id === 'carline-1' ? { ...i, name: 'Welding' } : i)));
+  expect(cars.after(1)).toEqual(['Line, Cars in1 car, Welding0 cars, Car tunnel0 cars, Cars out0 cars']);
+  expect(cars.words()).toMatch(/Cars an hour.*One car takes–/);
+  const parts = panel([...feed(), ...away(2, 0.4, 0.5)]);
+  parts.after(1);
+  expect(parts.words()).toMatch(/Parts an hour.*One part takes–/);
 });

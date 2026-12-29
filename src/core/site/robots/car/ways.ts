@@ -12,7 +12,7 @@ import type { Berth } from './berth';
 /** The joints may turn so much further than they have to, the first one less, or it would go all round its foot (rad). */
 const PAST = 1.2, ROUND = 0.6;
 /** It looks every so far (rad), at so many poses at the most and at so many at a time, and takes the quickest of so many ways. */
-const LOOK = 0.08, MOST = 5000, ONCE = 4, WAYS = 3;
+const LOOK = 0.08, MOST = 5000, ONCE = 20, WAYS = 3;
 /** What it holds counts as so much larger while it searches (m), or as less where nothing turns up: it looks more closely at what it has found. */
 const MORE = [0.04, 0.015, 0];
 /** Corners are rounded over as many poses to each side as there is room for, or it comes to rest there. */

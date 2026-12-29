@@ -49,4 +49,10 @@ describe('putting panels on', () => {
     }
     expect(one.done).toEqual(order);
   });
+
+  it('says why cars want none of them', () => {
+    const why = (...done: string[]) => FIT.lacks(car(done));
+    expect([why(...upTo('roof')), why(...upTo('tailgate')), why(...upTo('primed')), why(...upTo('painted'))])
+      .toEqual(['Cars aren’t welded yet', 'Cars have their panels already', 'Cars are primed already', 'Cars are painted already']);
+  });
 });

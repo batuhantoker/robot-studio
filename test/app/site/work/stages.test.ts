@@ -1,6 +1,7 @@
 /** The ready-made stages with the robots of the library that work on them: every one of them does its job, and runs into nothing. */
 import { describe, expect, it } from 'vitest';
 import { scrapes } from '@/app/collision/scenery';
+import { StageCheck } from '@/app/collision/stage';
 import type { Catalog } from '@/app/library/catalog';
 import { opened } from '@/app/site/trial/open';
 import { stuck } from '@/core/site/check/stuck';
@@ -11,14 +12,14 @@ import { fetchFromPack, pack, robots } from '../../../support/pack';
 
 /** What each lays, or gets done of a part, in this many seconds at the least; a machine that takes its time is what keeps a robot waiting, or a pallet that is away. */
 const SECONDS = 180;
-const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [12], sorting: [24], workshop: [9], storage: [9], finishing: [1, 2, 4] };
+const LEAST: Readonly<Record<string, readonly number[]>> = { machining: [9], packing: [12], sorting: [24], workshop: [9], storage: [9], finishing: [1, 2, 4], cars: [1, 1, 1, 1, 1, 1] };
 
 describe.skipIf(!pack)('the robots of a ready-made stage', () => {
   it.each(Object.keys(LEAST).flatMap((id) => [[id, 'first'], [id, 'second']]))('do their jobs in %s, as the %s choice', async (id, choice) => {
     fetchFromPack();
     const { plant, crew, dispose } = await opened(siteOf(READY.find((r) => r.id === id)!, 'x', id, () => choice === 'first'), { robots } as Catalog);
     const all = crew.map(({ key, session, hand }) => ({ key, session, hand: hand!, worker: plant.team.worker(key)!, was: plant.tally.of(key).parts, begins: 0 }));
-    const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>();
+    const things = new Things(plant), hits = new Set<string>(), wrong = new Set<string>(), check = new StageCheck((key) => crew.find((c) => c.key === key)!.at);
     for (let i = 0; i < 60 * SECONDS; i++) {
       plant.advance(1 / 60);
       for (const one of all) if (one.worker.says.state === 'works') one.begins ||= plant.time;
@@ -28,8 +29,11 @@ describe.skipIf(!pack)('the robots of a ready-made stage', () => {
         const near = things.all().filter((t) => t.id !== key && t.good?.id !== held?.good.id);
         for (const s of scrapes([{ key, session, q: whole(q), at: arm.base, body: null, running: false }], near)) hits.add(`${key}: ${s.part} in ${s.id.replace(/^g\d+$/, 'a good')}`);
       }
+      const stands = all.map(({ key, session, hand, worker }) => { hand.opens(worker.gap); return { key, session, q: hand.whole(worker.q), body: null, running: true }; });
+      for (const { contact: { a, b } } of all.length > 1 ? check.meetings(check.placed(stands)) : []) hits.add(`${a} touches ${b}`);
       for (const { words } of stuck(plant)) wrong.add(words.map((w) => (typeof w === 'string' ? w : w.id)).join(''));
     }
+    check.dispose();
     dispose();
     expect([...hits, ...wrong, ...problems(plant.layout, new Map())]).toEqual([]);
     expect(all.map(({ key, was }, i) => plant.tally.of(key).parts - was >= LEAST[id][i])).toEqual(LEAST[id].map(() => true));

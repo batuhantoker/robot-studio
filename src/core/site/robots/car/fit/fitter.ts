@@ -20,7 +20,6 @@ import { broughtBy, isShared, piecesOf } from './shares';
 /** Its cups take hold of a panel and let go of it in so long, and it holds one in its place until that is fixed (s). */
 const GRIPS = 0.6, OPENS = 0.4, HOLDS = 3;
 
-const NEXT = say('waits', 'Waits for the next car');
 /** "front left door", to read on from. */
 const word = ({ what }: { what: string }): string => PANELS[what as PanelId].label.toLowerCase();
 
@@ -82,7 +81,7 @@ export class Fitter extends AtCar<Fits> {
     if (stands && this.n !== stands.n) this.misses.clear();
     this.n = stands?.n ?? this.n;
     const wanted = stands && this.through !== stands.n ? fits.all.filter((f) => f.stop === stands.stop && !this.misses.has(f.i) && craft.wants(stands.car, f.i)) : [];
-    if (stands && this.through !== stands.n && !wanted.length) this.finishes(stands, !fits.all.some((f) => f.stop > stands.stop));
+    if (stands && this.through !== stands.n && !wanted.length) this.finishes(stands, !fits.all.some((f) => f.stop > stands.stop), fits.all);
     this.isOfUse ||= wanted.length > 0;
     if (held) this.brings(held.good, fits, wanted);
     else this.fetches(fits, wanted);
@@ -93,7 +92,7 @@ export class Fitter extends AtCar<Fits> {
     const { plant, plant: { layout }, here, set: { from } } = this, front = plant.on(from).find((g) => plant.free(g)), panels = broughtBy(layout, from), comes = panels[(plant.memory(from) as Hangers).n % panels.length], fit = all.find((f) => f.what === comes);
     const isGood = !!fit && (wanted.length ? wanted.includes(fit) : this.isOfUse);
     if (!isGood && (!fit || wanted.length)) plant.tell(from, 'next');
-    if (!front || !isGood) return this.idles(wanted.length ? say('waits', `Waits for ${nameOf(layout, from)}`) : NEXT, (fit ?? all[0]).near);
+    if (!front || !isGood) return this.idles(wanted.length ? say('waits', `Waits for ${nameOf(layout, from)}`) : this.waiting, (fit ?? all[0]).near);
     this.says = say('works', `Takes the ${word(fit)}`);
     if (here === fit.near) this.takes(fit, front);
     else if (this.heads(fit.near, fit, () => this.takes(fit, front), { next: fit.on }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, from)}`));
@@ -122,7 +121,7 @@ export class Fitter extends AtCar<Fits> {
     if (fit && wanted.length && this.hangsBack(fit, good)) return;
     // With that in its hand there is nothing it can do for this one.
     if (stands && wanted.length) this.through = stands.n;
-    this.idles(fit ? NEXT : lost(`Can’t get the ${word(good)} to ${nameOf(layout, on)}`), fit?.off);
+    this.idles(fit ? this.waiting : lost(`Can’t get the ${word(good)} to ${nameOf(layout, on)}`), fit?.off);
   }
 
   private puts(fit: Fit, good: Good, car: Good): void {

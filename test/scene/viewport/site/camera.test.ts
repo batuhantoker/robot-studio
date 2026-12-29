@@ -107,6 +107,21 @@ describe('one thing brought close', () => {
   });
 });
 
+it('shows some of the place from the side that is asked for, or else from where it is', () => {
+  const s = open(), work = s.site.boxes[1], side = () => { const { position: p } = s.camera, { target: t } = s.controls; return [Math.atan2(p.y - t.y, p.x - t.x), Math.asin((p.z - t.z) / p.distanceTo(t))]; }, was = side();
+  s.view.all(work);
+  s.frames();
+  near(side(), was, 5);
+  s.view.all(work, { turn: 2, lift: 0.5 });
+  s.frames();
+  near(side(), [2, 0.5], 5);
+  expect(reach(s, corners(work))).toBeLessThan(0.65);
+  s.view.all(undefined, { turn: 1, lift: 0.7 });
+  s.frames();
+  near(side(), [1, 0.7], 5);
+  expect(reach(s, s.site.boxes.flatMap(corners))).toBeGreaterThan(0.8);
+});
+
 describe('the middle of the view', () => {
   it('is on the floor, and turned so that things run to the right of the picture', () => {
     const s = open(), { x, y, yaw } = s.view.middle(), right = new THREE.Vector3().setFromMatrixColumn(s.camera.matrixWorld, 0);

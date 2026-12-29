@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { end, layout } from '@/core/site/layout';
-import { into, line, port, spot } from '@/core/site/ready/lay';
+import { into, line, named, port, spot } from '@/core/site/ready/lay';
+import { readSite } from '@/core/site/saved';
 import type { Item } from '@/core/site/types';
 import { site } from '../../../support/site/made';
 
@@ -23,4 +24,10 @@ describe('conveyors laid one behind the other', () => {
     expect([port([first], 'belt-1', 'in'), port(last, 'belt-1', 'out')].map(({ x, y, yaw }) => [x, y, yaw].map((v) => +v.toFixed(9)))).toEqual(Array(2).fill([3, -1, +(Math.PI / 2).toFixed(9)]));
     expect(next(last)('infeed-1')).toBe('belt-1');
   });
+});
+
+it('gives some things names of their own, which they keep in a file', () => {
+  const items = named({ 'belt-1': 'Welding' }, line(spot(0, 0), ['infeed-1'], ['belt-1']));
+  expect(items.map((i) => i.name)).toEqual([undefined, 'Welding']);
+  expect(readSite(JSON.parse(JSON.stringify({ items })))!.items.map((i) => i.name)).toEqual([undefined, 'Welding']);
 });

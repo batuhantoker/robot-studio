@@ -45,7 +45,7 @@ export function mountStageDesk(layout: Layout, tab: HTMLElement, stack: HTMLElem
     point: (id) => editing.point(0, 0, id),
     blame: (ids) => viewport.site.blame(ids.flatMap((id) => (store.state.picked.includes(id) ? [] : site.standing(id) ?? []))),
     see: (...ids) => seeThings(studio, ids),
-    seeWork: () => seeWork(studio),
+    seeWork: (from) => seeWork(studio, from),
     stage: focusable(viewport.canvas),
     show: (...ids) => viewThings(studio, ids),
     pixel: (p) => viewport.aim.pixel(p),

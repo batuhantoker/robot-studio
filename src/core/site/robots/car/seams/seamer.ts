@@ -32,11 +32,11 @@ export abstract class Seamer extends AtCar<Plan> {
     const { stands } = this;
     if (stands && this.n !== stands.n) this.misses.clear();
     this.n = stands?.n ?? this.n;
-    if (!stands || this.through === stands.n) return this.idles(say('waits', 'Waits for the next car'));
+    if (!stands || this.through === stands.n) return this.idles(this.waiting);
     const { car, stop } = stands, deed = plan.deeds[stop].find(({ i }) => !this.misses.has(i) && craft.wants(car, i));
     if (!deed) {
-      this.finishes(stands, !plan.deeds.slice(stop + 1).some((d) => d.length));
-      return this.idles(say('waits', 'Waits for the next car'));
+      this.finishes(stands, !plan.deeds.slice(stop + 1).some((d) => d.length), plan.deeds.flat());
+      return this.idles(this.waiting);
     }
     const hop = deed.hop?.after === here ? deed.hop.leg : null, leg = hop ?? plan.way(here, deed.from, stop, (l) => this.passes(l, null));
     if (leg === undefined) return;

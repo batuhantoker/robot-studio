@@ -1,4 +1,5 @@
 /** What makes a loaded robot one that can work on a stage. */
+import { fromLibrary } from '../../../support/built';
 import { openStudio } from '../../../support/studio';
 import { describe, expect, it } from 'vitest';
 import { type Hand, handOf } from '@/app/site/work/hand';
@@ -6,6 +7,7 @@ import { rodrigues } from '@/core/math/linear/mat3';
 import type { Vec3 } from '@/core/math/linear/vec';
 import type { Solid } from '@/core/site/kind';
 import { endOf } from '@/core/site/robots/arm/upright';
+import { pack } from '../../../support/pack';
 
 const at = { R: rodrigues([0, 0, 1], Math.PI / 2), p: [2, 1, 0.5] as Vec3 };
 const box = (x: number, y: number, z: number): Solid => ({ part: 'box', shape: 'box', at: { x, y, z, yaw: 0 }, size: [0.2, 0.2, 0.2] });
@@ -41,4 +43,11 @@ it('is none without a tool that holds, and none that can’t point it straight d
   expect(handOf(await robot('planar_3r'), at)).toBe('Has no tool to work with');
   const s = await robot('scara');
   expect(handOf({ ...s, collision: { ...s.collision, hit: () => ({ a: 'x', b: 'y' }) } } as unknown as typeof s, at)).toBe('Can’t point its tool straight down');
+});
+
+it.skipIf(!pack)('has other ways to stand where its tool takes things by their top, each with the tool straight down', async () => {
+  const { arm } = handOf(await fromLibrary('armor-abb-irb6640', 'panel_gripper'), at) as Hand, all = arm.others!;
+  expect([all.length > 0, arm.grip.takes, arm.grip.cups!.length, arm.grip.gives! > 0.03]).toEqual([true, 'top', 6, true]);
+  for (const q of all) expect([endOf(arm, q).lean < 1e-3, Math.max(...q.map((v, i) => Math.abs(v - arm.ready[i]))) > 0.5]).toEqual([true, true]);
+  expect(arm.others).toBe(all);
 });

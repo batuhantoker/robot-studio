@@ -38,4 +38,12 @@ describe('a way between two poses', () => {
       expect(looks - before).toBeLessThanOrEqual(2);
     }
   });
+
+  it('looks as closely and as long as it is told to', () => {
+    const thin: Space = { ranges: [[-2, 2]], free: ([x]) => Math.abs(x - 0.01) > 0.004 };
+    expect([undefined, 0.001, 0.3].map((look) => done(straight({ ...thin, look }, [-1], [1])))).toEqual([true, false, true]);
+    let looks = 0;
+    expect(done(detour({ ranges: [[-2, 2], [-2, 2]], free: ([x]) => (looks++, Math.abs(x) > 0.1), most: 200 }, [-1, 0], [1, 0]))).toBeNull();
+    expect(looks).toBeLessThan(260);
+  });
 });

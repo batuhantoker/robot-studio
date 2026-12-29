@@ -2,6 +2,7 @@
 import { neatSpot } from '../edit/snap/grid';
 import { readSite } from '../saved';
 import type { Item, Placement, Settings, Site } from '../types';
+import { cars } from './cars';
 import { empty } from './empty';
 import { finishing } from './finishing';
 import type { Ready } from './lay';
@@ -11,7 +12,7 @@ import { sorting } from './sorting';
 import { storage } from './storage';
 import { workshop } from './workshop';
 
-export const READY: readonly Ready[] = [machining, packing, finishing, sorting, workshop, storage, empty];
+export const READY: readonly Ready[] = [cars, machining, packing, finishing, sorting, workshop, storage, empty];
 
 /** As a stage of its own that nobody has changed yet: with the robots that work there, or the second choice where the library doesn't have them all, and then the places for others. */
 export function siteOf({ name, items, robots = [], seconds = robots, places }: Ready, id: string, as = name, has: (robot: string) => boolean = () => true): Site {

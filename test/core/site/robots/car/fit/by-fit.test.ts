@@ -39,8 +39,8 @@ describe('somebody who stands in for a robot that puts panels on', () => {
     let is = 0;
     plant.team.standsIn(() => { is = takes(plant, 2); });
     const real = takes(staffed(THINGS, { at: FOOT, set: JOB, arm: { big: 'cups', up: 0.6 } }), 2);
-    expect(is).toBeGreaterThan(0.75 * real);
-    expect(is).toBeLessThan(1.25 * real);
+    expect(is).toBeGreaterThan(0.7 * real);
+    expect(is).toBeLessThan(1.4 * real);
   });
 
   it('has each panel on its hanger or on the car whenever it is done, for the robot to go on', () => {

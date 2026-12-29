@@ -4,6 +4,7 @@ import { clock, duration } from '../../../core/site/run/counts/duration';
 import { isEnd } from '../../../core/site/run/counts/ends';
 import { isPerson, isSomeone } from '../../../core/site/run/counts/leads';
 import type { Tally } from '../../../core/site/run/counts/tally';
+import { type Unit, unitOf } from '../../../core/site/run/counts/units';
 import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
@@ -23,11 +24,12 @@ export interface Watched extends Pick<Desk, 'store' | 'site' | 'robots'> {
 const HINT = 'Put Parts in at one end of a belt and Parts out at the other, or have a robot work on a Part holder, and this counts what gets done.';
 
 /** The counts under the rate. Nothing is turned down on most stages, so that row comes with the first. */
-function counts(): { el: HTMLElement; show(tally: Tally): void } {
-  const lines = ['Came in', 'Went out', 'Turned down', 'On the way', 'One part takes'].map((label) => [h('dt', {}, label), h('dd')]);
+function counts(): { el: HTMLElement; show(tally: Tally, unit: Unit): void } {
+  const lines = ['Came in', 'Went out', 'Turned down', 'On the way', ''].map((label) => [h('dt', {}, label), h('dd')]);
   return {
     el: h('dl.kv', {}, ...lines.flat()),
-    show({ came, went, turned, onTheWay, takes }) {
+    show({ came, went, turned, onTheWay, takes }, unit) {
+      say(lines[4][0], `One ${unit} takes`);
       [came, went, turned, onTheWay.length, takes === null ? '–' : duration(takes)].forEach((v, i) => say(lines[i][1], String(v)));
       for (const el of lines[2]) hide(el, !turned);
     },
@@ -50,7 +52,7 @@ function list(aside = ''): { el: HTMLElement; show(title: string, ids: readonly 
 export function siteReport({ store, site, robots, addOperator }: Watched): HTMLElement {
   const { plant } = site, { tally } = plant, rows = new Map<string, Row & { shape: string }>(), lists: ReturnType<typeof list>[] = [], steady = steadily();
   const since = h('span.cap.mu'), rate = h('div.big'), count = counts(), told = sentence((id) => site.pick(id), addOperator), hint = h('p.note');
-  const figures = h('div', {}, rate, h('div.cap.mu.site-unit', {}, 'Parts an hour'), count.el, told.el), flows = h('div'), who = list();
+  const an = h('div.cap.mu.site-unit'), figures = h('div', {}, rate, an, count.el, told.el), flows = h('div'), who = list();
   const key = h('div.site-key', {}, ...SHARES.map(({ look, label }) => h('span', { class: look }, label)));
   const el = h('div.site-report', {}, h('div.section', {}, h('header', {}, h('span.cap', {}, 'How it runs'), since), figures, hint), flows, who.el);
   let known: Layout | null = null, seen = false, ran = 0;
@@ -86,13 +88,15 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     say(hint, plays ? HINT : `Nothing runs yet. ${HINT}`);
     for (const r of crew) rows.get(r.key)!.show(r.name, { state: 'waits', ...robotSays(robots.doing(r.key)) });
     if (!tally.runs) return;
+    const unit = unitOf(layout);
     say(rate, rateOf(tally));
-    count.show(tally);
+    say(an, unit === 'car' ? 'Cars an hour' : 'Parts an hour');
+    count.show(tally, unit);
     told.show(steady(verdict(plant), fresh), name);
     let off = false;
     for (const [id, r] of rows) {
       const said = plant.says(id), of = tally.of(id);
-      if (said) r.show(name(id), said, of);
+      if (said) r.show(name(id), said, of, unit);
       off ||= of.off >= SHOWN && !isSomeone(items.get(id));
     }
     key.classList.toggle('all', off);

@@ -37,4 +37,10 @@ describe('welding a body', () => {
     expect(WELD.time(12, 1)).toBeGreaterThan(2 * WELD.time(11, 1));
     expect(WELD.at[5]).toEqual(weldSpots()[5].p);
   });
+
+  it('says why cars want none of it', () => {
+    const shut = car('roof');
+    shut.done.push('door-front-left');
+    expect([car('floor'), shut, car('welded')].map(WELD.lacks)).toEqual(['Cars have no roof yet', 'Cars have their doors on already', 'Cars are welded already']);
+  });
 });

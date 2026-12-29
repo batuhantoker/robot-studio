@@ -55,5 +55,6 @@ export const PAINT: Craft = {
   seam: (i) => strokes()[i].seam,
   wants: (car, i) => isToPaint(car) && (car.begun?.strokes?.[i] ?? 0) < 1,
   did: (car, i) => sprayed(car, i, 1),
+  lacks: ({ done }) => (colourOf(done) ? 'Cars are painted already' : 'Cars aren’t primed yet'),
   time: (i, speed) => strokes()[i].long / (speed * PACE) + OVER,
 };

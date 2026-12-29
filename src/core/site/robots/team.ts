@@ -4,13 +4,12 @@ import { made } from '../kinds';
 import { say } from '../people/jobs/words';
 import type { Mate, Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
-import { type Does, ORDER } from '../surface/finishes';
 import type { Wears } from '../surface/tools';
 import type { Arm } from './arm/types';
 import type { Feet } from './car/at-car';
 import type { Brush } from './cover/brush';
-import { Finisher } from './cover/finisher';
 import { type JobSet, PLACE, hasJob } from './fields';
+import { type Gets, getsOf } from './gets';
 import { type AtWork, type Hand, doesAt, employed, isStill, standIn, wornBy } from './roles';
 import { type Brought, StandIn } from './work/stand-in';
 
@@ -57,15 +56,9 @@ export class Team {
     });
   }
 
-  /** The share of a part in there that gets done from where they stand, for each thing they do to it; nothing until that is known of all of them. */
-  gets(item: string): { does: Does; share: number }[] {
-    const keys = (this.plant.layout.site.robots ?? []).filter((r) => r.set?.on === item).map((r) => r.key), all = keys.map((key) => this.workers.get(key)).filter((w) => w instanceof Finisher);
-    const coats = all.flatMap(({ coat, finish }) => (coat ? [{ coat, finish }] : []));
-    if (coats.length < keys.length) return [];
-    return ORDER.flatMap((does) => {
-      const some = coats.filter((c) => c.finish.does === does), [one] = some;
-      return one ? [{ does, share: one.coat.filter((_, i) => some.some(({ coat, finish }) => coat[i] >= finish.enough)).length / one.coat.length }] : [];
-    });
+  /** How much of a part or a car in there gets done by those who work on it. */
+  gets(item: string): Gets[] {
+    return getsOf((this.plant.layout.site.robots ?? []).filter((r) => r.set?.on === item).map((r) => this.workers.get(r.key)));
   }
 
   /** Whether one of them has a good in its hand. */

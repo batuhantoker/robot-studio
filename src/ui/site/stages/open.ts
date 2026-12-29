@@ -46,5 +46,5 @@ export const readyStages = (desk: Desk): Ready[] => READY.map((r) => ({
   open: () => change(desk, () => {
     const { site, library } = desk.store.state;
     desk.start(siteOf(r, freshSite().id, freeName(r.name, site), (robot) => library.some((e) => e.id === robot)));
-  }, desk.seeWork),
+  }, () => desk.seeWork(r.seen)),
 }));

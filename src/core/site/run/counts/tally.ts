@@ -8,6 +8,7 @@ import { isEnd, takesOut } from './ends';
 import { Journeys } from './journeys';
 import { isPerson } from './leads';
 import { KEPT, type Lately, MARK, Past } from './past';
+import { outsOf } from './units';
 
 /** The time between fewer parts says little yet. */
 export const FEW = 3;
@@ -64,8 +65,7 @@ export class Tally {
 
   /** Parts an hour, over all the places where they go out; those that were turned down don't count. */
   get rate(): number {
-    const { layout } = this.plant, ends = [...layout.items].filter(([id, p]) => isEnd(layout, id) || (p.kind.surface && !p.ports.length)).map(([id]) => ({ id, parts: this.of(id).parts }));
-    return 3600 * ends.reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
+    return 3600 * outsOf(this.plant.layout).map((id) => ({ id, parts: this.of(id).parts })).reduce((sum, { id, parts }) => sum + this.sound(id) * (parts < FEW ? parts && parts / this.time : this.flow(id)), 0);
   }
 
   hasRobot(id: string): boolean {
@@ -167,8 +167,8 @@ export class Tally {
   private leaves(good: Good): void {
     const { id, on } = good, by = this.way.by(id), bad = isBad(good);
     if (!on) return;
-    // It lay there from the start.
-    if (!by && !bad) return isPanel(good.what) ? this.passed(good, on) : this.comes(good, on);
+    // It lay there from the start, and may have come some of the way.
+    if (!by && !bad) return isPanel(good.what) ? this.passed(good, on) : this.comes(good, on, this.plant.layout.items.get(on)?.ports.some(({ way }) => way === 'in') ? null : undefined);
     if (by !== on) this.passed(good, on);
     if (by && bad) {
       this.turned++;
@@ -186,8 +186,8 @@ export class Tally {
     this.way.drops(good.id);
   }
 
-  private comes(good: Good, by: string): void {
-    this.way.begins(good.id, by, this.plant.time);
+  private comes(good: Good, by: string, since: number | null = this.plant.time): void {
+    this.way.begins(good.id, by, since);
     this.passed(good, by);
   }
 

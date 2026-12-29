@@ -46,4 +46,8 @@ describe('painting a body', () => {
     expect(PAINT.time(long, 1) - PAINT.time(long, 2)).toBeCloseTo(strokes()[long].long / 1.2, 9);
     expect(all.reduce((sum, i) => sum + PAINT.time(i, 1), 0) / 2).toBeLessThan(80);
   });
+
+  it('says why cars want none of it', () => {
+    expect([car('welded'), car('painted')].map(PAINT.lacks)).toEqual(['Cars aren’t primed yet', 'Cars are painted already']);
+  });
 });

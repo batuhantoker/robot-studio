@@ -15,6 +15,7 @@ import { Berth, carsAt } from './berth';
 
 /** It looks about for something to do so often, or where something is wrong (s). */
 export const LOOKS = 0.2, STUCK = 1;
+const NEXT = say('waits', 'Waits for the next car');
 /** Cars at other places count when their middles are no further off than it reaches and this (m). */
 const HALF = 2.4;
 
@@ -46,8 +47,10 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   protected n = 0;
   /** What of that car it can't get to for now. */
   protected readonly misses = new Set<number>();
-  /** The last car it has done something to. */
+  /** The last car it has done something to; so many in a row since then that it had nothing to do to, and why. */
   protected worked = '';
+  private idle = 0;
+  private why = '';
   protected task: T | null = null;
   private line: Berth | null = null;
   /** What that was made for. */
@@ -99,10 +102,18 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
     return car ? { car, stop: ride.stop, n: m.n } : null;
   }
 
-  /** It is through with a car, which counts where it did something to it, and won't again at a later stop. */
-  protected finishes({ car: { id }, n }: Stands, isLast: boolean): void {
-    if (isLast && this.worked === id) this.plant.tally.did(this.key);
+  /** It is through with a car, which counts where it did something to it, and won't again at a later stop. `own` is all that it gets to. */
+  protected finishes({ car, n }: Stands, isLast: boolean, own: readonly { i: number }[]): void {
+    const { craft } = this, isDone = this.worked === car.id, isIdle = !isDone && !own.some(({ i }) => craft.wants(car, i));
     this.through = n;
+    if (!isLast) return;
+    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(car)] : [0, ''];
+    if (isDone) this.plant.tally.did(this.key);
+  }
+
+  /** What it says until the next car comes. One that wants nothing may be there for all sorts of reasons, but not two. */
+  protected get waiting(): Say {
+    return this.idle > 1 ? say('blocked', this.why) : NEXT;
   }
 
   /** The car it was about to work on has gone. */
@@ -145,7 +156,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   }
 
   private forgets(): void {
-    [this.task, this.line, this.free, this.made] = [null, null, null, ''];
+    [this.task, this.line, this.free, this.made, this.idle] = [null, null, null, '', 0];
   }
 
   /** The line as it sees it; null where there is none. */

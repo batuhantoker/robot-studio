@@ -5,7 +5,7 @@ import type { Spot } from '../../../core/site/types';
 import type { Aim } from '../../site/aim';
 import type { SiteView } from '../../site/view';
 import type { Stage } from '../../stage/renderer';
-import { type Company, Fits } from './fits';
+import { type Company, Fits, type Side } from './fits';
 import { Hands } from './hands';
 import { LENS, type Look, alike, axes, boxIn, corners, eyeOf, sees } from './look';
 import { Move } from './move';
@@ -82,13 +82,13 @@ export class SiteCamera {
   }
 
   /** All of the place, or some of it with what is round that, however often it is asked for. */
-  all(box?: THREE.Box3): void {
+  all(box?: THREE.Box3, from: Side = this.move.goal): void {
     this.near = null;
-    this.move.go(box ? this.about(box, ROUND) : this.fits.whole(this.move.goal));
+    this.move.go(box ? this.about(box, ROUND, from) : this.fits.whole(from));
   }
 
-  private about(box: THREE.Box3, room: number): () => Look {
-    const { turn, lift } = this.move.goal, points = corners(box);
+  private about(box: THREE.Box3, room: number, { turn, lift }: Side = this.move.goal): () => Look {
+    const points = corners(box);
     return () => this.fits.look(points, { turn, lift: Math.max(lift, LIFTED) }, room);
   }
 

@@ -12,7 +12,9 @@ export interface Lead {
 export type Leads = ReadonlyMap<string, readonly Lead[]>;
 
 const isOf = (group: GroupId) => (p?: Placed): boolean => p?.kind.group === group;
-export const isPerson = isOf('people'), isStorage = isOf('storage'), isMachine = isOf('machines');
+export const isPerson = isOf('people'), isStorage = isOf('storage');
+/** Cars stand at a place on their line until they are done, as parts do in a machine. */
+export const isMachine = (p?: Placed): boolean => isOf('machines')(p) || !!p?.kind.cars;
 /** Whoever has hands. What isn't a thing of the stage is a robot, named by its key. */
 export const isSomeone = (p?: Placed): boolean => !p || isPerson(p);
 /** Someone has to load it: nothing leads in. */

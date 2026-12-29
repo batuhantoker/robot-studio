@@ -5,6 +5,7 @@ import type { Editing } from '../../app/site/edit/editing';
 import type { Store } from '../../app/state/store';
 import type { StudioState } from '../../app/state/types';
 import type { Vec3 } from '../../core/math/linear/vec';
+import type { Side } from '../../core/site/ready/lay';
 import type { Settings, Site, Spot } from '../../core/site/types';
 import type { SceneControls } from '../stage/scene-robots/controls';
 import type { Say } from '../widgets/note';
@@ -40,8 +41,8 @@ export interface Desk {
   blame(ids: readonly string[]): void;
   /** Glide along to things that are out of view; without any, all of the stage comes into view. */
   see(...ids: string[]): void;
-  /** Glide along to where the robots of the stage work. */
-  seeWork(): void;
+  /** Glide along to where the robots of the stage work, and round it to the side to see them from, if there is one. */
+  seeWork(from?: Side): void;
   /** What has the keys of the stage while it has the focus. */
   stage: HTMLElement;
   /** Bring things, or everything, into view. */

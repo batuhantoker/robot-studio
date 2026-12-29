@@ -7,6 +7,7 @@ import { duration } from './duration';
 import { isEnd, isStart } from './ends';
 import { APART, HELD, type Holdup, blocked, gathers, holdup } from './holdup';
 import { type Leads, isPerson, isSomeone, isStorage, isTended, jobOf, leads, reached } from './leads';
+import { inUnits } from './units';
 
 /** Words, and the names in them: of a thing on the site, or of one to put there. */
 export type Word = string | { thing: string } | { name: string };
@@ -165,11 +166,16 @@ function flows(plant: Plant, ways: Leads, sources: readonly Source[]): Verdict {
   return { words: ['Everything keeps up.', ...(!more ? [] : !two && one.id === one.waits ? [' ', { thing: one.id }, ' could bring more.'] : [' More parts could come in.'])] };
 }
 
-export function verdict(plant: Plant): Verdict {
+function found(plant: Plant): Verdict {
   const { layout, tally } = plant, ways = leads(layout), sources = sourcesOf(plant, ways), things = [...layout.items], held = holders(plant).length > 0;
   if (!sources.length && !held) return { words: [`Nothing comes in ${tally.came ? 'any more' : 'yet'}. Put `, IN, ' at the start of a belt.'] };
   const loaded = new Set([...ways.values()].flat().map(({ to }) => to)), empty = things.find(([id, p]) => isTended(p) && !loaded.has(id) && !tally.hasRobot(id))?.[0];
   if (empty) return { words: ['Nobody loads ', { thing: empty }, '.'], ...(![...ways.keys()].some((id) => jobOf(layout, id).at === empty) && { operator: empty }) };
   const wrong = shut(plant, ways, sources) ?? trouble(plant, ways, sources) ?? lacking(plant);
   return wrong ?? (sources.length ? first(plant) ?? pace(plant, ways, sources) ?? flows(plant, ways, sources) : taking(plant));
+}
+
+export function verdict(plant: Plant): Verdict {
+  const { words, ...more } = found(plant);
+  return { words: inUnits(plant.layout, words), ...more };
 }
