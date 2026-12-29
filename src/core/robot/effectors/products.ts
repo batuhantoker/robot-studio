@@ -22,6 +22,8 @@ export interface ToolProduct {
   steel?: true;
   /** The part may be soft or fragile. */
   soft?: true;
+  /** Built for one part, so it is this large on every arm. */
+  fixed?: true;
   source: string;
   also?: string[];
   note?: string;
@@ -31,9 +33,9 @@ const PRODUCTS = products as unknown as Partial<Record<EffectorKind, ToolProduct
 
 export const toolProduct = (kind: EffectorKind): ToolProduct | null => PRODUCTS[kind] ?? null;
 
-/** How large a tool is drawn on an arm (m): a gripper goes by the flange, while one that works on parts is as large as the product, unless there is no room for it. */
+/** How large a tool is drawn on an arm (m): a gripper goes by the flange, unless it is built for one part, while a tool that works on parts is as large as the product, if there is room for it. */
 export function sizeOn(kind: EffectorKind, { size, tight }: { size: number; tight?: boolean }): number {
-  const its = EFFECTOR_KINDS[kind].grips ? size : toolProduct(kind)?.size ?? size;
+  const p = toolProduct(kind), its = EFFECTOR_KINDS[kind].grips && !p?.fixed ? size : p?.size ?? size;
   return tight ? Math.min(its, size) : its;
 }
 

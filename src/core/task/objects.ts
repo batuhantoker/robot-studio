@@ -1,4 +1,4 @@
-/** What each gripper handles, sized to its jaws: a block for two jaws, a can for three fingers, fruit for soft ones, a carton for a clamp or cups, a sheet for cups on a frame, a plate for a magnet. */
+/** What each gripper handles, sized to its jaws: a block for two jaws, a can for three fingers, fruit for soft ones, a carton for a clamp or cups, a sheet for cups on a frame, a car's wheel for jaws with nut runners, a plate for a magnet. */
 import type { EffectorKind } from '../robot/schema/types';
 import type { TaskObject } from './types';
 
@@ -46,6 +46,7 @@ export function taskObject(kind: EffectorKind, s: number, grip: GripRange): Task
     const h = 0.12 * s;
     return { kind: 'plate', label: 'Steel sheet', size: [6.6 * s, 3.5 * s, h], hold: grip.min, open: grip.max, graspZ: h };
   }
+  if (kind === 'wheel_gripper') return { kind: 'wheel', label: 'Wheel', size: [grip.min, grip.min, 1.6 * s], hold: grip.min, open: grip.max, graspZ: 0.77 * s };
   if (kind === 'magnet') {
     const h = 0.32 * s;
     return { kind: 'plate', label: 'Steel plate', size: [2.8 * s, 2.1 * s, h], hold: grip.min, open: grip.max, graspZ: h };

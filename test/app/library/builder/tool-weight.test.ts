@@ -9,6 +9,7 @@ import { MaterialSet } from '@/cad/materials/library';
 import { armPart } from '@/core/build/parts/table';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
 import { sizeOn, toolProduct } from '@/core/robot/effectors/products';
+import { PANELS } from '@/core/site/car/panels';
 
 it('scales one tool of each kind to the weight and length it is compiled with', () => {
   for (const arm of ['ur5e', 'armor-kawasaki-bxp210l']) {
@@ -26,7 +27,13 @@ it('scales one tool of each kind to the weight and length it is compiled with', 
 it('leaves an arm most of what it lifts, as far as the real tool does', () => {
   const larger = Object.keys(arms).filter((id) => armPart(id)?.rating?.payload && armFit(id)!.size > toolProduct('vacuum_pad')!.size);
   expect(larger.length).toBeGreaterThan(20);
-  for (const id of larger) for (const { kind, grips } of EFFECTOR_LIST) expect(toolWeight(id, kind).kg, `${kind} on ${id}`).toBeLessThan(Math.max(0.401 * armPart(id)!.rating!.payload!, grips ? 0 : 1.001 * (toolProduct(kind)?.mass ?? 0)));
+  for (const id of larger) for (const { kind, grips } of EFFECTOR_LIST.filter((e) => !toolProduct(e.kind)?.fixed)) expect(toolWeight(id, kind).kg, `${kind} on ${id}`).toBeLessThan(Math.max(0.401 * armPart(id)!.rating!.payload!, grips ? 0 : 1.001 * (toolProduct(kind)?.mass ?? 0)));
+});
+
+it('weighs the same on every arm when it is built for one part, and robots for cars lift that part with it', () => {
+  const arms = ['ur5e', 'armor-abb-irb2400', 'armor-abb-irb6640', 'armor-kawasaki-bxp210l'], [first, ...others] = arms.map((id) => toolWeight(id, 'wheel_gripper'));
+  for (const one of others) expect(one).toEqual(first);
+  for (const id of arms.slice(2)) expect(armPart(id)!.rating!.payload! - first.kg, id).toBeGreaterThan(2 * PANELS['wheel-front-left'].mass);
 });
 
 it('adds nothing for a bare flange, or on an arm with a gripper or a tool of its own', () => {

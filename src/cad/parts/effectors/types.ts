@@ -22,6 +22,8 @@ export interface GripControl {
   takes?: 'sides' | 'three' | 'around' | 'top';
   /** How far a part reaches up between the jaws, from their tips to the tool's body (m). */
   deep?: number;
+  /** Between its jaws are five nut runners, for the wheels of cars. */
+  bolts?: true;
   /** Where the face of a jaw that does not move is, along the jaw axis from the tool point (m): a part comes to lie against it. */
   still?: number;
   /** Its jaws swing on hinges, so where they meet a part depends on how deep that lies between them: only the drawing tells. */

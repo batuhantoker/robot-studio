@@ -36,6 +36,21 @@ export function plate(shape: THREE.Shape, depth: number, chamfer = depth * 0.08,
 /** Turn an extrusion so its thickness runs along local Y (the outline's +y ends up on −z). */
 export const thickAlongY = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
 
+/** A hub with a bore and three arms, at 0°, 120° and 240°. */
+export function spider(hub: number, arm: number, width: number, bore: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const a = Math.asin(width / 2 / hub);
+  for (let i = 0; i < 3; i++) {
+    const t = (i * 2 * Math.PI) / 3;
+    const at = (along: number, across: number): [number, number] => [along * Math.cos(t) - across * Math.sin(t), along * Math.sin(t) + across * Math.cos(t)];
+    const corners = [at(hub * Math.cos(a), -width / 2), at(arm, -width / 2), at(arm, width / 2), at(hub * Math.cos(a), width / 2)];
+    corners.forEach(([x, y], j) => (i === 0 && j === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
+    s.absarc(0, 0, hub, t + a, t + (2 * Math.PI) / 3 - a, false);
+  }
+  s.holes.push(new THREE.Path().absarc(0, 0, bore, 0, Math.PI * 2, true));
+  return s;
+}
+
 /** A spur gear about local Y, centred on y = 0. */
 export function spurGear(r: number, teeth: number, thick: number, bore = r * 0.3): THREE.BufferGeometry {
   const s = new THREE.Shape();

@@ -24,6 +24,6 @@ export function wheel(tyre: THREE.Material, rim: THREE.Material, black: THREE.Ma
     for (const e of [1, -1]) r.strip(row(e, 0, flip(aside, e), 0.8), row(e, 0.03, flip(aside, e), 0.35));
   }
   turned(r, { line: [[0, H - 0.06, 0.35], [0.062, H - 0.06, 0.4], [0.062, H - 0.036], [0.05, H - 0.03], [0.03, H - 0.028], [0.028, H - 0.024], [0, H - 0.024]], at, axis, sides: 16 });
-  for (const u of even(5).slice(1)) turned(b, { line: [[0.008, H - 0.034], [0.008, H - 0.026], [0, H - 0.026]], at: [0.045 * Math.cos(2 * Math.PI * u), 0, 0.045 * Math.sin(2 * Math.PI * u)], axis, sides: 6, sharp: true });
+  for (const u of even(5).slice(1)) turned(b, { line: [[0.008, H - 0.034], [0.008, H - 0.026], [0, H - 0.026]], at: [WHEEL.nuts * Math.cos(2 * Math.PI * u), 0, WHEEL.nuts * Math.sin(2 * Math.PI * u)], axis, sides: 6, sharp: true });
   return [t.mesh(tyre), r.mesh(rim), b.mesh(black)];
 }

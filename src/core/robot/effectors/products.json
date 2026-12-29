@@ -71,6 +71,18 @@
     "source": "https://pimmedia.schmalz.com/MAM_Library/Dokumente/Datenblatt_Produktfamilie/0_/039/03997/Datasheet_Bell-Shaped%20Suction%20Cups%20SAG_en-EN.pdf",
     "note": "Frames like this are built for one part each, so no maker states a figure. 80 kg is worked out here: cups 100 mm wide pull with 470 N each at 0.6 bar of vacuum, counted as 400 N, and that has to be twice what it takes to lift a panel and get it going. The frame weighs what its parts add up to."
   },
+  "wheel_gripper": {
+    "product": "frame with three jaws and five nut runners",
+    "size": 0.125,
+    "mass": null,
+    "hold": 35,
+    "width": [0.62, 0.636],
+    "top": null,
+    "fixed": true,
+    "source": "https://www.eisenmann.com/files/eisenmann/documents/white-paper/Whitepaper_Eisenmann_Wheelgripper.pdf",
+    "also": ["https://www.atlascopco.com/en-us/itba/products/automated-wheel-multiple-awm-sku681434", "https://www.atlascopco.com/th-th/itba/products/assembly-solutions/qst50-150ctt-t50-l137-h16-sku9831409703"],
+    "note": "35 kg a wheel is what Eisenmann allows for its wheel gripper, which has no nut runners. The five here are Atlas Copco's, up to 150 Nm and 5.8 kg each, drawn shorter than they are: they come in boxes 75 cm long. No maker says what such a tool weighs; here it weighs what its parts add up to."
+  },
   "magnet": {
     "product": "OnRobot MG10",
     "size": 0.04128,

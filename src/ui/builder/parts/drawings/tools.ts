@@ -28,6 +28,10 @@ const panelGripper = () => group(flange(), box(42, 33, 44, 9, METAL, 2), box(90,
   ...[22, 64, 106].flatMap((x) => [box(x - 7, 54, 14, 9, INK, 2), line(`M${x} 62V84`, 4, METAL), line(`M${x - 5} 65L${x + 5} 68 ${x - 5} 71 ${x + 5} 74 ${x - 5} 77 ${x + 5} 80`, 2),
     shape(`M${x - 4} 83H${x + 4}V87L${x + 8} 91 ${x + 6} 95 ${x + 14} ${GROUND - 4}H${x - 14}L${x - 6} 95 ${x - 8} 91 ${x - 4} 87Z`, BLUE, INK, 2.5)]));
 
+const wheelGripper = () => group(flange(), box(44, 32, 40, 7, METAL, 2), ...[46, 78].map((x) => box(x, 39, 4, 23, METAL, 1)), ...[53, 61, 69].map((x) => box(x, 40, 6, 20, DARK, 2)), box(18, 51, 22, 8, METAL, 3), box(88, 51, 22, 8, METAL, 3),
+  box(10, 61, 108, 8, METAL, 2), ...[57, 64, 71].flatMap((x) => [line(`M${x} 69V84`, 2.5), box(x - 3, 82, 6, 10, INK, 1)]), box(14, 69, 24, 7, INK, 2), box(90, 69, 24, 7, INK, 2), box(56, 45, 16, 4, BLUE),
+  shape('M12 76H34V82H20V108H12Z', METAL, INK, 2.5), shape('M116 76H94V82H108V108H116Z', METAL, INK, 2.5), box(20, 90, 5, 17, INK, 1), box(103, 90, 5, 17, INK, 1));
+
 const magnet = () => group(flange(), box(36, 33, 56, 38, DARK, 6), box(36, 58, 56, 5, BLUE), box(38, 71, 52, 10, INK, 3),
   box(44, 80, 14, 25, METAL, 2), box(70, 80, 14, 25, METAL, 2), box(40, 90, 48, 8, INK, 3));
 
@@ -59,4 +63,4 @@ const scanner = () => group(flange(), box(57, 32, 14, 10, METAL, 1), line('M50 4
 
 const none = () => group(box(48, 8, 32, 40, METAL, 3), box(34, 46, 60, 12, INK, 4), line('M44 66V72M64 66V72M84 66V72', 5, LIGHT));
 
-export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, panel_gripper: panelGripper, magnet, torch, weld_gun: weldGun, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };
+export const TOOL_SHAPES: Record<EffectorKind, () => SVGElement> = { parallel, three_finger: threeFinger, soft_gripper: softGripper, carton_clamp: cartonClamp, suction, vacuum_pad: vacuumPad, panel_gripper: panelGripper, wheel_gripper: wheelGripper, magnet, torch, weld_gun: weldGun, spindle, screwdriver, sander, dispenser, spray_gun: sprayGun, scanner, flange: none };

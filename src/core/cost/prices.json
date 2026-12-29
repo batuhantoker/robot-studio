@@ -131,6 +131,10 @@
       "low": 2000, "high": 10000, "estimate": true, "source": "https://humbaventures.com/reference/robot-end-effectors/", "seen": "2026-12-29",
       "note": "Such frames are built to order and no maker shows a price. An overview of robot tools gives this range for grippers with many cups."
     },
+    "wheel_gripper": {
+      "low": 10000, "high": 40000, "estimate": true, "source": "https://humbaventures.com/reference/robot-end-effectors/", "seen": "2026-12-29",
+      "note": "Such tools are built to order and no maker shows a price. An overview of robot tools gives $2,000 to $8,000 for one screw spindle with its controller, and this one has five. Its jaws and its frame aren’t in it."
+    },
     "magnet": {
       "low": 3158, "high": 3158, "source": "https://www.machinetoolproducts.com/onrobot-mg10-electric-magnetic-gripper-up-to-10kg-payload", "seen": "2026-12-27"
     },

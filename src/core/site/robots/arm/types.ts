@@ -23,6 +23,8 @@ export interface Grip {
   gives?: number;
   /** A magnet holds nothing else. */
   onlySteel?: boolean;
+  /** It has nut runners between its jaws, and is made for the wheels of cars. */
+  bolts?: boolean;
 }
 
 /** A round bar with round ends, `wide` from its middle to its outside (m). */

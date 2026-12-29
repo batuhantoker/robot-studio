@@ -8,27 +8,12 @@ import { hullCylinder } from '../../../common/hull';
 import { lathe, solidCylinder } from '../../../common/lathe';
 import { part } from '../../../common/part';
 import { block, pin, torusAbout } from '../../shapes/blocks';
-import { coil, fingerLink, plate, thickAlongY } from '../../shapes/mechanical';
+import { coil, fingerLink, plate, spider, thickAlongY } from '../../shapes/mechanical';
 import { adapterPlate, opening, payloadBall, toolFrame } from '../mount';
 import type { EffectorBuilder } from '../types';
 
 const TILT = 0.26;
 const Z = new THREE.Vector3(0, 0, 1);
-
-/** The drive nut: a hub with an arm towards each finger base (local XY, arms at 0°, 120°, 240°). */
-function spider(hub: number, arm: number, width: number, bore: number): THREE.Shape {
-  const s = new THREE.Shape();
-  const a = Math.asin(width / 2 / hub);
-  for (let i = 0; i < 3; i++) {
-    const t = (i * 2 * Math.PI) / 3;
-    const at = (along: number, across: number): [number, number] => [along * Math.cos(t) - across * Math.sin(t), along * Math.sin(t) + across * Math.cos(t)];
-    const corners = [at(hub * Math.cos(a), -width / 2), at(arm, -width / 2), at(arm, width / 2), at(hub * Math.cos(a), width / 2)];
-    corners.forEach(([x, y], j) => (i === 0 && j === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
-    s.absarc(0, 0, hub, t + a, t + (2 * Math.PI) / 3 - a, false);
-  }
-  s.holes.push(new THREE.Path().absarc(0, 0, bore, 0, Math.PI * 2, true));
-  return s;
-}
 
 export const threeFingerGripper: EffectorBuilder = (o) => {
   const { g, s, reach } = toolFrame(o, 2.6);

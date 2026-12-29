@@ -9,6 +9,7 @@ import { softGripper } from '../parts/effectors/grippers/soft-gripper';
 import { suctionCup } from '../parts/effectors/grippers/suction';
 import { threeFingerGripper } from '../parts/effectors/grippers/three-finger';
 import { vacuumPad } from '../parts/effectors/grippers/vacuum-pad';
+import { wheelGripper } from '../parts/effectors/grippers/wheel-gripper';
 import { glueDispenser } from '../parts/effectors/process/dispenser';
 import { orbitalSander } from '../parts/effectors/process/sander';
 import { laserScanner } from '../parts/effectors/process/scanner';
@@ -27,6 +28,7 @@ export const EFFECTOR_BUILDERS: Record<EffectorKind, EffectorBuilder> = {
   suction: suctionCup,
   vacuum_pad: vacuumPad,
   panel_gripper: panelGripper,
+  wheel_gripper: wheelGripper,
   magnet: magneticGripper,
   torch: weldingTorch,
   weld_gun: weldGun,

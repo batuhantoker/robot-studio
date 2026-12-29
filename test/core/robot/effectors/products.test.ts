@@ -36,6 +36,11 @@ it('go by the flange if they grip, and are as large as the product if they work 
   expect([small, wide].map((arm) => sizeOn('sander', { ...arm, tight: true }))).toEqual([0.02, own]);
 });
 
+it('are as large as the product on every arm too if they grip one part only', () => {
+  const own = toolProduct('wheel_gripper')!.size;
+  expect([0.02, 0.12, 0.2].map((size) => sizeOn('wheel_gripper', { size }))).toEqual([own, own, own]);
+});
+
 describe('a tool drawn twice as large', () => {
   it('opens twice as wide, holds four times as much and weighs eight times as much', () => {
     const p = toolProduct('carton_clamp')!, big = toolRating('carton_clamp', 2 * p.size)!;

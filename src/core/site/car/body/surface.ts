@@ -2,8 +2,8 @@
 import type { Vec3 } from '../../../math/linear/vec';
 import { both, curve, ease, either } from './curve';
 
-/** The wheels: how large, where their middles are, and how much room the arches leave them (m). */
-export const WHEEL = { r: 0.31, wide: 0.2, z: 0.16, y: 0.752, front: 1.22, rear: -1.33, arch: 0.348 };
+/** The wheels: how large, where their middles are, how much room the arches leave them, and how far their nuts are from the middle (m). */
+export const WHEEL = { r: 0.31, wide: 0.2, z: 0.16, y: 0.752, front: 1.22, rear: -1.33, arch: 0.348, nuts: 0.045 };
 
 /** Half as wide as the car is at its shoulder, and how high that runs. */
 const wide = curve([-2.05, 0.79], [-1.75, 0.848], [-1.33, 0.872], [-0.9, 0.867], [-0.3, 0.858], [0.4, 0.857], [0.9, 0.863], [1.22, 0.867], [1.6, 0.848], [1.85, 0.812], [2.05, 0.77]);

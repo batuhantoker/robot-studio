@@ -1,4 +1,4 @@
-/** The object a task moves, drawn as a stage prop: a painted block, a drinks can, a taped carton, a steel plate, or fruit. */
+/** The object a task moves, drawn as a stage prop: a painted block, a drinks can, a taped carton, a steel plate, fruit, or a car's wheel. */
 import * as THREE from 'three';
 import { setFromTransform } from '../../cad/common/orient';
 import { block } from '../../cad/parts/shapes/blocks';
@@ -9,8 +9,9 @@ import { carton } from './carton';
 import { pumpkin, tomato } from './fruit';
 import { matte } from './paint';
 import { steelPlate } from './plate';
+import { carWheel } from './wheel';
 
-const LOOKS = { carton, plate: steelPlate, tomato, pumpkin };
+const LOOKS = { carton, plate: steelPlate, tomato, pumpkin, wheel: carWheel };
 
 function meshes(o: TaskObject): THREE.Mesh[] {
   const [x, y, z] = o.size;
