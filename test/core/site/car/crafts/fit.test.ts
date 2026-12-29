@@ -1,6 +1,6 @@
 /** When a panel can go onto a car, and what the car has once it is on. */
 import { describe, expect, it } from 'vitest';
-import { FIT, PIECES } from '@/core/site/car/crafts/fit';
+import { FIT, PIECES, ahead } from '@/core/site/car/crafts/fit';
 import { PANELS, type PanelId } from '@/core/site/car/panels';
 import { type Step, upTo } from '@/core/site/car/steps';
 import type { Good } from '@/core/site/goods';
@@ -38,7 +38,8 @@ describe('putting panels on', () => {
     expect(one.done).toEqual([...upTo('welded'), 'bonnet']);
     expect([FIT.seam(i), FIT.at[i]]).toEqual(['bonnet', PANELS.bonnet.hold.p]);
     expect(PIECES).toHaveLength(Object.keys(PANELS).length);
-    expect(FIT.time(i, 1)).toBeGreaterThan(5);
+    const [panel, pane, wheel] = ['bonnet', 'windscreen', 'wheel-rear-left'].map((what) => PIECES.indexOf(what as PanelId)).map((k) => [FIT.time(k, 1), ahead(k)]);
+    expect([panel[0] > 10, pane[0] > panel[0] + 15, wheel[0] > panel[0] + 3, pane[1] > panel[1] + 15, wheel[1] === panel[1]]).toEqual(Array(5).fill(true));
   });
 
   it('is one after the other in whatever order the panels come', () => {

@@ -9,8 +9,8 @@ import type { JobSet } from '../fields';
 import type { Feet } from './at-car';
 import { shareOf } from './shares';
 
-/** It looks for something to do so often, and is home again after the last of it (s). */
-const LOOKS = 0.5, HOME = 1.5;
+/** It looks for something to do so often, takes so long to a car and back, and is home again after the last of it (s). */
+const LOOKS = 0.5, COMES = 4, HOME = 1.5;
 const IDLE = say('waits', 'Waits for the next car');
 
 export class ByCar {
@@ -31,13 +31,14 @@ export class ByCar {
   step(dt: number): void {
     this.pause -= dt;
     if (this.pause > 0) return;
+    const comes = this.now ? 0 : COMES;
     if (this.now) {
       this.craft.did(this.now.car, this.now.i);
       this.worked = this.now.car.id;
     }
     const { cars, car, i, isLast } = this.look();
     [this.now, this.says, this.pause] = [car && i !== undefined ? { car, i } : null, IDLE, LOOKS];
-    if (this.now) [this.says, this.pause] = [say('works', 'Works on the car'), this.craft.time(this.now.i, this.set.speed / 100)];
+    if (this.now) [this.says, this.pause] = [say('works', 'Works on the car'), comes + this.craft.time(this.now.i, this.set.speed / 100)];
     else if (car && this.through !== cars!.n) {
       if (isLast && this.worked === car.id) this.plant.tally.did(this.key);
       [this.through, this.pause] = [cars!.n, HOME];

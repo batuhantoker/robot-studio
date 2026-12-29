@@ -59,6 +59,29 @@ describe('somebody who stands in for a robot that puts panels on', () => {
     expect(done(60, { ...nozzle, at: { ...nozzle.at, y: nozzle.at.y + 3 } })).toEqual([]);
   });
 
+  it('has the first one for each car ready, with its glue on, if there is time for it', () => {
+    const items = [...LINE.map((i) => (i.id === 'carsin-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }, item('gluer-1', FOOT.x + 1, FOOT.y + 2)];
+    /** Seconds from when the second car stands there until it has its panes. */
+    const second = (wait: number) => {
+      const plant = new Plant({ ...site(...items.map((i) => (i.id === 'carline-1' ? { ...i, set: { wait } } : i))), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), line = () => plant.memory('carline-1') as Cars, at: number[] = [];
+      plant.team.wears = () => ({ does: 'fit' });
+      plant.team.standsIn(() => {
+        while (line().n < 2 || !line().stands) plant.advance(1 / 30);
+        const since = plant.time;
+        for (const what of ['windscreen', 'window-rear']) {
+          while (!car(plant)?.done.includes(what)) plant.advance(1 / 30);
+          at.push(plant.time - since);
+        }
+      });
+      return at;
+    };
+    const [early, late] = [second(200), second(0)];
+    expect(early[0]).toBeLessThan(10);
+    expect(late[0]).toBeGreaterThan(20);
+    // The other one it can only fetch then.
+    expect(early[1] - early[0]).toBeGreaterThan(30);
+  });
+
   it('puts wheels on with the tool for them, and with that nothing else', () => {
     const done = (tool: Wears, brings: string) => {
       const hung = { ...THINGS.at(-1)!, set: { brings } }, plant = new Plant({ ...site(...LINE, hung), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site);

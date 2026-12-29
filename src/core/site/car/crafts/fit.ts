@@ -8,8 +8,8 @@ import type { Craft } from './craft';
 /** All panels in one order, for their places in lists. */
 export const PIECES = Object.keys(PANELS) as PanelId[];
 
-/** To take one, bring it over and hold it until it is fixed; and for glass, to lead it past a nozzle first (s). */
-const TAKES = 17, GLUES: Partial<Record<PanelId, number>> = { windscreen: 25, 'window-rear': 21 };
+/** To take one, and for glass to lead it past a nozzle; then to bring it over and hold it until it is fixed, or all nuts of a wheel are tight (s). */
+const TAKES = 14, GLUES: Partial<Record<PanelId, number>> = { windscreen: 25, 'window-rear': 21 }, PUTS = 8, BOLTS = 4.5;
 
 /** What is said where the first of that isn't. */
 const MISSING: Record<string, string> = { floor: 'Cars have no floor yet', side: 'Cars have no sides yet', welded: 'Cars aren’t welded yet', door: 'Cars have no doors yet' };
@@ -21,6 +21,9 @@ function needs(what: PanelId): readonly string[] {
   if (what === 'roof') return ['side-left', 'side-right'];
   return what.startsWith('windows') ? ['welded', `door-front-${what.slice(8)}`, `door-rear-${what.slice(8)}`] : ['welded'];
 }
+
+/** So much of the time for one it needs no car (s). */
+export const ahead = (i: number): number => TAKES + (GLUES[PIECES[i]] ?? 0);
 
 /** Bare sheet doesn't go on any more once the body has its coats. */
 const isLate = ({ done }: Good, what: PanelId): boolean => !!(PANELS[what] as Panel).steel && (done.includes('primed') || !!colourOf(done));
@@ -39,5 +42,5 @@ export const FIT: Craft = {
     if (first && !left.every((what) => isLate(car, what))) return MISSING[first.split('-')[0]];
     return colourOf(done) ? 'Cars are painted already' : 'Cars are primed already';
   },
-  time: (i) => TAKES + (GLUES[PIECES[i]] ?? 0),
+  time: (i) => ahead(i) + PUTS + (isWheel(PIECES[i]) ? BOLTS : 0),
 };

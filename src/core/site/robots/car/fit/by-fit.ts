@@ -1,5 +1,5 @@
 /** Puts panels on cars for a robot that hasn't come yet while a stage is run ahead. It takes one off its hanger and has it on the car in the same moment, so that nothing is on the way when the robot comes. */
-import { FIT, PIECES } from '../../../car/crafts/fit';
+import { FIT, PIECES, ahead } from '../../../car/crafts/fit';
 import { isPane } from '../../../car/joints/glue';
 import { isWheel } from '../../../car/panels';
 import { type Cars, standing } from '../../../car/places/cars';
@@ -30,6 +30,8 @@ export class ByFit {
   /** The last car it has done something to. */
   private worked = '';
   private pause = 0;
+  /** When it had the last one on: from then on it gets the next one ready. */
+  private since = 0;
   /** What it is at. */
   private now: { car: Good; i: number } | null = null;
   private known: { layout: Layout; at: number; pieces: readonly Piece[] } | null = null;
@@ -47,13 +49,13 @@ export class ByFit {
     const { plant, key, set: { from }, now } = this, front = plant.on(from).find((g) => plant.free(g));
     if (now && front?.what === PIECES[now.i] && plant.take(front, null, key)) {
       FIT.did(now.car, now.i);
-      this.worked = now.car.id;
+      [this.worked, this.since] = [now.car.id, plant.time];
       plant.drop(front);
       plant.tell(from, 'next');
     }
     const { cars, car, wants, isLast } = this.look(), i = wants.find((k) => PIECES[k] === front?.what);
     [this.now, this.says, this.pause] = [null, IDLE, LOOKS];
-    if (car && i !== undefined && !now) [this.now, this.says, this.pause] = [{ car, i }, say('works', 'Works on the car'), FIT.time(i, 1)];
+    if (car && i !== undefined && !now) [this.now, this.says, this.pause] = [{ car, i }, say('works', 'Works on the car'), FIT.time(i, 1) - Math.min(ahead(i), plant.time - this.since)];
     else if (wants.length && !now) plant.tell(from, 'next');
     else if (car && !wants.length && this.through !== cars!.n) {
       if (isLast && this.worked === car.id) plant.tally.did(key);

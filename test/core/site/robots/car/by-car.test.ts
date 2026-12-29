@@ -1,5 +1,6 @@
 /** Who stands in at a car line for robots that haven't come yet: they do the same to each car, in about the same time. */
 import { describe, expect, it } from 'vitest';
+import { WELD } from '@/core/site/car/crafts/weld';
 import type { Cars } from '@/core/site/car/places/cars';
 import type { Welder } from '@/core/site/robots/car/seams/welder';
 import { Plant } from '@/core/site/run/plant';
@@ -32,6 +33,22 @@ describe('somebody who stands in at a car line', () => {
     const real = takes(staffed(LINE, ...CREW.map(({ at, set }) => ({ at, set, arm: { big: true, up: 0.6 } }))));
     expect(alone).toBeGreaterThan(0.8 * real);
     expect(alone).toBeLessThan(1.2 * real);
+  });
+
+  it('needs a moment to get to a car, and then only from one spot to the next', () => {
+    const plant = new Plant({ ...site(...LINE), robots: CREW.slice(0, 1) } as Site), at: number[] = [], line = () => plant.memory('carline-1') as Cars, spots = () => plant.goods.get(line().rides.at(-1)?.good ?? '')?.begun?.spots?.length ?? 0;
+    plant.team.wears = () => ({ does: 'weld' });
+    plant.team.standsIn(() => {
+      while (!line().stands) plant.advance(1 / 30);
+      const since = plant.time;
+      while (at.length < 3) {
+        plant.advance(1 / 30);
+        if (spots() > at.length) at.push(plant.time - since);
+      }
+    });
+    expect(at[0]).toBeGreaterThan(3 + WELD.time(0, 1));
+    expect(at[0]).toBeLessThan(6 + WELD.time(0, 1));
+    expect(at[2] - at[1]).toBeCloseTo(WELD.time(2, 1), 1);
   });
 
   it('leaves the car as it is for the robots, who go on from there', () => {

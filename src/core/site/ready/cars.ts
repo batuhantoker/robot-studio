@@ -26,8 +26,9 @@ export const cars: Ready = {
   name: 'Car plant',
   items: named(NAMES, [
     thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 68, width: 25, height: 7, floor: 'grey' }),
+    // No car stands at the glass: that many on the line would leave it faster than new ones are painted.
     ...line(spot(-25, 0), ['carsin-1', { what: 'roof' }], ['carline-1', { car: 'roof' }], ['carline-2', { car: 'welded' }], ['cartunnel-1', { type: 'primer', car: 'tailgate' }],
-      ['carline-3', { stops: '2', car: 'primed' }], ['cartunnel-2', { type: 'oven', car: 'painted' }], ['carline-4', { car: 'painted' }], ['carline-5', { car: 'bumper-rear' }],
+      ['carline-3', { stops: '2', car: 'primed' }], ['cartunnel-2', { type: 'oven', car: 'painted' }], ['carline-4'], ['carline-5', { car: 'bumper-rear' }],
       ['cartunnel-3', { type: 'light', car: 'wheel-rear-right', time: 30 }], ['carsout-1']),
     thing('hangers-1', DOORS - 0.2, 4, -90, { brings: 'left' }),
     thing('hangers-2', DOORS - 0.1, -3.6, 90, { brings: 'right' }),
