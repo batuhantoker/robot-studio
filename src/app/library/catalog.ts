@@ -78,25 +78,41 @@ export async function loadCatalog(): Promise<Catalog | null> {
   return current;
 }
 
-const fetched = new Map<string, Map<string, Uint8Array>>();
+const fetched = new Map<string, Files>();
 /** So long after they were last asked for they are let go of (ms): the browser has them, and they can be 70 MB. */
 const KEPT = 60_000;
 let lets: ReturnType<typeof setTimeout> | undefined;
 
+type Files = Map<string, Uint8Array>;
+type Heard = (done: number, total: number) => void;
+
+/** On their way: robots of one sort that are asked for at once wait for the same files. */
+const coming = new Map<string, { files: Promise<Files>; heard: Heard[] }>();
+
 /** Robot files, kept for a while so that twin edits rebuild without fetching them again. */
-export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: (done: number, total: number) => void) {
+export async function fetchRobotFiles(robot: CatalogRobot, onProgress?: Heard): Promise<Files> {
   const cached = fetched.get(robot.id);
   if (cached) return keep(robot.id, cached);
-  const files = new Map<string, Uint8Array>();
+  let now = coming.get(robot.id);
+  if (!now) {
+    const heard: Heard[] = [];
+    now = { heard, files: fetchAll(robot, (d, t) => heard.forEach((h) => h(d, t))).then((files) => keep(robot.id, files)).finally(() => coming.delete(robot.id)) };
+    coming.set(robot.id, now);
+  }
+  if (onProgress) now.heard.push(onProgress);
+  return now.files;
+}
+
+async function fetchAll(robot: CatalogRobot, onProgress: Heard): Promise<Files> {
+  const files: Files = new Map(), suffix = current?.encoding === 'gzip' ? '.gz' : '';
   let done = 0;
-  const suffix = current?.encoding === 'gzip' ? '.gz' : '';
   await Promise.all(robot.files.map(async (path) => {
     files.set(path, await read(path + suffix).catch(() => {
       throw new Error('one of its files didn’t arrive. Check your connection and try again.');
     }));
-    onProgress?.(++done, robot.files.length);
+    onProgress(++done, robot.files.length);
   }));
-  return keep(robot.id, files);
+  return files;
 }
 
 async function read(path: string): Promise<Uint8Array> {
@@ -106,7 +122,7 @@ async function read(path: string): Promise<Uint8Array> {
 }
 
 /** Only the two used last are kept: a twin and its source share an id, and a built robot is a base and an arm. */
-function keep(id: string, files: Map<string, Uint8Array>) {
+function keep(id: string, files: Files): Files {
   fetched.delete(id);
   fetched.set(id, files);
   while (fetched.size > 2) fetched.delete(fetched.keys().next().value!);

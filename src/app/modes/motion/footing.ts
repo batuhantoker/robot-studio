@@ -1,10 +1,12 @@
 /** How a loaded robot stands, read from its compiled model: its floor and the sole of each foot. */
 import { chainFrames } from '../../../core/chain/kinematics/frames';
 import { limbQ } from '../../../core/chain/limbs/types';
-import { type Mat3, matVec, transpose } from '../../../core/math/linear/mat3';
-import { type Vec3, add, scale, sub } from '../../../core/math/linear/vec';
+import { matVec, transpose } from '../../../core/math/linear/mat3';
+import { applyTransform } from '../../../core/math/linear/transform';
+import { type Vec3, scale, sub } from '../../../core/math/linear/vec';
 import { type P2, convexHull } from '../../../core/math/planar/hull';
 import type { FootShape, Footing } from '../../../core/motion/types';
+import { type GeomInfo, geomPose, readGeoms, readMesh } from '../../../physics/extract/geoms';
 import { GEOM, OBJ, arrays } from '../../../physics/runtime/arrays';
 import { bodyFor } from '../../robots/body';
 import { type RobotSession, syncModel } from '../../robots/session';
@@ -16,29 +18,24 @@ const ABOVE = 0.01;
 const UP: Vec3 = [0, 0, 1];
 
 /** World points of a geom's outline, as far as a foot needs them: mesh vertices, box corners, a primitive's lowest point. */
-function geomPoints(s: RobotSession, g: number): Vec3[] {
-  const m = arrays(s.handle.model);
-  const d = s.handle.data as unknown as { geom_xpos: Float64Array; geom_xmat: Float64Array };
-  const p: Vec3 = [d.geom_xpos[3 * g], d.geom_xpos[3 * g + 1], d.geom_xpos[3 * g + 2]];
-  const R = Array.from(d.geom_xmat.subarray(9 * g, 9 * g + 9)) as Mat3;
-  const type = m.geom_type[g];
-  const size: Vec3 = [m.geom_size[3 * g], m.geom_size[3 * g + 1], m.geom_size[3 * g + 2]];
+function geomPoints({ handle }: RobotSession, g: GeomInfo): Vec3[] {
+  const at = geomPose(handle, g), { type, size } = g;
   if (type === GEOM.mesh) {
-    const mesh = m.geom_dataid[g], start = m.mesh_vertadr[mesh], count = m.mesh_vertnum[mesh];
-    return Array.from({ length: count }, (_, i) => add(p, matVec(R, [0, 1, 2].map((k) => m.mesh_vert[3 * (start + i) + k]) as Vec3)));
+    const { vertices: v } = readMesh(handle, g.mesh);
+    return Array.from({ length: v.length / 3 }, (_, i) => applyTransform(at, [v[3 * i], v[3 * i + 1], v[3 * i + 2]]));
   }
-  if (type === GEOM.box) return Array.from({ length: 8 }, (_, i) => add(p, matVec(R, [i & 1 ? size[0] : -size[0], i & 2 ? size[1] : -size[1], i & 4 ? size[2] : -size[2]])));
-  return type === GEOM.plane || type === GEOM.hfield ? [] : [sub(p, scale(UP, size[0]))];
+  if (type === GEOM.box) return Array.from({ length: 8 }, (_, i) => applyTransform(at, [i & 1 ? size[0] : -size[0], i & 2 ? size[1] : -size[1], i & 4 ? size[2] : -size[2]]));
+  return type === GEOM.plane || type === GEOM.hfield ? [] : [sub(at.p, scale(UP, size[0]))];
 }
 
 function footShape(s: RobotSession, limb: number): FootShape | null {
-  const l = s.limbs[limb], m = arrays(s.handle.model);
+  const l = s.limbs[limb], m = arrays(s.handle.model), all = readGeoms(s.handle);
   const carried = (k: number) => {
     const joint = s.handle.id(OBJ.joint, s.joints[l.index[k]].name), root = joint < 0 ? -1 : m.jnt_bodyid[joint];
     const under = (b: number): boolean => b === root || (b > 0 && under(m.body_parentid[b]));
-    return Array.from({ length: m.ngeom }, (_, g) => g).filter((g) => under(m.geom_bodyid[g]));
+    return all.filter((g) => under(g.body));
   };
-  const reaches = (geoms: number[]) => geoms.some((g) => geomPoints(s, g).some((p) => p[2] < s.assembly.floorZ + ABOVE));
+  const reaches = (geoms: GeomInfo[]) => geoms.some((g) => geomPoints(s, g).some((p) => p[2] < s.assembly.floorZ + ABOVE));
   // The foot is where the chain first stands on the floor: past it an ankle's linkage can hang, or a toe that does not bend for a step.
   let last = l.index.length - 1;
   while (last > 0 && !reaches(carried(last))) last--;

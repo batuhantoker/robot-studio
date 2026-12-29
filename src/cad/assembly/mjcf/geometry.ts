@@ -1,8 +1,12 @@
 /** three.js geometry for compiled MuJoCo geoms (meshes come from mesh_vert, never raw files). */
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { GeomInfo, MeshBuffers } from '../../../physics/extract/geoms';
-import { GEOM } from '../../../physics/runtime/arrays';
+import { type GeomInfo, type MeshBuffers, readMesh } from '../../../physics/extract/geoms';
+import type { ModelHandle } from '../../../physics/model/handle';
+import { GEOM, arrays } from '../../../physics/runtime/arrays';
+
+/** The shapes of robots that are the same, for as long as one of them is there; by how much a surface may turn at an edge. */
+const shared = new WeakMap<object, Map<number, THREE.BufferGeometry>>();
 
 export function meshGeometry(mesh: MeshBuffers, crease = Math.PI / 6): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -10,6 +14,15 @@ export function meshGeometry(mesh: MeshBuffers, crease = Math.PI / 6): THREE.Buf
   g.setIndex(new THREE.BufferAttribute(mesh.faces, 1));
   // toCreasedNormals welds on a 1/100-unit grid, 1 cm in metres: weld in millimetres instead.
   return toCreasedNormals(g.scale(1000, 1000, 1000), crease).scale(0.001, 0.001, 0.001);
+}
+
+/** The drawn shape of one of a model's meshes, which nobody may change: other robots can have the same. */
+export function shapeOf(h: ModelHandle, id: number, crease = Math.PI / 6): THREE.BufferGeometry {
+  const mesh = h.shown?.meshes[id - arrays(h.model).nmesh];
+  if (!mesh) return meshGeometry(readMesh(h, id), crease);
+  const known = shared.get(mesh) ?? new Map<number, THREE.BufferGeometry>(), shape = known.get(crease) ?? meshGeometry(readMesh(h, id), crease);
+  shared.set(mesh, known.set(crease, shape));
+  return shape;
 }
 
 /** Primitive geoms; MuJoCo sizes are half-extents/radii, cylinders and capsules along local Z. */

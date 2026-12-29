@@ -1,11 +1,12 @@
 /** What a base under the arm asks of pick and place: which way to work, and the room the base takes itself. */
 import { ARM } from '../../../cad/assembly/mjcf/attach';
-import { type Mat3, matVec } from '../../../core/math/linear/mat3';
+import { applyTransform } from '../../../core/math/linear/transform';
 import type { Vec3 } from '../../../core/math/linear/vec';
 import { type P2, convexHull, hullCandidates, offsetPolygon } from '../../../core/math/planar/hull';
 import type { TaskObject } from '../../../core/task/types';
+import { geomPose, readGeoms, readMesh } from '../../../physics/extract/geoms';
 import { ModelHandle } from '../../../physics/model/handle';
-import { GEOM, OBJ, arrays } from '../../../physics/runtime/arrays';
+import { GEOM, OBJ } from '../../../physics/runtime/arrays';
 import { bodyFor } from '../../robots/body';
 import { type RobotSession, syncModel } from '../../robots/session';
 
@@ -31,25 +32,22 @@ function halfSize(type: number, [a, b, c]: Vec3): Vec3 {
 /** All the robot has at home but the arm, whose bodies are named so in a build. */
 export function baseShape(s: RobotSession): Pick<Mount, 'outline' | 'top'> {
   // Posed on data of its own: a simulation may be running on the session's.
-  const { mj, model } = s.handle, own = new ModelHandle(mj, model, new mj.MjData(model));
+  const { mj, model, shown } = s.handle, own = new ModelHandle(mj, model, new mj.MjData(model), shown);
   syncModel({ ...s, handle: own }, s.home);
-  const m = arrays(model), d = own.data as unknown as { geom_xpos: Float64Array; geom_xmat: Float64Array };
   const flat: number[] = [];
   let top = -Infinity;
-  for (let g = 0; g < m.ngeom; g++) {
-    const type = m.geom_type[g];
-    if (type === GEOM.plane || type === GEOM.hfield || s.handle.name(OBJ.body, m.geom_bodyid[g]).startsWith(ARM)) continue;
-    const R = Array.from(d.geom_xmat.subarray(9 * g, 9 * g + 9)) as Mat3;
-    const put = (v: Vec3) => {
-      const [x, y, z] = matVec(R, v);
-      flat.push(d.geom_xpos[3 * g] + x, d.geom_xpos[3 * g + 1] + y);
-      top = Math.max(top, d.geom_xpos[3 * g + 2] + z);
+  for (const g of readGeoms(own)) {
+    if (g.type === GEOM.plane || g.type === GEOM.hfield || own.name(OBJ.body, g.body).startsWith(ARM)) continue;
+    const at = geomPose(own, g), put = (v: Vec3) => {
+      const [x, y, z] = applyTransform(at, v);
+      flat.push(x, y);
+      top = Math.max(top, z);
     };
-    if (type === GEOM.mesh) {
-      const mesh = m.geom_dataid[g], from = 3 * m.mesh_vertadr[mesh], to = from + 3 * m.mesh_vertnum[mesh];
-      for (let i = from; i < to; i += 3) put([m.mesh_vert[i], m.mesh_vert[i + 1], m.mesh_vert[i + 2]]);
+    if (g.type === GEOM.mesh) {
+      const { vertices: v } = readMesh(own, g.mesh);
+      for (let i = 0; i < v.length; i += 3) put([v[i], v[i + 1], v[i + 2]]);
     } else {
-      const [a, b, c] = halfSize(type, [m.geom_size[3 * g], m.geom_size[3 * g + 1], m.geom_size[3 * g + 2]]);
+      const [a, b, c] = halfSize(g.type, g.size);
       for (const x of [-a, a]) for (const y of [-b, b]) for (const z of [-c, c]) put([x, y, z]);
     }
   }

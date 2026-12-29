@@ -1,11 +1,13 @@
 /** Owns one MjModel/MjData pair on the WASM heap; dispose() frees both exactly once. */
 import type { MjData, MjModel } from '@mujoco/mujoco';
+import { OBJ, arrays } from '../runtime/arrays';
 import { type MainModule, mujoco } from '../runtime/loader';
+import type { Shown } from './shown';
 
 export class ModelHandle {
   private disposed = false;
 
-  constructor(readonly mj: MainModule, readonly model: MjModel, readonly data: MjData) {}
+  constructor(readonly mj: MainModule, readonly model: MjModel, readonly data: MjData, readonly shown?: Shown) {}
 
   static async fromXml(xml: string): Promise<ModelHandle> {
     return ModelHandle.compile(await mujoco(), xml);
@@ -32,7 +34,8 @@ export class ModelHandle {
   }
 
   name(type: number, id: number): string {
-    return this.mj.mj_id2name(this.model, type, id) ?? '';
+    const beside = type === OBJ.mesh ? this.shown?.meshes[id - arrays(this.model).nmesh] : undefined;
+    return beside?.name ?? this.mj.mj_id2name(this.model, type, id) ?? '';
   }
 
   id(type: number, name: string): number {

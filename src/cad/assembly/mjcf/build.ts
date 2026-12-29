@@ -14,7 +14,7 @@ import { tag } from '../../common/part';
 import { MaterialSet } from '../../materials/library';
 import { drawnParts } from '../drawn';
 import type { Assembly, ModuleInfo } from '../types';
-import { meshGeometry, primitiveGeometry } from './geometry';
+import { primitiveGeometry, shapeOf } from './geometry';
 import { inertiaBox } from './inertia';
 import { tendonCables } from './tendons';
 
@@ -63,7 +63,7 @@ export function buildMjcfAssembly(h: ModelHandle, bodies: BodyInfo[], limbs: Mod
     const body = bodies[geom.body], robot = robots[owner[geom.body]];
     const part = ownName(robot, geom.mesh >= 0 ? h.name(OBJ.mesh, geom.mesh) : geom.name);
     let geometry = geom.mesh >= 0 ? cache.get(geom.mesh) : primitiveGeometry(geom);
-    if (geom.mesh >= 0 && !geometry) cache.set(geom.mesh, (geometry = meshGeometry(readMesh(h, geom.mesh), robot.crease)));
+    if (geom.mesh >= 0 && !geometry) cache.set(geom.mesh, (geometry = shapeOf(h, geom.mesh, robot.crease)));
     if (!geometry) continue;
     const { material, cls } = mats.cad(opaque[owner[geom.body]] ? [geom.rgba[0], geom.rgba[1], geom.rgba[2], 1] : geom.rgba, `${geom.name} ${body.name} ${part}`);
     const mesh = new THREE.Mesh(geometry, material);

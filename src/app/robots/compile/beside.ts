@@ -1,6 +1,6 @@
 /** Robots compiled in workers, each with a MuJoCo of its own. That takes up to ten times what the robot does, and memory once taken only goes with the worker. */
 import type { Robots } from './files';
-import type { Answer } from './worker';
+import type { Answer, Compiled } from './worker';
 
 type Bench = Pick<Worker, 'postMessage' | 'terminate'> & { onmessage: ((e: MessageEvent<Answer>) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
 
@@ -8,7 +8,7 @@ interface Job {
   robots: Robots;
   whose: string;
   /** With null when no worker could do it, whatever the robot is like. */
-  done(bytes: Uint8Array | null): void;
+  done(robot: Compiled | null): void;
   fail(e: Error): void;
 }
 
@@ -31,8 +31,8 @@ export class Beside {
     private readonly stays = STAYS,
   ) {}
 
-  /** The model as MuJoCo saves it; null when there was no way to compile it here. */
-  compile(robots: Robots): Promise<Uint8Array | null> {
+  /** Null when there was no way to compile it here. */
+  compile(robots: Robots): Promise<Compiled | null> {
     return new Promise((done, fail) => {
       this.waiting.push({ robots, whose: [...robots.files.keys()].join(), done, fail });
       this.next();

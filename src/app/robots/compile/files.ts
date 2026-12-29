@@ -14,8 +14,8 @@ export interface Robots {
 /** Size of each asset already in place. A fetched-again copy is the same file, and rewriting it would drop it from the cache. */
 const written = new Map<string, number>();
 
-/** All in one go: another robot being opened writes to the same folders. */
-export function modelOf(mj: MainModule, { files, entry }: Robots): MjModel {
+/** Writes what isn't there yet, and says where the robot's own file is. */
+export function placed(mj: MainModule, { files, entry }: Robots): string {
   for (const [id, its] of files) {
     for (const [path, bytes] of its) {
       const full = `/catalog/${id}/${path}`;
@@ -25,5 +25,8 @@ export function modelOf(mj: MainModule, { files, entry }: Robots): MjModel {
       written.set(full, bytes.length);
     }
   }
-  return mj.MjModel.from_xml_path(`/catalog/${entry}`);
+  return `/catalog/${entry}`;
 }
+
+/** All in one go: another robot being opened writes to the same folders. */
+export const modelOf = (mj: MainModule, robots: Robots): MjModel => mj.MjModel.from_xml_path(placed(mj, robots));
