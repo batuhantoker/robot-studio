@@ -37,7 +37,10 @@ export function offFrom({ shape, at, size: [l, w, h] }: Solid, [x, y, z]: Vec3):
 
 /** Whether it meets none of these, nor the floor, nor the arm that has it. */
 export function isFree(bar: Bar, solids: readonly Solid[], arm: Arm, q: readonly number[]): boolean {
-  const near = solids.filter((s) => !s.mark), bars = bar.fine?.() ?? [bar], own = arm.bars(q).filter((b) => !b.tool).slice(0, -NEXT);
+  const bars = bar.fine?.() ?? [bar], own = arm.bars(q).filter((b) => !b.tool).slice(0, -NEXT);
+  // The ball round all of it: what is further off than that can't meet any of its bars.
+  const mid = scale(add(bar.from, bar.to), 0.5), round = Math.max(...[bar, ...bars].map((b) => Math.max(norm(sub(b.from, mid)), norm(sub(b.to, mid))) + b.wide)), near = solids.filter((s) => !s.mark && offFrom(s, mid) <= round);
   const isOff = (b: Bar) => dots(b, PIECE).every((p) => p[2] > b.wide && near.every((s) => offFrom(s, p) > b.wide));
-  return (isOff(bar) || bars.every(isOff)) && own.every((o) => (o.fine?.() ?? [o]).every((a) => bars.every((b) => between(a.from, a.to, b.from, b.to) > a.wide + b.wide + AIR)));
+  const isBy = (a: Bar) => between(a.from, a.to, mid, mid) > a.wide + round + AIR || bars.every((b) => between(a.from, a.to, b.from, b.to) > a.wide + b.wide + AIR);
+  return (isOff(bar) || bars.every(isOff)) && own.every((o) => (o.fine?.() ?? [o]).every(isBy));
 }

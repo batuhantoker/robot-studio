@@ -4,6 +4,7 @@ import { rodrigues } from '@/core/math/linear/mat3';
 import { between } from '@/core/math/linear/segment';
 import { type Transform, applyTransform } from '@/core/math/linear/transform';
 import { normalize } from '@/core/math/linear/vec';
+import { rng } from '@/core/math/random/rng';
 import type { PanelId } from '@/core/site/car/panels';
 import { barsOf } from '@/core/site/car/sheet';
 import type { Solid } from '@/core/site/kind';
@@ -48,6 +49,18 @@ describe('what a panel meets', () => {
     const all = dots({ from: [0, 0, 0], to: [1, 0, 0], wide: 0.1 }, 0.3);
     expect(all.map(([x]) => x)).toEqual([0, 0.25, 0.5, 0.75, 1]);
     expect(dots({ from: [1, 1, 1], to: [1, 1, 1], wide: 0.1 }, 0.3)).toHaveLength(2);
+  });
+
+  it('is the same whether or not it is far off at first sight', () => {
+    const next = rng(9), any = (lo: number, hi: number) => lo + (hi - lo) * next(), said = [0, 0];
+    for (let i = 0; i < 1500; i++) {
+      const at: Transform = { R: rodrigues(normalize([any(-1, 1), any(-1, 1), any(-1, 1)]), any(0, 3)), p: [any(-3, 3), any(-3, 3), any(0.3, 3)] }, bar = barOf(at, IDS[i % IDS.length]), all = bar.fine!();
+      const post: Bar = { from: [0, 0, 0], to: [0.4, 0.3, 2], wide: 0.15 }, off: Bar = { from: [9, 9, 0], to: [9, 9, 1], wide: 0.1 }, is = isFree(bar, [box, drum], { bars: () => [post, off, off] } as unknown as Arm, []);
+      const clear = (b: Bar) => dots(b, 0.12).every((p) => p[2] > b.wide && [box, drum].every((s) => offFrom(s, p) > b.wide));
+      expect([i, is]).toEqual([i, (clear(bar) || all.every(clear)) && all.every((b) => between(post.from, post.to, b.from, b.to) > post.wide + b.wide + 0.02)]);
+      said[Number(is)]++;
+    }
+    expect(Math.min(...said)).toBeGreaterThan(200);
   });
 
   it('are things, the floor and the arm itself, but not marks nor the last parts of the arm', () => {

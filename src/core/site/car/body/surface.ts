@@ -42,5 +42,8 @@ function house(x: number, y: number, z: number): number {
   return both(both(both(side, top, 0.1), before, 0.06), behind, 0.06);
 }
 
-/** Less than 0 inside; near the surface about how far off it is (m). */
+/** Less than 0 inside; near the surface about how far off it is, and nowhere less than half of how far off its `BOX` is (m). */
 export const outside = ([x, y, z]: Vec3): number => either(hull(x, Math.abs(y), z), house(x, Math.abs(y), z), 0.03 + 0.05 * ease(-1.1, -1.7, x) + 0.05 * ease(0.5, 0.8, x));
+
+/** The box round it, to look at first: what is far off that needs no closer look. */
+export const BOX: readonly [lo: Vec3, hi: Vec3] = [[-2, -0.9, 0], [2, 0.9, 1.3]];

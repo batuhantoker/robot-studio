@@ -2,7 +2,7 @@
 import { rodrigues } from '../../../math/linear/mat3';
 import { type Transform, applyTransform, compose, identityTransform, invert } from '../../../math/linear/transform';
 import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
-import { outside } from '../../car/body/surface';
+import { BOX, outside } from '../../car/body/surface';
 import { PASSES, RIDES } from '../../car/places/size';
 import { into } from '../../frames';
 import type { Spot } from '../../types';
@@ -16,16 +16,22 @@ const PIECE = 0.08, AIR = 0.03, EVERY = 0.05;
 /** A tool that takes sheets from both sides is in the car no further than this from where it does so (m). */
 const NEAR = 0.34;
 
-function middles({ from, to }: Bar): Vec3[] {
+type Check = (p: Vec3, wide: number) => boolean;
+
+function along({ from, to, wide }: Bar, isClear: Check): boolean {
   const way = sub(to, from), n = Math.max(1, Math.ceil(norm(way) / PIECE));
-  return Array.from({ length: n + 1 }, (_, i) => add(from, scale(way, i / n)));
+  for (let i = 0; i <= n; i++) if (!isClear(add(from, scale(way, i / n)), wide)) return false;
+  return true;
 }
 
 /** First as one bar, and more closely only where that isn't clear. */
-const every = (bar: Bar, isClear: (p: Vec3, wide: number) => boolean): boolean => {
-  const is = (b: Bar) => middles(b).every((p) => isClear(p, b.wide));
-  return is(bar) || (!!bar.fine && bar.fine().every(is));
-};
+const every = (bar: Bar, isClear: Check): boolean => along(bar, isClear) || (!!bar.fine && bar.fine().every((b) => along(b, isClear)));
+
+/** Whether a bar is so far off a car that nobody has to look where that has its panels. */
+function isOff({ from, to, wide }: Bar, back: Transform): boolean {
+  const a = applyTransform(back, from), b = applyTransform(back, to), far = 2 * (wide + AIR), [lo, hi] = BOX;
+  return a.some((v, k) => Math.max(v, b[k]) < lo[k] - far || Math.min(v, b[k]) > hi[k] + far);
+}
 
 /** Takes a place on the car that stands at each stop of a line to the stage. */
 export function carsAt(at: Spot, stops: readonly number[]): Transform[] {
@@ -57,7 +63,10 @@ export class Berth {
   /** Whether it touches nothing of a car that stands there, nor does what it holds; without its tool, unless `all` counts. */
   isBeside(q: readonly number[], stop: number, all = false, held: Held | null = null): boolean {
     const cars = [this.backs[stop], ...this.nearby];
-    return roomAt(this.arm, q, held).every((bar) => (bar.tool && !all) || every(bar, (p, wide) => cars.every((back) => outside(applyTransform(back, p)) > wide + AIR)));
+    return roomAt(this.arm, q, held).every((bar) => {
+      const near = bar.tool && !all ? [] : cars.filter((back) => !isOff(bar, back));
+      return !near.length || every(bar, (p, wide) => near.every((back) => outside(applyTransform(back, p)) > wide + AIR));
+    });
   }
 
   /** Whether that is so all the way, but for what reaches round a sheet where the way begins and ends. */

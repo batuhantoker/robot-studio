@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Transform } from '@/core/math/linear/transform';
 import type { Vec3 } from '@/core/math/linear/vec';
+import { rng } from '@/core/math/random/rng';
+import { outside } from '@/core/site/car/body/surface';
+import { RIDES } from '@/core/site/car/places/size';
 import type { Arm, Bar, Leg } from '@/core/site/robots/arm/types';
 import { Berth, carsAt } from '@/core/site/robots/car/berth';
 
@@ -47,6 +50,17 @@ describe('a berth', () => {
   it('keeps off cars at the places next to it as well', () => {
     const next = carsAt({ ...LINE, y: LINE.y + 6 }, [0]);
     expect([berth().isBeside([6, 0.7, 1.1], 0), berth({}, false, next).isBeside([6, 0.7, 1.1], 0), berth({}, false, next).isBeside([6, 1.2, 1.1], 0)]).toEqual([true, false, true]);
+  });
+
+  it('says the same of one that is far off as of one that is looked at closely', () => {
+    const next = rng(5), any = (lo: number, hi: number) => lo + (hi - lo) * next(), said = [0, 0];
+    for (let i = 0; i < 4000; i++) {
+      const [x, y, z, wide] = [any(-3.5, 3.5), any(0, 2.2), any(0.4, 2.6), any(0.03, 0.5)], is = berth({ wide }).isBeside([x, y, z], 0), n = Math.ceil((2.4 - y) / 0.08);
+      const clear = Array.from({ length: n + 1 }, (_, k): Vec3 => [x, 2.4 + (k / n) * (y - 2.4), z - RIDES]).every((p) => outside(p) > wide + 0.03);
+      expect([x, y, z, wide, is]).toEqual([x, y, z, wide, clear]);
+      said[Number(is)]++;
+    }
+    expect(Math.min(...said)).toBeGreaterThan(500);
   });
 
   it('knows from when on an arm that leaves is out of the way', () => {

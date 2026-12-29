@@ -4,6 +4,7 @@ import { isPane } from '../../../car/joints/glue';
 import { isWheel } from '../../../car/panels';
 import { type Cars, standing } from '../../../car/places/cars';
 import type { Good } from '../../../goods';
+import type { Layout } from '../../../layout';
 import { say } from '../../../people/jobs/words';
 import type { Mate, Say } from '../../../run/behaviour';
 import type { Plant } from '../../../run/plant';
@@ -12,11 +13,16 @@ import type { Feet } from '../at-car';
 import { nozzleBy } from './glued';
 import { isShared, piecesOf } from './shares';
 
-/** It looks for something to do so often, and is home again after the last of it (s). */
-const LOOKS = 0.5, HOME = 4;
+/** It looks for something to do so often, is home again after the last of it, and is sure for so long of what falls to it (s). */
+const LOOKS = 0.5, HOME = 4, SURE = 1;
 /** It gets to a nozzle that is no further off (m). */
 const FAR = 3;
 const IDLE = say('waits', 'Waits for the next car');
+
+interface Piece {
+  i: number;
+  stop: number;
+}
 
 export class ByFit {
   says: Say = IDLE;
@@ -26,6 +32,7 @@ export class ByFit {
   private pause = 0;
   /** What it is at. */
   private now: { car: Good; i: number } | null = null;
+  private known: { layout: Layout; at: number; pieces: readonly Piece[] } | null = null;
 
   /** `bolts` for one that puts wheels on, and nothing else. */
   constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly feet: Feet, private readonly bolts = false) {}
@@ -61,7 +68,14 @@ export class ByFit {
 
   ends(): void {}
 
-  private get pieces(): { i: number; stop: number }[] {
+  private get pieces(): readonly Piece[] {
+    const { plant: { layout, time }, known } = this;
+    if (known?.layout === layout && time >= known.at && time - known.at < SURE) return known.pieces;
+    this.known = { layout, at: time, pieces: this.own() };
+    return this.known.pieces;
+  }
+
+  private own(): Piece[] {
     const { plant: { layout }, key, set: { on, from }, feet, bolts } = this, { all, me } = feet(), at = all[me];
     if (!at || isShared(layout, from, key)) return [];
     const hasGlue = !!nozzleBy(layout, [at.x, at.y, 0], FAR);
