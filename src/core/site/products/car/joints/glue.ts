@@ -50,3 +50,18 @@ let beads: ReturnType<typeof led> | null = null;
 
 /** Each begins and ends in the middle of the lower edge; the first place comes after the last one again. Worked out when they are first asked for, as that takes a moment. */
 export const glueLines = (): Record<Pane, readonly Dab[]> => (beads ??= led());
+
+/** Which way is straight in through each pane, and how far in its glue is at the most. */
+const inner = new Map<Pane, { n: Vec3; deep: number }>();
+
+function innerOf(pane: Pane): { n: Vec3; deep: number } {
+  const dabs = glueLines()[pane], n = normalize(dabs.map((d) => d.n).reduce(add)), own = { n, deep: Math.max(...dabs.map(({ p }) => dot(p, n))) };
+  inner.set(pane, own);
+  return own;
+}
+
+/** How much further in a place is than that (m): there is no glass, only the body beside it. */
+export function pastGlue(pane: Pane, p: Vec3): number {
+  const { n, deep } = inner.get(pane) ?? innerOf(pane);
+  return dot(p, n) - deep;
+}

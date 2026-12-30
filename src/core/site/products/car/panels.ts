@@ -4,6 +4,7 @@ import type { Part, Place } from '../product';
 import { outOf } from './body/cast';
 import { above, behind, flank, nose, tail } from './body/path';
 import { WHEEL, outside } from './body/surface';
+import { isPane, pastGlue } from './joints/glue';
 
 const on = (p: Vec3): Place => ({ p, n: outOf(p) });
 const flip = ([x, y, z]: Vec3): Vec3 => [x, -y, z];
@@ -54,6 +55,7 @@ export function fills(what: string, [x, y, z]: Vec3, far: number): boolean {
   const { at, size, by }: Part = PANELS[what as PanelId];
   if (what === 'floor') return true;
   if (by === 'bolts') return Math.hypot(x, z - size[2] / 2) < size[0] / 2;
-  const out = outside([x + at[0], y + at[1], z + at[2]]);
+  const p: Vec3 = [x + at[0], y + at[1], z + at[2]], out = outside(p);
+  if (isPane(what) && pastGlue(what, p) > far) return false;
   return out < far && out > -far - (what.startsWith('win') ? GLASS : DEEP);
 }
