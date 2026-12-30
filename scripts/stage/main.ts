@@ -22,6 +22,7 @@ import { attempts, compareTold, withBest, written } from './compare';
 import { placed } from './places';
 import { SIDE, besides, sideBySide } from './side';
 import { compared, told } from './told/counts';
+import { goodsTold } from './told/goods';
 import { armsTold, kindsTold } from './told/lists';
 import { productsTold } from './told/products';
 import { Wrong } from './wrong';
@@ -99,6 +100,7 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
     await put(save, textOf(productFile(one)), 'wx');
     return isIn(save, productFile(one).name!);
   }
+  if (asked.goods) return goodsTold();
   if (!words.length) throw new Wrong([USAGE]);
 
   const stages = await stagesFor(asked.compare ? words.slice(0, 1) : words, (word) => stageFor(word, here, library, minutes));

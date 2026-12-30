@@ -29,6 +29,7 @@ a file, or a link from the studio in quotes. Several run side by side.
   --robots [name]  the arms that can work on one
   --products [one] what lines can build, and how one is written down to start your own from;
                    with --save it is a stage that builds that
+  --goods          what lies on conveyors, shelves and pallets, and how one of your own is written down
 `;
 
 export interface Asked {
@@ -44,11 +45,12 @@ export interface Asked {
   kinds: boolean;
   robots: boolean;
   products: boolean;
+  goods: boolean;
   help: boolean;
 }
 
 const text = { type: 'string' } as const, given = { type: 'boolean', default: false } as const;
-const OPTIONS = { minutes: text, results: text, save: text, places: given, compare: given, for: text, link: given, kinds: given, robots: given, products: given, help: { ...given, short: 'h' } } as const;
+const OPTIONS = { minutes: text, results: text, save: text, places: given, compare: given, for: text, link: given, kinds: given, robots: given, products: given, goods: given, help: { ...given, short: 'h' } } as const;
 
 const not = (why: string) => new Wrong([why, '', USAGE]);
 

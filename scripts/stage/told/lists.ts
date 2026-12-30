@@ -8,7 +8,7 @@ import { table } from './counts';
 
 /** "goes from 0.5 to 12 m", and how it comes. */
 function field(name: string, f: Field): string[] {
-  const its = f.type === 'item' ? 'names a thing' : allowed(f), start = f.type === 'item' ? '' : String(f.start);
+  const its = f.type === 'item' ? 'names a thing' : allowed(f, {}, f.type === 'choice' && f.goods ? ['one of its own goods'] : []), start = f.type === 'item' ? '' : String(f.start);
   return [`  ${name}`, its, start && `(${start})`, `${f.label}${f.hint ? `: ${f.hint}` : ''}`];
 }
 
