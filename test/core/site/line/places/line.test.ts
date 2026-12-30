@@ -1,8 +1,8 @@
 /** Cars on their line, from the box they come out of to the one they leave by. */
 import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
-import type { Rides } from '@/core/site/line/places/rides';
 import type { PlaceMemory } from '@/core/site/line/places/place';
+import type { Rides } from '@/core/site/line/places/rides';
 import { LINE, roomOf } from '@/core/site/line/places/size';
 import type { TunnelMemory } from '@/core/site/line/places/tunnel';
 import { CAR } from '@/core/site/products/car/car';

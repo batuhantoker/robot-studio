@@ -42,7 +42,7 @@ export function runOf({ set }: Made<PlaceSet>): Run {
 function colours(now: Now<PlaceSet, PlaceMemory>): void {
   const { m, it: { set }, id, around } = now, ride = standing(m), unit = ride && now.goods().find((g) => g.id === ride.good);
   if (!unit || unit.begun?.colour || !isToPaint(unit) || !around.crew(id).some((c) => c.does === 'paint')) return;
-  unit.begun = { ...unit.begun, colour: set.colour === BY_TURNS ? colourOn(around.layout.items.get(id)!.item.at, -m.painted) : (set.colour as ColourId) };
+  unit.begun = { ...unit.begun, colour: set.colour === BY_TURNS ? colourOn(productOf(set.product), around.layout.items.get(id)!.item.at, -m.painted) : (set.colour as ColourId) };
   m.painted++;
 }
 

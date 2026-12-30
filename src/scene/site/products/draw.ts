@@ -4,6 +4,7 @@ import { nameIn, partOf, productIn } from '../../../core/site/products/all';
 import type { Product } from '../../../core/site/products/product';
 import { inOrder, partsOn } from '../../../core/site/products/steps';
 import { merged } from '../shapes';
+import { drawBodies } from './bodies';
 import { drawPanel } from './car/draw';
 import { bead, spots } from './joints';
 import { BURNT, GLUEY, skinOf } from './looks';
@@ -12,6 +13,7 @@ import { BURNT, GLUEY, skinOf } from './looks';
 export type DrawPart = (part: string, done: readonly string[]) => THREE.Object3D[];
 
 const PARTS: Readonly<Record<string, DrawPart>> = { car: drawPanel };
+const drawerOf = (product: Product): DrawPart => PARTS[product.id] ?? drawBodies(product);
 
 const kept = new Map<string, THREE.Group>();
 
@@ -30,7 +32,8 @@ export function drawWhole(product: Product, done: readonly string[]): THREE.Grou
   const words = inOrder(product, done);
   return once([product.id, ...words].join(' '), () => {
     const g = new THREE.Group();
-    for (const part of partsOn(product, words)) g.add(...PARTS[product.id](part, words));
+    const draw = drawerOf(product);
+    for (const part of partsOn(product, words)) g.add(...draw(part, words));
     // Paint hides them.
     if (words.includes('welded') && skinOf(words) === skinOf([])) g.add(...spots(BURNT(), product.spots()));
     return g;
@@ -42,7 +45,7 @@ export function drawPart(what: string, done: readonly string[] = []): THREE.Grou
   return once([what, 'alone', ...done].join(' '), () => {
     const g = new THREE.Group(), own = new THREE.Group(), [x, y, z] = partOf(what).at, product = productIn(what), name = nameIn(what), dabs = done.includes('glued') ? product.bead(name) : [];
     own.position.set(-x, -y, -z);
-    own.add(...PARTS[product.id](name, done));
+    own.add(...drawerOf(product)(name, done));
     if (dabs.length) own.add(...bead(dabs, GLUEY()));
     g.add(own);
     return g;

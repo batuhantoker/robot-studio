@@ -1,6 +1,8 @@
 /** What a line builds: the parts it is made of, the order they go on in, and where it is welded, painted and glued. All in its own frame: x forward, y left, z up, 0 at its underside. */
 import type { Vec3 } from '../../math/linear/vec';
 import type { GoodKind } from '../goods';
+import type { ColourId } from './colours';
+import type { Body } from './made/body';
 import type { Called } from './words';
 
 /** A place on a sheet and the way out of it. */
@@ -68,10 +70,14 @@ export interface Product extends Called {
   sets: Readonly<Record<string, PartSet>>;
   /** How far one may have come at the start, by the last step that is done. */
   states: readonly (readonly [step: string, label: string])[];
+  /** What it can be painted in, by turns. */
+  colours: readonly ColourId[];
   /** Where the posts of its skid stand, from the middle on (m). */
   feet: readonly number[];
   /** The box round it, to look at first: what is far off that needs no closer look. */
   box: readonly [lo: Vec3, hi: Vec3];
+  /** What a part is made up of, in the frame of the whole, where it is written down that way. */
+  bodies?(part: string): readonly Body[];
   /** Less than 0 inside; near its outside about how far off it is (m). */
   outside(p: Vec3): number;
   /** Where a line from inside comes out of it, at one of its parts. */
