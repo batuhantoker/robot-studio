@@ -172,7 +172,7 @@ Nine modes along the top, each with its controls under the robot:
 | **Trajectory** | Quintic paths through your stops, with joint, speed and torque profiles. Export CSV or JSON, or render a 16:9 MP4 up to 4K. |
 | **Physics** | MuJoCo under torque control on every robot. Tune the gains by hand, or let policy gradient or cross-entropy learn them from the score. The Double Pendulum swings up and balances on both motors, the shoulder alone or the elbow alone. |
 | **Workspace** | Sample the reachable shell, coloured by dexterity, torque, limit margin or reach. |
-| **Stage** | Build the place the robots work in, from 35 things: belts, curves, merges and splits, a CNC mill, a lathe, a press, a carton sealer, an inspection station, holders for parts that get sanded, painted or scanned, shelves, racks and pallets, halls, gates, loading docks, fences and light curtains, people who load machines and carry parts, and trucks that fetch pallets. Give a robot its job there: what it takes from where, the machine it loads, where it puts things, or the part it works on. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made, with robots at work. |
+| **Stage** | Build the place the robots work in, from 43 things: belts, curves, merges and splits, a loop sorter, a CNC mill, a lathe, a press, a carton sealer, an inspection station, holders for parts that get sanded, painted or scanned, lines on which cars or anything else gets built, shelves, racks and pallets, halls, gates, loading docks, fences and light curtains, people who load machines and carry parts, and trucks that fetch pallets. Give a robot its job there: what it takes from where, the machine it loads, where it puts things, or the part it works on. Pieces snap together, and a line runs while you build it. Start from nothing or from a stage that is ready made, with robots at work. |
 
 And around them:
 
@@ -180,11 +180,14 @@ And around them:
 - **Teardown.** The View menu holds glass and section views, an explode that opens each joint along its own axis, and a bill of parts for any module.
 - **Math.** The chain product, Rodrigues' formula, a DH table derived from the axes, the Jacobian SVD, the IK trace and the equations of motion, all at the current pose.
 - **Robots at work.** Any arm with a tool that holds things can have a job on your stage: from belt to pallet, from a pallet to a belt, in and out of a machine. It plans its ways round everything that stands there, picks a grip that fits, waits for people and for its turn, and says so when something is out of reach or in the way. Two can share a belt or a pallet where there is room for both. It keeps working while you look at it in the other modes. Move a joint, drag its tool or press play and it is in your hands, with what it holds; **Back to work** sends it back.
+- **Whole factories.** Open a car plant where ten robots weld bodies, paint them and put on doors, glass and wheels as they ride along a line; a plant where five robots fill battery packs; or a sorting center where fourteen robots, six trucks and a loop sorter move about 2,600 parcels an hour. Everything in them can be changed.
+- **Whatever you build.** What a line builds and what lies on the belts is data, not code. Give the car another size, name and colors, or write down a product of your own: its parts, and what gets welded, glued or put on. Goods get any weight and color, and any size up to 0.6 × 0.4 × 0.3 m.
+- **Places that fit.** Change what is built or what comes in, and robots may no longer get to all of it. The stage says who gets stuck, and one press finds places for all of them at once, on the whole stage and with everybody at work.
 - **Pallets that come and go.** A driverless truck fetches a pallet once it is full, takes it through the door of the loading dock into the lorry, and brings an empty one back; or a full one for an empty one. It finds its own way, turns only where it has room, and people and trucks let each other pass.
 - **People who walk about.** Passers-by go from thing to thing wherever they like and watch what is going on, or they walk a round that you lay out. They find their way round everything, keep away from robots at work, and make way for trucks and for each other.
 - **Sand, paint and scan.** With a sander, a spray gun or a scanner a robot goes all over a part, in rows set by the width of the tool, square to the surface and at a pace that suits the job. It says early on how much of the part it will get to, and the part shows what has been done. Others can share the part, or sand it before it gets painted.
 - **Which arm to take.** Pick a robot at work and press **Compare arms**: other arms try its job, each where it does it best, and you see what they make an hour, how much of a part they get done and what they cost, with a source for every price. **Best place** finds the best spot for the robot you have.
-- **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser and shared by link.
+- **How a stage runs.** The Analysis tab counts parts an hour, shows how busy each machine and robot is and names the one that sets the pace. What is wrong with a stage is said in words, with a button that mends it. Stages are saved in the browser or as files, and shared by link.
 - **Several robots.** Up to 16 at once, on your own stage or in a ready setting: a desk, a lab bench, a work cell, a machine shop or a warehouse. They share one clock and stop before touching each other. Drive one by hand and it stops at belts, machines and people too.
 
 Press `?` in the studio for a walkthrough on the real screen. `[` and `]` fold the side panels and `/` searches the robots.
@@ -233,6 +236,45 @@ kawasaki: CNC mill and Lathe set the pace: 20 s a part.
 `--results out.json` writes down everything that was counted, and `--help` lists the rest.
 Robots come from this folder once you have fetched them, else from the
 [published pack](#robot-library).
+
+### Build something else
+
+What a line builds, and what lies on the belts, is data and not code. This is `suv.json`,
+the car plant with a larger car:
+
+```json
+{
+  "stage": "cars",
+  "products": { "suv": { "like": "car", "name": "SUV", "size": [4.5, 1.95, 1.65], "colors": ["blue", "white"] } },
+  "builds": "suv"
+}
+```
+
+Its robots stand where they get to all of the smaller car. `--places` finds better places
+for them before the stage runs, or writes them down:
+
+```bash
+npm run stage -- suv.json --places --save suv-placed.json
+```
+
+```
+All of an SUV gets done at 4 places now. Each one stops twice on Welding and Glass is 1 m longer.
+
+          before   now
+Welding      86%  100%
+Doors        83%  100%
+Painting     96%  100%
+Glass        83%  100%
+Wheels      100%  100%
+```
+
+- **A product of your own.** `--products battery --save own.json` writes down a plant with a product in full: its parts with their size, place, weight and look, and which of them are welded or glued. Change what you like and run it. `--products` lists those there are.
+- **Goods of your own.** With `"goods": { "crate": { "like": "tote", "name": "Fruit crate", "size": [0.5, 0.4, 0.3], "mass": 12 } }` a belt or a pallet can have a `crate` on it. `--goods` lists what they can be like, and how large and heavy.
+- **Robots that get stuck.** Those that bring things and don't get to everything go to better places as well, all of them in one search.
+
+In the studio, pick a place on a line to say what is built there, with its size, name and
+colors, and press **Find better places** once something is left out. **Save** and **Open**
+under Your stages take the same files.
 
 ### Which arm for the job
 
