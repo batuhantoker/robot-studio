@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import type { Good } from '../../../core/site/goods';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Pose } from '../../../core/site/types';
+import { Begun } from '../products/car/begun';
+import { Painting } from '../products/car/painting';
 import { release } from '../shapes';
 import { Alike } from './alike';
-import { Begun } from './car/begun';
-import { Painting } from './car/painting';
 import { drawGood, lookOf } from './draw';
 
 /** Stand an object at a pose; a tilt lifts its front, a roll its left side. */

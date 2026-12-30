@@ -1,8 +1,8 @@
 /** How much of a part, or of what there is to do to each car, gets done from where the robots stand. */
 import type { Mate } from '../run/behaviour';
 import { ORDER } from '../surface/finishes';
-import { AtCar, type Task } from './car/at-car';
 import { Finisher } from './cover/finisher';
+import { AtCar, type Task } from './line/at-line';
 import type { AtWork } from './roles';
 
 export type Lack = NonNullable<Task['lacks']>;

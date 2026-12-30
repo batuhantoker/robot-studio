@@ -1,11 +1,11 @@
 /** Real robots at a line that cars stop at: each car gets all that is to be done to it, and nothing touches it or another robot but at the work itself. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type Vec3, norm, sub } from '@/core/math/linear/vec';
-import { PANELS, type PanelId } from '@/core/site/car/panels';
-import { RIDES } from '@/core/site/car/places/size';
-import { colourOf, upTo } from '@/core/site/car/steps';
 import type { Good } from '@/core/site/goods';
-import type { AtCar } from '@/core/site/robots/car/at-car';
+import { RIDES } from '@/core/site/line/places/size';
+import { PANELS, type PanelId } from '@/core/site/products/car/panels';
+import { colourOf, upTo } from '@/core/site/products/car/steps';
+import type { AtCar } from '@/core/site/robots/line/at-line';
 import { carriedTo } from '@/core/site/robots/moves/held';
 import type { Plant } from '@/core/site/run/plant';
 import { fetchFromPack, pack } from '../../../support/pack';

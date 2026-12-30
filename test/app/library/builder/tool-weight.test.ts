@@ -9,7 +9,7 @@ import { MaterialSet } from '@/cad/materials/library';
 import { armPart } from '@/core/build/parts/table';
 import { EFFECTOR_LIST } from '@/core/robot/effectors/kinds';
 import { sizeOn, toolProduct } from '@/core/robot/effectors/products';
-import { PANELS } from '@/core/site/car/panels';
+import { PANELS } from '@/core/site/products/car/panels';
 
 it('scales one tool of each kind to the weight and length it is compiled with', () => {
   for (const arm of ['ur5e', 'armor-kawasaki-bxp210l']) {

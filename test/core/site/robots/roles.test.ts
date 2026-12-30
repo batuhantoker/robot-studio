@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import { layout } from '@/core/site/layout';
-import { Fitter } from '@/core/site/robots/car/fit/fitter';
-import { Welder } from '@/core/site/robots/car/seams/welder';
 import { Finisher } from '@/core/site/robots/cover/finisher';
+import { Fitter } from '@/core/site/robots/line/fit/fitter';
+import { Welder } from '@/core/site/robots/line/seams/welder';
 import { doesAt } from '@/core/site/robots/roles';
 import { Worker } from '@/core/site/robots/work/worker';
 import type { Settings } from '@/core/site/types';

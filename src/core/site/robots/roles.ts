@@ -1,20 +1,20 @@
 /** Who does the job of a robot: that hangs on what it wears, and on what it works at. */
-import { CRAFTS } from '../car/crafts/all';
 import type { Layout } from '../layout';
+import { CRAFTS } from '../line/crafts/all';
 import type { Mate } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import { BOLTS, FITS, WELDS, type Wears } from '../surface/tools';
 import type { Spot } from '../types';
 import type { Arm } from './arm/types';
-import type { AtCar, Feet } from './car/at-car';
-import { ByCar } from './car/by-car';
-import { ByFit } from './car/fit/by-fit';
-import { Fitter } from './car/fit/fitter';
-import { Sprayer } from './car/seams/sprayer';
-import { Welder } from './car/seams/welder';
 import { Brush } from './cover/brush';
 import { Finisher } from './cover/finisher';
 import type { JobSet } from './fields';
+import type { AtCar, Feet } from './line/at-line';
+import { ByCar } from './line/by-line';
+import { ByFit } from './line/fit/by-fit';
+import { Fitter } from './line/fit/fitter';
+import { Sprayer } from './line/seams/sprayer';
+import { Welder } from './line/seams/welder';
 import { StandIn } from './work/stand-in';
 import { Worker } from './work/worker';
 

@@ -1,6 +1,6 @@
 /** How much of what there is to do to each car gets done from where robots stand. */
 import { expect, it } from 'vitest';
-import type { AtCar } from '@/core/site/robots/car/at-car';
+import type { AtCar } from '@/core/site/robots/line/at-line';
 import type { Plant } from '@/core/site/run/plant';
 import { type Worker, runs, staffed } from '../../../support/site/arms';
 import { PAINT } from '../../../support/site/holder';

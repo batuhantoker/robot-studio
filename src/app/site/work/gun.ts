@@ -1,7 +1,7 @@
 /** The gun of a robot that welds: it shuts on the sheets and opens again, and its sparks stay where they were made while the arm goes on. */
 import type * as THREE from 'three';
 import { SPOT } from '../../../core/robot/effectors/spot';
-import type { Welder } from '../../../core/site/robots/car/seams/welder';
+import type { Welder } from '../../../core/site/robots/line/seams/welder';
 import { glowAt } from './glow';
 import type { Hand } from './hand';
 

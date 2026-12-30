@@ -1,8 +1,8 @@
 /** The robots that have a job on the stage that is built: each gets to work once it has loaded, and is drawn where that has it. */
 import type { Transform } from '../../../core/math/linear/transform';
-import { Sprayer } from '../../../core/site/robots/car/seams/sprayer';
-import { Welder } from '../../../core/site/robots/car/seams/welder';
 import { Finisher } from '../../../core/site/robots/cover/finisher';
+import { Sprayer } from '../../../core/site/robots/line/seams/sprayer';
+import { Welder } from '../../../core/site/robots/line/seams/welder';
 import type { RobotSession } from '../../robots/session';
 import type { Mode, RobotBase } from '../../state/types';
 import type { Studio } from '../../studio/studio';

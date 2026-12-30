@@ -6,10 +6,10 @@ import type { Mate, Say } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import type { Wears } from '../surface/tools';
 import type { Arm } from './arm/types';
-import type { AtCar, Feet } from './car/at-car';
 import type { Brush } from './cover/brush';
 import { type JobSet, PLACE, hasJob } from './fields';
 import { type Gets, getsOf } from './gets';
+import type { AtCar, Feet } from './line/at-line';
 import { type AtWork, type Hand, doesAt, employed, isStill, standIn, wornBy } from './roles';
 import { type Brought, StandIn } from './work/stand-in';
 

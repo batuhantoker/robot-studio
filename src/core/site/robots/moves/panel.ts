@@ -2,10 +2,10 @@
 import { between } from '../../../math/linear/segment';
 import { type Transform, applyTransform } from '../../../math/linear/transform';
 import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
-import type { PanelId } from '../../car/panels';
-import { barsOf } from '../../car/sheet';
 import { into } from '../../frames';
 import type { Solid } from '../../kind';
+import { barsOf } from '../../products/bars';
+import type { PanelId } from '../../products/car/panels';
 import type { Arm, Bar } from '../arm/types';
 import { type Held, carriedTo } from './held';
 

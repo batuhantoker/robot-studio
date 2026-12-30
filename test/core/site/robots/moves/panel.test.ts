@@ -5,9 +5,9 @@ import { between } from '@/core/math/linear/segment';
 import { type Transform, applyTransform } from '@/core/math/linear/transform';
 import { normalize } from '@/core/math/linear/vec';
 import { rng } from '@/core/math/random/rng';
-import type { PanelId } from '@/core/site/car/panels';
-import { barsOf } from '@/core/site/car/sheet';
 import type { Solid } from '@/core/site/kind';
+import { barsOf } from '@/core/site/products/bars';
+import type { PanelId } from '@/core/site/products/car/panels';
 import type { Arm, Bar } from '@/core/site/robots/arm/types';
 import { barOf, dots, isFree, offFrom } from '@/core/site/robots/moves/panel';
 

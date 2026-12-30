@@ -1,8 +1,8 @@
 /** The conveyors, in the order they are offered. */
-import { hangers } from '../car/hangers/conveyor';
-import { carsIn, carsOut } from '../car/places/ends';
-import { place } from '../car/places/place';
 import type { Kind } from '../kind';
+import { hangers } from '../line/hangers/conveyor';
+import { carsIn, carsOut } from '../line/places/ends';
+import { place } from '../line/places/place';
 import { belt } from './belt';
 import { curve } from './curve';
 import { infeed, outfeed } from './feeds';

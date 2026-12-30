@@ -1,7 +1,7 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
-import type { PanelId } from './car/panels';
 import type { Good, GoodId, Like } from './goods';
+import type { PanelId } from './products/car/panels';
 import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';

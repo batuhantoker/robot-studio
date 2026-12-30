@@ -2,11 +2,11 @@
 import type { Catalog } from '@/app/library/catalog';
 import { opened } from '@/app/site/trial/open';
 import { Touches } from '@/app/site/trial/touches';
-import { outside } from '@/core/site/car/body/surface';
-import { type Cars, standing } from '@/core/site/car/places/cars';
-import { RIDES } from '@/core/site/car/places/size';
 import type { Good } from '@/core/site/goods';
-import type { AtCar } from '@/core/site/robots/car/at-car';
+import { type Cars, standing } from '@/core/site/line/places/cars';
+import { RIDES } from '@/core/site/line/places/size';
+import { outside } from '@/core/site/products/car/body/surface';
+import type { AtCar } from '@/core/site/robots/line/at-line';
 import { heldBar, offFrom } from '@/core/site/robots/moves/panel';
 import type { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';

@@ -1,7 +1,7 @@
 /** What to say about parts that robots go all over, and about cars: nobody works on them, too much is left out, or what takes the time. */
-import { isWheel } from '../../car/panels';
-import { broughtBy } from '../../robots/car/fit/shares';
+import { isWheel } from '../../products/car/panels';
 import type { Lack } from '../../robots/gets';
+import { broughtBy } from '../../robots/line/fit/shares';
 import { DONE } from '../../surface/finishes';
 import type { Work } from '../../surface/work';
 import type { Plant } from '../plant';

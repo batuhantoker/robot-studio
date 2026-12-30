@@ -1,12 +1,12 @@
 /** Draws goods by what they are and what has been done to them; goods that look alike share their shape. */
 import * as THREE from 'three';
-import { inOrder } from '../../../core/site/car/steps';
 import { GOODS, type Good, type LooseId, isLoose } from '../../../core/site/goods';
 import { BEGUN } from '../../../core/site/machines/cnc/tended';
+import { inOrder } from '../../../core/site/products/car/steps';
 import { drawParcel } from '../parcels/draw';
+import { drawPanel } from '../products/car/draw';
+import { drawRiding } from '../products/car/skid';
 import { block, drum, merged } from '../shapes';
-import { drawPanel } from './car/draw';
-import { drawRiding } from './car/skid';
 import { drawCarton } from './carton';
 import { RAW } from './metal';
 import { milled } from './milled';

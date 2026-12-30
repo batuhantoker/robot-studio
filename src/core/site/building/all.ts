@@ -1,6 +1,6 @@
 /** Halls, fences and what marks the floor, in the order they are offered. */
-import { booth } from '../car/places/booth';
 import type { Kind } from '../kind';
+import { booth } from '../line/places/booth';
 import { area } from './area';
 import { bollard } from './bollard';
 import { column } from './column';

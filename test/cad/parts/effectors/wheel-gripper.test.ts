@@ -5,7 +5,7 @@ import { partOf } from '@/cad/common/part';
 import { MaterialSet } from '@/cad/materials/library';
 import { EFFECTOR_BUILDERS } from '@/cad/registry/effectors';
 import { toolProduct } from '@/core/robot/effectors/products';
-import { WHEEL } from '@/core/site/car/body/surface';
+import { WHEEL } from '@/core/site/products/car/body/surface';
 
 const { size } = toolProduct('wheel_gripper')!, tool = EFFECTOR_BUILDERS.wheel_gripper({ mats: new MaterialSet(), flange: new THREE.Vector3(), tip: new THREE.Vector3(), approach: new THREE.Vector3(0, 1, 0), size, payload: 0 });
 const grip = tool.grip!, face = tool.reach - grip.deep!;

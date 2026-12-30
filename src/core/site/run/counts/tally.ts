@@ -1,7 +1,7 @@
 /** Counts how a site runs: what came in and went out, what left each thing, and what each did with its time. */
-import { isPanel } from '../../car/steps';
 import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
+import { isPanel } from '../../products/car/steps';
 import { hasJob } from '../../robots/fields';
 import type { Plant } from '../plant';
 import { isEnd, takesOut } from './ends';

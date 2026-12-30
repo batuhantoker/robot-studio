@@ -1,6 +1,6 @@
 /** The machines, in the order they are offered. */
-import { tunnel } from '../car/places/tunnel';
 import type { Kind } from '../kind';
+import { tunnel } from '../line/places/tunnel';
 import { gluer } from './gluer';
 import { holder } from './holder';
 import { inspection } from './inspection';

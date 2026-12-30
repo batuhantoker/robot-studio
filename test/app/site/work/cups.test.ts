@@ -1,7 +1,7 @@
 /** A real robot with six cups at a car line, in the real studio: each cup follows the panel it is at, and stands out like the rest once it is at none. */
 import { stageFromLibrary } from '../../../support/built';
 import { describe, expect, it, vi } from 'vitest';
-import type { Fitter } from '@/core/site/robots/car/fit/fitter';
+import type { Fitter } from '@/core/site/robots/line/fit/fitter';
 import { pack } from '../../../support/pack';
 import { chain, item, site } from '../../../support/site/made';
 

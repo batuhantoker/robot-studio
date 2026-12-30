@@ -1,8 +1,8 @@
 /** Goods: what belts carry, machines work on, and people and robots take. */
 import type { Vec3 } from '../math/linear/vec';
-import type { ColourId } from './car/colours';
-import { PANELS, type PanelId } from './car/panels';
-import { RIDING, weighs } from './car/skid';
+import { PANELS, type PanelId } from './products/car/panels';
+import { RIDING, weighs } from './products/car/skid';
+import type { ColourId } from './products/colours';
 import type { Pose } from './types';
 
 export interface GoodKind {

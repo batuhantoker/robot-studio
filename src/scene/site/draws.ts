@@ -1,8 +1,8 @@
 /** How every kind of item is drawn. */
 import { BELT_DRAWS } from './belts/all';
 import { BUILDING_DRAWS } from './building/all';
-import { CAR_DRAWS } from './car/all';
 import type { Draw } from './drawing';
+import { CAR_DRAWS } from './line/all';
 import { MACHINE_DRAWS } from './machines/all';
 import { PEOPLE_DRAWS } from './people/all';
 import { STORAGE_DRAWS } from './storage/all';

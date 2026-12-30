@@ -1,6 +1,6 @@
 /** The robots that work on a stage. */
 import { describe, expect, it, vi } from 'vitest';
-import { AtCar } from '@/core/site/robots/car/at-car';
+import { AtCar } from '@/core/site/robots/line/at-line';
 import type { Plant } from '@/core/site/run/plant';
 import { armAt, away, feed, runs, staffed } from '../../../support/site/arms';
 import { PAINT, PART, SAND, bench, by, robot, until } from '../../../support/site/holder';
