@@ -3,7 +3,7 @@ import { apart } from '../../arm/path';
 import type { Arm, Leg, Stop } from '../../arm/types';
 import type { Planner } from '../../work/planner';
 import type { Berth } from '../berth';
-import { type Deed, chained } from './chain';
+import { type Deed, chained, thereAndBack } from './chain';
 import type { Held, Holding } from './holding';
 import { runsOf } from './runs';
 
@@ -97,24 +97,38 @@ export class Plan {
     const deeds: Deed[][] = this.set.share.map(() => []);
     let can = most;
     for (const seam of seams) {
-      const { stop, some, runs } = seam, left = new Set(some), mine: Deed[][] = [];
-      let tries = 0;
-      for (const run of runs) {
-        if (!left.size || tries === WAYS) break;
-        if (!run.some((h) => left.has(h.i))) continue;
-        tries++;
-        for (const chain of this.chains(seam, run)) {
-          const some = chain.filter((d) => left.has(d.i));
-          if (!some.length || !(yield* this.sure(rest, some[0].from, stop)) || !(yield* this.sure(some.at(-1)!.to, rest, stop))) continue;
-          mine.push(some);
-          for (const { i } of some) left.delete(i);
-        }
+      const { stop, some } = seam, left = new Set(some), mine: (readonly Deed[])[] = [];
+      for (let more = yield* this.best(rest, seam, left); more.length; more = left.size ? yield* this.best(rest, seam, left) : []) {
+        mine.push(...more);
+        for (const { i } of more.flat()) left.delete(i);
       }
       deeds[stop].push(...mine.sort((a, b) => some.indexOf(a[0].i) - some.indexOf(b[0].i)).flat());
       can -= seam.can - mine.flat().length;
       if (can <= this.gets) return null;
     }
     return deeds;
+  }
+
+  /** The first run that does all it has of what is left, or else the one that does most of it. */
+  private *best(rest: Stop, seam: Seam, left: ReadonlySet<number>): Generator<undefined, (readonly Deed[])[]> {
+    let best: (readonly Deed[])[] = [];
+    for (const run of seam.runs.filter((r) => r.some((h) => left.has(h.i))).slice(0, WAYS)) {
+      const does: (readonly Deed[])[] = [], all = run.filter((h) => left.has(h.i)).length;
+      for (const chain of this.chains(seam, run)) does.push(yield* this.round(rest, chain, chain.filter((d) => left.has(d.i)), seam.stop));
+      if (does.flat().length > best.flat().length) best = does.filter((some) => some.length);
+      if (best.flat().length === all) break;
+    }
+    return best;
+  }
+
+  /** These of a chain, in at one end and out at the other; or both at the one end where it can. */
+  private *round(rest: Stop, chain: readonly Deed[], some: readonly Deed[], stop: number): Generator<undefined, readonly Deed[]> {
+    if (!some.length) return some;
+    const there = yield* this.sure(rest, some[0].from, stop), back = yield* this.sure(some.at(-1)!.to, rest, stop);
+    if (there && back) return some;
+    if ((!there && !back) || some.length < 3 || some[0].along) return [];
+    const both = thereAndBack(this.set.arm, chain, some, !there);
+    return (yield* this.sure(rest, both[0].from, stop)) && (yield* this.sure(both.at(-1)!.to, rest, stop)) ? both : [];
   }
 
   private *sure(from: Stop, to: Stop, stop: number): Generator<undefined, Leg | null> {

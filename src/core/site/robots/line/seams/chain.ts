@@ -11,8 +11,8 @@ export interface Deed {
   to: Stop;
   /** From one to the other with its tool at work. */
   along?: Leg;
-  /** Straight there from where the one before it ended. */
-  hop?: { after: Deed; leg: Leg };
+  /** Straight there from where the one before it ended, by these poses. */
+  hop?: { after: Deed; leg: Leg; by: Poses };
 }
 
 /** A place on a row, and what leads from there to the one after it. */
@@ -72,8 +72,19 @@ export function chained(arm: Arm, holding: Holding, run: readonly Held[], stop: 
     else line.at(-1)!.on = link;
     const from = new Knot(line, poses[0], () => holding.leaves(held, stop, false), isLong ? poses : []), to = isLong ? new Knot(line, poses.at(-1)!, () => holding.leaves(held, stop, true)) : from;
     line.push(from, ...(isLong ? [to] : []));
-    chains.at(-1)!.push({ i, from, to, along: isLong ? paced(arm, poses, [], holding.pace) : undefined, hop: link && after ? { after, leg: paced(arm, link) } : undefined });
+    chains.at(-1)!.push({ i, from, to, along: isLong ? paced(arm, poses, [], holding.pace) : undefined, hop: link && after ? { after, leg: paced(arm, link), by: link } : undefined });
     last = held;
   }
   return chains;
+}
+
+/** Spots of one row, these of them, in and out at the same end of it, the first or the `last`: every other one on the way there, the rest on the way back. */
+export function thereAndBack(arm: Arm, row: readonly Deed[], some: readonly Deed[], last: boolean): Deed[] {
+  const line = last ? [...some].reverse() : some, all: Deed[] = [];
+  const by = (a: number, b: number): Poses => (a > b ? [...by(b, a)].reverse() : joined(...row.slice(a + 1, b + 1).map((d) => d.hop!.by)));
+  for (const deed of [...line.filter((_, n) => n % 2 === 0), ...line.filter((_, n) => n % 2).reverse()]) {
+    const after = all.at(-1), way = after && by(row.findIndex((d) => d.i === after.i), row.indexOf(deed));
+    all.push({ ...deed, hop: way && { after, leg: paced(arm, way), by: way } });
+  }
+  return all;
 }

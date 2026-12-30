@@ -38,7 +38,7 @@ const every = (bar: Bar, isClear: Check): boolean => along(bar, isClear) || (!!b
 
 /** Whether a bar is so far off a unit that nobody has to look where that has its panels. */
 function isOff({ from, to, wide }: Bar, back: Unit): boolean {
-  const a = applyTransform(back, from), b = applyTransform(back, to), far = 2 * (wide + AIR), [lo, hi] = back.product.box;
+  const a = applyTransform(back, from), b = applyTransform(back, to), far = wide + AIR, [lo, hi] = back.product.box;
   return a.some((v, k) => Math.max(v, b[k]) < lo[k] - far || Math.min(v, b[k]) > hi[k] + far);
 }
 
@@ -85,7 +85,7 @@ export class Berth {
     const units = [this.backs[stop], ...this.nearby];
     return roomAt(this.arm, q, held).every((bar) => {
       const near = bar.tool && !all ? [] : units.filter((back) => !isOff(bar, back));
-      return !near.length || every(bar, (p, wide) => near.every((back) => back.product.outside(applyTransform(back, p)) > wide + AIR));
+      return !near.length || every(bar, (p, wide) => near.every((back) => back.product.off(applyTransform(back, p)) > wide + AIR));
     });
   }
 

@@ -47,7 +47,7 @@ export class Spots implements Holding {
     if (norm(sub(from.p, to.p)) > NEXT) return null;
     for (let k = 1; k < PARTS; k++) {
       const u = k / PARTS, n = normalize(between(from.n, to.n, u)), next = this.pose({ p: between(from.p, to.p, u), n, side: squared(between(from.side, to.side, u), n) }, -OFF * Math.sin(Math.PI * u), p.map((v, j) => v + u * (q[j] - v)));
-      if (!next) return null;
+      if (!next || !this.isGood(next, stop)) return null;
       poses.push(next);
     }
     return [...poses, q];

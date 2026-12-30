@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { rng } from '@/core/math/random/rng';
 import { RIDES } from '@/core/site/line/places/size';
-import { outside } from '@/core/site/products/car/body/surface';
 import { CAR } from '@/core/site/products/car/car';
 import type { Arm, Bar, Leg } from '@/core/site/robots/arm/types';
 import { Berth, type Unit, unitsAt } from '@/core/site/robots/line/berth';
@@ -56,7 +55,7 @@ describe('a berth', () => {
     const next = rng(5), any = (lo: number, hi: number) => lo + (hi - lo) * next(), said = [0, 0];
     for (let i = 0; i < 4000; i++) {
       const [x, y, z, wide] = [any(-3.5, 3.5), any(0, 2.2), any(0.4, 2.6), any(0.03, 0.5)], is = berth({ wide }).isBeside([x, y, z], 0), n = Math.ceil((2.4 - y) / 0.08);
-      const clear = Array.from({ length: n + 1 }, (_, k): Vec3 => [x, 2.4 + (k / n) * (y - 2.4), z - RIDES]).every((p) => outside(p) > wide + 0.03);
+      const clear = Array.from({ length: n + 1 }, (_, k): Vec3 => [x, 2.4 + (k / n) * (y - 2.4), z - RIDES]).every((p) => CAR.off(p) > wide + 0.03);
       expect([x, y, z, wide, is]).toEqual([x, y, z, wide, clear]);
       said[Number(is)]++;
     }

@@ -1,7 +1,7 @@
 /** Things done one after the other without backing off, and the way out from each of them. */
 import { describe, expect, it } from 'vitest';
 import type { Arm } from '@/core/site/robots/arm/types';
-import { before, chained } from '@/core/site/robots/line/seams/chain';
+import { before, chained, thereAndBack } from '@/core/site/robots/line/seams/chain';
 import type { Held, Holding } from '@/core/site/robots/line/seams/holding';
 
 const I = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] };
@@ -42,6 +42,17 @@ describe('a chain', () => {
     const [a, b] = chained(arm, holding({ gap: 2 }).is, spots(4), 0);
     expect([a, b].map((c) => c.map((d) => d.i))).toEqual([[0, 1], [2, 3]]);
     expect(b[0].hop).toBeUndefined();
+  });
+
+  it('can be done there and back, over what lies in between, to come out where it got in', () => {
+    const [chain] = chained(arm, holding().is, spots(5), 0), is = (last: boolean, some = chain) => thereAndBack(arm, chain, some, last), order = (last: boolean, some = chain) => is(last, some).map((d) => d.i);
+    expect([order(false), order(true), order(false, [chain[1], chain[2], chain[4]])]).toEqual([[0, 2, 4, 3, 1], [4, 2, 0, 1, 3], [1, 4, 2]]);
+    const both = is(false);
+    expect(both.map((d) => d.hop?.by)).toEqual([undefined, [[0], [0.5], [1], [1.5], [2]], [[2], [2.5], [3], [3.5], [4]], [[4], [3.5], [3]], [[3], [2.5], [2], [1.5], [1]]]);
+    expect(both.map((d) => d.hop?.leg.at(99))).toEqual([undefined, [2], [4], [3], [1]]);
+    // The same places as before, so that ways found there still count.
+    expect(both.every((d) => d.from === chain[d.i].from && d.to === chain[d.i].to)).toBe(true);
+    expect(before(both[4]).map(({ at }) => at)).toEqual([3, 4, 2, 0].map((i) => chain[i].to));
   });
 
   it('has two ends for what is done along a way, and comes out at either', () => {

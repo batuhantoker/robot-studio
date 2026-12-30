@@ -1,6 +1,7 @@
 /** A product like another one, drawn out to a size of its own: whatever robots and the line have to know of it is that of the other one, moved along. */
 import { type Vec3, add, dot, norm, normalize, scale, sub } from '../../../math/linear/vec';
 import { casts } from '../cast';
+import { measured } from '../off';
 import type { Dab, Part, Place, Product, Spot, Stroke } from '../product';
 import { type Axis, drawnOut, spanOf } from './axis';
 
@@ -31,13 +32,13 @@ export function alike(like: Product, size: Vec3): Omit<Product, 'id' | 'label' |
     return { ...part, size: now, at: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, low[2]], hold: place(part.hold), mass: +((part.mass * sheet(now)) / sheet(part.size)).toFixed(1), ...(whole && { whole: axes[2].to(whole) }) };
   };
   const parts = Object.fromEntries(Object.entries(like.parts).map(([name, part]) => [name, partly(part)]));
-  const outside = (p: Vec3): number => { const q = back(p); return like.outside(q) * Math.min(1, axes[0].slope(q[0]), axes[1].slope(q[1]), axes[2].slope(q[2])); }, { through } = casts(outside);
+  const outside = (p: Vec3): number => like.outside(back(p)), { through } = casts(outside), round = [moves(lo), moves(hi)] as const;
   // How fast its own measure of how far off something is grows there, once it is drawn out.
   const steep = (p: Vec3): number => norm(three((k) => { const by = three((j) => (j === k ? NEAR : 0)); return (like.outside(back(add(p, by))) - like.outside(back(sub(p, by)))) / (2 * NEAR); }));
   let spots: readonly Spot[] | null = null, strokes: readonly Stroke[] | null = null;
   const beads: Record<string, readonly Dab[]> = {};
   return {
-    pieces, steps, sets, states, parts, outside, feet: like.feet.map((x) => axes[0].to(x)), box: [moves(lo), moves(hi)], gives, like, moves, turns,
+    pieces, steps, sets, states, parts, outside, off: measured(outside, round), feet: like.feet.map((x) => axes[0].to(x)), box: round, gives, like, moves, turns,
     through: (_, from, way) => through(from, way),
     fills(part, p, far) {
       const at = add(p, parts[part].at);

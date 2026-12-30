@@ -32,11 +32,11 @@ export function made(id: string, data: ProductData): Product {
   }
   const hulls = pieces.map((part) => hullOf(own[part], bodies[part])), foot = Math.min(FEET.most, Math.max(0, (whole.hi[0] - whole.lo[0]) / 2 - FEET.in)), mid = (whole.hi[0] + whole.lo[0]) / 2;
   let spots: readonly Spot[] | null = null, strokes: readonly Stroke[] | null = null;
-  const beads: Record<string, readonly Dab[]> = {};
+  const beads: Record<string, readonly Dab[]> = {}, off = (p: Vec3) => Math.min(...hulls.map((hull) => offFrom(hull, p)));
   return {
     id, data, label: name, one, many, parts, pieces, steps, colours: colors, states: statesOf(data, steps), sets: setsOf(data, steps, (part) => parts[part].hold.p[1]),
     feet: [mid + foot, mid - foot], box: [whole.lo, whole.hi], bodies: (part) => bodies[part],
-    outside: (p) => Math.min(...hulls.map((hull) => offFrom(hull, p))),
+    outside: off, off,
     through: (part, from, way) => comesOut(bodies[part], from, way) ?? add(from, scale(way, AWAY)),
     fills: (part, p, far) => bodies[part].some((b) => offFrom(b, add(p, own[part].at) as Vec3) <= far),
     spots: () => (spots ??= spotsOf(data, whole)),

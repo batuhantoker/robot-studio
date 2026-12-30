@@ -51,6 +51,8 @@ describe('a gun', () => {
     expect([way[0], way.at(-1)]).toEqual([a.poses[0], b.poses[0]]);
     expect(dot(sub(mid.p, weldSpots()[a.i].p), weldSpots()[a.i].n)).toBeCloseTo(-0.015, 2);
     expect(spots.links(a, far, 0)).toBeNull();
+    // Nor where the arm can't be in between.
+    expect(new Spots(arm, berth, () => false).links(a, b, 0)).toBeNull();
   });
 
   it('isn’t held where the arm can’t stand', () => {

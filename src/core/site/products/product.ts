@@ -87,8 +87,10 @@ export interface Product extends Called {
   like?: Product;
   moves?(p: Vec3): Vec3;
   turns?(p: Vec3, n: Vec3): Vec3;
-  /** Less than 0 inside; near its outside about how far off it is (m). */
+  /** Less than 0 inside, and 0 on its outside. */
   outside(p: Vec3): number;
+  /** How far off its outside a place is, less than 0 inside (m). */
+  off(p: Vec3): number;
   /** Where a line from inside comes out of it, at one of its parts. */
   through(part: string, from: Vec3, way: Vec3): Vec3;
   /** Whether anything of a part is so near to a place in the part's own frame. */
