@@ -1,9 +1,10 @@
 /** Panels as bars that lie on their sheets: all of the sheet, and little else. */
 import { describe, expect, it } from 'vitest';
 import { between } from '@/core/math/linear/segment';
-import type { Vec3 } from '@/core/math/linear/vec';
+import { type Vec3, add } from '@/core/math/linear/vec';
 import { barsOf as barsOn } from '@/core/site/products/bars';
 import { outside } from '@/core/site/products/car/body/surface';
+import { past } from '@/core/site/products/car/lines/outlines';
 import { PANELS, type PanelId } from '@/core/site/products/car/panels';
 
 const IDS = Object.keys(PANELS) as PanelId[], SHEETS = IDS.filter((id) => id !== 'floor' && !id.startsWith('wheel'));
@@ -16,10 +17,13 @@ const inBox = (id: PanelId, n = 14): Vec3[] => {
 };
 const outOf = (id: PanelId, p: Vec3): number => outside(p.map((v, k) => v + PANELS[id].at[k]) as Vec3);
 
+/** It has its box to itself but for what is past its outline: a rear door is cut out for the wheel. */
+const isWithin = (id: PanelId, p: Vec3): boolean => (past(id, add(p, PANELS[id].at)) ?? 0) <= 0;
+
 describe('the bars of a panel', () => {
   it('cover its sheet everywhere, but for a little at the corners', () => {
     for (const id of SHEETS) {
-      const sheet = inBox(id).filter((p) => outOf(id, p) < 0.005 && outOf(id, p) > -0.015);
+      const sheet = inBox(id).filter((p) => outOf(id, p) < 0.005 && outOf(id, p) > -0.015 && isWithin(id, p));
       expect(sheet.length, id).toBeGreaterThan(20);
       expect(Math.max(...sheet.map((p) => offOf(id, p))), id).toBeLessThan(0.05);
     }

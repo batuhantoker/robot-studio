@@ -70,7 +70,7 @@ describe('without a nozzle in reach', () => {
     const { some } = robot(plant).gets!;
     expect([robot(plant).gets, some > 0]).toEqual([{ all: 3, some, lacks: 'nozzle' }, true]);
     expect(said(plant)).toBe(`Only ${some} of 3 pieces get onto a car on [Station]. Glued pieces need a glue nozzle near the robot.`);
-    until(plant, () => place(plant).n > 3);
+    until(plant, () => place(plant).n > 3, 200);
     expect(place(plant).n).toBeGreaterThan(3);
   });
 

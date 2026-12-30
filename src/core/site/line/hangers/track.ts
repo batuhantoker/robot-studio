@@ -8,8 +8,6 @@ import type { Pose, Spot } from '../../types';
 
 /** Its sides are so far from the middle, and it turns as tightly at the front; so high are the rail and the places where a robot holds the panels (m). */
 export const LOOP = { r: 0.9, rail: 3, hold: 1.45 };
-/** Its two hooks have a panel by its lower edge, each this share of its length from the middle to the end. */
-export const HOOKS = 0.55;
 /** From the end of a side to the foremost point (m). */
 export const BEND = (Math.PI / 2) * LOOP.r;
 /** Between two panels (m). */

@@ -3,13 +3,10 @@ import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../.
 import { BEAD } from '../../bead';
 import type { Dab } from '../../product';
 import { onto, outOf } from '../body/cast';
-import { type Path, piece } from '../body/path';
-import { ACROSS, WINDOWS } from '../lines/across';
-import { LINES } from '../lines/side';
+import type { Path } from '../body/path';
+import { PANES } from '../lines/outlines';
 import { PANE } from './flanges';
 
-const mirrored = (path: Path): Path => path.map((s) => (t: number): Vec3 => { const [x, y, z] = s(t); return [x, -y, z]; });
-const back = (path: Path): Path => path.map((s) => piece(s, 1, 0)).reverse();
 const between = (a: Vec3, b: Vec3, t: number): Vec3 => add(scale(a, 1 - t), scale(b, t));
 
 /** Round inside an outline, so far from it everywhere, with its corners cut off and rounded; `many` places in equal steps. */
@@ -37,31 +34,13 @@ function inside(outline: Path, far: number, deep: number, many: number): Dab[] {
   return places.map((p, i) => ({ p, n: scale(outOf(p), -1), way: normalize(sub(places[(i + 1) % many], places[(i + many - 1) % many])) }));
 }
 
-export type Pane = 'windscreen' | 'window-rear';
-export const isPane = (what: string): what is Pane => what === 'windscreen' || what === 'window-rear';
+export type Pane = keyof typeof PANES;
+export const isPane = (what: string): what is Pane => what in PANES;
 
-const screen = [LINES.screen], side = [WINDOWS.back.side], deep = PANE.deep + PANE.thick;
-const led = (): Record<Pane, readonly Dab[]> => ({
-  windscreen: inside([piece(ACROSS.foot, 0.5, 0), ...screen, ACROSS.header, ...back(mirrored(screen)), piece(ACROSS.foot, 1, 0.5)], BEAD.in, deep, 120),
-  'window-rear': inside([piece(WINDOWS.back.under, 0.5, 0), ...side, WINDOWS.back.over, ...back(mirrored(side)), piece(WINDOWS.back.under, 1, 0.5)], BEAD.in, deep, 90),
-});
+const deep = PANE.deep + PANE.thick;
+const led = (): Record<Pane, readonly Dab[]> => ({ windscreen: inside(PANES.windscreen, BEAD.in, deep, 120), 'window-rear': inside(PANES['window-rear'], BEAD.in, deep, 90) });
 
 let beads: ReturnType<typeof led> | null = null;
 
 /** Each begins and ends in the middle of the lower edge; the first place comes after the last one again. Worked out when they are first asked for, as that takes a moment. */
 export const glueLines = (): Record<Pane, readonly Dab[]> => (beads ??= led());
-
-/** Which way is straight in through each pane, and how far in its glue is at the most. */
-const inner = new Map<Pane, { n: Vec3; deep: number }>();
-
-function innerOf(pane: Pane): { n: Vec3; deep: number } {
-  const dabs = glueLines()[pane], n = normalize(dabs.map((d) => d.n).reduce(add)), own = { n, deep: Math.max(...dabs.map(({ p }) => dot(p, n))) };
-  inner.set(pane, own);
-  return own;
-}
-
-/** How much further in a place is than that (m): there is no glass, only the body beside it. */
-export function pastGlue(pane: Pane, p: Vec3): number {
-  const { n, deep } = inner.get(pane) ?? innerOf(pane);
-  return dot(p, n) - deep;
-}

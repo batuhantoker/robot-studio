@@ -1,16 +1,21 @@
-/** What panels hang on: a wheel lies on its two bars, and the jaws that take it go in between them. */
+/** What panels hang on: a wheel lies on its two bars, and the jaws that take it go in between them; others stand in two hooks, and no cup is before one of those. */
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MaterialSet } from '@/cad/materials/library';
 import { EFFECTOR_BUILDERS } from '@/cad/registry/effectors';
-import { applyTransform } from '@/core/math/linear/transform';
-import type { Vec3 } from '@/core/math/linear/vec';
+import { applyTransform, invert } from '@/core/math/linear/transform';
+import { type Vec3, add, cross, scale } from '@/core/math/linear/vec';
 import { toolProduct } from '@/core/robot/effectors/products';
-import { HOOKS, LOOP, hungAs } from '@/core/site/line/hangers/track';
+import { BARS, hooksOf } from '@/core/site/line/hangers/hooks';
+import { LOOP, hungAs } from '@/core/site/line/hangers/track';
+import { productOf, whatOf } from '@/core/site/products/all';
 import { WHEEL } from '@/core/site/products/car/body/surface';
-import { graspsOf } from '@/core/site/robots/line/fit/grasps';
+import { elsewhereOf, graspsOf } from '@/core/site/robots/line/fit/grasps';
 import { frameOf } from '@/core/site/robots/moves/held';
 import { drawCarrier } from '@/scene/site/line/carrier';
+import { drawPart } from '@/scene/site/products/draw';
+import { CUPS } from '../../../support/site/car/big';
+import { Sheets } from '../../../support/site/sheets';
 
 const WHEELS = ['car/wheel-front-left', 'car/wheel-rear-right'];
 
@@ -28,6 +33,26 @@ function cornersOf(root: THREE.Object3D): THREE.Vector3[] {
   });
   return all;
 }
+
+describe.each(['car', 'cabinet'])('the hangers for a %s', (id) => {
+  const product = productOf(id), PARTS = [...new Set(Object.values(product.sets).flatMap(({ parts }) => parts))].filter((part) => product.parts[part].by !== 'bolts');
+
+  it.each(PARTS)('have the %s by its lower edge, and leave room for all cups', (part) => {
+    const what = whatOf(product, part), { at: hangs, out } = hungAs(what), frame = frameOf(hangs), carrier = new Sheets(drawCarrier(what)), sheet = new Sheets(drawPart(what)), own = invert(frame);
+    for (const { y, low } of hooksOf(what)) {
+      // The rubber on a hook touches it from below, and the lip is before it.
+      const near = Array.from({ length: 80 }, (_, i) => sheet.from(applyTransform(own, [out - i * 0.01, y, low]), 0.1));
+      expect(Math.min(...near), `hook at ${y.toFixed(2)}`).toBeLessThan(0.02);
+      expect(carrier.from([out / 2, y, low - 0.01], 0.1)).toBeLessThan(0.012);
+    }
+    for (const { p, n, side, deep } of [...graspsOf(CUPS, what), ...elsewhereOf(CUPS, what)]) CUPS.cups!.forEach(([x, z, r], i) => {
+      for (const a of Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4)) for (const off of [0, 0.02, 0.05]) {
+        const at = add(add(p, add(scale(side, x + r * Math.cos(a)), scale(cross(n, side), z + r * Math.sin(a)))), scale(n, off - deep[i]));
+        expect(carrier.from(applyTransform(frame, at), 0.02), `cup ${i}`).toBeGreaterThan(0.006);
+      }
+    });
+  });
+});
 
 describe('the hanger for a wheel', () => {
   const [bars, tool] = [new Map<string, THREE.Vector3[]>(), { corners: [] as THREE.Vector3[], reach: 0, grip: null as never }];
@@ -50,7 +75,7 @@ describe('the hanger for a wheel', () => {
         const all = Array.from({ length: 360 }, (_, a) => ({ a: a - 180, far: from(x, a - 180) })), touched = all.filter(({ far }) => far < WHEEL.r + 1e-3).map(({ a }) => a);
         expect(Math.min(...all.map(({ far }) => far))).toBeGreaterThan(WHEEL.r - 1e-3);
         expect(touched.map(Math.sign)).toEqual(expect.arrayContaining([-1, 1]));
-        for (const a of touched) expect(Math.abs(a)).toBeCloseTo((Math.asin(HOOKS) * 180) / Math.PI, -1);
+        for (const a of touched) expect(Math.abs(a)).toBeCloseTo((Math.asin(BARS) * 180) / Math.PI, -1);
       }
     }
   });

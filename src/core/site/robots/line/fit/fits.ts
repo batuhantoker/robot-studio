@@ -3,69 +3,25 @@ import { type Transform, compose, identityTransform } from '../../../../math/lin
 import { type Good, newGood } from '../../../goods';
 import { needsGlue } from '../../../line/crafts/glue';
 import { partOf, whatOf } from '../../../products/all';
-import { mostOf, paced } from '../../arm/pace';
-import type { Leg, Poses, Stop } from '../../arm/types';
-import { type Held, fixedAs } from '../../moves/held';
+import type { Leg, Stop } from '../../arm/types';
+import type { Held } from '../../moves/held';
 import type { Task } from '../task';
-import type { Ways } from '../ways';
-import { type Nozzle, type Round, roundsPast } from './glued';
-import { type Grasp, graspsOf } from './grasps';
-import { holdOf, standsAt, unwound } from './stands';
-import { type Placed, type Taken, type There, puts, takes } from './straight';
+import { roundsPast } from './glued';
+import { type Grasp, elsewhereOf, graspsOf } from './grasps';
+import { holdOf, standsAt } from './stands';
+import { type Placed, type Taken, puts, takes } from './straight';
+import { type Fit, type Setting, type Whole, made, stopAt, wholes } from './whole';
 
-/** How fast it goes to a panel, off with it, past the nozzle, onto the unit and away again (m/s). */
-const PACE = { on: 0.4, lifts: 0.3, glue: 0.25, in: 0.25, out: 0.4 };
-/** So many ways for all of it are tried, and for so many of them it searches; from one pose at the conveyor only the nearest ways past the nozzle count. */
-const PAIRS = 12, SEARCHED = 4, NEAREST = 3;
-
-/** One panel for the units at one stop. */
-export interface Fit {
-  i: number;
-  what: string;
-  stop: number;
-  fixed: Transform;
-  /** How much further than its tool each cup finds the panel (m). */
-  deep: readonly number[];
-  /** Before the hanger, at it with the panel still on it or in its hand, and away from there with it. */
-  near: Stop;
-  touch: Stop;
-  has: Stop;
-  off: Stop;
-  /** For glass: before the nozzle, once round past that and back, and how much of the glue is on after so long. */
-  glue?: { id: string; at: Stop; leg: Leg; laid(t: number): number };
-  /** Before the unit, and with the panel in its place. */
-  before: Stop;
-  there: Stop;
-  /** Straight to the panel and back; off the hooks with it and back onto them; onto the unit and back. */
-  on: Leg;
-  leaves: Leg;
-  lifts: Leg;
-  lowers: Leg;
-  in: Leg;
-  out: Leg;
-}
-
-export interface Setting extends There {
-  ways: Ways;
-  /** Where each panel hangs at the front of the conveyor. */
-  hung: ReadonlyMap<string, Transform>;
-  /** What falls to it, and at which stop. */
-  share: readonly { i: number; stop: number }[];
-  /** Where glass gets its glue. */
-  nozzle?: Nozzle | null;
-}
+/** So many ways for all of it are tried, and for so many of them it searches. */
+const PAIRS = 12, SEARCHED = 4;
+/** Where the best way to hold a panel doesn't do, so many others that get it onto the unit are tried. */
+const ELSEWHERE = 6;
 
 /** Why it can't do anything with one: its tool doesn't hold it, it is too heavy, it has no nozzle for its glue, or it doesn't get there. */
 export interface Fails {
   what: string;
   why: 'holds' | 'heavy' | 'hanger' | 'glue' | 'unit' | 'way';
 }
-
-const back = (poses: Poses): Poses => [...poses].reverse();
-const stopAt = (poses: Poses, further?: Poses): Stop => ({ out: poses, lean: 0, further: further?.length ? further : undefined });
-
-/** One way for all of it: off the hanger, past the nozzle for glass, and onto the unit. */
-interface Whole { grasp: Grasp; a: Taken; round: Round | null; b: Placed; time: number }
 
 export class Fits implements Task {
   isReady = false;
@@ -129,11 +85,27 @@ export class Fits implements Task {
   }
 
   private *finds(i: number, stop: number): Generator<undefined, Fit | Fails['why']> {
-    const { set, set: { arm, berth, hung, nozzle } } = this, what = this.called(i), hangs = hung.get(what)!, place = compose(berth.units[stop], { ...identityTransform(), p: partOf(what).at }), good = newGood(what), all: Whole[] = [];
+    const { set, set: { arm, berth, nozzle } } = this, what = this.called(i), place = compose(berth.units[stop], { ...identityTransform(), p: partOf(what).at }), good = newGood(what), best = graspsOf(arm.grip, what);
     if (arm.lifts !== null && good.mass > arm.lifts) return 'heavy';
-    const grasps = graspsOf(arm.grip, what);
-    if (!grasps.length) return 'holds';
+    if (!best.length) return 'holds';
     if (needsGlue(what) && !nozzle) return 'glue';
+    const first = yield* this.by(best, i, stop, place, good);
+    if (typeof first !== 'string') return first;
+    let tries = 0;
+    for (const grasp of elsewhereOf(arm.grip, what)) {
+      if (tries === ELSEWHERE) break;
+      yield;
+      if (!standsAt(arm, place, grasp).some((q) => puts(set, place, grasp, q, good, stop).length)) continue;
+      tries++;
+      const fit = yield* this.by([grasp], i, stop, place, good);
+      if (typeof fit !== 'string') return fit;
+    }
+    return first;
+  }
+
+  /** Held in one of these ways. */
+  private *by(grasps: readonly Grasp[], i: number, stop: number, place: Transform, good: Good): Generator<undefined, Fit | Fails['why']> {
+    const { set, set: { arm, hung, nozzle } } = this, what = this.called(i), hangs = hung.get(what)!, all: Whole[] = [];
     let fails: Fails['why'] = 'hanger';
     for (const grasp of grasps) {
       const from: Taken[] = [], to: Placed[] = [];
@@ -143,34 +115,12 @@ export class Fits implements Task {
       const rounds = needsGlue(what) ? yield* roundsPast(set, grasp, what, nozzle!) : [null];
       if (fails !== 'unit') fails = rounds.length ? 'unit' : 'glue';
       if (rounds.length) for (const q of standsAt(arm, place, grasp)) { to.push(...puts(set, place, grasp, q, good, stop)); yield; }
-      for (const a of from) all.push(...this.wholes(grasp, a, rounds, to));
+      for (const a of from) all.push(...wholes(set, grasp, a, rounds, to, this.all[0]?.touch.out[0]));
     }
-    const fits = all.sort((x, y) => x.time - y.time).slice(0, PAIRS).map((w) => this.made(i, stop, w, hangs));
+    const fits = all.sort((x, y) => x.time - y.time).slice(0, PAIRS).map((w) => made(set, { i, what, stop }, w, hangs));
     for (const fit of fits) if (yield* this.goesAll(fit, good, false)) return fit;
     for (const fit of fits.slice(0, SEARCHED)) if (yield* this.goesAll(fit, good, true)) return fit;
     return all.length ? 'way' : fails;
-  }
-
-  /** All that can follow on taking a panel like that, and how long the joints need from one to the next. */
-  private wholes(grasp: Grasp, a: Taken, rounds: readonly (Round | null)[], to: readonly Placed[]): Whole[] {
-    const { arm } = this.set, { joints: fast } = mostOf(arm), first = this.all.at(0)?.touch.out[0] ?? a.q, takes = (p: readonly number[], q: readonly number[]) => Math.max(...p.map((v, k) => Math.abs(v - q[k]) / fast[k]));
-    const near = (poses: Poses, q: readonly number[]) => { const by = unwound(arm, poses, q); return (some: Poses) => some.map((p) => p.map((v, k) => v + by[k])); };
-    const past = rounds.map((r) => { const turn = r && near([...r.poses, ...r.further], a.q), round = r && { ...r, poses: turn!(r.poses), further: turn!(r.further) }; return { round, time: round ? takes(a.q, round.poses[0]) : 0 }; });
-    return past.sort((x, y) => x.time - y.time).slice(0, NEAREST).flatMap(({ round, time }) => to.map((b) => {
-      const q = round?.poses[0] ?? a.q, turn = near([...b.line, ...b.further], q), [there] = turn([b.q]);
-      // From the unit it goes on to the next panel.
-      return { grasp, a, round, b: { q: there, line: turn(b.line), further: turn(b.further) }, time: time + takes(q, there) + takes(there, first) };
-    }));
-  }
-
-  private made(i: number, stop: number, { grasp, a, round, b }: Whole, hangs: Transform): Fit {
-    const { arm, nozzle } = this.set, last = a.lifts.length - 1, past = round && paced(arm, round.poses, [round.from, round.to], PACE.glue);
-    return {
-      i, what: this.called(i), stop, fixed: fixedAs(arm, a.q, hangs), deep: grasp.deep,
-      near: stopAt([a.on.at(-1)!], a.onFurther), touch: stopAt(a.on), has: stopAt(a.lifts), off: stopAt([a.lifts.at(-1)!], a.liftsFurther), before: stopAt([b.line.at(-1)!], b.further), there: stopAt(b.line),
-      ...(round && { glue: { id: nozzle!.id, at: stopAt([round.poses[0]], round.further), leg: past!, laid: (t) => Math.min(Math.max((past!.passed(t) - round.from) / (round.to - round.from), 0), 1) } }),
-      on: paced(arm, back(a.on), [], PACE.on), leaves: paced(arm, a.on, [], PACE.on), lifts: paced(arm, a.lifts, [a.corner], PACE.lifts), lowers: paced(arm, back(a.lifts), [last - a.corner], PACE.lifts), in: paced(arm, back(b.line), [], PACE.in), out: paced(arm, b.line, [], PACE.out),
-    };
   }
 
   /** Whether there is a way to the unit with it, past the nozzle where it has to go there, and one back. */

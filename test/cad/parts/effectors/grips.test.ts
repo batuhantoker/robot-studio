@@ -47,6 +47,12 @@ describe('a gripper drawn as large as its product', () => {
   });
 });
 
+it('has its cups alike on both sides of its middle, so that it holds as well when turned by half', () => {
+  const all = EFFECTOR_LIST.flatMap(({ kind }) => { const cups = made(kind, toolProduct(kind)?.size ?? 0.1).grip?.cups; return cups ? [{ kind, cups }] : []; });
+  expect(all.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['suction', 'vacuum_pad', 'panel_gripper', 'magnet']));
+  for (const { kind, cups } of all) for (const [x, z, r] of cups) expect(cups.some(([a, b, c]) => Math.hypot(a + x, b + z, c - r) < 1e-9), kind).toBe(true);
+});
+
 describe('the pads of the carton clamp', () => {
   it('stand as far apart as they are told, square to the part', () => {
     const e = made('carton_clamp', 0.04);

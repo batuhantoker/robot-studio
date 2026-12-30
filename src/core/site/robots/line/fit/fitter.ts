@@ -11,10 +11,11 @@ import { frameOf, ridesAt } from '../../moves/held';
 import { lost, noWay } from '../../work/why';
 import type { Berth } from '../berth';
 import { Ways } from '../ways';
-import { type Fit, Fits } from './fits';
+import { Fits } from './fits';
 import { type Nozzle, nozzleBy } from './glued';
 import { Handler, OPENS, wordOf } from './handler';
 import { broughtBy, isShared, piecesOf } from './shares';
+import type { Fit } from './whole';
 
 /** It holds a panel in its place until that is fixed, and a wheel until all its nuts are tight (s). */
 const HOLDS = 3, BOLTS = 6;

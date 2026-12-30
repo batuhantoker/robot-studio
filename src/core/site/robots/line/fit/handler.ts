@@ -9,8 +9,9 @@ import type { Leg, Stop } from '../../arm/types';
 import { ridesAt } from '../../moves/held';
 import { AtLine, LOOKS, STUCK } from '../at-line';
 import type { Ways } from '../ways';
-import type { Fit, Fits } from './fits';
+import type { Fits } from './fits';
 import { holdOf } from './stands';
+import type { Fit } from './whole';
 
 /** Its cups take hold of a panel and let go of it in so long (s). */
 const GRIPS = 0.6;
