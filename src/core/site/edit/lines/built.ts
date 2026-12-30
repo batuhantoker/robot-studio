@@ -10,7 +10,7 @@ import { idOf } from '../../products/own/id';
 import { ownFrom } from '../../products/own/read';
 import { stateAs } from '../../products/steps';
 import { LIMITS } from '../../saved';
-import type { Site } from '../../types';
+import type { Item, Site } from '../../types';
 import { changed, differing } from '../change';
 import { handedOut } from './brings';
 import { joined } from './joined';
@@ -32,9 +32,12 @@ export function alongWith(layout: Layout, id: string): Set<string> {
   return new Set([id, ...line, ...brings, ...round]);
 }
 
+/** Whether both are built in the same steps. */
+const isAlike = (one: string, other: string): boolean => productOf(one).steps.join() === productOf(other).steps.join();
+
 /** Something else is built on the line of this thing: whatever is on it at the start is as far on as it was, and what goes on is handed out to the conveyors anew. */
 export function builds(layout: Layout, id: string, what: string): Site {
-  const to = productOf(what), line = alongWith(layout, id), isOther = builtAt(layout, id).steps.join() !== to.steps.join(), site = [...line].reduce((site, one) => {
+  const to = productOf(what), line = alongWith(layout, id), isOther = !isAlike(builtAt(layout, id).id, what), site = [...line].reduce((site, one) => {
     const { set } = layout.items.get(one)!.it, from = productOf(set.product);
     const states = ['first', 'what'].filter((k) => k in set && set[k] !== NONE).map((k) => [k, stateAs(from, String(set[k]), to)] as const);
     return changed(site, one, { set: { ...Object.fromEntries(states), product: to.id } });
@@ -62,6 +65,8 @@ export function reshaped(layout: Layout, id: string, raw: OwnData): Site {
   if (to === was) return site;
   knows({ [to]: data });
   const now: [string, OwnData][] = isPlain ? [] : [[to, data]], all = Object.entries(owns).flatMap((own) => (own[0] === was ? now : [own])), next = withOwns(site, Object.fromEntries(was in owns ? all : [...all, ...now]), to);
-  if (!(was in owns)) return builds(laidOut(next), id, to);
-  return { ...next, items: next.items.map((i) => (i.set.product === was ? { ...i, set: differing(kindOf(i.kind)!, { ...i.set, product: to }) } : i)) };
+  const isIt = (i: Item) => i.id === id || (was in owns && i.set.product === was);
+  if (was in owns && isAlike(was, to)) return { ...next, items: next.items.map((i) => (isIt(i) ? { ...i, set: differing(kindOf(i.kind)!, { ...i.set, product: to }) } : i)) };
+  // A line at a time, each with all that has to do with it.
+  return next.items.filter(isIt).reduce((now, i) => { const all = laidOut(now); return all.items.get(i.id)!.it.set.product === to ? now : builds(all, i.id, to); }, next);
 }

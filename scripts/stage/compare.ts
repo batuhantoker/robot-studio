@@ -2,6 +2,7 @@
 import { advice, best } from '@/app/site/compare/advice';
 import { type Arm, doesOf, toolOf } from '@/app/site/compare/arms';
 import { type Able, type Attempt, type Tried, isAble, withArm } from '@/app/site/compare/tried';
+import { called } from '@/app/site/file/robots';
 import { jobOn, movedTo } from '@/app/site/trial/spot';
 import { warned } from '@/core/cost/robot';
 import { sum } from '@/core/cost/words';
@@ -12,7 +13,6 @@ import { hasJob } from '@/core/site/robots/fields';
 import { hourly } from '@/core/site/run/counts/duration';
 import { coversBy } from '@/core/site/surface/tools';
 import type { Placement, Site } from '@/core/site/types';
-import { called } from './asked/library';
 import type { Stage } from './asked/source';
 import { partsTold } from './told/cost';
 import { percent, table, wrapped } from './told/counts';

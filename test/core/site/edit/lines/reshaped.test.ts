@@ -1,5 +1,6 @@
 /** Another size, name or color for what a line builds: the ready-made one stays as it is, and the stage has one of its own. */
 import { describe, expect, it } from 'vitest';
+import { changed } from '@/core/site/edit/change';
 import { builds, dataOf, reshaped, withOwns } from '@/core/site/edit/lines/built';
 import { layout } from '@/core/site/layout';
 import { productOf } from '@/core/site/products/all';
@@ -41,6 +42,18 @@ describe('a line that builds something of the stage’s own', () => {
     expect([shape(first, 'station-1', SUV), shape(first, 'station-1', { like: 'car', size: [40, 2, 2] }), shape(first, 'station-1', { like: 'bike' })].map((s) => s === first)).toEqual([true, true, true]);
     expect(shape(ALL, 'station-1', { like: 'car' })).toBe(ALL);
   });
+});
+
+it('hands out its pieces anew where it is made of others from now on, on every line that builds it', () => {
+  const mass = 5, tray = { size: [1, 1, 0.1], at: [0, 0, 0], mass } as const, pack = (...pieces: [string, number][]): OwnData =>
+    ({ name: 'Pack', parts: { tray: { ...tray, size: [...tray.size], at: [...tray.at] }, ...Object.fromEntries(pieces.map(([k, y]) => [k, { size: [0.4, 0.4, 0.1], at: [0, y, 0.1], mass }])) } });
+  const works = (n: number) => ({ key: `r${n}`, at: { x: 9, y: 20 * (n - 1) + 2, yaw: 0 }, set: { on: `station-${n}`, from: `hangers-${n}`, tool: 'panel_gripper' } });
+  const base = site(...line(1, 0), ...line(2, 20), item('hangers-1', 9, 5), item('hangers-2', 9, 25)), one = pack(['cell-1', 0.25]), two = pack(['cell-1', 0.25], ['cell-2', -0.25], ['lid', 0]);
+  const was = [1, 2].reduce((s, n) => shape(s, `station-${n}`, one), { ...base, robots: [works(1), works(2)] } as Site), now = shape(changed(was, 'linestart-1', { set: { what: 'cell-1' } }), 'station-1', two);
+  const set = (s: Site, id: string) => { const { product: _, ...rest } = s.items.find((i) => i.id === id)!.set; return rest; };
+  expect([new Set(built(was)), new Set(built(now)), Object.keys(now.products!)]).toEqual([new Set([idOf(one)]), new Set([idOf(two)]), [idOf(two)]]);
+  expect([productOf(idOf(one)).sets, productOf(idOf(two)).sets].map((sets) => Object.keys(sets))).toEqual([['cell-1'], ['left', 'right', 'cell-1', 'cell-2', 'lid']]);
+  expect(['hangers-1', 'hangers-2', 'station-2', 'linestart-1', 'linestart-2'].map((id) => set(now, id))).toEqual([{ brings: 'lid' }, {}, { first: 'tray', colour: 'red' }, { what: 'cell-1' }, {}]);
 });
 
 it('keeps only so many: what nothing builds goes first, the oldest before the others', () => {

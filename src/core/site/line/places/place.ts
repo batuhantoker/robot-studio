@@ -68,7 +68,7 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
     stops: { type: 'choice', label: 'Each one stops', hint: 'Twice where robots can’t get to all of it at once', options: [['1', 'Once'], ['2', 'Twice']], start: '1' },
     apart: APART,
     wait: { type: 'number', label: 'Stands for at least', min: 0, max: 600, step: 5, start: 0, unit: 's' },
-    colour: { type: 'choice', label: 'Paint', hint: 'Where robots paint it', options: [[BY_TURNS, 'All colors by turns'], ...Object.entries(COLOURS).map(([id, { label }]) => [id, label] as const)], start: BY_TURNS },
+    colour: { type: 'choice', label: 'Paint', hint: 'Where robots paint it', when: ({ product }) => productOf(product).steps.includes('painted'), options: [[BY_TURNS, 'All colors by turns'], ...Object.entries(COLOURS).map(([id, { label }]) => [id, label] as const)], start: BY_TURNS },
     first: FIRST,
     length: LENGTH,
     speed: SPEED,

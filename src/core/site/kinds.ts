@@ -49,7 +49,7 @@ function corners(path: Path): Path | undefined {
 }
 
 /** Whether something is of use to an item that is set like this. */
-export const isUsed = (when: When | undefined, set: Settings): boolean => !when || when.slice(1).some((v) => v === set[when[0]]);
+export const isUsed = (when: When | undefined, set: Settings): boolean => !when || (typeof when === 'function' ? when(set) : when.slice(1).some((v) => v === set[when[0]]));
 
 /** An item as its kind reads it. */
 export function made(kind: Pick<Kind, 'fields' | 'path' | 'drawn'>, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {

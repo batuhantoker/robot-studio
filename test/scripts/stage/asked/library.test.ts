@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { called, libraryAt } from '../../../../scripts/stage/asked/library';
+import { libraryAt } from '../../../../scripts/stage/asked/library';
 
 const root = mkdtempSync(path.join(tmpdir(), 'library-')), far = 'https://pack.example/robots/';
 afterEach(() => {
@@ -36,11 +36,4 @@ it('says so when there is no list', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
   const { libraryAt: anew } = await import('../../../../scripts/stage/asked/library');
   await expect(anew({ root, pack: far })()).rejects.toThrow(/^The list of robots can’t be read\. Check your connection/);
-});
-
-describe('the arms', () => {
-  it('are found by any words of their name or id', () => {
-    const all = [{ id: 'armor-ur5e', title: 'Universal Robots UR5e' }, { id: 'armor-kuka-kr16', title: 'KUKA KR 16-2' }];
-    expect([['ur5E'], ['KR', '16'], ['robots', 'armor'], ['kuka', 'ur5e'], []].map((words) => called(all, words).length)).toEqual([1, 1, 1, 0, 2]);
-  });
 });

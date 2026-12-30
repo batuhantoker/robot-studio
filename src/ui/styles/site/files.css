@@ -1,0 +1,15 @@
+/* What a line builds as a file, and what is wrong with a file that can't be opened. */
+.site-files { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.site-files .tb { height: 26px; padding: 0 6px; }
+.site-wrong { grid-column: 1 / -1; margin: 6px 0 8px; padding: 5px 5px 9px 11px; border-radius: 10px; background: #fdeced; color: #96101d; font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.site-wrong[hidden] { display: none; }
+.site-wrong > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.site-wrong p { margin: 4px 6px 0 0; }
+.site-wrong .icon-btn { flex: none; width: 24px; height: 24px; color: inherit; }
+.site-wrong .icon-btn .ico { width: 14px; height: 14px; }
+
+@media (max-width: 760px), (max-height: 500px) {
+  .site-files .tb { height: 34px; }
+  .site-wrong { font-size: 12.5px; }
+  .site-wrong .icon-btn { width: 36px; height: 34px; }
+}

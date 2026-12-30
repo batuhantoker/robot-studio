@@ -5,6 +5,8 @@ import path from 'node:path';
 import { best } from '@/app/site/compare/advice';
 import { type Arm, armsIn } from '@/app/site/compare/arms';
 import { type Tried, tried } from '@/app/site/compare/tried';
+import { productFile } from '@/app/site/file/product';
+import { called } from '@/app/site/file/robots';
 import { MARK, packed } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
 import { betterOn } from '@/app/site/trial/line';
@@ -14,14 +16,14 @@ import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
 import { isWhole, products } from '@/core/site/products/all';
 import { type Asked, USAGE, readArgs } from './asked/args';
-import { type Library, type Place, called, libraryAt } from './asked/library';
+import { type Library, type Place, libraryAt } from './asked/library';
 import { type Stage, stageFor } from './asked/source';
 import { attempts, compareTold, withBest, written } from './compare';
 import { placed } from './places';
 import { SIDE, besides, sideBySide } from './side';
 import { compared, told } from './told/counts';
 import { armsTold, kindsTold } from './told/lists';
-import { ownLike, productsTold } from './told/products';
+import { productsTold } from './told/products';
 import { Wrong } from './wrong';
 
 /** Where `npm run dev` shows the studio. */
@@ -93,9 +95,9 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
     const no = words.filter((w) => !isWhole(w)), [one] = words;
     if (no.length) throw new Wrong([`There is no product called ${listed(no.map((w) => `“${w}”`), 'or')}. There are ${listed(products().map((p) => p.id))}.`]);
     if (!one) return productsTold();
-    if (!save) return words.map((w) => textOf(ownLike(w))).join('\n').trimEnd();
-    await put(save, textOf(ownLike(one)), 'wx');
-    return isIn(save, ownLike(one).name!);
+    if (!save) return words.map((w) => textOf(productFile(w))).join('\n').trimEnd();
+    await put(save, textOf(productFile(one)), 'wx');
+    return isIn(save, productFile(one).name!);
   }
   if (!words.length) throw new Wrong([USAGE]);
 

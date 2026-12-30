@@ -1,6 +1,7 @@
 /** When a body can be painted, how far its paint has come, and when it has its colour. */
 import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
+import { isUsed, kindOf } from '@/core/site/kinds';
 import { craftOf } from '@/core/site/line/crafts/all';
 import { sprayed } from '@/core/site/line/crafts/paint';
 import { knows, productOf } from '@/core/site/products/all';
@@ -70,5 +71,7 @@ describe('painting a body', () => {
     expect([wants(crate, ids[0], 'base', 'lid'), wants(crate, ids[0], 'base', 'lid', 'welded'), wants(crate, ids[0], 'base', 'lid', 'welded', 'painted-red'), wants(box, ids[1], 'base', 'lid')]).toEqual([false, true, false, false]);
     expect([crate.none, box.none, crate.lacks({ ...car('floor'), done: ['base', 'lid'] }, [])]).toEqual([undefined, 'Boxes get no paint', 'Crates aren’t welded yet']);
     expect([craftOf(productOf(ids[1]), 'weld').none, craftOf(CAR, 'weld').none]).toEqual(['Boxes have nothing to weld', undefined]);
+    // Nor is there a color to choose for it.
+    expect(['car', ...ids].map((product) => isUsed(kindOf('station')!.fields.colour.when, { product }))).toEqual([true, true, false]);
   });
 });

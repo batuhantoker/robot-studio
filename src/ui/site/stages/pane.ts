@@ -1,11 +1,12 @@
 /** The user's stages: a new one, theirs to open, copy and delete, and ready-made ones to start from. */
 import { addSite, freshSite, isWaiting, onSitesElsewhere } from '../../../app/site/storage';
 import type { Site } from '../../../core/site/types';
-import { CHECK, COPY, TRASH } from '../../builder/parts/icons';
+import { CHECK, COPY, SAVE, TRASH } from '../../builder/parts/icons';
 import { h, replace } from '../../dom/h';
 import { icon } from '../../widgets/icons';
 import { type Ready, readyCard } from '../add/ready';
 import type { Desk } from '../desk';
+import { saveStage, stageOpener } from '../files/stage';
 import { group } from '../group';
 import { drawn } from '../icons';
 import { deleting } from './deleting';
@@ -35,6 +36,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
       h('b', {}, h('button.site-open', { title: open ? `${name} is open` : `Open ${name}`, 'aria-current': open && 'true', onclick: go }, name)),
       h('small', {}, `${isWaiting(s.id) ? 'Not saved, ' : ''}${contentOf(s)}`),
       h('span.row', {},
+        h('button.icon-btn', { title: 'Save as a file', 'aria-label': `Save ${name} as a file`, onclick: single(() => saveStage(desk, s)) }, icon(SAVE)),
         h('button.icon-btn', { title: 'Make a copy', 'aria-label': `Copy ${name}`, onclick: single(() => copy(s)) }, icon(COPY)),
         h('button.icon-btn', { title: 'Delete', 'aria-label': `Delete ${name}`, onclick: single(() => bin.drop(s)) }, icon(TRASH))));
   };
@@ -55,7 +57,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
     show(freshSite(freeName(freshSite().name, store.state.site)));
     close(!e.detail);
   };
-  const bin = deleting(desk, () => yours(store.state.site), show, fill);
+  const bin = deleting(desk, () => yours(store.state.site), show, fill), files = stageOpener(desk, () => close(false));
 
   const fresh = h('button.tb.primary', { title: 'An empty stage for the robots that are here', onclick: begin }, '+ New stage');
   const mine = group('Yours', list), others = group('Ready-made', h('div.site-ready', {}, ...ready.map((r) => readyCard(r, close))));
@@ -65,7 +67,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
 
   const el = h('div.site-stages', { hidden: true, role: 'group', 'aria-label': 'Your stages' },
     h('div.site-asks', {}, h('b', {}, 'Stages'), h('button.tb', { title: 'Back to the open one  ( Esc )', onclick: (e: MouseEvent) => close(!e.detail) }, 'Done')),
-    h('div.site-scroll', {}, h('div.row', {}, fresh), mine, others));
+    h('div.site-scroll', {}, h('div.row', {}, fresh, ...files.els), files.told, mine, others));
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close(true);
     // Held down, it would go through one stage after the other.
@@ -84,6 +86,7 @@ export function stagesPane(desk: Desk, close: (byKey: boolean) => void, ready: r
   return {
     el,
     show(byKey) {
+      files.clear();
       fill();
       if (byKey) (list.querySelector<HTMLElement>('.on button') ?? fresh).focus();
     },

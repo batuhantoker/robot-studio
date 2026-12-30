@@ -4,6 +4,7 @@ const svg = (body: string) =>
 
 export const SHARE = svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>');
 export const COPY = svg('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5a2 2 0 0 0-2-1h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 1 2"/>');
+export const SAVE = svg('<path d="M12 4v10.5M7.8 10.4l4.2 4.2 4.2-4.2M5 19.5h14"/>');
 export const TRASH = svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>');
 export const CHECK = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>');
 export const TURN = svg('<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4.5 4.5v4h4"/>');

@@ -32,6 +32,9 @@ export function openStage(desk: Desk, next: Site): void {
   if (gone) desk.note(gone);
 }
 
+/** One that is written down, with its robots at work from the start. */
+export const startStage = (desk: Desk, next: Site): void => change(desk, () => desk.start(next), () => desk.seeWork());
+
 /** The name, or with a number behind it when another one has it. */
 export function freeName(name: string, open: Site): string {
   const taken = yours(open).filter((s) => !justLooked(s)).map((s) => s.name);

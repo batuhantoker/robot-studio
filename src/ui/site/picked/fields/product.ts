@@ -11,6 +11,7 @@ import { across } from '../../../../core/site/products/own/read';
 import type { Product } from '../../../../core/site/products/product';
 import type { Site } from '../../../../core/site/types';
 import { h } from '../../../dom/h';
+import { productFiles } from '../../files/product';
 import { wordBox } from '../../word';
 import { limits, shown, stepped } from '../numbers';
 import { numberBox } from './box';
@@ -28,7 +29,8 @@ export function offered({ products: owns = {} }: Site): Options {
   return all.map((p, i) => [p.id, all.findIndex((o) => o.label === p.label) < i ? `${p.label}, ${across(sizeOf(p))}` : p.label]);
 }
 
-export function productRow(f: ChoiceField, { id, set, sets, pulls, desk: { site } }: Subject): Row {
+export function productRow(f: ChoiceField, { id, set, sets, pulls, desk }: Subject): Row {
+  const { site } = desk, files = productFiles(desk, id, () => ({ id: now.id, own: site.plant.layout.site.products?.[now.id] }));
   let options = '', now: Product = productOf(undefined), size: Vec3 = sizeOf(now), sides: NumberField[] = [];
   /** The whole of its line with that changed. */
   const by = (change: (data: OwnData) => OwnData) => (from: Layout): Site => reshaped(from, id, change(dataOf(from.site, String(from.items.get(id)!.it.set.product))));
@@ -48,7 +50,9 @@ export function productRow(f: ChoiceField, { id, set, sets, pulls, desk: { site 
     el: h('div.site-rows', {},
       rowOf(f, list.el),
       rowOf({ label: 'Its size', hint: 'How long, wide and high it is' }, h('div.site-size', { role: 'group', 'aria-label': 'Its size' }, ...boxes.map((b) => b.el))),
-      rowOf({ label: 'Its name', hint: 'What it is called on this stage' }, word.el)),
+      rowOf({ label: 'Its name', hint: 'What it is called on this stage' }, word.el),
+      rowOf({ label: 'As a file', hint: 'To change all of it as text, or to build something of your own' }, h('div.site-files', {}, ...files.els)),
+      files.told),
     update(v) {
       const { site: its } = site.plant.layout, all = offered(its), text = JSON.stringify(all), was = now;
       now = productOf(v);

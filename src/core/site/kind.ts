@@ -7,8 +7,8 @@ import type { Path, Pose, Settings, Spot } from './types';
 
 export type GroupId = 'belts' | 'machines' | 'people' | 'storage' | 'building';
 
-/** While a choice of the item is one of these. */
-export type When = readonly [field: string, ...values: string[]];
+/** While a choice of the item is one of these, or while this is true of what it is set to. */
+export type When = readonly [field: string, ...values: string[]] | ((set: Settings) => boolean);
 
 interface Labelled {
   label: string;
