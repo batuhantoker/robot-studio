@@ -23,6 +23,9 @@ const plain = new WeakSet<THREE.Material>();
 export const plainly = <T extends THREE.MeshStandardMaterial>(m: T): T => (plain.add(m), m);
 export const isPlain = (m: THREE.Material): boolean => plain.has(m);
 
+/** So much darker, or lighter from 1 on. */
+export const shaded = (color: string, by: number): string => `#${new THREE.Color(color).multiplyScalar(by).getHexString()}`;
+
 export const paint = (color: string, roughness = 0.55, metalness = 0): THREE.MeshStandardMaterial =>
   once(`${color} ${roughness} ${metalness}`, () => plainly(new THREE.MeshStandardMaterial({ color, roughness, metalness })));
 

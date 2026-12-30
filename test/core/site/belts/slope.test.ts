@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { resting } from '@/core/site/belts/parts/incline';
 import { RAILS, clearOf, slope, wayOf } from '@/core/site/belts/slope';
-import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
+import { type Good, type GoodId, lengthAlong } from '@/core/site/goods';
 import { made } from '@/core/site/kinds';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { chain, item, portsOf, site } from '../../../support/site/made';

@@ -1,18 +1,18 @@
 /** Which goods come to each thing, and machines that get what they can't work on. */
 import { bringsOf, few, plural, supplied } from '../edit/landing/machine';
-import { GOODS, type GoodId } from '../goods';
+import type { GoodId } from '../goods';
 import { kindOf, made } from '../kinds';
 import { type Layout, type Placed, end } from '../layout';
+import { isLoose, isOne } from '../loose/all';
+import { isTaken } from '../loose/taken';
 import type { Problem } from './problem';
 
-const isGood = (what: string | null): what is GoodId => !!what && what in GOODS;
-
 /** What starts on it. */
-const starts = (p: Placed): GoodId[] => [...new Set([bringsOf(p), ...(p.kind.stock?.(p.it) ?? []).map((g) => g.what)])].filter(isGood);
+const starts = (p: Placed): GoodId[] => [...new Set([bringsOf(p), ...(p.kind.stock?.(p.it) ?? []).map((g) => g.what)])].filter((what) => what !== null).filter(isLoose);
 
 /** Whether goods like this can leave by a port: a split that sends one kind aside keeps the two ways apart. */
 function leavesBy({ it: { set: { sends } } }: Placed, port: string, what: GoodId): boolean {
-  return typeof sends !== 'string' || !isGood(sends) || (sends === what) === (port === 'side');
+  return typeof sends !== 'string' || !isLoose(sends) || isOne(what, sends) === (port === 'side');
 }
 
 /** What is refused by each thing that only takes certain goods: what a conveyor brings, and by hand what there is if none of it will do. */
@@ -28,13 +28,13 @@ export function refused(layout: Layout): Map<string, GoodId[]> {
     for (const port of p.ports) {
       const to = port.way === 'out' && leavesBy(p, port.id, what) ? items.get(next.get(end(id, port.id))?.item ?? '') : undefined;
       if (!to) continue;
-      if (to.kind.takes && !to.kind.takes.includes(what)) note(to.item.id, what);
+      if (!isTaken(to.kind, what)) note(to.item.id, what);
       else queue.push({ id: to.item.id, what });
     }
     for (const { it: { set } } of people) {
       const to = items.get(String(set.at === id ? set.to : set.from === id ? set.at || set.to : ''));
       if (!to || to.item.id === id) continue;
-      const fits = !to.kind.takes || to.kind.takes.includes(what);
+      const fits = isTaken(to.kind, what);
       offered.set(to.item.id, [...(offered.get(to.item.id) ?? []), { what, fits }]);
       if (fits) queue.push({ id: to.item.id, what });
     }
@@ -45,10 +45,10 @@ export function refused(layout: Layout): Map<string, GoodId[]> {
 
 export function goods(layout: Layout): Problem[] {
   return [...refused(layout)].map(([id, all]) => {
-    const takes = layout.items.get(id)!.kind.takes!, { site } = supplied(layout, layout.site, id, takes, true), fed = site.items.find((i, n) => i !== layout.site.items[n]);
+    const { kind } = layout.items.get(id)!, { site } = supplied(layout, layout.site, id, kind, true), fed = site.items.find((i, n) => i !== layout.site.items[n]);
     const brings = fed && String(made(kindOf(fed.kind)!, fed).set.what);
     return {
-      id: `goods:${id}`, level: 'care', words: [{ id }, ` takes ${few.format(takes.map(plural))}, but ${few.format(all.map(plural))} come.`],
+      id: `goods:${id}`, level: 'care', words: [{ id }, ` takes ${few.format(kind.takes!.map(plural))}, but ${few.format(all.map(plural))} come.`],
       ...(brings && { label: `Bring ${plural(brings as GoodId)}`, tries: [() => site] }),
     };
   });

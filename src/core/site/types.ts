@@ -1,4 +1,5 @@
 /** A place to work in: what stands where on the stage's floor. Plain data in metres and radians, z up. */
+import type { OwnGoods } from './loose/data';
 import type { Owns } from './products/own/data';
 
 /** On the floor, as a robot's base has it. */
@@ -54,4 +55,6 @@ export interface Site {
   robots?: readonly Placement[];
   /** What its lines can build beside the ready-made ones. */
   products?: Owns;
+  /** What lies loose on it beside the goods that come with the studio. */
+  goods?: OwnGoods;
 }

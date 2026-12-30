@@ -1,5 +1,5 @@
 /** What a product rides on from one end of the line to the other: a frame of two runners with four posts, which stays under it. */
-import type { GoodKind } from '../goods';
+import type { GoodKind } from '../loose/ready';
 import type { Product } from './product';
 import { boxOf, massOf } from './steps';
 

@@ -1,7 +1,9 @@
 /** How a machine runs that someone loads through its door: the door, the part in it, and a program that can be stopped and gone on with. */
 import { turned } from '../../frames';
-import type { Good, GoodId } from '../../goods';
+import type { Good } from '../../goods';
 import type { Made } from '../../kind';
+import { isAs } from '../../loose/all';
+import type { LooseId } from '../../loose/ready';
 import type { Behaviour, Order, Say } from '../../run/behaviour';
 import type { Pose, Settings } from '../../types';
 import { type Program, left, onward } from './program';
@@ -25,7 +27,7 @@ export interface Tended {
 }
 
 export interface Work<S extends Settings> {
-  takes: GoodId;
+  takes: LooseId;
   /** For the user: "Milling", "a metal block". */
   doing: string;
   wants: string;
@@ -111,7 +113,7 @@ export function tended<S extends Settings & { auto: boolean }>(work: Work<S>): B
     },
     lay(now, good, at) {
       const { it, m } = now;
-      if (m.at !== 'open' || now.goods().length || good.what !== work.takes || stateOf(good) !== 'raw') return null;
+      if (m.at !== 'open' || now.goods().length || !isAs(good.what, work.takes) || stateOf(good) !== 'raw') return null;
       const pose = work.part(it, m), off = turned(at.yaw - pose.yaw);
       return { ...pose, yaw: work.lies && Math.abs(off) > Math.PI / 2 ? turned(pose.yaw + Math.PI) : pose.yaw };
     },

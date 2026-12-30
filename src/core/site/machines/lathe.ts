@@ -1,6 +1,7 @@
 /** A small slant-bed turning centre: someone sets a round bar in its chuck, it shuts its door and turns it. */
 import { upon } from '../frames';
 import type { Kind, Made, Solid } from '../kind';
+import { isAs } from '../loose/all';
 import { PANEL } from './cnc/front';
 import { type Program, during, left, reached, timed } from './cnc/program';
 import { IDLE, RETREAT, type Tended, tended } from './cnc/tended';
@@ -112,6 +113,6 @@ export const lathe: Kind<LatheSet, Tended> = {
   solids,
   stands: () => [{ x: LATHE.front + 0.4, y: (LATHE.opening[0] + LATHE.opening[1]) / 2, yaw: Math.PI }],
   takes: ['bar'],
-  nests: (_, good) => (good.what === 'bar' ? [HELD] : []),
+  nests: (_, good) => (isAs(good.what, 'bar') ? [HELD] : []),
   runs: tended<LatheSet>({ takes: 'bar', doing: 'Turning', wants: 'a round bar', mark: 'turned', program: programOf, slides: () => LATHE.door.slides, part: () => HELD }),
 };

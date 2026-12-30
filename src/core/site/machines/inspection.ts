@@ -6,8 +6,9 @@ import { type StripMemory, hanging } from '../belts/parts/strips';
 import { upon } from '../frames';
 import type { Good } from '../goods';
 import type { ChoiceField, Kind, Made, NumberField, Solid } from '../kind';
+import { capital } from '../products/words';
 import type { Now } from '../run/behaviour';
-import { type Lies, nameOf, refused, roomTo } from './inline/entry';
+import { type Lies, aGood, refused, roomTo } from './inline/entry';
 import { carry, halfOf, riding } from './inline/row';
 import { fill } from './inspection/box';
 import { type Line, lineOver } from './inspection/look';
@@ -51,7 +52,7 @@ const side: ChoiceField = { type: 'choice', label: 'Side', hint: 'Where a line f
 
 export const handOf = (side: string): 1 | -1 => (side === 'right' ? -1 : 1);
 const lane = ({ set: { height } }: Made<InspectionSet>): Way => straight(LONG, height);
-const why = ({ set: { width } }: Made<InspectionSet>) => (good: Good, lies: Lies): string => (over(good, lies, roomy(width)) > 0 ? `A ${nameOf(good)} hangs too far over the edge` : '');
+const why = ({ set: { width } }: Made<InspectionSet>) => (good: Good, lies: Lies): string => (over(good, lies, roomy(width)) > 0 ? `${capital(aGood(good))} hangs too far over the edge` : '');
 
 /** Bad ones go out by the side where a line is joined there, else the other way into the box. */
 function outOf({ id, it: { set }, around }: Now<InspectionSet, InspectionMemory>): Out {

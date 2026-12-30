@@ -1,8 +1,9 @@
 /** What holds for every storage thing: whoever works there reaches the goods, and those lie clear of it and of each other. */
 import { describe, expect, it } from 'vitest';
 import { into } from '@/core/site/frames';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
 import type { Field, Kind } from '@/core/site/kind';
+import { GOODS } from '@/core/site/loose/ready';
 import { boxOf } from '@/core/site/run/lay';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';

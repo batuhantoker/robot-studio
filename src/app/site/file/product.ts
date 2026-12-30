@@ -1,6 +1,6 @@
 /** What a line builds as a file of its own: written out in full to start from, and read back. */
 import { isAlike } from '../../../core/site/edit/lines/built';
-import { builtIn } from '../../../core/site/file/products';
+import { builtIn, isAny } from '../../../core/site/file/owns';
 import { isObject } from '../../../core/site/file/words';
 import { type SiteFile, fileOf } from '../../../core/site/file/write';
 import { productOf } from '../../../core/site/products/all';
@@ -31,6 +31,6 @@ export function productIn(text: string, name: string): Read<OwnData> {
   const { products, builds = isObject(products) ? Object.keys(products)[0] : undefined } = file;
   if (builds === undefined) return no(`It says nothing of what a line builds. That is written down as ${HOW}.`);
   const built = builtIn(products, wrong), id = built.idFor(builds);
-  if (!id && !wrong.length) wrong.push(`builds ${built.names}, not “${builds}”.`);
+  if (!id && !wrong.length) wrong.push(`builds ${isAny(built)}, not “${builds}”.`);
   return id && !wrong.length ? { it: built.owns[id] ?? { like: id } } : no(...wrong);
 }

@@ -1,6 +1,6 @@
 /** The mill's table with its slots, the saddle under it, and the vice bolted to it. The middle of the table's top is the origin. */
 import type * as THREE from 'three';
-import { GOODS } from '../../../../core/site/goods';
+import { GOODS } from '../../../../core/site/loose/ready';
 import { type MillSize, VICE } from '../../../../core/site/machines/mill/size';
 import { PAINT, paint } from '../../paints';
 import { bar, drum } from '../../shapes';

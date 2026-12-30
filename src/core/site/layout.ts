@@ -2,6 +2,7 @@
 import { into, out, turned } from './frames';
 import type { Kind, Made, Port, Solid } from './kind';
 import { kindOf, made } from './kinds';
+import { knowsGoods } from './loose/all';
 import { knows } from './products/all';
 import { overlap } from './solids';
 import type { Item, Site } from './types';
@@ -72,6 +73,7 @@ function openedBy({ item, kind, it, ports }: Placed, { next, from }: Pick<Layout
 /** An item of a kind that isn't known here is left out. They are kept by id, so that the order a site has them in makes no difference. */
 export function layout(site: Site): Layout {
   knows(site.products);
+  knowsGoods(site.goods);
   const items = new Map<string, Placed>();
   for (const item of [...site.items].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const kind = kindOf(item.kind);

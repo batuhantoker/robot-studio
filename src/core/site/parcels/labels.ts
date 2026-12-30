@@ -1,6 +1,7 @@
 /** Where parcels go: a letter on the label of each, for the exit of a sorter that it leaves by. */
 import type { Good, Like } from '../goods';
 import { type Layout, end } from '../layout';
+import { looseOf } from '../loose/all';
 import { sized } from './sizes';
 
 export const LETTERS: readonly string[] = [...'ABCDEFGHIJKL'];
@@ -21,8 +22,9 @@ export function destinations(layout: Layout): readonly string[] {
 
 /** A new good as it comes: how large a parcel is and where it goes is left to chance, unless it is told. */
 export function posted(good: Good, layout: Layout, chance: () => number, like: Like = {}): Good {
-  if (good.what !== 'parcel') return good;
-  if (!like.size) sized(good, chance());
+  const its = looseOf(good.what);
+  if (its?.like !== 'parcel') return good;
+  if (its.varies && !like.size) sized(good, chance());
   const all = destinations(layout);
   return Object.assign(good, { to: all[Math.floor(chance() * all.length)] }, like);
 }

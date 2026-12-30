@@ -1,8 +1,10 @@
 /** Shelving: bins on boards and goods on those at hand height; or lanes that goods slide forward in. */
 import { rng } from '../../math/random/rng';
 import { endsOf, into, upon } from '../frames';
-import { GOODS, type Good, type GoodId, type LooseId } from '../goods';
+import { type Good, type GoodId, typeOf } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
+import { goodsField } from '../loose/field';
+import { isNarrow } from '../loose/taken';
 import { boxRound } from '../people/hands/lean';
 import type { Now } from '../run/behaviour';
 import { layFlat } from '../run/lay';
@@ -17,8 +19,8 @@ export interface ShelfSet extends Record<string, number | string> {
   depth: number;
   levels: number;
   /** What is on the boards, and what is in the lanes. */
-  load: LooseId | 'none';
-  boxes: LooseId | 'none';
+  load: GoodId;
+  boxes: GoodId;
   filled: number;
   look: number;
 }
@@ -65,7 +67,7 @@ function stock(it: Made<ShelfSet>): { what: GoodId; at: Pose }[] {
   const { set } = it, next = rng(523 * set.look), share = set.filled / 100, what = isFlow(set) ? set.boxes : set.load;
   if (what === 'none') return [];
   if (isFlow(set)) return filledLanes(lanesOf(set.bays), what, share, next);
-  const places = onBoards(it, GOODS[what]), some = Math.min(share, MOST / places.length);
+  const places = onBoards(it, typeOf(what)), some = Math.min(share, MOST / places.length);
   return places.filter(() => next() < some).slice(0, MOST).map((at) => ({ what, at }));
 }
 
@@ -84,8 +86,8 @@ export const shelf: Kind<ShelfSet, Count> = {
     bays: { type: 'number', label: 'Bays', min: 1, max: 6, step: 1, start: 2, unit: '' },
     levels: { type: 'number', label: 'Levels', min: 3, max: 7, step: 1, start: 5, unit: '', when: ['type', 'boards'] },
     depth: { type: 'number', label: 'Depth', min: 0.3, max: 0.8, step: 0.05, start: 0.5, unit: 'm', when: ['type', 'boards'] },
-    load: { type: 'choice', label: 'Loaded with', hint: 'At hand height, bins on the other shelves', options: [['box', 'Small boxes'], ['blank', 'Metal blocks'], ['bar', 'Round bars'], ['none', 'Nothing']], start: 'box', when: ['type', 'boards'] },
-    boxes: { type: 'choice', label: 'Loaded with', hint: 'Put in at the back, taken at the front', options: [['carton', 'Cartons'], ['tote', 'Totes'], ['none', 'Nothing']], start: 'carton', when: ['type', 'flow'] },
+    load: goodsField('load', { label: 'Loaded with', hint: 'At hand height, bins on the other shelves', options: [['box', 'Small boxes'], ['blank', 'Metal blocks'], ['bar', 'Round bars'], ['none', 'Nothing']], start: 'box', when: ['type', 'boards'] }),
+    boxes: goodsField('boxes', { label: 'Loaded with', hint: 'Put in at the back, taken at the front', options: [['carton', 'Cartons'], ['tote', 'Totes'], ['none', 'Nothing']], start: 'carton', when: ['type', 'flow'] }, ({ size }) => !isNarrow(size)),
     filled: { type: 'number', label: 'Filled', min: 0, max: 100, step: 5, start: 80, unit: '%' },
     look: { type: 'number', label: 'Looks', min: 1, max: 8, step: 1, start: 1, unit: '' },
   },

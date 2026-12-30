@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { GOODS, type LooseId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/loose/ready';
 import { cut } from '@/core/site/machines/inspection/look';
+import { ownGood } from '../../../../support/site/made';
 
 const lies = (side = 0, turn = 0) => ({ side, turn }), good = (what: LooseId) => ({ what, size: [...GOODS[what].size] as [number, number, number] });
 
@@ -22,4 +23,7 @@ it('misses what is not under it', () => {
   const [from, to] = cut(good('bar'), lies(0.1), 0.02)!;
   expect(Math.hypot(0.02, (to - from) / 2)).toBeCloseTo(0.027, 9);
   expect((from + to) / 2).toBeCloseTo(0.1, 9);
+  // A pail of the stage's own is as round.
+  const [right, left] = cut({ what: ownGood({ like: 'bar', name: 'Pail', size: [0.3, 0.3, 0.2] }), size: [0.3, 0.3, 0.2] }, lies(), 0.12)!;
+  expect([right, left].map((v) => +v.toFixed(9))).toEqual([-0.09, 0.09]);
 });

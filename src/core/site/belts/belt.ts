@@ -1,7 +1,7 @@
 /** A straight belt conveyor, and what the other conveyors have in common with it. */
 import { endsOf, upon } from '../frames';
-import { GOODS } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
+import { GOODS } from '../loose/ready';
 import type { Say } from '../run/behaviour';
 import type { Settings } from '../types';
 import { type Ride, type Way, join, keep, layOn, ride, room, settle, straight } from './parts/ride';

@@ -1,5 +1,5 @@
 /** What is still left of a block over the finished part while the mill cuts it: a skin that sinks where a tool has been. */
-import { GOODS } from '../../../../core/site/goods';
+import { GOODS } from '../../../../core/site/loose/ready';
 import type { Program } from '../../../../core/site/machines/cnc/program';
 import { PART, TOOLS } from '../../../../core/site/machines/mill/milling';
 import { CUT, RAW } from '../../goods/metal';

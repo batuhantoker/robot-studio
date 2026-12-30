@@ -1,8 +1,10 @@
 /** What people do: at which machine or bench they work, where they take things from and where they bring them. */
 import { out } from '../../frames';
-import { GOODS, type GoodId } from '../../goods';
+import type { GoodId } from '../../goods';
 import type { Kind, Solid } from '../../kind';
 import { type Layout, type Placed, onFoot } from '../../layout';
+import { isLoose } from '../../loose/all';
+import { isTaken } from '../../loose/taken';
 import { PERSON } from '../../people/person';
 import { Plant } from '../../run/plant';
 import type { Item, Settings, Spot } from '../../types';
@@ -33,17 +35,15 @@ function choices(layout: Layout, kind: Kind, stop: Stop): Placed[] {
   return field?.type === 'item' ? [...layout.items.values()].filter((p) => field.takes(p.kind) && p.kind.group !== 'people') : [];
 }
 
-const isGood = (what: string | null | undefined): what is GoodId => !!what && what in GOODS;
-
 /** What can be taken from it: what lies there from the start, or comes to the end of its line. */
 function gives(layout: Layout, p: Placed): GoodId[] {
   const comes = p.ports.length ? upTo(layout, p.item.id).map(bringsOf) : (p.kind.stock?.(p.it) ?? []).map((g) => g.what);
-  return [...new Set(comes)].filter(isGood);
+  return [...new Set(comes)].filter((what) => what !== null).filter(isLoose);
 }
 
 /** Whether a good like this one can be set down on it as it is when the site starts. */
 function takesIn({ item, kind }: Placed, what: GoodId): boolean {
-  if (kind.takes && !kind.takes.includes(what)) return false;
+  if (!isTaken(kind, what)) return false;
   const plant = new Plant({ id: item.id, name: '', items: [item] }), good = plant.make(what, item.id, { x: 1e3, y: 0, z: 0, yaw: 0 });
   plant.move(good, null);
   return plant.places(good, item.id).length > 0;
@@ -81,7 +81,7 @@ function stopAt(layout: Layout, all: readonly Placed[], stop: 'from' | 'to', wor
 function tends(layout: Layout, kind: Kind, machine: Placed, work: Spot, had: Settings): Settings {
   if (machine.ports.length) return {};
   const { takes } = machine.kind, others = (stop: Stop) => choices(layout, kind, stop).filter((p) => p !== machine);
-  const from = had.from || stopAt(layout, others('from'), 'from', work, (p) => !!p.ports.length || gives(layout, p).some((g) => !takes || takes.includes(g)));
+  const from = had.from || stopAt(layout, others('from'), 'from', work, (p) => !!p.ports.length || gives(layout, p).some((g) => isTaken(machine.kind, g)));
   const source = typeof from === 'string' ? layout.items.get(from) : undefined, line = source?.ports.length ? joined(layout, [source.item.id]) : new Set([source?.item.id]);
   const what = takes?.[0] ?? (source && gives(layout, source)[0]);
   const to = had.to || stopAt(layout, others('to').filter((p) => !line.has(p.item.id)), 'to', work, (p) => !what || takesIn(p, what));

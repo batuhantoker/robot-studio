@@ -1,6 +1,6 @@
 /** What a line builds: the parts it is made of, the order they go on in, and where it is welded, painted and glued. All in its own frame: x forward, y left, z up, 0 at its underside. */
 import type { Vec3 } from '../../math/linear/vec';
-import type { GoodKind } from '../goods';
+import type { GoodKind } from '../loose/ready';
 import type { ColourId } from './colours';
 import type { Body } from './made/body';
 import type { ProductData } from './made/data';

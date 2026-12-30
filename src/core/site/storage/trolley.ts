@@ -1,14 +1,15 @@
 /** A cart with trays that goods lie on. */
 import { rng } from '../../math/random/rng';
 import { upon } from '../frames';
-import { GOODS, type Good, type LooseId } from '../goods';
+import { type Good, type GoodId, typeOf } from '../goods';
 import type { Kind, Solid } from '../kind';
+import { goodsField } from '../loose/field';
 import type { Pose } from '../types';
 import { rowsOn } from './parts/rows';
 
 export interface TrolleySet extends Record<string, number | string> {
   trays: number;
-  load: LooseId | 'none';
+  load: GoodId;
   look: number;
 }
 
@@ -32,7 +33,7 @@ export const trolley: Kind<TrolleySet> = {
   hint: 'A cart with trays',
   fields: {
     trays: { type: 'number', label: 'Trays', min: 2, max: 3, step: 1, start: 2, unit: '' },
-    load: { type: 'choice', label: 'Loaded with', options: [['blank', 'Metal blocks'], ['bar', 'Round bars'], ['box', 'Small boxes'], ['none', 'Nothing']], start: 'blank' },
+    load: goodsField('load', { label: 'Loaded with', options: [['blank', 'Metal blocks'], ['bar', 'Round bars'], ['box', 'Small boxes'], ['none', 'Nothing']], start: 'blank' }),
     look: { type: 'number', label: 'Looks', min: 1, max: 8, step: 1, start: 1, unit: '' },
   },
   solids({ set: { trays } }) {
@@ -48,6 +49,6 @@ export const trolley: Kind<TrolleySet> = {
   // On the top tray, from the front; the others are free for what is done.
   stock({ set }) {
     const { load } = set;
-    return load === 'none' ? [] : places(set, GOODS[load]).filter((p) => p.z > TROLLEY.top - 0.01).reverse().slice(0, MOST).map((at) => ({ what: load, at }));
+    return load === 'none' ? [] : places(set, typeOf(load)).filter((p) => p.z > TROLLEY.top - 0.01).reverse().slice(0, MOST).map((at) => ({ what: load, at }));
   },
 };

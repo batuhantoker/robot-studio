@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { rng } from '@/core/math/random/rng';
 import { GAP } from '@/core/site/belts/parts/ride';
 import { type RollersMemory, rollersOf } from '@/core/site/belts/rollers';
-import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
+import { type Good, type GoodId, lengthAlong } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
-import { rng } from '@/core/math/random/rng';
 import type { Settings } from '@/core/site/types';
 import { chain, item, site } from '../../../support/site/made';
 

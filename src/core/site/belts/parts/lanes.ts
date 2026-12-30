@@ -1,6 +1,7 @@
 /** Goods on two lanes that meet: they go one after the other, and none goes where one before it stands or still has to pass. */
 import { into } from '../../frames';
-import { GOODS, type Good, lengthAlong } from '../../goods';
+import { type Good, lengthAlong } from '../../goods';
+import { GOODS } from '../../loose/ready';
 import type { Now } from '../../run/behaviour';
 import { boxOf } from '../../run/lay';
 import { overlap } from '../../solids';

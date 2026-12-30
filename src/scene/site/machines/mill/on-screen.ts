@@ -1,6 +1,6 @@
 /** The mill's part on its screen, from above, as someone in front of the machine sees it. */
+import { GOODS } from '../../../../core/site/loose/ready';
 import type { Program } from '../../../../core/site/machines/cnc/program';
-import { GOODS } from '../../../../core/site/goods';
 import type { Shown } from '../cnc/plot';
 
 const [L, W] = GOODS.blank.size;

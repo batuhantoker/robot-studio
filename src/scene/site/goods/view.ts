@@ -1,7 +1,7 @@
 /** The goods on a site, each where it is now. */
 import * as THREE from 'three';
 import type { Good } from '../../../core/site/goods';
-import { productIn } from '../../../core/site/products/all';
+import { idIn } from '../../../core/site/products/all';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Pose, Site } from '../../../core/site/types';
 import { Begun } from '../products/begun';
@@ -43,7 +43,7 @@ export class GoodsView {
   /** By their look. */
   private readonly alike = new Map<string, { of: string; all: Alike }>();
   private readonly begun = new Begun();
-  private own: Site['products'];
+  private own: [Site['products']?, Site['goods']?] = [];
 
   constructor() {
     this.group.add(this.begun.group);
@@ -100,11 +100,12 @@ export class GoodsView {
     begun.done();
   }
 
-  /** Once the stage has other products of its own: what nobody will see again takes up no room. */
-  private forgets({ goods, layout: { site: { products } } }: Plant): void {
-    if (products === this.own) return;
-    this.own = products;
-    const stay = new Set([...Object.keys(products ?? {}), ...[...goods.values()].map((g) => productIn(g.what).id)]);
+  /** Once the stage has other products or goods of its own: what nobody will see again takes up no room. */
+  private forgets({ goods, layout: { site } }: Plant): void {
+    const [products, loose] = this.own;
+    if (site.products === products && site.goods === loose) return;
+    this.own = [site.products, site.goods];
+    const stay = new Set([...this.own.flatMap((all) => Object.keys(all ?? {})), ...[...goods.values()].map((g) => idIn(g.what))]);
     for (const [look, { of, all }] of this.alike) if (isGone(of, stay)) {
       all.dispose();
       this.alike.delete(look);
@@ -117,7 +118,7 @@ export class GoodsView {
     const was = this.alike.get(look)?.all;
     if (was) return was;
     const all = new Alike(object);
-    this.alike.set(look, { of: productIn(what).id, all });
+    this.alike.set(look, { of: idIn(what), all });
     this.group.add(all.group);
     return all;
   }

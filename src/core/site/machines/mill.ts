@@ -1,7 +1,8 @@
 /** A small vertical machining centre: someone lays a metal block in its vice, it shuts its door and mills it. */
 import { upon } from '../frames';
-import { GOODS } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
+import { isAs } from '../loose/all';
+import { GOODS } from '../loose/ready';
 import { DOOR, PANEL, WALL, cutOf, doorsOf } from './cnc/front';
 import { type Program, during, reached, timed } from './cnc/program';
 import { IDLE, type Tended, tended } from './cnc/tended';
@@ -109,7 +110,7 @@ export const mill: Kind<MillSet, Tended> = {
   solids,
   stands: (it) => [{ x: sizeOf(it).front + 0.4, y: sizeOf(it).axis, yaw: Math.PI }],
   takes: ['blank'],
-  nests: (it, good) => (good.what === 'blank' ? [1, -1].map((side) => ({ ...partOf(it, IDLE), yaw: (side * Math.PI) / 2 })) : []),
+  nests: (it, good) => (isAs(good.what, 'blank') ? [1, -1].map((side) => ({ ...partOf(it, IDLE), yaw: (side * Math.PI) / 2 })) : []),
   runs: tended<MillSet>({
     takes: 'blank', doing: 'Milling', wants: 'a metal block', mark: 'milled', program: programOf, slides: (it) => sizeOf(it).slides, part: partOf, lies: true,
   }),

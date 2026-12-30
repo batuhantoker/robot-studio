@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS } from '@/core/site/goods';
-import { made } from '@/core/site/kinds';
-import { PART, TOOLS } from '@/core/site/machines/mill/milling';
-import { onward, reached } from '@/core/site/machines/cnc/program';
 import type { Made } from '@/core/site/kind';
+import { made } from '@/core/site/kinds';
+import { GOODS } from '@/core/site/loose/ready';
+import { onward, reached } from '@/core/site/machines/cnc/program';
 import { type MillSet, mill, programOf } from '@/core/site/machines/mill';
+import { PART, TOOLS } from '@/core/site/machines/mill/milling';
 import { finished, stock } from '@/scene/site/machines/mill/stock';
 
 const program = programOf(made(mill, { set: {} }) as Made<MillSet>), { lines } = program, [L, W, H] = GOODS.blank.size;

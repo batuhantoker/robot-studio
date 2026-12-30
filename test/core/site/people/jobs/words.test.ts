@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import { stuck } from '@/core/site/check/stuck';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
 import { layout } from '@/core/site/layout';
+import { GOODS } from '@/core/site/loose/ready';
 import { aGood, nameOf, placeOf, troubles } from '@/core/site/people/jobs/words';
-import { Plant } from '@/core/site/run/plant';
 import type { Body } from '@/core/site/run/behaviour';
+import { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 

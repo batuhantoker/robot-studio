@@ -14,7 +14,7 @@ describe('a stage that somebody wrote', () => {
     ['has a number for its name', { name: 7 }, '“name” is a text, not 7.'],
     ['starts from something without a name', { stage: null }, '“stage” is a text, not null.'],
     ['has its things in a list', { things: [] }, '“things” is a list of them by name: { "belt-1": { "place": [0, 0] } }.'],
-    ['has something that no stage has', { items: {} }, 'A stage has no “items”. It has name, stage, minutes, products, builds, things and robots.'],
+    ['has something that no stage has', { items: {} }, 'A stage has no “items”. It has name, stage, minutes, products, builds, goods, things and robots.'],
     ['names a thing in another way', { things: { Belt: here } }, '“Belt” can’t be the name of a thing. It is its kind and a number, as in belt-1.'],
     ['names a kind that isn’t there', { things: { 'conveyor-1': here } }, 'conveyor-1: there is no kind of thing called “conveyor”.'],
     ['names something every object has', { things: { 'constructor-1': here } }, 'constructor-1: there is no kind of thing called “constructor”.'],

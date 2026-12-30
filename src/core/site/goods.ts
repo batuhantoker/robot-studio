@@ -1,38 +1,25 @@
 /** Goods: what belts carry, machines work on, and people and robots take. */
 import type { Vec3 } from '../math/linear/vec';
+import { hasFlaps, looseOf } from './loose/all';
+import type { GoodKind } from './loose/ready';
 import { isWhole, partOf, productIn } from './products/all';
 import type { ColourId } from './products/colours';
 import type { Product } from './products/product';
 import { ridingOf, weighs } from './products/ride';
 import { doneAs } from './products/steps';
+import { type Called, called, nounOf, pluralOf } from './products/words';
 import type { Pose } from './types';
 
-export interface GoodKind {
-  label: string;
-  /** Length, width and height (m), upright as it rides. */
-  size: Vec3;
-  /** kg. */
-  mass: number;
-  /** So that a magnet holds it. */
-  steel?: boolean;
-}
-
-/** What lies loose on belts, shelves and pallets. */
-export const GOODS = {
-  carton: { label: 'Carton', size: [0.5, 0.4, 0.3], mass: 6 },
-  box: { label: 'Small box', size: [0.3, 0.2, 0.15], mass: 2 },
-  tote: { label: 'Tote', size: [0.6, 0.4, 0.22], mass: 6 },
-  blank: { label: 'Metal block', size: [0.12, 0.05, 0.06], mass: 1 },
-  bar: { label: 'Round bar', size: [0.054, 0.054, 0.1], mass: 1.8, steel: true },
-  parcel: { label: 'Parcel', size: [0.4, 0.3, 0.18], mass: 4 },
-} satisfies Record<string, GoodKind>;
-
-export type LooseId = keyof typeof GOODS;
-/** One of those, or what is built on a line, on its skid, or a part of that: they go only where something is made for them. */
+/** What lies loose, or what is built on a line, on its skid, or a part of that: those go only where something is made for them. */
 export type GoodId = string;
 
-export const isLoose = (what: string): what is LooseId => what in GOODS;
-export const typeOf = (what: GoodId): GoodKind => (isLoose(what) ? GOODS[what] : isWhole(what) ? ridingOf(productIn(what)) : partOf(what));
+export const typeOf = (what: GoodId): GoodKind => looseOf(what) ?? (isWhole(what) ? ridingOf(productIn(what)) : partOf(what));
+
+/** One and several of them, amid a sentence: "small box", "small boxes". */
+export function wordsOf(what: GoodId): Called {
+  const its = looseOf(what) ?? (isWhole(what) ? productIn(what) : null), one = its ? '' : nounOf(partOf(what).label);
+  return its ? called(its) : { one, many: pluralOf(one) };
+}
 
 export interface Good {
   id: string;
@@ -61,7 +48,7 @@ export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math
 
 /** What is in store has been shut before, and a unit there has come so far. */
 export function inStore(good: Good, done: readonly string[] = []): Good {
-  if (good.what === 'carton' || good.what === 'box') good.done.push('sealed');
+  if (hasFlaps(good.what)) good.done.push('sealed');
   if (isWhole(good.what)) becomes(good, done);
   return good;
 }

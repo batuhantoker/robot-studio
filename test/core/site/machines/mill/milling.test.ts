@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { LIFT, PART, TOOLS, milling, swap } from '@/core/site/machines/mill/milling';
 
 const ROOM = { load: 0.178, home: 0.404 }, lines = milling(ROOM), [L, W, H] = GOODS.blank.size;

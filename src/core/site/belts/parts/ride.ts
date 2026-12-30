@@ -1,6 +1,7 @@
 /** Goods riding along a way: they go on with the belt, wait behind what stands, and pass on at its end. */
 import { into, leaning, out } from '../../frames';
-import { GOODS, type Good, lengthAlong } from '../../goods';
+import { type Good, lengthAlong } from '../../goods';
+import { GOODS } from '../../loose/ready';
 import type { Now } from '../../run/behaviour';
 import { boxOf } from '../../run/lay';
 import { overlap } from '../../solids';

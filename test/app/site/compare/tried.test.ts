@@ -4,7 +4,7 @@ import type { Catalog } from '@/app/library/catalog';
 import { type Able, type Attempt, isAble, tried, trouble, withArm } from '@/app/site/compare/tried';
 import type { Did } from '@/app/site/trial/counts';
 import { jobOn } from '@/app/site/trial/spot';
-import { PART } from '@/core/site/run/counts/units';
+import { PART } from '@/core/site/products/words';
 import type { Site } from '@/core/site/types';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 import { away, feed } from '../../../support/site/arms';

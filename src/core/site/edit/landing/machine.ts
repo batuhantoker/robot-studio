@@ -1,9 +1,10 @@
 /** A machine without ends at the end of a line, with room for whoever works at it between the two; and what comes down that line to it. */
 import { out } from '../../frames';
-import { type GoodId, typeOf } from '../../goods';
+import { type GoodId, wordsOf } from '../../goods';
 import type { Kind, Solid } from '../../kind';
 import { made } from '../../kinds';
 import { type Layout, type Placed, end } from '../../layout';
+import { isTaken } from '../../loose/taken';
 import type { Settings, Site, Spot } from '../../types';
 import { called, changed } from '../change';
 import { PAST } from '../lines/joined';
@@ -59,12 +60,12 @@ export const bringsOf = ({ kind, it, ports }: Placed): string | null =>
   kind.fields.what?.type === 'choice' && ports.length > 0 && ports.every((p) => p.way === 'out') ? String(it.set.what) : null;
 
 export const few = new Intl.ListFormat('en', { type: 'conjunction' });
-export const plural = (what: GoodId): string => typeOf(what).label.toLowerCase().replace(/(x|s|ch|sh)?$/, (end) => (end ? `${end}es` : 's'));
+export const plural = (what: GoodId): string => wordsOf(what).many;
 
-/** Where goods start that a machine at an item doesn't take, they become the first of `takes` that everything on the way can carry. What the user has chosen stays, unless they ask for it (`always`). */
-export function supplied(layout: Layout, site: Site, id: string, takes: readonly GoodId[], always = false): { site: Site; note?: string } {
-  const way = upTo(layout, id), starts = way.filter((p) => { const what = bringsOf(p); return what !== null && !takes.some((t) => t === what) && (always || !('what' in p.item.set)); });
-  const what = takes.find((t) => way.every((p) => !p.kind.takes || p.kind.takes.includes(t)));
+/** Where goods start that a machine at an item doesn't take, they become the first it does that everything on the way can carry. What the user has chosen stays, unless they ask for it (`always`). */
+export function supplied(layout: Layout, site: Site, id: string, kind: Pick<Kind, 'takes' | 'carries'>, always = false): { site: Site; note?: string } {
+  const way = upTo(layout, id), starts = way.filter((p) => { const what = bringsOf(p); return what !== null && !isTaken(kind, what) && (always || !('what' in p.item.set)); });
+  const what = kind.takes?.find((t) => way.every((p) => isTaken(p.kind, t)));
   if (!what || !starts.length) return { site };
   const names = few.format(starts.map((p) => called(p.item)));
   return { site: starts.reduce((s, p) => changed(s, p.item.id, { set: { what } }), site), note: `${names} now ${starts.length > 1 ? 'bring' : 'brings'} ${plural(what)}.` };

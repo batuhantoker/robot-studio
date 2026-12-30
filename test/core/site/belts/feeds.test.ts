@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type FeedMemory, HOUSING } from '@/core/site/belts/feeds';
 import { type StripMemory, reachOf } from '@/core/site/belts/parts/strips';
-import { GOODS, type Good, type GoodId, lengthAlong } from '@/core/site/goods';
+import { type Good, type GoodId, lengthAlong } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { chain, site } from '../../../support/site/made';

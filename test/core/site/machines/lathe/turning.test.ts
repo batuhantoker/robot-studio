@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { DRILL, SHAFT, TOOLS, radiusAt, turning } from '@/core/site/machines/lathe/turning';
 
 const REST = { off: 0.361, high: 0.346 }, lines = turning(REST), [thick, , long] = GOODS.bar.size;

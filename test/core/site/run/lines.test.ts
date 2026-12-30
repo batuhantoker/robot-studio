@@ -1,8 +1,9 @@
 /** What holds for every kind that goods go through, whoever wrote it: in a line, they go in and come out whole. */
 import { describe, expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
 import type { Field, Kind } from '@/core/site/kind';
 import { GROUPS } from '@/core/site/kinds';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import { rng } from '@/core/math/random/rng';
 import type { Setting, Settings, Site } from '@/core/site/types';

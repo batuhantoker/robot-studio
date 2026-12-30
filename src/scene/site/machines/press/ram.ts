@@ -1,8 +1,8 @@
 /** What comes down in the press: the upper tool on its plate, with the rod and the two guides that go up into the head. The lower side of the tool is at z = 0. */
 import * as THREE from 'three';
+import { GOODS } from '../../../../core/site/loose/ready';
 import { HEAD, LOWER, MIDDLE, OPEN, RAM, STROKE, UPPER } from '../../../../core/site/machines/press/size';
 import { SQUEEZED } from '../../goods/pressed';
-import { GOODS } from '../../../../core/site/goods';
 import { PAINT, paint } from '../../paints';
 import { bar } from '../../shapes';
 import { fused } from '../cnc/fused';

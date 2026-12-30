@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Did } from '@/app/site/trial/counts';
 import type { Result } from '@/app/site/trial/run';
-import { PART } from '@/core/site/run/counts/units';
+import { PART } from '@/core/site/products/words';
 import { USAGE, readArgs } from '../../../../scripts/stage/asked/args';
 import { compared, table, told } from '../../../../scripts/stage/told/counts';
 import { armsTold, kindsTold } from '../../../../scripts/stage/told/lists';

@@ -3,7 +3,7 @@ import { flat, out } from '@/core/site/frames';
 import { layout } from '@/core/site/layout';
 import type { Site } from '@/core/site/types';
 import { arm, click, clicks } from '../../../../support/site/clicks';
-import { item, site } from '../../../../support/site/made';
+import { item, ownGood, site } from '../../../../support/site/made';
 
 const of = (s: Site, id: string) => s.items.find((i) => i.id === id)!;
 const work = (s: Site, id: string) => { const { look: _, ...set } = of(s, id).set; return set; };
@@ -46,6 +46,8 @@ describe('an operator', () => {
   it('takes from what stands about only what the machine works on', () => {
     const cartons = site(item('mill-1'), item('pallet-1', 3, 0));
     expect(work(click(cartons, 'operator').site, 'operator-1')).toEqual({ at: 'mill-1' });
+    const from = (load: string) => work(click(site(item('mill-1'), item('trolley-1', 3, 0, 0, { load })), 'operator').site, 'operator-1').from;
+    expect([from('blank'), from(ownGood({ like: 'blank', name: 'Brass block', mass: 3 })), from(ownGood({ like: 'blank', size: [0.2, 0.1, 0.06] }))]).toEqual(['trolley-1', 'trolley-1', undefined]);
   });
 });
 

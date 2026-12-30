@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { item, site } from '../../../support/site/made';

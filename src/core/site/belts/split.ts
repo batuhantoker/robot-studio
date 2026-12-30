@@ -1,6 +1,8 @@
 /** One line that becomes two: small wheels under the goods send each of them straight on or aside. */
-import { GOODS, type Good } from '../goods';
-import type { ChoiceField, Kind } from '../kind';
+import type { Good } from '../goods';
+import type { Kind } from '../kind';
+import { isOne } from '../loose/all';
+import { READY, goodsField } from '../loose/field';
 import { MOST } from '../run/behaviour';
 import { type Exits, endOf, leavesWay, lookOut, noneFull } from './parts/exits';
 import { type Fork, type ForkSet, type LaneId, choices, opened, parting, sizes, solidsOf } from './parts/fork';
@@ -32,10 +34,7 @@ const STILL = 1e-5;
 const STRIDE = 0.05;
 const LANES: readonly LaneId[] = ['main', 'side'];
 
-const sends: ChoiceField = {
-  type: 'choice', label: 'Sends aside', start: 'turn',
-  options: [['turn', 'In turn'], ...Object.entries(GOODS).map(([id, g]) => [id, g.label] as const), ['rejected', 'Turned down']],
-};
+const sends = goodsField('sends', { label: 'Sends aside', start: 'turn', options: [['turn', 'In turn'], ...READY, ['rejected', 'Turned down']] });
 
 export function lanesOf(fork: Fork): Traffic['lanes'] {
   const { ways: { main, side }, hold, arm, angle, width } = fork, field = fieldOf(fork), before = [{ belt: 0, from: 0 }, { belt: 1, from: hold, loose: true as const }];
@@ -47,7 +46,7 @@ export function lanesOf(fork: Fork): Traffic['lanes'] {
 
 /** Where a good is to go. Taking turns passes over a way that is full. */
 function laneFor(m: SplitMemory, rule: string, good: Good): LaneId {
-  if (rule !== 'turn') return good.what === rule || good.done.includes(rule) ? 'side' : 'main';
+  if (rule !== 'turn') return isOne(good.what, rule) || good.done.includes(rule) ? 'side' : 'main';
   const [turn, other]: LaneId[] = m.last === 'side' ? ['main', 'side'] : ['side', 'main'];
   return m.exits[turn].full && !m.exits[other].full ? other : turn;
 }

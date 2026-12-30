@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
 import { layout } from '@/core/site/layout';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import { PALLET } from '@/core/site/storage/parts/deck';
 import { RACK, type RackSet, heightOf, highOf, slotsOf } from '@/core/site/storage/parts/loads';

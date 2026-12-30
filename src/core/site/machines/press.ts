@@ -1,6 +1,7 @@
 /** A small hydraulic press: someone lays a metal block in its tool, and once nothing is in the light before it any more it presses the block into shape. */
 import { flat, into, turned, upon } from '../frames';
 import type { Kind, Made, Solid } from '../kind';
+import { isAs } from '../loose/all';
 import type { Now, Order, Say } from '../run/behaviour';
 import { boxOf } from '../run/lay';
 import { covers, overlap } from '../solids';
@@ -92,7 +93,7 @@ export const press: Kind<PressSet, PressMemory> = {
   // So far off that what they hold isn't in the light.
   stands: () => [{ x: LIGHT.x + 0.53, y: 0, yaw: Math.PI }],
   takes: ['blank'],
-  nests: (_it, good) => (good.what === 'blank' ? [0, Math.PI].map((yaw) => upon(NEST, MIDDLE, 0, yaw)) : []),
+  nests: (_it, good) => (isAs(good.what, 'blank') ? [0, Math.PI].map((yaw) => upon(NEST, MIDDLE, 0, yaw)) : []),
   runs: {
     start: ({ set: { cycle } }) => ({ ...IDLE, cycle }),
     step(now) {
@@ -109,7 +110,7 @@ export const press: Kind<PressSet, PressMemory> = {
       if (m.t >= m.cycle) [m.t, m.runs] = [0, false];
     },
     says,
-    lay: (now, good, at) => (isOpen(now.m) && !now.goods().length && good.what === 'blank' && !TAKEN.some((d) => good.done.includes(d)) ? lies(at) : null),
+    lay: (now, good, at) => (isOpen(now.m) && !now.goods().length && isAs(good.what, 'blank') && !TAKEN.some((d) => good.done.includes(d)) ? lies(at) : null),
     laid: ({ m }) => void Object.assign(m, { has: 'raw', clear: 0, held: false }),
     frees: ({ m }) => isOpen(m),
     orders,

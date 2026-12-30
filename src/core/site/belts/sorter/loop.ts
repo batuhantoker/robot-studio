@@ -1,6 +1,10 @@
 /** A loop of carriers that go round and round: labels are read on the way in, and each parcel gets off where its letter is. */
-import { type Good, type GoodId, typeOf } from '../../goods';
+import { type Good, wordsOf } from '../../goods';
 import type { Kind } from '../../kind';
+import type { Loose } from '../../loose/make';
+import type { LooseId } from '../../loose/ready';
+import { isNarrow, isTaken } from '../../loose/taken';
+import { capital } from '../../products/words';
 import type { Now } from '../../run/behaviour';
 import { FIELDS } from '../belt';
 import { nextAt } from '../parts/joint';
@@ -13,8 +17,8 @@ import { shape } from './shape';
 import { beltOf, emptyWay, roomFor } from './takes';
 
 /** What lies safely on a carrier: anything smaller would fall between two of them. */
-const TAKES: readonly GoodId[] = ['parcel', 'carton', 'box', 'tote'];
-const carries = ({ what }: Good): boolean => TAKES.includes(what);
+const TAKES = { takes: ['parcel', 'carton', 'box', 'tote'] satisfies LooseId[], carries: ({ size }: Loose): boolean => !isNarrow(size) };
+const carries = ({ what }: Good): boolean => isTaken(TAKES, what);
 
 function going(now: Now<SorterSet, SorterMemory>): Going {
   const plan = planOf(now.it), { next } = now.around.layout;
@@ -33,7 +37,7 @@ export const sorter: Kind<SorterSet, SorterMemory> = {
     pace: { type: 'number', label: 'Loop speed', min: 0.5, max: 2, step: 0.1, start: 1.5, unit: 'm/s' },
     height: { ...FIELDS.height, min: 0.6 },
   },
-  takes: TAKES,
+  ...TAKES,
   ...shape,
   runs: {
     start(it) {
@@ -48,7 +52,7 @@ export const sorter: Kind<SorterSet, SorterMemory> = {
       m.lost = lostOn(g);
       for (const { id } of g.plan.ways) {
         const next = nextAt(now, id);
-        if (next && !carries(next.good)) m.ways[id].refused = `${typeOf(next.good.what).label}s are too small for the loop`;
+        if (next && !carries(next.good)) m.ways[id].refused = `${capital(wordsOf(next.good.what).many)} are too small for the loop`;
       }
     },
     room(now, port, good) {

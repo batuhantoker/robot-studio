@@ -2,6 +2,8 @@
 import { leaning, turned, upon } from '../../frames';
 import { type Good, type GoodId, typeOf } from '../../goods';
 import type { Solid } from '../../kind';
+import type { LooseId } from '../../loose/ready';
+import { isNarrow, isTaken } from '../../loose/taken';
 import { type Boxed, boxRound } from '../../people/hands/lean';
 import { SLIP } from '../../run/lay';
 import { overlap } from '../../solids';
@@ -12,7 +14,7 @@ export const FLOW = { deep: 1.65, high: 1.9, long: 1.6, wide: 0.5, tilt: (7 * Ma
 /** How fast they slide (m/s), and how near they get to each other: fingers go in between (m); less than this is no move at all (m). */
 const SPEED = 0.3, GAP = 0.04, REST = 1e-6;
 /** What the rollers carry. */
-const RIDES: readonly GoodId[] = ['carton', 'tote', 'box'];
+const RIDES = { takes: ['carton', 'tote', 'box'] satisfies LooseId[], carries: ({ size }: { size: readonly number[] }): boolean => !isNarrow(size) };
 
 const [COS, SIN] = [Math.cos(FLOW.tilt), Math.sin(FLOW.tilt)];
 /** The stop at the low end of a lane, from the middle. */
@@ -58,7 +60,7 @@ export function slide(lanes: readonly Lane[], goods: readonly Good[], dt: number
 export const isFirst = (lanes: readonly Lane[], goods: readonly Good[], good: Good): boolean => frontOf(good) < 0.002 && lanes.some((lane) => inLane(lane, goods)[0]?.id === good.id);
 
 /** At the high end of each lane. */
-export const waysIn = (lanes: readonly Lane[], what: GoodId): Pose[] => (RIDES.includes(what) ? lanes.map((lane) => at(lane, typeOf(what), FLOW.long - typeOf(what).size[0])) : []);
+export const waysIn = (lanes: readonly Lane[], what: GoodId): Pose[] => (isTaken(RIDES, what) ? lanes.map((lane) => at(lane, typeOf(what), FLOW.long - typeOf(what).size[0])) : []);
 
 /** Where a good lies that is let go at the high end of a lane, if the last one in it has moved on far enough. */
 export function layIn(lanes: readonly Lane[], goods: readonly Good[], good: Good, to: Pose): Pose | null {

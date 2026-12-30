@@ -1,10 +1,12 @@
 /** A cardboard box: its flaps shut, and taped or not yet; with a label, and arrows that say which way is up. */
 import * as THREE from 'three';
 import type { Vec3 } from '../../../core/math/linear/vec';
+import { COLORS } from '../../../core/site/loose/ready';
+import { shaded } from '../paints';
 import { Pieces, type Side, patch } from './pieces';
 
 export const TAPED = '#ab8757', SEAM = '#8f7050';
-const CARD = '#c8a278', INSIDE = '#4b3a27', PRINT = '#77593c', LABEL = '#f1f2f0', INK = '#2b2f34';
+const CARD = COLORS.carton, INSIDE = '#4b3a27', PRINT = '#77593c', LABEL = '#f1f2f0', INK = '#2b2f34';
 /** Of the tape, with how far it runs up and down both ends (m). */
 export const TAPE = { wide: 0.048, down: 0.06 } as const;
 /** Of the board, and between the two flaps (m). */
@@ -28,16 +30,17 @@ function label(p: Pieces, side: Side, [x, y, z]: Vec3, w: number, h: number): vo
 }
 
 /** Tape along the seam, and up and down both ends. */
-function taped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number): void {
-  const { wide, down } = TAPE, runs = down - edge, mid = (down + edge) / 2;
-  p.box([l, w, h], CARD, [0, 0, 0], 0, edge);
+function taped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number, card: string): void {
+  // Narrow and low ones have less of it.
+  const wide = Math.min(TAPE.wide, 0.5 * w), down = Math.min(TAPE.down, h / 2), runs = down - edge, mid = (down + edge) / 2;
+  p.box([l, w, h], card, [0, 0, 0], 0, edge);
   p.sheet('z', patch(l - 2 * edge, wide), TAPED, [0, 0, h]).sheet('z', patch(l - 2 * edge, 0.0015), SEAM, [0, 0, h + 0.0004]);
   for (const s of ['x', '-x'] as const) for (const [z, up] of [[h, -1], [0, 1]]) p.sheet(s, patch(wide, runs, 0, up * mid), TAPED, [s === 'x' ? l / 2 : -l / 2, 0, z]);
 }
 
 /** Its long flaps lie side by side on the ends, and nothing holds them yet. */
-function untaped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number): void {
-  p.box([l, w, h], CARD, [0, 0, 0], 0, edge).sheet('z', patch(l - 2 * edge, GAP), INSIDE, [0, 0, h]);
+function untaped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number, card: string): void {
+  p.box([l, w, h], card, [0, 0, 0], 0, edge).sheet('z', patch(l - 2 * edge, GAP), INSIDE, [0, 0, h]);
   for (const s of ['x', '-x'] as const) {
     const end = s === 'x' ? 1 : -1;
     p.sheet(s, patch(w - 2 * edge, 0.0012), SEAM, [(end * l) / 2, 0, h - edge]);
@@ -46,13 +49,14 @@ function untaped(p: Pieces, [l, w, h]: Readonly<Vec3>, edge: number): void {
   }
 }
 
-export function drawCarton(size: Readonly<Vec3>, done: readonly string[]): THREE.Group {
+export function drawCarton(size: Readonly<Vec3>, done: readonly string[], _to = '', color = CARD): THREE.Group {
   const p = new Pieces(), [l, w, h] = size, edge = 0.0035;
-  (done.includes('sealed') ? taped : untaped)(p, size, edge);
+  (done.includes('sealed') ? taped : untaped)(p, size, edge, color);
   // Where the board is glued to itself.
-  p.sheet('y', patch(0.0015, h - 2 * edge), SEAM, [l / 2 - 0.035, w / 2, h / 2]);
+  p.sheet('y', patch(0.0015, h - 2 * edge), color === CARD ? SEAM : shaded(color, 0.6), [l / 2 - Math.min(0.035, l / 8), w / 2, h / 2]);
   label(p, 'y', [-0.2 * l, w / 2, h * 0.56], l * 0.3, h * 0.36);
-  arrows(p, 'y', [0.27 * l, w / 2, h * 0.3], h * 0.19);
-  arrows(p, '-y', [0.27 * l, -w / 2, h * 0.68], h * 0.19);
+  const high = Math.min(0.19 * h, 0.25 * l);
+  arrows(p, 'y', [0.27 * l, w / 2, h * 0.3], high);
+  arrows(p, '-y', [0.27 * l, -w / 2, h * 0.68], high);
   return new THREE.Group().add(p.mesh());
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { into } from '@/core/site/frames';
-import { GOODS, type Good, type GoodId } from '@/core/site/goods';
+import type { Good, GoodId } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import { lanesOf, slide } from '@/core/site/storage/parts/flow';
 import type { Settings } from '@/core/site/types';

@@ -2,13 +2,16 @@
 import { DEEP, FIELDS, SIDE } from '../belts/belt';
 import { type Ride, type Way, join, keep, straight } from '../belts/parts/ride';
 import { turned, upon } from '../frames';
-import { GOODS, type Good, typeOf } from '../goods';
+import { type Good, wordsOf } from '../goods';
 import type { Kind, Made, Solid } from '../kind';
+import { GOODS } from '../loose/ready';
+import { isNarrow } from '../loose/taken';
+import { capital } from '../products/words';
 import type { Now } from '../run/behaviour';
 import { BEGUN } from './cnc/tended';
-import { type Lies, nameOf, refused, roomTo } from './inline/entry';
+import { type Lies, aGood, refused, roomTo } from './inline/entry';
 import { across, carry, halfOf, riding, toward } from './inline/row';
-import { APPLY, BASE, BELTS, CUT, ENDS, FREE, GATE, LONG, MAST, PAST, SKI, TAPE, WIDEST, halfOf as frameOf, isTaped, settingFor } from './sealer/size';
+import { APPLY, BASE, BELTS, CUT, ENDS, FREE, GATE, LONG, MAST, PAST, SKI, TAPE, WIDEST, halfOf as frameOf, isCarton, isTaped, settingFor } from './sealer/size';
 
 export interface SealerSet extends Record<string, number> {
   width: number;
@@ -44,9 +47,10 @@ const HANGS = 0.05;
 const lane = ({ set: { height } }: Made<SealerSet>): Way => straight(LONG, height);
 
 const why = ({ set: { width } }: Made<SealerSet>) => (good: Good, lies: Lies): string => {
-  if (good.what === 'blank' || good.what === 'bar') return `${typeOf(good.what).label}s are too small for rollers`;
-  if (across(good, lies) > WIDEST) return `A ${nameOf(good)} that lies crosswise is too wide`;
-  return Math.abs(lies.side) + across(good, lies) / 2 > frameOf(width) + HANGS ? `A ${nameOf(good)} hangs too far over the edge` : '';
+  const what = capital(aGood(good));
+  if (isNarrow(good.size)) return `${capital(wordsOf(good.what).many)} are too small for rollers`;
+  if (across(good, lies) > WIDEST) return `${what} that lies crosswise is too wide`;
+  return Math.abs(lies.side) + across(good, lies) / 2 > frameOf(width) + HANGS ? `${what} hangs too far over the edge` : '';
 };
 
 /** Slanting rollers bring a good to the middle, and straight, on its way to the gate: it had `rest` metres to go there, and went `by`. */
@@ -66,7 +70,7 @@ function letIn({ m, dt }: Now<SealerSet, SealerMemory>, goods: ReadonlyMap<strin
     if (set && back > FREE) m.under = next.good;
     else if (!set && back > PAST) {
       [m.head, m.apart] = [toward(m.head, to.head, SETS * dt), toward(m.apart, to.apart, SETS * dt)];
-      m.doing = `Sets itself to a ${nameOf(good)}`;
+      m.doing = `Sets itself to ${aGood(good)}`;
     }
   }
   m.gate = toward(m.gate, Number(back > GATE && m.under !== next?.good), dt / DROPS);
@@ -82,7 +86,7 @@ function tape({ m }: Now<SealerSet, SealerMemory>, goods: ReadonlyMap<string, Go
   if (taped && front > APPLY && back < APPLY) m.used = (m.used + ran) % 1000;
   if (fresh && back > CUT) good.done = [...good.done.filter((d) => d !== BEGUN), 'sealed'];
   m.load = { back, front, begun: good.done.includes(BEGUN) };
-  if (front > GATE && back < CUT) m.doing = `${taped ? 'Tapes' : 'Lets'} a ${nameOf(good)}${taped ? '' : ' through'}`;
+  if (front > GATE && back < CUT) m.doing = `${taped ? 'Tapes' : 'Lets'} ${aGood(good)}${taped ? '' : ' through'}`;
 }
 
 function solids({ set: { width, height } }: Made<SealerSet>, m: Pick<SealerMemory, 'head' | 'apart'> = START): Solid[] {
@@ -111,6 +115,7 @@ export const sealer: Kind<SealerSet, SealerMemory> = {
   hint: 'Tapes cartons shut as they pass',
   fields: { width: FIELDS.width, height: FIELDS.height, speed: FIELDS.speed },
   takes: ['carton', 'box'],
+  carries: isCarton,
   solids,
   ports: ({ set: { width, height } }) => [{ id: 'in', way: 'in', at: upon(height, -LONG / 2), width }, { id: 'out', way: 'out', at: upon(height, LONG / 2), width }],
   runs: {

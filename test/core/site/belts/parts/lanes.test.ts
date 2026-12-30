@@ -1,8 +1,8 @@
 /** Curves, merges, splits and belts joined to each other. */
 import { describe, expect, it } from 'vitest';
 import { rng } from '@/core/math/random/rng';
-import { GOODS, type LooseId } from '@/core/site/goods';
 import type { Port } from '@/core/site/kind';
+import { GOODS, type LooseId } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';
 import type { Item, Settings } from '@/core/site/types';

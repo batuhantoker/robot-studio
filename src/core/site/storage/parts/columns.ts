@@ -1,7 +1,7 @@
 /** Parcels on a pallet. They aren't all as high, so they stand in columns, and the next one goes on the lowest of them. */
 import { rng } from '../../../math/random/rng';
 import { out, upon } from '../../frames';
-import { type Good, type Like, newGood } from '../../goods';
+import { type Good, type GoodId, type Like, newGood } from '../../goods';
 import type { Solid } from '../../kind';
 import { TALLEST, sized } from '../../parcels/sizes';
 import { boxOf } from '../../run/lay';
@@ -32,23 +32,23 @@ export function columnsOn(deck: Deck, { size: [l, w, h] }: Pick<Good, 'size'>, o
   return all.filter((p) => p.z + h <= deck.high + TOUCH).sort((a, b) => Math.round((a.z - b.z) * 100));
 }
 
-const kept = new WeakMap<Deck, Map<number, readonly Good[]>>();
+const kept = new WeakMap<Deck, Map<string, readonly Good[]>>();
 
-function heap(deck: Deck, n: number): Good[] {
+function heap(deck: Deck, what: GoodId, n: number): Good[] {
   const next = rng(7919 * deck.look), on: Good[] = [];
   for (let i = 0; i < n; i++) {
-    const good = sized(newGood('parcel', `${i}`), next()), [at] = columnsOn(deck, good, on);
+    const good = sized(newGood(what, `${i}`), next()), [at] = columnsOn(deck, good, on);
     if (at) on.push(Object.assign(good, { at }));
   }
   return on;
 }
 
 /** So many of them stacked like that, the lowest first. */
-export function heaped(deck: Deck, n: number): { what: 'parcel'; at: Pose; like: Like }[] {
-  const all = kept.get(deck) ?? new Map<number, readonly Good[]>();
+export function heaped(deck: Deck, what: GoodId, n: number): { what: GoodId; at: Pose; like: Like }[] {
+  const all = kept.get(deck) ?? new Map<string, readonly Good[]>(), key = `${what} ${n}`;
   kept.set(deck, all);
-  if (!all.has(n)) all.set(n, heap(deck, n));
-  return all.get(n)!.map(({ at, size, mass }) => ({ what: 'parcel', at: { ...at }, like: { size: [...size], mass } }));
+  if (!all.has(key)) all.set(key, heap(deck, what, n));
+  return all.get(key)!.map(({ at, size, mass }) => ({ what, at: { ...at }, like: { size: [...size], mass } }));
 }
 
 /** The highest wouldn't fit on it any more. */

@@ -1,5 +1,5 @@
 /** What robots run into on a stage that isn't shown: each other, all that stands and lies there, and what goes by on a line. */
-import { typeOf } from '../../../core/site/goods';
+import { wordsOf } from '../../../core/site/goods';
 import { productOf } from '../../../core/site/products/all';
 import { aOf } from '../../../core/site/products/words';
 import { struckBy } from '../../../core/site/robots/line/units';
@@ -59,7 +59,7 @@ export class Touches {
     const held = this.plant.team.worker(robot.key)?.held?.good, near = things.all().filter((t) => t.id !== robot.key && (!held || t.good !== held));
     return scrapes([robot], near).map(({ part, id }) => {
       const good = near.find((t) => t.id === id)?.good;
-      return { part, id: good ? `a ${typeOf(good.what).label.toLowerCase()}` : id };
+      return { part, id: good ? aOf(wordsOf(good.what)) : id };
     });
   }
 

@@ -1,6 +1,8 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
 import type { Good, GoodId, Like } from './goods';
+import type { Loose } from './loose/make';
+import type { LooseId } from './loose/ready';
 import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';
@@ -38,6 +40,8 @@ export interface ChoiceField extends Labelled, Choices {
   type: 'choice';
   /** The same where it hangs on what else is set. */
   of?(set: Readonly<Record<string, unknown>>): Choices;
+  /** For a choice of goods: what one of a stage's own is called there; null where it can't be chosen. */
+  goods?(its: Loose): string | null;
 }
 
 export interface SwitchField extends Labelled {
@@ -163,7 +167,9 @@ export interface Kind<S extends Settings = any, M = any> {
   /** The circles it takes up on the floor, for one that moves about and isn't round. */
   rounds?(it: Made<S>, m: M): Round[];
   /** What it can work on, for a machine that can't work on everything; the usual one first. */
-  takes?: readonly GoodId[];
+  takes?: readonly LooseId[];
+  /** Which of a stage's own goods it takes then; without it those that are like one of these and as large. */
+  carries?(its: Loose): boolean;
   /** What robots go all over with a tool, for a thing that holds a part for that; what it remembers is a `Work` then. */
   surface?(it: Made<S>): Patch;
   /** Where units stop on it for robots to work on them, each as far along its x as the middle of a unit is then; what it remembers are `Rides`. */
@@ -176,6 +182,8 @@ export interface Kind<S extends Settings = any, M = any> {
   glues?(it: Made<S>): Vec3;
   /** Which ports parcels leave it by, each with the letter of those that do. */
   sorts?(it: Made<S>): readonly (readonly [port: string, letter: string])[];
+  /** What else is set so that it is as full as before once one of the stage's own goods lies there. */
+  fills?(set: S): Settings;
   /** Goods that lie on it when the site starts, a unit with all that has been done to it; `stands` is where the item does. Each is `laid`, after `start`. */
   stock?(it: Made<S>, stands?: Spot): Stock[];
   /** The same where it isn't all there when the site starts. */

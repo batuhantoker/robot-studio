@@ -5,6 +5,7 @@ import { rng } from '@/core/math/random/rng';
 import { onGrid } from '@/core/site/edit/place';
 import { out } from '@/core/site/frames';
 import { GROUPS } from '@/core/site/kinds';
+import type { LooseData } from '@/core/site/loose/data';
 import type { OwnData } from '@/core/site/products/own/data';
 import { idOf } from '@/core/site/products/own/id';
 import { readSite } from '@/core/site/saved';
@@ -89,6 +90,14 @@ describe('a stage as a text', () => {
     // Without any the text is what it always was.
     const { products: _, ...plain } = all;
     expect(inflateSync(Buffer.from((await packed({ ...plain, items: [] })).slice(1), 'base64url')).toString()).toBe(JSON.stringify([all.id, all.name, [], []]));
+  });
+
+  it('takes along its own goods, with products of its own or without', async () => {
+    const crate: LooseData = { like: 'tote', name: 'Crate', size: [0.5, 0.4, 0.3], mass: 12, color: '#d9822b' }, suv: OwnData = { like: 'car', name: 'SUV' };
+    const feeds = readSite({ ...site(item('infeed-1', 0, 0, 0, { what: idOf(crate) }), item('pallet-1', 0, 9, 0, { load: idOf(crate), layers: 2 })), goods: { [idOf(crate)]: crate } })!, both = { ...feeds, products: { [idOf(suv)]: suv } };
+    const plain = async (s: Site) => JSON.parse(inflateSync(Buffer.from((await packed(s)).slice(1), 'base64url')).toString()).slice(4);
+    expect([await unpacked(await packed(feeds)), feeds.goods, await unpacked(await packed(both))]).toEqual([feeds, { [idOf(crate)]: crate }, both]);
+    expect([await plain(feeds), await plain(both)]).toEqual([[0, { [idOf(crate)]: crate }], [{ [idOf(suv)]: suv }, { [idOf(crate)]: crate }]]);
   });
 
   it('reads full names, and leaves out what it doesn’t know', async () => {

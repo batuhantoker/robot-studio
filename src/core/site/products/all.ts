@@ -25,8 +25,9 @@ export const whatOf = ({ id }: Product, part: string): string => `${id}/${part}`
 export const isWhole = (what: string): boolean => ALL.has(what);
 export const isPart = (what: string): boolean => what.includes('/');
 
-/** What a good is, or is a part of. */
-export const productIn = (what: string): Product => productOf(what.split('/', 1)[0]);
+/** What a good is, or is a part of, by its id. */
+export const idIn = (what: string): string => what.split('/', 1)[0];
+export const productIn = (what: string): Product => productOf(idIn(what));
 /** The name of a part in its product, which is also the word for having it on. */
 export const nameIn = (what: string): string => what.slice(what.indexOf('/') + 1);
 export const partOf = (what: string): Part => productIn(what).parts[nameIn(what)];

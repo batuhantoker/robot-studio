@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closed } from '@/core/site/belts/parts/strips';
-import { GOODS, type GoodId } from '@/core/site/goods';
+import type { GoodId } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import type { InspectionMemory } from '@/core/site/machines/inspection';
 import { LONG, OUT } from '@/core/site/machines/inspection/size';
 import { Plant } from '@/core/site/run/plant';

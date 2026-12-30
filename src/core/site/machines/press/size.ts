@@ -1,4 +1,4 @@
-import { GOODS } from '../../goods';
+import { GOODS } from '../../loose/ready';
 
 const [L, W] = GOODS.blank.size;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS, type LooseId } from '@/core/site/goods';
+import { GOODS, type LooseId } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import type { PalletMemory } from '@/core/site/storage/pallet';
 import type { Settings } from '@/core/site/types';

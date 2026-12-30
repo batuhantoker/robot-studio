@@ -1,4 +1,5 @@
 /** Reads a product that somebody has written down. What can't be is told in words, and then there is none. */
+import { type Check, type Checks, NAMES, color, number, oneOf, read, several, text, three } from '../../file/checks';
 import { isObject, listed, quoted } from '../../file/words';
 import { COLOURS } from '../colours';
 import { bodiesIn, boxed } from '../made/body';
@@ -6,13 +7,10 @@ import type { PartData, ProductData, ShapeData, WeldData } from '../made/data';
 import { around } from '../made/faces';
 import { isWork, orderOf, shutBy } from '../made/order';
 import type { Product } from '../product';
+import { across } from '../words';
 import type { LikeData, OwnData } from './data';
 import { LARGEST, sizesFor } from './make';
 import { wholeOf } from './scaled';
-
-/** Says what a value has to be, where it isn't that. */
-type Check = (v: unknown) => string | false;
-type Checks = Readonly<Record<string, Check>>;
 
 /** The most of each that one product can have. */
 export const MOST = { parts: 40, shapes: 400, welds: 60, sets: 20 } as const;
@@ -24,18 +22,10 @@ const SIDES = ['front', 'back', 'left', 'right', 'top', 'bottom'], LOOKS = ['pai
 /** Names of what is done to the whole, and of all parts on one side of it. */
 const TAKEN = /^(?:welded|primed|painted|checked|left|right)(?:-|$)/;
 
-const isNumber = (v: unknown, min: number, max: number): boolean => typeof v === 'number' && v >= min && v <= max;
-const number = (min: number, max: number, unit: string): Check => (v) => !isNumber(v, min, max) && `goes from ${min} to ${max} ${unit}`;
-const text = (most: number): Check => (v) => !(typeof v === 'string' && v.trim() && v.length <= most) && `is a text of up to ${most} letters`;
-const three = (min: number, max: number): Check => (v) => !(Array.isArray(v) && v.length === 3 && v.every((n) => isNumber(n, min, max))) && `is three numbers in metres${min > 0 ? ' above 0' : ''}, as in [0.6, 0.05, 1.7]`;
-const oneOf = (all: readonly string[]): Check => (v) => !all.includes(v as string) && `is ${listed(all, 'or')}`;
-const several = (one: Check, most: number, are: string): Check => (v) => !(Array.isArray(v) && v.length > 0 && v.length <= most && v.every((o) => !one(o))) && `is a list of ${are}`;
-const color: Check = (v) => !(typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) && 'is a color as in “#c9cdd1”';
-
-const NAMES: Checks = { name: text(40), one: text(30), many: text(30) }, SIZE = three(0.05, FAR);
+const SIZE = three(0.05, FAR);
 const COLORS = several(oneOf(Object.keys(COLOURS)), 20, `${listed(Object.keys(COLOURS), 'or')}`), LARGE = three(0.0005, FAR), AT = three(-FAR, FAR);
 const SHAPE: Checks = {
-  box: LARGE, frame: LARGE, tray: LARGE, drum: (v) => !(Array.isArray(v) && v.length === 2 && v.every((n) => isNumber(n, 0.0005, FAR))) && 'is how far across and how long it is in metres, as in [0.1, 0.4]',
+  box: LARGE, frame: LARGE, tray: LARGE, drum: (v) => !(Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && n >= 0.0005 && n <= FAR)) && 'is how far across and how long it is in metres, as in [0.1, 0.4]',
   axis: oneOf(['x', 'y', 'z']), thick: number(0.0005, 0.5, 'm'), at: AT, twice: oneOf(['x', 'y', 'xy']), color, look: oneOf(LOOKS),
 };
 const PART: Checks = {
@@ -43,16 +33,6 @@ const PART: Checks = {
   shapes: (v) => !(Array.isArray(v) && v.length > 0 && v.every(isObject)) && 'is a list of shapes, as in [{ "box": [0.6, 0.05, 1.7] }]', color, look: oneOf(LOOKS),
 };
 const WELD: Checks = { part: text(30), to: text(30), edges: several(oneOf(SIDES), 6, listed(SIDES, 'or')), every: number(0.04, 1, 'm') };
-
-/** Its fields in our own order, so that the same product is written the same way every time. */
-function read<T>(raw: Record<string, unknown>, checks: Checks, needs: readonly string[], who: string, wrong: string[]): T {
-  for (const k of Object.keys(raw)) if (!Object.hasOwn(checks, k)) wrong.push(`${who} has no ${quoted(k)}. It has ${listed(Object.keys(checks))}.`);
-  return Object.fromEntries(Object.entries(checks).flatMap(([k, check]) => {
-    const v = raw[k], is = v === undefined ? needs.includes(k) && 'is missing' : check(v);
-    if (is) wrong.push(v === undefined ? `${who} needs ${k}, which ${check(v)}.` : `${who}: ${k} ${is}, not ${quoted(v)}.`);
-    return v === undefined ? [] : [[k, v]];
-  })) as T;
-}
 
 const misnamed = (name: string, who: string, what: string, like: string): string[] =>
   /^[a-z][a-z0-9-]{0,29}$/.test(name) && !TAKEN.test(name) ? [] : [`${who}: ${quoted(name)} can’t be the name of ${what}. It is small letters, numbers and dashes, as in ${like}${TAKEN.test(name) ? ', and this one has a meaning of its own' : ''}.`];
@@ -125,9 +105,6 @@ function madeFrom(raw: Record<string, unknown>, who: string, wrong: string[]): P
   if (size?.some((v, k) => v > LARGEST[k])) wrong.push(`${who} is ${across(size)}. It can be up to ${across(LARGEST)}.`);
   return data;
 }
-
-/** "4.4 × 1.9 × 1.6 m". */
-export const across = (size: readonly number[]): string => `${size.map((v) => +v.toFixed(2)).join(' × ')} m`;
 
 /** `ready` are those that one can be like, and `who` is what it is called in the file. */
 export function ownFrom(raw: unknown, ready: readonly Product[], who: string): { data: OwnData | null; wrong: string[] } {

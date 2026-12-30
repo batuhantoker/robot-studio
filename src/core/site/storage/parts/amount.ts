@@ -1,13 +1,13 @@
 /** What something with goods on it says: how many there are, and of what. */
-import { type Good, typeOf } from '../../goods';
+import { type Good, wordsOf } from '../../goods';
+import { PART, counted } from '../../products/words';
 import type { Say } from '../../run/behaviour';
 
 /** "12 cartons"; "5 parts" when they are of more than one kind. */
 export function amount(goods: readonly Pick<Good, 'what'>[]): string {
   const [first] = goods;
   if (!first) return 'Empty';
-  const name = goods.every((g) => g.what === first.what) ? typeOf(first.what).label.toLowerCase() : 'part';
-  return `${goods.length} ${name}${goods.length === 1 ? '' : name.endsWith('x') ? 'es' : 's'}`;
+  return counted(goods.length, goods.every((g) => g.what === first.what) ? wordsOf(first.what) : PART);
 }
 
 /** What it remembers of its goods, to be able to say it. */

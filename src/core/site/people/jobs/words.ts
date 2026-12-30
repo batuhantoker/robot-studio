@@ -1,6 +1,7 @@
 /** What the user reads about somebody: what they do, where, and with what. */
-import { type GoodId, typeOf } from '../../goods';
+import { type GoodId, wordsOf } from '../../goods';
 import type { Layout } from '../../layout';
+import { aOf } from '../../products/words';
 import type { Say, State } from '../../run/behaviour';
 
 export const say = (state: State, text: string): Say => ({ state, text });
@@ -24,10 +25,7 @@ const TRUCK = 'Waits for the truck to pass';
 export const lets = ({ items }: Layout, id: string): Say => say('waits', items.has(id.split(' ')[0]) ? TRUCK : 'Waits for the robot to pass');
 
 /** "a small box". */
-export function aGood(what: GoodId): string {
-  const name = typeOf(what).label.toLowerCase();
-  return `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
-}
+export const aGood = (what: GoodId): string => aOf(wordsOf(what));
 
 /** They read on from somebody's name: "Carrier can’t get to Pallet 2". */
 const TROUBLES: Readonly<Record<string, string>> = { lost: 'Can’t get to', far: 'Can’t reach far enough at', robot: 'Has a robot in the way at', tight: 'Has too little room at' };

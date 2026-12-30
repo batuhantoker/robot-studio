@@ -1,8 +1,9 @@
 /** What holds for every kind of item, whoever wrote it. */
 import { describe, expect, it } from 'vitest';
-import { GOODS, type GoodId, newGood } from '@/core/site/goods';
+import { type GoodId, newGood } from '@/core/site/goods';
 import type { Field, Kind, Solid } from '@/core/site/kind';
 import { GROUPS, isUsed, kindOf, made } from '@/core/site/kinds';
+import { GOODS } from '@/core/site/loose/ready';
 import { Plant } from '@/core/site/run/plant';
 import { covers } from '@/core/site/solids';
 import type { Setting, Site } from '@/core/site/types';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Ride, type Way, join, layOn, ride, settle, straight } from '@/core/site/belts/parts/ride';
-import { GOODS, type Good, type GoodId } from '@/core/site/goods';
+import type { Good, GoodId } from '@/core/site/goods';
+import { GOODS } from '@/core/site/loose/ready';
 import { boxOf } from '@/core/site/run/lay';
 import { Plant } from '@/core/site/run/plant';
 import { overlap } from '@/core/site/solids';

@@ -3,7 +3,10 @@ import { listed } from '@/core/site/file/words';
 import { into, out } from '@/core/site/frames';
 import type { Port } from '@/core/site/kind';
 import { kindOf, made } from '@/core/site/kinds';
+import { knowsGoods } from '@/core/site/loose/all';
+import type { LooseData } from '@/core/site/loose/data';
 import { products } from '@/core/site/products/all';
+import { idOf } from '@/core/site/products/own/id';
 import type { Item, Path, Settings, Site, Spot } from '@/core/site/types';
 
 export const item = (id: string, x = 0, y = 0, yaw = 0, set: Settings = {}, path?: Path): Item =>
@@ -13,6 +16,12 @@ export const site = (...items: Item[]): Site => ({ id: 's', name: 'Test', items 
 
 /** All that a line can build, as somebody is told who asks for something else; `own` is what a stage has besides. */
 export const buildable = (...own: string[]): string => listed([...products().map((p) => p.id), ...own], 'or');
+
+/** A loose good of a stage's own, known from now on: what it is called. */
+export function ownGood(data: LooseData): string {
+  knowsGoods({ [idOf(data)]: data });
+  return idOf(data);
+}
 
 /** An item's ports, on the stage. */
 export function portsOf(i: Item): Port[] {

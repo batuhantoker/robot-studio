@@ -64,7 +64,7 @@ export function atEnd(layout: Layout, kind: Kind, to: End, { view, robots }: Pic
   const fit = kind.ports ? sided(layout, robots, kind, to, set) : to.port && !to.line && works(kind) ? besideLine(layout, robots, kind, to, view, set) : null;
   if (!fit) return null;
   const [site, id] = added(layout.site, kind, fit.at, fit.set);
-  if (!kind.ports) return { ...(to.way === 'out' && kind.takes ? supplied(layout, site, to.id, kind.takes) : { site }), id };
+  if (!kind.ports) return { ...(to.way === 'out' && kind.takes ? supplied(layout, site, to.id, kind) : { site }), id };
   if (to.port) return { site, id };
   // Whoever works at the machine and has nowhere yet to bring things takes them there.
   const idle = [...layout.items.values()].filter((p) => p.it.set.at === to.id && p.it.set.to === '' && p.kind.fields.to?.type === 'item' && p.kind.fields.to.takes(kind));

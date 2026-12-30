@@ -1,8 +1,10 @@
 /** Where goods come onto the site, and where they leave it: closed housings, with strips that hide what happens inside. */
 import { THICK } from '../building/parts/shell';
 import { into, upon } from '../frames';
-import { GOODS, type GoodId, lengthAlong, newGood, typeOf } from '../goods';
+import { type GoodId, lengthAlong, newGood, wordsOf } from '../goods';
 import type { Kind, Port, Solid } from '../kind';
+import { READY, goodsField } from '../loose/field';
+import { aOf, capital } from '../products/words';
 import type { Now } from '../run/behaviour';
 import type { Settings } from '../types';
 import { FIELDS } from './belt';
@@ -58,8 +60,8 @@ const LOOSE = ['belt', 'rollers'];
 function why(now: Now, { good, at, wide }: Seen, width: number): string {
   const from = now.around.layout.items.get(good.on ?? '')?.kind.id ?? '', open = openOf(width);
   if (!LOOSE.includes(from) || Math.abs(at.y) + wide / 2 < open + HOUSING.wall) return '';
-  const what = typeOf(good.what).label.toLowerCase(), straight = Math.round(at.yaw / (Math.PI / 2)) * (Math.PI / 2);
-  return lengthAlong(good, straight + Math.PI / 2) / 2 > open ? `Too narrow for a ${what}` : `A ${what} hangs too far over the edge`;
+  const what = aOf(wordsOf(good.what)), straight = Math.round(at.yaw / (Math.PI / 2)) * (Math.PI / 2);
+  return lengthAlong(good, straight + Math.PI / 2) / 2 > open ? `Too narrow for ${what}` : `${capital(what)} hangs too far over the edge`;
 }
 
 /** `mouth` is the side goods go through: 1 at the end of its way, -1 at the start. */
@@ -79,7 +81,7 @@ export const infeed: Kind<Set & { what: string; every: number }, FeedMemory> = {
   label: 'Parts in',
   hint: 'Parts come onto the stage here',
   fields: {
-    what: { type: 'choice', label: 'What comes', options: Object.entries(GOODS).map(([id, g]) => [id, g.label] as const), start: 'carton' },
+    what: goodsField('what', { label: 'What comes', options: READY, start: 'carton' }),
     every: { type: 'number', label: 'One every', hint: 'Every 6 s is 10 a minute', min: 1, max: 60, step: 0.5, start: 6, unit: 's' },
     ...size,
   },

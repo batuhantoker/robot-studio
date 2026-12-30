@@ -1,24 +1,25 @@
 /** Reads a stage that somebody wrote down. Unlike a saved one nothing in it is passed over: what can't be is told, in words. */
 import { builds } from '../edit/lines/built';
-import type { Field, Kind } from '../kind';
+import type { ChoiceField, Field, Kind } from '../kind';
 import { choicesOf, fitting, kindOf } from '../kinds';
 import { layout } from '../layout';
+import { looseOf } from '../loose/all';
 import { PLACE } from '../robots/fields';
 import { LIMITS, readSite } from '../saved';
 import type { Site, Spot } from '../types';
-import { builtIn } from './products';
+import { builtIn, goodsIn, isAny } from './owns';
 import { isObject, listed, quoted } from './words';
 import { CAD, type SiteFile, type Written, fileOf, isBuilt } from './write';
 
-const HEAD = ['name', 'stage', 'minutes', 'products', 'builds', 'things', 'robots'];
+const HEAD = ['name', 'stage', 'minutes', 'products', 'builds', 'goods', 'things', 'robots'];
 const ID = /^([a-z]+)-[1-9]\d{0,5}$/, KEY = /^[a-z]{1,8}\d{0,3}$/;
 
 const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Math.abs(n) <= LIMITS.far);
 
 /** What a number, a choice or a switch can be on a thing that is set like this: "goes from 0.5 to 12 m". */
-export function allowed(f: Exclude<Field, { type: 'item' }>, set: Written = {}): string {
+export function allowed(f: Exclude<Field, { type: 'item' }>, set: Written = {}, more: readonly string[] = []): string {
   if (f.type === 'switch') return 'is true or false';
-  if (f.type === 'choice') return `is ${listed(choicesOf(f, set).options.map(([o]) => o), 'or')}`;
+  if (f.type === 'choice') return `is ${listed([...choicesOf(f, set).options.map(([o]) => o), ...more], 'or')}`;
   return `goes from ${f.min} to ${f.max}${f.unit && ` ${f.unit}`}${Number.isInteger(f.step) && Number.isInteger(f.min) && f.step > 1 ? ` in steps of ${f.step}` : ''}`;
 }
 
@@ -29,6 +30,7 @@ export function misshapen(raw: unknown): string[] {
     if (!HEAD.includes(k)) return [`A stage has no ${quoted(k)}. It has ${listed(HEAD)}.`];
     if ((k === 'things' || k === 'robots') && !isObject(v)) return [`“${k}” is a list of them by name: { "${k === 'things' ? 'belt-1' : 'main'}": { "place": [0, 0] } }.`];
     if (k === 'products' && !isObject(v)) return ['“products” is a list of them by name: { "suv": { "like": "car", "size": [4.4, 1.9, 1.6] } }.'];
+    if (k === 'goods' && !isObject(v)) return ['“goods” is a list of them by name: { "crate": { "like": "tote", "size": [0.5, 0.4, 0.3] } }.'];
     return (k === 'name' || k === 'stage' || k === 'builds') && typeof v !== 'string' ? [`${quoted(k)} is a text, not ${JSON.stringify(v)}.`] : [];
   });
 }
@@ -52,7 +54,7 @@ export function over(from: SiteFile, own: SiteFile): SiteFile {
     return [[id, { ...before, ...(tool && !isBuilt(String(its.robot)) && { tool }), ...its }]];
   }));
   const { stage: _, ...rest } = own;
-  return { ...base, ...rest, ...(base.products && { products: { ...base.products, ...products } }), things: both(base.things, own.things), robots: both(base.robots, own.robots) };
+  return { ...base, ...rest, ...(base.products && { products: { ...base.products, ...products } }), ...((base.goods || own.goods) && { goods: { ...base.goods, ...own.goods } }), things: both(base.things, own.things), robots: both(base.robots, own.robots) };
 }
 
 /** Everything in it that is as it should be, and a sentence for each thing that isn't. */
@@ -63,7 +65,7 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
     wrong.push(`${id} can’t be taken away, as it isn’t there.`);
     return [];
   });
-  const built = builtIn(file.products, wrong), things = named('things'), team = named('robots'), kinds = new Map(things.map(([id]) => [id, kindOf(ID.exec(id)?.[1] ?? '')]));
+  const built = builtIn(file.products, wrong), goods = goodsIn(file.goods, wrong), things = named('things'), team = named('robots'), kinds = new Map(things.map(([id]) => [id, kindOf(ID.exec(id)?.[1] ?? '')]));
 
   const spotOf = (id: string, { place }: Written): Spot => {
     const [x, y, turn = 0, ...more]: readonly unknown[] = Array.isArray(place) ? place : [], xy = [x, y];
@@ -77,17 +79,22 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
     const { product = file.builds, ...set } = its;
     if (!fields.product || product === undefined) return its;
     const is = built.idFor(product);
-    if (!is && its.product !== undefined && !isObject((file.products as Written | undefined)?.[String(product)])) wrong.push(`${id}: product ${built.names}, not ${quoted(product)}.`);
+    if (!is && its.product !== undefined && !isObject((file.products as Written | undefined)?.[String(product)])) wrong.push(`${id}: product ${isAny(built)}, not ${quoted(product)}.`);
     return is ? { ...set, product: is } : set;
   };
 
+  /** The names of the stage's own goods that can be chosen there. */
+  const suiting = (f: ChoiceField): string[] => goods.names.filter((name) => { const its = looseOf(goods.idFor(name)); return its && its.id !== its.like && f.goods?.(its); });
+
   /** Its settings as its kind has them. A choice may be written as a number: 90 for "90". */
   const settings = (id: string, kind: Pick<Kind, 'fields'>, its: Written, own: readonly string[]) => Object.fromEntries(Object.entries(its).flatMap(([k, given]) => {
-    const f = Object.hasOwn(kind.fields, k) ? kind.fields[k] : null, v = f?.type === 'choice' && typeof given === 'number' ? String(given) : given, set = { ...its, [k]: v };
-    if (own.includes(k) || v === undefined) return [];
+    const f = Object.hasOwn(kind.fields, k) ? kind.fields[k] : null, plain = f?.type === 'choice' && typeof given === 'number' ? String(given) : given;
+    const v = f?.type === 'choice' && f.goods && goods.names.includes(String(given)) ? goods.idFor(given) : plain, set = { ...its, [k]: v };
+    // What is wrong with a good has been told already.
+    if (own.includes(k) || v === undefined || (v === null && given !== null)) return [];
     if (!f) wrong.push(`${id} has no setting ${quoted(k)}. It has ${listed([...own, ...Object.keys(kind.fields)])}.`);
     else if (f.type !== 'item') {
-      if (fitting(kind, k, set) !== v) wrong.push(`${id}: ${k} ${allowed(f, set)}, not ${quoted(v)}.`);
+      if (fitting(kind, k, set) !== v) wrong.push(`${id}: ${k} ${allowed(f, set, f.type === 'choice' ? suiting(f) : [])}, not ${quoted(given)}.`);
     } else if (v !== '') {
       const to = kinds.get(String(v));
       if (!to) wrong.push(`${id}: ${k} names ${quoted(v)}, which isn’t there.`);
@@ -119,8 +126,8 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
   });
   if (robots.length > LIMITS.robots) wrong.push(`A stage holds up to ${LIMITS.robots} robots, not ${robots.length}.`);
 
-  if (typeof file.builds === 'string' && !built.idFor(file.builds) && !isObject((file.products as Written | undefined)?.[file.builds])) wrong.push(`builds ${built.names}, not ${quoted(file.builds)}.`);
-  const site = readSite({ id: 'file', name: file.name, items, robots, products: built.owns })!;
+  if (typeof file.builds === 'string' && !built.idFor(file.builds) && !isObject((file.products as Written | undefined)?.[file.builds])) wrong.push(`builds ${isAny(built)}, not ${quoted(file.builds)}.`);
+  const site = readSite({ id: 'file', name: file.name, items, robots, products: built.owns, goods: goods.owns })!;
   if (!wrong.length && site.items.length < things.length) wrong.push(`A stage holds up to ${LIMITS.items} things, and ${LIMITS.long} m of paths.`);
   return { site, wrong };
 }

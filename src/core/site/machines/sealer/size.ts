@@ -1,6 +1,9 @@
 /** Where things are in a carton sealer: along it from its way in, up from its bed (m). */
 import { SIDE } from '../../belts/belt';
-import { lengthAlong, type Good } from '../../goods';
+import { type Good, lengthAlong } from '../../goods';
+import { hasFlaps } from '../../loose/all';
+import type { Loose } from '../../loose/make';
+import { isNarrow } from '../../loose/taken';
 
 export const LONG = 1.78;
 /** Rollers up to the gate, where cartons wait until the head is free; then side belts pull them through; then rollers again. */
@@ -35,8 +38,12 @@ export interface Setting {
   apart: number;
 }
 
+/** Lower than that the tape that runs down in front would come round below (m). */
+const LOW = 0.12;
+export const isCarton = ({ id, size }: Pick<Loose, 'id' | 'size'>): boolean => hasFlaps(id) && !isNarrow(size) && size[2] >= LOW;
+
 /** It is made for cartons that lie along the way. */
-export const isTaped = ({ what }: Pick<Good, 'what'>, turn: number): boolean => (what === 'carton' || what === 'box') && Math.abs(Math.cos(turn)) > 0.7;
+export const isTaped = ({ what, size }: Pick<Good, 'what' | 'size'>, turn: number): boolean => isCarton({ id: what, size }) && Math.abs(Math.cos(turn)) > 0.7;
 
 /** For anything else the head stays up. */
 export const settingFor = (good: Good, turn: number): Setting =>
