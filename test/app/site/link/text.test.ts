@@ -1,10 +1,12 @@
 /** Whole stages as short texts: there and back, long after, damaged, and made to do harm. */
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
 import { rng } from '@/core/math/random/rng';
 import { onGrid } from '@/core/site/edit/place';
 import { out } from '@/core/site/frames';
 import { GROUPS } from '@/core/site/kinds';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 import { readSite } from '@/core/site/saved';
 import type { Setting, Site, Spot } from '@/core/site/types';
 import { SHORT } from '@/app/site/link/short-names';
@@ -78,6 +80,15 @@ describe('a stage as a text', () => {
   it('never changes a short name that is out there', () => {
     expect(SHORT.join(' ')).toMatch(/^belt length height operator infeed outfeed curve speed width look rollers slope merge split mill lathe press sealer inspection carrier passer bench rack shelf pallet trolley cabinet hall gate column lane area fence curtain bollard rail sign depth hold what every angle side radius rise sends cycle auto size from at to pace walks stops bays levels layers filled stocked type opens open stands walls floor door style color rails on wide low hatched guard gap load boxes cartons totes trays panel lamp vice stand high swap holder part lean tool truck dock stays/);
     expect(new Set(SHORT).size).toBe(SHORT.length);
+  });
+
+  it('takes along what the stage builds of its own', async () => {
+    const suv: OwnData = { like: 'car', name: 'SUV', size: [4.5, 1.95, 1.65] }, rack: OwnData = { name: 'Rack', colors: ['red'], parts: { frame: { size: [0.8, 0.6, 1.8], at: [0, 0, 0], mass: 30 } } };
+    const all = readSite({ ...site(item('station-1', 0, 0, 0, { product: idOf(suv) }), item('station-2', 0, 9, 0, { product: idOf(rack) }), item('station-3', 0, 18, 0, { product: 'cabinet' })), products: { [idOf(suv)]: suv, [idOf(rack)]: rack } })!, t = await packed(all);
+    expect([await unpacked(t), all.products]).toEqual([all, { [idOf(suv)]: suv, [idOf(rack)]: rack }]);
+    // Without any the text is what it always was.
+    const { products: _, ...plain } = all;
+    expect(inflateSync(Buffer.from((await packed({ ...plain, items: [] })).slice(1), 'base64url')).toString()).toBe(JSON.stringify([all.id, all.name, [], []]));
   });
 
   it('reads full names, and leaves out what it doesn’t know', async () => {

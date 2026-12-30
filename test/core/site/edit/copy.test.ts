@@ -71,6 +71,12 @@ describe('a copy', () => {
 });
 
 describe('what is pasted', () => {
+  it('goes on with what it was made for, whatever is built where it comes to', () => {
+    const line = [item('station-1', 0, 0, 0, { first: 'roof' }), item('hangers-1', 0, 5, 0, { brings: 'doors-left' })], cabinets = site(item('station-1', 0, 30, 0, { product: 'cabinet' }));
+    expect(pasted(layout(cabinets), line, flat()).site.items.slice(1).map((i) => i.set)).toEqual(line.map((i) => i.set));
+    expect(copied(layout(cabinets), ['station-1'], arm()).site.items[1].set).toEqual({ product: 'cabinet' });
+  });
+
   const { site: from } = clicks(WALK);
 
   it('has its middle at the spot, everything as it stood', () => {

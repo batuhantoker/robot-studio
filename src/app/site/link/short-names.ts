@@ -13,6 +13,7 @@ export const SHORT: readonly string[] = [
   'station linestart lineend tunnel booth hangers apart wait colour first brings time',
   'parcels sorter exits ways',
   'gluer',
+  'product',
 ].flatMap((line) => line.split(' '));
 
 /** A name the list doesn't have yet goes by itself. */

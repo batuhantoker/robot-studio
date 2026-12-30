@@ -1,7 +1,7 @@
 /** What was counted, for reading in a terminal. */
 import type { Did } from '@/app/site/trial/counts';
 import type { Result } from '@/app/site/trial/run';
-import { listed } from '@/core/site/file/read';
+import { listed } from '@/core/site/file/words';
 import type { Called } from '@/core/site/products/words';
 import { clock, duration, hourly } from '@/core/site/run/counts/duration';
 import { counted } from '@/core/site/run/counts/units';

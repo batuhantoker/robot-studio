@@ -97,8 +97,8 @@ async function inflated(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
 const deflated = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream(PACKING))).arrayBuffer());
 
-export async function packed({ id, name, items, robots = [] }: Site): Promise<string> {
-  for (let plain = JSON.stringify([id, name, itemRows(items), robots.map(robotRow)]); ; plain += ' ') {
+export async function packed({ id, name, items, robots = [], products }: Site): Promise<string> {
+  for (let plain = JSON.stringify([id, name, itemRows(items), robots.map(robotRow), ...(products ? [products] : [])]); ; plain += ' ') {
     const text = FORM + toText(await deflated(plain));
     // Some programs leave a _ or - at the end out of a link. With a space more it ends in something else.
     if (!/[-_]$/.test(text)) return text;
@@ -109,8 +109,8 @@ export async function packed({ id, name, items, robots = [] }: Site): Promise<st
 export async function unpacked(text: string): Promise<Site | null> {
   if (text[0] !== FORM || text.length > MOST) return null;
   try {
-    const [id, name, items, robots] = list(JSON.parse(await inflated(toBytes(text.slice(1)))));
-    return readSite({ id, name, items: Array.isArray(items) && itemsOf(items.slice(0, LIMITS.items)), robots: list(robots).slice(0, LIMITS.robots).map(robotOf) });
+    const [id, name, items, robots, products] = list(JSON.parse(await inflated(toBytes(text.slice(1)))));
+    return readSite({ id, name, products, items: Array.isArray(items) && itemsOf(items.slice(0, LIMITS.items)), robots: list(robots).slice(0, LIMITS.robots).map(robotOf) });
   } catch {
     return null;
   }

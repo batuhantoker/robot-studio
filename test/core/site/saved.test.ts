@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 import { LIMITS, readSite } from '@/core/site/saved';
 import type { Site } from '@/core/site/types';
 
@@ -69,5 +71,34 @@ describe('a saved site', () => {
   it('is nothing when it isn’t a site, and never larger than a site can be', () => {
     for (const raw of [null, 3, 'x', [], {}, { items: {} }]) expect(readSite(raw)).toBeNull();
     expect(readSite({ items: Array.from({ length: 5000 }, () => ({ kind: 'bench', at })) })!.items.length).toBe(LIMITS.items);
+  });
+});
+
+describe('what a saved site builds of its own', () => {
+  const suv = { like: 'car', name: 'SUV', size: [4.5, 1.95, 1.65] } satisfies OwnData, id = idOf(suv), station = (n: number, product: string) => ({ id: `station-${n}`, kind: 'station', at, set: { product } });
+
+  it('comes back as it was', () => {
+    const site: Site = { id: 'a1', name: 'Hall 3', items: [station(1, id), station(2, 'cabinet')], products: { [id]: suv } };
+    expect(readSite(JSON.parse(JSON.stringify(site)))).toEqual(site);
+  });
+
+  it('goes by what it is made of, whatever it was called there', () => {
+    const other = { ...suv, name: 'Van' }, read = readSite({ items: [station(1, 'suv~0'), station(2, id)], products: { 'suv~0': suv, [id]: other } })!;
+    expect([read.products, read.items.map((i) => i.set.product)]).toEqual([{ [id]: suv, [idOf(other)]: other }, [id, idOf(other)]]);
+  });
+
+  it('is left out where it can’t be, and what was to build it builds what lines do anyway', () => {
+    const read = readSite({ items: [station(1, 'big~1'), station(2, 'gone~2'), station(3, id)], products: { 'big~1': { ...suv, size: [40, 2, 2] }, [id]: suv, 7: null } })!;
+    expect([Object.keys(read.products!), read.items.map((i) => i.set)]).toEqual([[id], [{}, {}, { product: id }]]);
+    // Another stage may have one of that name, which is nothing to this one.
+    const other = { ...suv, name: 'Van' };
+    readSite({ items: [], products: { van: other } });
+    expect(readSite({ items: [station(1, idOf(other))] })!.items[0].set).toEqual({});
+    for (const products of [undefined, null, 7, [], {}, { a: 5 }]) expect('products' in readSite({ items: [], products })!).toBe(false);
+  });
+
+  it('is no more than a stage can hold', () => {
+    const many = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`x${i}`, { ...suv, name: `Car ${i}` }]));
+    expect(Object.keys(readSite({ items: [], products: many })!.products!)).toHaveLength(LIMITS.products);
   });
 });

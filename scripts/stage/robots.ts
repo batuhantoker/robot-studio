@@ -3,7 +3,7 @@ import { buildEntries } from '@/app/library/entries';
 import { armsIn } from '@/app/site/compare/arms';
 import { buildQuery, readBuildQuery } from '@/core/build/link';
 import { armPart, basePart } from '@/core/build/parts/table';
-import { listed } from '@/core/site/file/read';
+import { listed } from '@/core/site/file/words';
 import { CAD, type SiteFile, isBuilt } from '@/core/site/file/write';
 import { type Library, called } from './library';
 

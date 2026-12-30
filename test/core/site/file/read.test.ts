@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { misshapen, over, siteFrom } from '@/core/site/file/read';
 import type { SiteFile } from '@/core/site/file/write';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 
-const here = { place: [0, 0] }, belt = (its: object) => ({ things: { 'belt-1': { ...here, ...its } } });
+const here = { place: [0, 0] as const }, belt = (its: object) => ({ things: { 'belt-1': { ...here, ...its } } });
 
 describe('a stage that somebody wrote', () => {
   it.each<[string, unknown, string]>([
@@ -11,7 +13,7 @@ describe('a stage that somebody wrote', () => {
     ['has a number for its name', { name: 7 }, '“name” is a text, not 7.'],
     ['starts from something without a name', { stage: null }, '“stage” is a text, not null.'],
     ['has its things in a list', { things: [] }, '“things” is a list of them by name: { "belt-1": { "place": [0, 0] } }.'],
-    ['has something that no stage has', { items: {} }, 'A stage has no “items”. It has name, stage, minutes, things and robots.'],
+    ['has something that no stage has', { items: {} }, 'A stage has no “items”. It has name, stage, minutes, products, builds, things and robots.'],
     ['names a thing in another way', { things: { Belt: here } }, '“Belt” can’t be the name of a thing. It is its kind and a number, as in belt-1.'],
     ['names a kind that isn’t there', { things: { 'conveyor-1': here } }, 'conveyor-1: there is no kind of thing called “conveyor”.'],
     ['names something every object has', { things: { 'constructor-1': here } }, 'constructor-1: there is no kind of thing called “constructor”.'],
@@ -81,5 +83,36 @@ describe('a file on top of another', () => {
     expect(over(base, { robots: { main: { robot: 'ur5e' } } }).robots!.main).toEqual({ ...base.robots!.main, robot: 'ur5e' });
     const { tool: _, ...job } = base.robots!.main!, built = 'http://localhost:5173/?build=armor-husky.ur5e.suction';
     expect(over(base, { robots: { main: { robot: built } } }).robots!.main).toEqual({ ...job, robot: built });
+  });
+});
+
+describe('products that somebody wrote', () => {
+  const suv = { like: 'car', name: 'SUV', size: [4.5, 1.95, 1.65] } satisfies OwnData, line = { 'station-1': { ...here }, 'hangers-1': { place: [0, 9] as const, product: 'cabinet' } };
+
+  it('are built by all that say so, or by the whole stage', () => {
+    const { site: { items, products }, wrong } = siteFrom({ products: { suv }, builds: 'suv', things: line });
+    expect([wrong, products, items.map((i) => i.set.product)]).toEqual([[], { [idOf(suv)]: suv }, [idOf(suv), 'cabinet']]);
+    expect(siteFrom({ products: { suv }, things: line }).site.items.map((i) => i.set.product)).toEqual([undefined, 'cabinet']);
+  });
+
+  it.each<[string, object, string[]]>([
+    ['they are no list', { products: [suv] }, ['“products” is a list of them by name: { "suv": { "like": "car", "size": [4.4, 1.9, 1.6] } }.']],
+    ['one is called like a ready-made one', { products: { car: suv } }, ['products: car is there already. Give yours another name.']],
+    ['one has a name that can’t be', { products: { 'My SUV': suv } }, ['products: “My SUV” can’t be the name of one. It is small letters, numbers and dashes, as in big-fridge.']],
+    ['there are too many', { products: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`car-${i}`, suv])) }, ['A stage holds up to 12 products, not 13.']],
+    ['nobody knows what is built', { builds: 'bike' }, ['builds is car or cabinet, not “bike”.']],
+    ['a thing builds what isn’t there', { products: { suv }, things: { 'station-1': { ...here, product: 'van' } } }, ['station-1: product is car, cabinet or suv, not “van”.']],
+    ['a thing that builds nothing is told what', { things: { 'belt-1': { ...here, product: 'car' } } }, ['belt-1 has no setting “product”. It has place, name, length, width, height, speed and hold.']],
+    // Only the mistake itself is told, and not everything that hangs on it.
+    ['one of them is wrong', { products: { suv: { ...suv, like: 'bike' } }, builds: 'suv', things: { 'station-1': { ...here, product: 'suv' } } }, ['suv: like is car or cabinet, not “bike”.']],
+  ])('are told when %s', (_, raw, wrong) => {
+    expect(siteFrom(raw).wrong).toEqual(wrong);
+  });
+
+  it('take the place of what a stage builds, as far on as that was', () => {
+    const base: SiteFile = { products: { van: { ...suv, name: 'Van' } }, things: { 'station-1': { ...here, first: 'welded' }, 'hangers-1': { place: [9, 9], brings: 'doors-left' } } }, all = over(base, { products: { suv }, builds: 'suv' });
+    expect([all.products, all.builds, all.things]).toEqual([{ van: { ...suv, name: 'Van' }, suv }, 'suv', { 'station-1': { ...here, first: 'welded' }, 'hangers-1': { place: [9, 9], brings: 'doors-left' } }]);
+    const { site: { items }, wrong } = siteFrom(over(base, { builds: 'cabinet' }));
+    expect([wrong, items.map((i) => i.set)]).toEqual([[], [{ product: 'cabinet', first: 'welded' }, { product: 'cabinet' }]]);
   });
 });

@@ -8,7 +8,7 @@ import { type Tried, tried } from '@/app/site/compare/tried';
 import { MARK, packed } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
 import { type Result, trial } from '@/app/site/trial/run';
-import { listed } from '@/core/site/file/read';
+import { listed } from '@/core/site/file/words';
 import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
 import { type Asked, USAGE, readArgs } from './args';

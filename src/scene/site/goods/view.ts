@@ -1,9 +1,11 @@
 /** The goods on a site, each where it is now. */
 import * as THREE from 'three';
 import type { Good } from '../../../core/site/goods';
+import { productIn } from '../../../core/site/products/all';
 import type { Plant } from '../../../core/site/run/plant';
-import type { Pose } from '../../../core/site/types';
+import type { Pose, Site } from '../../../core/site/types';
 import { Begun } from '../products/begun';
+import { forget, isGone } from '../products/kept';
 import { Painting } from '../products/painting';
 import { release } from '../shapes';
 import { Alike } from './alike';
@@ -39,8 +41,9 @@ export class GoodsView {
   readonly group = new THREE.Group();
   private readonly shown = new Map<string, Shown>();
   /** By their look. */
-  private readonly alike = new Map<string, Alike>();
+  private readonly alike = new Map<string, { of: string; all: Alike }>();
   private readonly begun = new Begun();
+  private own: Site['products'];
 
   constructor() {
     this.group.add(this.begun.group);
@@ -81,25 +84,42 @@ export class GoodsView {
       now.painting?.goes(strokes!);
       this.lay(now.object, plant.poseOf(good));
     }
+    this.forgets(plant);
     const { alike, begun } = this;
-    for (const all of [...alike.values(), begun]) all.clear();
+    for (const { all } of alike.values()) all.clear();
+    begun.clear();
     for (const [id, { look, object, painting }] of this.shown) {
       if (object.parent !== this.group || !object.visible) continue;
+      const good = plant.goods.get(id)!;
       object.updateMatrix();
       if (painting) alone(object, true);
-      else this.like(look, object).add(object.matrix);
-      begun.add(object.matrix, plant.goods.get(id)!);
+      else this.like(good.what, look, object).add(object.matrix);
+      begun.add(object.matrix, good);
     }
-    for (const all of [...alike.values(), begun]) all.done();
+    for (const { all } of alike.values()) all.done();
+    begun.done();
   }
 
-  private like(look: string, object: THREE.Object3D): Alike {
-    if (!this.alike.has(look)) {
-      const all = new Alike(object);
-      this.alike.set(look, all);
-      this.group.add(all.group);
+  /** Once the stage has other products of its own: what nobody will see again takes up no room. */
+  private forgets({ goods, layout: { site: { products } } }: Plant): void {
+    if (products === this.own) return;
+    this.own = products;
+    const stay = new Set([...Object.keys(products ?? {}), ...[...goods.values()].map((g) => productIn(g.what).id)]);
+    for (const [look, { of, all }] of this.alike) if (isGone(of, stay)) {
+      all.dispose();
+      this.alike.delete(look);
     }
-    return this.alike.get(look)!;
+    this.begun.forget(stay);
+    forget(stay);
+  }
+
+  private like(what: string, look: string, object: THREE.Object3D): Alike {
+    const was = this.alike.get(look)?.all;
+    if (was) return was;
+    const all = new Alike(object);
+    this.alike.set(look, { of: productIn(what).id, all });
+    this.group.add(all.group);
+    return all;
   }
 
   private remove(id: string): void {

@@ -3,8 +3,9 @@ import { flat, into, out } from '../frames';
 import type { Solid } from '../kind';
 import { kindOf, made } from '../kinds';
 import { type Layout, layout as laidOut } from '../layout';
-import { LIMITS } from '../saved';
+import { productOf } from '../products/all';
 import { PLACE } from '../robots/fields';
+import { LIMITS } from '../saved';
 import type { Item, Site, Spot } from '../types';
 import { added, moved, placed, renamed } from './change';
 import { alike, freeEnds } from './landing/ends';
@@ -38,7 +39,8 @@ function doubles(site: Site, items: readonly Item[], move: Move, stays: boolean,
   for (const { id, kind: name, at, set: { look: _, ...set }, path } of items) {
     const kind = kindOf(name), height = kind?.ports && lift ? made(kind, { set }).set.height : undefined;
     if (!kind || (kind.single && site.items.some((i) => i.kind === name))) continue;
-    const [next, copy] = added(site, kind, move(at), { ...set, ...(typeof height === 'number' && { height: height + lift }) }, path);
+    // Whatever lines build where it comes to, it goes on with what it was made for.
+    const [next, copy] = added(site, kind, move(at), { ...('product' in kind.fields && { product: productOf(undefined).id }), ...set, ...(typeof height === 'number' && { height: height + lift }) }, path);
     now.set(id, copy);
     site = next;
   }

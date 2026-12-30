@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { nameIn, partOf, productIn } from '../../../core/site/products/all';
 import type { Dab } from '../../../core/site/products/product';
 import { bead } from './joints';
+import { isGone } from './kept';
 import { GLUEY } from './looks';
 
 /** So many numbers of its index draw one step of a bead. */
@@ -33,6 +34,17 @@ export class Gluing {
   /** All of them have been told. */
   done(): void {
     for (const [pane, all] of this.beads) all.forEach((mesh, i) => void (mesh.visible = i < (this.used.get(pane) ?? 0)));
+  }
+
+  /** Only these products are left. */
+  forget(stay: ReadonlySet<string>): void {
+    for (const [pane, all] of this.beads) if (isGone(productIn(pane).id, stay)) {
+      for (const mesh of all) {
+        mesh.geometry.dispose();
+        mesh.removeFromParent();
+      }
+      this.beads.delete(pane);
+    }
   }
 
   private another(pane: string): THREE.Mesh {

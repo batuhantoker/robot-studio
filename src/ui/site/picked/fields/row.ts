@@ -5,7 +5,7 @@ import { h } from '../../../dom/h';
 import type { Desk } from '../../desk';
 import type { Pointing } from '../choosing';
 import { adjusted } from '../edits';
-import type { Pull } from '../pull';
+import type { Make, Pull } from '../pull';
 
 export interface Row {
   el: HTMLElement;
@@ -21,6 +21,9 @@ export interface Subject {
   set(v: Setting): void;
   /** The same while a pointer holds it, or while the keys step it. */
   pulled(v: Setting): void;
+  /** Both for a change that is more than a setting. */
+  sets(make: Make): void;
+  pulls(make: Make): void;
   hold: Pull['hold'];
 }
 
@@ -34,6 +37,11 @@ export function subject(desk: Desk & Pointing, pull: Pull, id: string, key: stri
       if (!was && isDrawn()) desk.see(id);
     },
     pulled: (v) => pull.to((from) => adjusted(from, id, { [key]: v })),
+    sets(make) {
+      const { layout } = site.plant, next = make(layout);
+      if (next !== layout.site) site.change(next);
+    },
+    pulls: pull.to,
   };
 }
 

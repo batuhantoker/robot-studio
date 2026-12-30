@@ -5,6 +5,7 @@ import type { ColourId } from '../../../core/site/products/colours';
 import type { Product } from '../../../core/site/products/product';
 import { paintedIn } from '../../../core/site/products/steps';
 import { Mixed, mixed } from '../mixed';
+import { keep } from './kept';
 import { nearTo } from './near';
 import { drawRiding } from './skid';
 
@@ -44,19 +45,13 @@ vColor.rgb = mix(vColor.rgb, thenColor, coated);`)
   }
 }
 
-const kept = new Map<string, THREE.BufferGeometry>();
-
 /** The shape of a primed body with what its corners look like once it is painted. */
-function both(product: Product, key: string, now: THREE.BufferGeometry, then: THREE.BufferGeometry): THREE.BufferGeometry {
-  if (!kept.has(key)) {
-    const g = new THREE.BufferGeometry().setIndex(now.index);
-    for (const name of ['position', 'normal', 'color', 'finish']) g.setAttribute(name, now.attributes[name]);
-    g.setAttribute('thenColor', then.attributes.color).setAttribute('thenFinish', then.attributes.finish);
-    const { near, first } = nearTo(product, now);
-    kept.set(key, g.setAttribute('near', near).setAttribute('first', first));
-  }
-  return kept.get(key)!;
-}
+const both = (product: Product, look: string, now: THREE.BufferGeometry, then: THREE.BufferGeometry): THREE.BufferGeometry => keep(product.id, `${look} grows`, () => {
+  const g = new THREE.BufferGeometry().setIndex(now.index), { near, first } = nearTo(product, now);
+  for (const name of ['position', 'normal', 'color', 'finish']) g.setAttribute(name, now.attributes[name]);
+  g.setAttribute('thenColor', then.attributes.color).setAttribute('thenFinish', then.attributes.finish);
+  return g.setAttribute('near', near).setAttribute('first', first);
+}, (g) => g.dispose());
 
 /** Those that have the colour of what they show in their corners. */
 function mixedOf(root: THREE.Object3D): THREE.Mesh[] {

@@ -1,10 +1,10 @@
 /** The head of the settings: a drawing, the name to type over, and in small how it is doing and what it can be told now. */
 import { called } from '../../../core/site/edit/change';
-import { LIMITS } from '../../../core/site/saved';
 import { h } from '../../dom/h';
 import { ICON, icon } from '../../widgets/icons';
 import type { Desk } from '../desk';
 import { dotOf, robotSays } from '../says';
+import { wordBox } from '../word';
 import { itemArt, robotArt } from './drawing';
 import { keyed } from './keyed';
 import { type Part, type Picked, nameOf } from './picked';
@@ -15,25 +15,9 @@ const say = (el: HTMLElement, text: string) => el.textContent !== text && (el.te
 
 /** The name, typed over. Left empty, the thing goes back to the one it had by itself. */
 function nameBox({ site }: Desk): Part {
-  let typed = false, now: Picked['thing'];
+  let now: Picked['thing'];
   const own = () => (now ? called({ ...now.item, name: undefined }) : '');
-  const el = h('input', { maxLength: LIMITS.name, autocomplete: 'off', 'aria-label': 'Its name' });
-  el.spellcheck = false;
-  const settle = (keep: boolean) => {
-    const name = el.value.trim(), next = name === own() ? '' : name, change = typed && keep && now && next !== (now.item.name ?? '') ? now.item.id : null;
-    typed = false;
-    el.value = now ? called(now.item) : '';
-    if (change) site.edit(change, { name: next });
-  };
-  el.addEventListener('input', () => (typed = true));
-  el.addEventListener('blur', () => document.hasFocus() && settle(true));
-  el.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== 'Escape') return;
-    e.preventDefault();
-    e.stopPropagation();
-    settle(e.key === 'Enter');
-    el.blur();
-  });
+  const { el, show } = wordBox('Its name', (name) => now && site.edit(now.item.id, { name: name === own() ? '' : name }));
   return {
     el,
     update({ thing }) {
@@ -41,7 +25,7 @@ function nameBox({ site }: Desk): Part {
       const name = thing ? called(thing.item) : '';
       el.placeholder = own();
       el.title = `${name}. Click to give it another name.`;
-      if (!typed && el.value !== name) el.value = name;
+      show(name);
     },
   };
 }

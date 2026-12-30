@@ -1,4 +1,5 @@
 /** A place to work in: what stands where on the stage's floor. Plain data in metres and radians, z up. */
+import type { Owns } from './products/own/data';
 
 /** On the floor, as a robot's base has it. */
 export interface Spot {
@@ -51,4 +52,6 @@ export interface Site {
   items: readonly Item[];
   /** Without it the site takes the robots that are there. */
   robots?: readonly Placement[];
+  /** What its lines can build beside the ready-made ones. */
+  products?: Owns;
 }

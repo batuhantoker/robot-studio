@@ -49,8 +49,15 @@ export class Element {
   addEventListener(what: string, fn: (e: object) => void): void {
     this.heard.set(what, fn);
   }
+  /** As if somebody did that to it. */
+  does(what: string, e: object = {}): void {
+    this.heard.get(what)?.({ preventDefault() {}, stopPropagation() {}, ...e });
+  }
   click(): void {
-    this.heard.get('click')?.({ detail: 1 });
+    this.does('click', { detail: 1 });
+  }
+  blur(): void {
+    this.does('blur');
   }
 
   /** All of that class in it that show, in their order. */
@@ -61,5 +68,5 @@ export class Element {
 
 export function stubPage(): void {
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: (tag: string) => new Element(tag), createTextNode: (text: string) => new Element('', text) });
+  vi.stubGlobal('document', { createElement: (tag: string) => new Element(tag), createTextNode: (text: string) => new Element('', text), hasFocus: () => true });
 }

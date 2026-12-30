@@ -48,6 +48,11 @@ export class Begun {
     this.marks?.done();
   }
 
+  /** Only these products are left. */
+  forget(stay: ReadonlySet<string>): void {
+    this.glue.forget(stay);
+  }
+
   private mark(): Alike {
     const one = new THREE.Group().add(...spots(BURNT(), [{ p: [0, 0, 0], n: [0, 0, 1], free: [1, 0, 0] }])), all = new Alike(one);
     this.group.add(all.group);

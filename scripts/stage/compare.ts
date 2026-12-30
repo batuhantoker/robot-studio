@@ -5,7 +5,7 @@ import { type Able, type Attempt, type Tried, isAble, withArm } from '@/app/site
 import { jobOn, movedTo } from '@/app/site/trial/spot';
 import { warned } from '@/core/cost/robot';
 import { sum } from '@/core/cost/words';
-import { listed } from '@/core/site/file/read';
+import { listed } from '@/core/site/file/words';
 import { CAD, fileOf } from '@/core/site/file/write';
 import { layout } from '@/core/site/layout';
 import { hasJob } from '@/core/site/robots/fields';

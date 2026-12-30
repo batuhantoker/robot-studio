@@ -2,6 +2,7 @@
 import { type Vec3, add, scale } from '../../../math/linear/vec';
 import { COLOURS, type ColourId } from '../colours';
 import type { Dab, Part, Product, Spot, Stroke } from '../product';
+import { nounOf, pluralOf } from '../words';
 import { beadOf } from './bead';
 import { type Body, bodiesIn, boxed, offFrom } from './body';
 import type { PartData, ProductData, Side } from './data';
@@ -22,7 +23,7 @@ function hullOf({ size, at }: PartData, bodies: readonly Body[]): Body {
 }
 
 export function made(id: string, data: ProductData): Product {
-  const { name, one = name.toLowerCase(), many = `${one}s`, parts: own, colors = Object.keys(COLOURS) as ColourId[] } = data, pieces = Object.keys(own), steps = orderOf(data), whole = around(pieces.map((part) => boxed(own[part].at, own[part].size)));
+  const { name, one = nounOf(name), many = pluralOf(one), parts: own, colors = Object.keys(COLOURS) as ColourId[] } = data, pieces = Object.keys(own), steps = orderOf(data), whole = around(pieces.map((part) => boxed(own[part].at, own[part].size)));
   const bodies: Record<string, Body[]> = {}, sides: Record<string, Side> = {}, parts: Record<string, Part> = {};
   for (const part of pieces) {
     const { size, at, mass, by, after = afterOf(part, steps), color, look } = own[part], label = labelOf(part, own[part]);
@@ -33,7 +34,7 @@ export function made(id: string, data: ProductData): Product {
   let spots: readonly Spot[] | null = null, strokes: readonly Stroke[] | null = null;
   const beads: Record<string, readonly Dab[]> = {};
   return {
-    id, label: name, one, many, parts, pieces, steps, colours: colors, states: statesOf(data, steps), sets: setsOf(data, steps, (part) => parts[part].hold.p[1]),
+    id, data, label: name, one, many, parts, pieces, steps, colours: colors, states: statesOf(data, steps), sets: setsOf(data, steps, (part) => parts[part].hold.p[1]),
     feet: [mid + foot, mid - foot], box: [whole.lo, whole.hi], bodies: (part) => bodies[part],
     outside: (p) => Math.min(...hulls.map((hull) => offFrom(hull, p))),
     through: (part, from, way) => comesOut(bodies[part], from, way) ?? add(from, scale(way, AWAY)),

@@ -1,16 +1,20 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
 import { differing, newId, placed } from './edit/change';
 import { inNewNames } from './file/older';
+import { isObject } from './file/words';
 import { isBuilt } from './file/write';
 import type { Kind } from './kind';
 import { kindOf } from './kinds';
+import { knows, products } from './products/all';
+import type { OwnData, Owns } from './products/own/data';
+import { idOf, isOwn } from './products/own/id';
+import { ownFrom } from './products/own/read';
 import { PLACE, WEARS } from './robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from './types';
 
 /** Nobody builds a site like this by hand; a link might ask for it. */
-export const LIMITS = { items: 400, robots: 16, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
+export const LIMITS = { items: 400, robots: 16, products: 12, corners: 64, far: 500, name: 60, /** Of all paths together (m). */ long: 1000 };
 
-const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const within = (v: unknown): v is number => typeof v === 'number' && Math.abs(v) <= LIMITS.far;
 const named = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, LIMITS.name) : '');
 
@@ -42,10 +46,22 @@ function robotsOf(raw: unknown, items: readonly Item[]): Placement[] {
   return all.filter((r, i) => all.findIndex((o) => o.key === r.key) === i);
 }
 
+/** Its own products, and what each that was named there is called now: that is worked out anew, as it says what one is made of. */
+function ownsOf(raw: unknown): { owns: Owns; now: ReadonlyMap<unknown, string> } {
+  const all = Object.entries(isObject(raw) ? raw : {}).slice(0, LIMITS.products).flatMap(([was, its]): [string, string, OwnData][] => {
+    const { data } = ownFrom(its, products(), was);
+    return data ? [[was, idOf(data), data]] : [];
+  });
+  return { owns: Object.fromEntries(all.map(([, id, data]) => [id, data])), now: new Map(all.map(([was, id]) => [was, id])) };
+}
+
 export function readSite(kept: unknown): Site | null {
   const raw = inNewNames(kept);
   if (!isObject(raw) || !Array.isArray(raw.items)) return null;
-  const items: Item[] = [];
+  const items: Item[] = [], { owns, now } = ownsOf(raw.products);
+  knows(owns);
+  /** One that is built from what isn't there builds what lines build anyway. */
+  const building = ({ product, ...set }: Record<string, unknown>) => { const id = String(now.get(product) ?? product); return id in owns || (product !== undefined && !isOwn(id)) ? { product: id, ...set } : set; };
   let long = 0;
   for (const v of raw.items.slice(0, LIMITS.items)) {
     const kind = isObject(v) && typeof v.kind === 'string' ? kindOf(v.kind) : undefined, at = isObject(v) ? spotOf(v.at) : null;
@@ -53,8 +69,8 @@ export function readSite(kept: unknown): Site | null {
     const right = typeof v.id === 'string' && v.id.startsWith(`${kind.id}-`) && /^[1-9]\d{0,5}$/.test(v.id.slice(kind.id.length + 1)) && !items.some((i) => i.id === v.id);
     const name = named(v.name), path = kind.path && pathOf(v.path);
     if ((long += path ? longOf(path) : 0) > LIMITS.long) break;
-    items.push({ id: right ? v.id : newId({ items }, kind.id), kind: kind.id, at, set: isObject(v.set) ? differing(kind, v.set) : {}, ...(name && { name }), ...(path && { path }) });
+    items.push({ id: right ? v.id : newId({ items }, kind.id), kind: kind.id, at, set: isObject(v.set) ? differing(kind, building(v.set)) : {}, ...(name && { name }), ...(path && { path }) });
   }
   const robots = robotsOf(raw.robots, items);
-  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, kindOf(i.kind)!, i.set) })), ...(robots.length && { robots }) };
+  return { id: named(raw.id) || 'stage', name: named(raw.name) || 'My stage', items: items.map((i) => ({ ...i, set: known(items, kindOf(i.kind)!, i.set) })), ...(robots.length && { robots }), ...(Object.keys(owns).length && { products: owns }) };
 }

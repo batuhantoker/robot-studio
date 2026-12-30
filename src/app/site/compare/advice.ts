@@ -1,6 +1,6 @@
 /** Which arm to take of those that were tried, and why. */
 import { EVEN, cheapest, quickest } from '../../../core/cost/choice';
-import { listed } from '../../../core/site/file/read';
+import { listed } from '../../../core/site/file/words';
 import { type Able, type Tried, isAble } from './tried';
 
 /** Of those that make about as much as the quickest the one that costs least, and of several like that the one that is `here`; null where none can do it. */

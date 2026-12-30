@@ -10,7 +10,7 @@ const SIDEWAYS = 3;
 const STEPS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', 'Shift'];
 
 /** The site with the setting as it is now, worked out from how all of it stood before the pull. */
-type Make = (from: Layout) => Site;
+export type Make = (from: Layout) => Site;
 
 export interface Pull {
   /** A pointer took hold of a control: all it does until it lets go is one pull. */

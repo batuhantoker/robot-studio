@@ -1,20 +1,19 @@
 /** Reads a stage that somebody wrote down. Unlike a saved one nothing in it is passed over: what can't be is told, in words. */
+import { builds } from '../edit/lines/built';
 import type { Field, Kind } from '../kind';
 import { choicesOf, fitting, kindOf } from '../kinds';
+import { layout } from '../layout';
 import { PLACE } from '../robots/fields';
 import { LIMITS, readSite } from '../saved';
 import type { Site, Spot } from '../types';
-import { CAD, type SiteFile, type Written, isBuilt } from './write';
+import { builtIn } from './products';
+import { isObject, listed, quoted } from './words';
+import { CAD, type SiteFile, type Written, fileOf, isBuilt } from './write';
 
-const HEAD = ['name', 'stage', 'minutes', 'things', 'robots'];
+const HEAD = ['name', 'stage', 'minutes', 'products', 'builds', 'things', 'robots'];
 const ID = /^([a-z]+)-[1-9]\d{0,5}$/, KEY = /^[a-z]{1,8}\d{0,3}$/;
 
-const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Math.abs(n) <= LIMITS.far);
-const quoted = (v: unknown): string => (typeof v === 'string' ? `“${v}”` : JSON.stringify(v));
-
-/** "a, b and c". */
-export const listed = (all: readonly string[], last = 'and'): string => (all.length > 1 ? `${all.slice(0, -1).join(', ')} ${last} ${all.at(-1)}` : all.join());
 
 /** What a number, a choice or a switch can be on a thing that is set like this: "goes from 0.5 to 12 m". */
 export function allowed(f: Exclude<Field, { type: 'item' }>, set: Written = {}): string {
@@ -29,12 +28,22 @@ export function misshapen(raw: unknown): string[] {
   return Object.entries(raw).flatMap(([k, v]) => {
     if (!HEAD.includes(k)) return [`A stage has no ${quoted(k)}. It has ${listed(HEAD)}.`];
     if ((k === 'things' || k === 'robots') && !isObject(v)) return [`“${k}” is a list of them by name: { "${k === 'things' ? 'belt-1' : 'main'}": { "place": [0, 0] } }.`];
-    return (k === 'name' || k === 'stage') && typeof v !== 'string' ? [`${quoted(k)} is a text, not ${JSON.stringify(v)}.`] : [];
+    if (k === 'products' && !isObject(v)) return ['“products” is a list of them by name: { "suv": { "like": "car", "size": [4.4, 1.9, 1.6] } }.'];
+    return (k === 'name' || k === 'stage' || k === 'builds') && typeof v !== 'string' ? [`${quoted(k)} is a text, not ${JSON.stringify(v)}.`] : [];
   });
 }
 
+/** The same stage with something else built on all of its lines, which leaves what is on them as far on as it was. */
+function building(base: SiteFile, what: string): SiteFile {
+  const { site } = siteFrom(base), to = builtIn(base.products, []).idFor(what);
+  if (!to) return base;
+  const lines = site.items.filter((i) => kindOf(i.kind)?.fields.product);
+  return { ...base, ...fileOf(lines.reduce((now, { id }) => { const all = layout(now); return all.items.get(id)!.it.set.product === to ? now : builds(all, id, to); }, site)) };
+}
+
 /** What a file says goes over what it starts from, setting by setting; null takes a thing or a robot away. */
-export function over(base: SiteFile, own: SiteFile): SiteFile {
+export function over(from: SiteFile, own: SiteFile): SiteFile {
+  const products = { ...from.products, ...own.products }, all = { ...from, ...(Object.keys(products).length && { products }) }, base = typeof own.builds === 'string' ? building(all, own.builds) : all;
   const both = (was: SiteFile['things'] = {}, now: SiteFile['things'] = {}) => Object.fromEntries(Object.entries({ ...was, ...now }).flatMap(([id, its]) => {
     if (its === null && was[id]) return [];
     if (!isObject(its) || !isObject(was[id])) return [[id, its]];
@@ -43,7 +52,7 @@ export function over(base: SiteFile, own: SiteFile): SiteFile {
     return [[id, { ...before, ...(tool && !isBuilt(String(its.robot)) && { tool }), ...its }]];
   }));
   const { stage: _, ...rest } = own;
-  return { ...base, ...rest, things: both(base.things, own.things), robots: both(base.robots, own.robots) };
+  return { ...base, ...rest, ...(base.products && { products: { ...base.products, ...products } }), things: both(base.things, own.things), robots: both(base.robots, own.robots) };
 }
 
 /** Everything in it that is as it should be, and a sentence for each thing that isn't. */
@@ -54,13 +63,22 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
     wrong.push(`${id} can’t be taken away, as it isn’t there.`);
     return [];
   });
-  const things = named('things'), team = named('robots'), kinds = new Map(things.map(([id]) => [id, kindOf(ID.exec(id)?.[1] ?? '')]));
+  const built = builtIn(file.products, wrong), things = named('things'), team = named('robots'), kinds = new Map(things.map(([id]) => [id, kindOf(ID.exec(id)?.[1] ?? '')]));
 
   const spotOf = (id: string, { place }: Written): Spot => {
     const [x, y, turn = 0, ...more]: readonly unknown[] = Array.isArray(place) ? place : [], xy = [x, y];
     if (isPair(xy) && typeof turn === 'number' && Number.isFinite(turn) && !more.length) return { x: xy[0], y: xy[1], yaw: (turn * Math.PI) / 180 };
     wrong.push(`${id} needs a place, as in "place": [x, y] or [x, y, turn], in metres and degrees${place ? `, not ${JSON.stringify(place)}` : ''}.`);
     return { x: 0, y: 0, yaw: 0 };
+  };
+
+  /** With what is built there by its id: it says so itself, or the file does for all of them. */
+  const builtBy = (id: string, { fields }: Kind, its: Written): Written => {
+    const { product = file.builds, ...set } = its;
+    if (!fields.product || product === undefined) return its;
+    const is = built.idFor(product);
+    if (!is && its.product !== undefined && !isObject((file.products as Written | undefined)?.[String(product)])) wrong.push(`${id}: product ${built.names}, not ${quoted(product)}.`);
+    return is ? { ...set, product: is } : set;
   };
 
   /** Its settings as its kind has them. A choice may be written as a number: 90 for "90". */
@@ -86,7 +104,7 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
     if (its.name !== undefined && typeof its.name !== 'string') wrong.push(`${id}: name is a text, not ${JSON.stringify(its.name)}.`);
     if (kind.single && things.some(([o]) => o !== id && kinds.get(o) === kind)) wrong.push(`${id}: a stage has one ${kind.id} at most.`);
     if (kind.path && path !== undefined && !(Array.isArray(path) && path.length > 1 && path.length <= LIMITS.corners && path.every(isPair))) wrong.push(`${id}: path is a list of corners, as in [[0, 0], [2, 0]].`);
-    return [{ id, kind: kind.id, at: spotOf(id, its), name: its.name, path, set: settings(id, kind, its, own) }];
+    return [{ id, kind: kind.id, at: spotOf(id, its), name: its.name, path, set: settings(id, kind, builtBy(id, kind, its), own) }];
   });
 
   const robots = team.flatMap(([key, its]) => {
@@ -101,7 +119,8 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
   });
   if (robots.length > LIMITS.robots) wrong.push(`A stage holds up to ${LIMITS.robots} robots, not ${robots.length}.`);
 
-  const site = readSite({ id: 'file', name: file.name, items, robots })!;
+  if (typeof file.builds === 'string' && !built.idFor(file.builds) && !isObject((file.products as Written | undefined)?.[file.builds])) wrong.push(`builds ${built.names}, not ${quoted(file.builds)}.`);
+  const site = readSite({ id: 'file', name: file.name, items, robots, products: built.owns })!;
   if (!wrong.length && site.items.length < things.length) wrong.push(`A stage holds up to ${LIMITS.items} things, and ${LIMITS.long} m of paths.`);
   return { site, wrong };
 }

@@ -52,6 +52,11 @@ export class Alike {
     for (const { all } of this.parts) all.count = this.many;
   }
 
+  dispose(): void {
+    for (const { all } of this.parts) all.dispose();
+    this.group.removeFromParent();
+  }
+
   private grow(): void {
     this.room *= 2;
     for (const { all } of this.parts) {

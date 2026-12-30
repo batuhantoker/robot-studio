@@ -3,6 +3,8 @@ import type { Vec3 } from '../../math/linear/vec';
 import type { GoodKind } from '../goods';
 import type { ColourId } from './colours';
 import type { Body } from './made/body';
+import type { ProductData } from './made/data';
+import type { Zone } from './own/axis';
 import type { Called } from './words';
 
 /** A place on a sheet and the way out of it. */
@@ -76,8 +78,15 @@ export interface Product extends Called {
   feet: readonly number[];
   /** The box round it, to look at first: what is far off that needs no closer look. */
   box: readonly [lo: Vec3, hi: Vec3];
-  /** What a part is made up of, in the frame of the whole, where it is written down that way. */
+  /** One that is written down as parts, and what each of them is made up of, in the frame of the whole. */
+  data?: ProductData;
   bodies?(part: string): readonly Body[];
+  /** Where another one can be drawn out from it, along each axis: all else of it only moves. */
+  gives?: readonly [Zone[], Zone[], Zone[]];
+  /** The one it looks like, and where each corner of that is on it, and which way its surface goes there; the same ones where nothing is said. */
+  like?: Product;
+  moves?(p: Vec3): Vec3;
+  turns?(p: Vec3, n: Vec3): Vec3;
   /** Less than 0 inside; near its outside about how far off it is (m). */
   outside(p: Vec3): number;
   /** Where a line from inside comes out of it, at one of its parts. */
