@@ -28,11 +28,14 @@ describe('a product as plain data', () => {
 
   it('is welded first, then gets its coats, and then all else', () => {
     expect(bench.steps).toEqual(['legs', 'side-wall', 'back', 'welded', 'primed', 'painted', 'lid', 'pot', 'checked']);
-    expect(bench.pieces.map((id) => bench.parts[id].after)).toEqual([[], ['legs'], ['legs'], ['welded'], ['lid']]);
+    expect(bench.pieces.map((id) => bench.parts[id].after)).toEqual([[], ['legs'], ['legs'], ['painted'], ['lid']]);
     // What is only bare sheet until then can’t go on any more once the body has its coats.
     expect(bench.pieces.map((id) => !!bench.parts[id].steel)).toEqual([true, true, true, false, false]);
     expect(made('x', { name: 'X', parts: BENCH.parts }).steps).toEqual([...bench.pieces, 'checked']);
     expect(made('x', { ...BENCH, steps: ['legs', 'lid', 'side-wall', 'back', 'pot'] }).steps).toEqual(['legs', 'lid', 'side-wall', 'back', 'pot']);
+    // One that is to get the coats as well is written down before them.
+    const { pot: { after: _, ...pot }, ...others } = BENCH.parts, { parts } = made('x', { ...BENCH, parts: { ...others, pot }, steps: ['legs', 'side-wall', 'back', 'welded', 'lid', 'primed', 'painted', 'pot'] });
+    expect([parts.lid.after, parts.pot.after]).toEqual([['welded'], ['painted', 'lid']]);
   });
 
   it('has nothing shut in before it is there: what lies further out goes on later, whatever comes first in the list', () => {
@@ -43,7 +46,7 @@ describe('a product as plain data', () => {
     expect(steps).toEqual(['tray', 'left', 'right', 'cover', 'handle', 'plug', 'checked']);
     expect(['left', 'cover', 'handle', 'plug'].map((id) => parts[id].after)).toEqual([['tray'], ['tray', 'left', 'right'], ['tray', 'cover'], ['tray']]);
     // The back wall comes from behind like the plate that it hides, and the door from the other side.
-    expect(['plate', 'back', 'door'].map((id) => productOf('cabinet').parts[id].after)).toEqual([['welded'], ['welded', 'plate'], ['welded']]);
+    expect(['plate', 'back', 'door'].map((id) => productOf('cabinet').parts[id].after)).toEqual([['painted'], ['painted', 'plate'], ['painted']]);
   });
 
   it('may have come this far, and is brought these parts', () => {

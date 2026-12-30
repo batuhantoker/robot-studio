@@ -27,11 +27,10 @@ export function orderOf({ parts, welds = [], steps }: Pick<ProductData, 'parts' 
   return [...body, ...(welds.length ? ['welded', 'primed', 'painted'] : []), ...rest, 'checked'];
 }
 
-/** What a part waits for, unless that is written down: the first one, or that all of the body is welded, and all that it shuts in. */
+/** What a part waits for, unless that is written down: what is done to the whole last before it, or else the first part, and all that it shuts in. */
 export function afterOf(name: string, order: readonly string[], shut: readonly string[]): string[] {
-  const at = order.indexOf(name), body = Math.max(0, order.indexOf('welded'));
-  if (at < body) return at ? [order[0]] : [];
-  return at ? [order[body], ...order.slice(body + 1, at).filter((step) => shut.includes(step))] : [];
+  const at = order.indexOf(name), before = order.slice(0, at);
+  return at ? [before.filter(isWork).at(-1) ?? order[0], ...before.slice(Math.max(1, order.indexOf('welded'))).filter((step) => shut.includes(step))] : [];
 }
 
 /** Those that are on when it gets its coats; all that come later have their own. */
