@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { PlaceMemory } from '@/core/site/line/places/place';
+import type { Rides } from '@/core/site/line/places/rides';
 import { productOf } from '@/core/site/products/all';
 import { skidOf } from '@/core/site/products/ride';
 import { colourOf } from '@/core/site/products/steps';
@@ -23,6 +24,16 @@ describe('another product', () => {
     const { went } = plant.tally;
     for (let i = 0; i < 90 * 60; i++) plant.advance(1 / 60);
     expect(plant.tally.went).toBeGreaterThan(went + 2);
+  });
+
+  it('has had what is done at a place that it only rolls on from', () => {
+    const plant = new Plant(site(...chain({ x: 0, y: 0, yaw: 0 }, ['linestart-1', { what: 'tailgate' }], ['tunnel-1', { time: 5 }], ['lineend-1'])));
+    const last = (stop: number, product: string) => {
+      while ((plant.memory('tunnel-1') as Rides).rides[0]?.stop !== stop) plant.advance(1 / 60);
+      plant.refit(adjusted(plant.layout, 'tunnel-1', { product }));
+      return plant.on('tunnel-1')[0].done.at(-1);
+    };
+    expect([last(0, 'cabinet'), last(1, 'car')]).toEqual(['welded', 'primed']);
   });
 
   it('never gets onto a place that is made for something else', () => {

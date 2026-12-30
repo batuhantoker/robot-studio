@@ -176,6 +176,8 @@ export interface Kind<S extends Settings = any, M = any> {
   stops?(it: Made<S>): readonly number[];
   /** How that can be set otherwise where robots don't get to all of a unit, the smallest change first. */
   eases?(it: Made<S>): readonly Settings[];
+  /** Which steps of what is built a unit has behind it once it is through, without any robots. */
+  does?(it: Made<S>): readonly string[];
   /** Panels that it holds out by turns for robots that put them on units, each as it hangs there then; it goes on when it is told 'next'. */
   brings?(it: Made<S>): readonly { what: GoodId; at: Pose }[];
   /** Where glue comes out of it, straight ahead, for robots that lead panes of glass past it. */

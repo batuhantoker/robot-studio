@@ -42,11 +42,12 @@ const DOES: Record<TunnelSet['type'], { step: string; says(one: string): string;
   light: { step: 'checked', says: (one) => `Checks ${one}`, none: 'aren’t checked' },
 };
 
-/** The step that a unit has behind it once it is through. */
-export const stepIn = ({ type }: Pick<TunnelSet, 'type'>): string => DOES[type].step;
+/** The step that this is about. */
+const stepIn = ({ type }: TunnelSet): string => DOES[type].step;
 
-/** Whether anything is done in there to what is built; else that only goes through. */
+/** Whether anything is done in there to what is built; else that only goes through. The oven leaves the paint as it is. */
 const isFor = (set: TunnelSet): boolean => productOf(set.product).steps.includes(stepIn(set));
+const gives = (set: TunnelSet): boolean => set.type !== 'oven' && isFor(set);
 
 const TYPES = [['primer', 'Primer'], ['oven', 'Oven'], ['light', 'Light check']] as const;
 const isShut = ({ type }: TunnelSet): boolean => type !== 'light';
@@ -74,6 +75,7 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
   grips: ({ set: { length } }) => longer(length),
   ports: ({ set: { length } }) => [portOf('in', -length / 2), portOf('out', length / 2)],
   opens: openings,
+  does: ({ set }) => (gives(set) ? [stepIn(set)] : []),
   stock({ set }, stands) {
     const product = productOf(set.product);
     return set.first === NONE ? [] : [{ what: product.id, at: upon(LINE.high), done: startsAs(product, set.first, stands) }];
@@ -86,8 +88,7 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
       goOn(now, runIn(set), {
         isDone: () => !isFor(set) || m.t >= set.time,
         opens: () => (calls = true) && (!isShut(set) || (m.in >= high && m.out >= high)),
-        // The oven leaves the paint as it is.
-        goes: (unit) => { if (set.type !== 'oven' && isFor(set) && !unit.done.includes(step)) becomes(unit, [...unit.done, step]); },
+        goes: (unit) => { if (gives(set) && !unit.done.includes(step)) becomes(unit, [...unit.done, step]); },
       });
       // The way in stands open until there is a unit all the way inside, and again as soon as that one goes on.
       const last = m.rides.at(-1), isIn = !!last && last.stop === 0 && !isUnder(set, last.s - set.length / 2, -1) && last.s > half;

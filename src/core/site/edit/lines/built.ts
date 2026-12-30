@@ -12,7 +12,7 @@ import { stateAs } from '../../products/steps';
 import { LIMITS } from '../../saved';
 import type { Item, Site } from '../../types';
 import { changed, differing } from '../change';
-import { handedOut } from './brings';
+import { caughtUp, handedOut } from './brings';
 import { joined } from './joined';
 
 const isPlace = (p: Placed | undefined): boolean => !!p?.ports.some((q) => q.line);
@@ -42,7 +42,7 @@ export function builds(layout: Layout, id: string, what: string): Site {
     const states = ['first', 'what'].filter((k) => k in set && set[k] !== NONE).map((k) => [k, stateAs(from, String(set[k]), to)] as const);
     return changed(site, one, { set: { ...Object.fromEntries(states), product: to.id } });
   }, layout.site);
-  return isOther ? [...handedOut(laidOut(site), line)].reduce((now, [from, brings]) => changed(now, from, { set: { brings } }), site) : site;
+  return isOther ? caughtUp(laidOut([...handedOut(laidOut(site), line)].reduce((now, [from, brings]) => changed(now, from, { set: { brings } }), site)), line) : site;
 }
 
 /** With these products of its own. Where a stage can't keep that many, those go first that nothing here builds, the oldest before the others; `stays` is about to be built. */

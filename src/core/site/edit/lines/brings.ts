@@ -1,14 +1,15 @@
-/** What the conveyors at a line bring, handed out anew: each what goes on from its robot's side and by then, first of all what no other one brings. */
+/** What the conveyors at a line bring, handed out anew: each what goes on from its robot's side and by then, first of all what no other one brings; and how far on units are there at the start. */
 import type { EffectorKind } from '../../../robot/schema/types';
 import { into } from '../../frames';
 import { type Layout, runningOrder } from '../../layout';
+import { reached } from '../../line/along';
 import { builtAt } from '../../line/built';
-import { type TunnelSet, stepIn } from '../../line/places/tunnel';
+import { productOf } from '../../products/all';
 import type { PartSet } from '../../products/product';
-import { upTo } from '../../products/steps';
 import { nozzleBy } from '../../robots/line/fit/glued';
 import { BOLTS, wearsOf } from '../../surface/tools';
-import type { Placement } from '../../types';
+import type { Placement, Site } from '../../types';
+import { changed } from '../change';
 
 /** What sits this near to the middle of the line can be put on from either side (m). */
 const ASIDE = 0.05;
@@ -21,12 +22,11 @@ const wears = ({ set }: Placement) => wearsOf(set?.tool as EffectorKind | undefi
 export function handedOut(layout: Layout, line: ReadonlySet<string>): Map<string, string> {
   const { items, site: { robots = [] } } = layout, places = runningOrder(layout).filter((id) => line.has(id)).reverse(), crew = (id: string) => robots.filter((r) => r.set?.on === id);
   const { steps, parts, sets } = builtAt(layout, places[0]), found = new Map<string, string>(), had = new Set([steps[0]]);
-  /** At which place each step is done to the whole, −1 for before it comes onto the line. */
+  /** At which place each step is done to the whole. */
   const done = new Map<string, number>(), does = (step: string, n: number) => void (done.has(step) || done.set(step, n));
   places.forEach((id, n) => {
-    const { kind, it: { set } } = items.get(id)!, deeds = crew(id).map((r) => wears(r)?.does);
-    if (kind.id === 'linestart') for (const step of upTo(builtAt(layout, id), String(set.what))) step in parts ? had.add(step) : does(step, -1);
-    if (kind.id === 'tunnel') does(stepIn(set as TunnelSet), n);
+    const { kind, it } = items.get(id)!, deeds = crew(id).map((r) => wears(r)?.does);
+    for (const step of kind.does?.(it) ?? []) step in parts ? had.add(step) : does(step, n);
     if (deeds.includes('weld')) does('welded', n);
     if (deeds.includes('paint')) does('painted', n);
   });
@@ -51,4 +51,14 @@ export function handedOut(layout: Layout, line: ReadonlySet<string>): Map<string
     best[1].parts.forEach((p) => brought.add(p));
   }));
   return found;
+}
+
+/** What stands at a place at the start has all that is done before that place, and nothing that is still to come. */
+export function caughtUp(layout: Layout, line: ReadonlySet<string>): Site {
+  return [...line].reduce((now, id) => {
+    const { product, first } = layout.items.get(id)!.it.set, { steps, states } = productOf(product), all = states.map(([step]) => steps.indexOf(step)), was = steps.indexOf(String(first));
+    if (was < 0) return now;
+    const [least, most] = reached(layout, id).map((to) => all.filter((i) => i <= to).at(-1) ?? all[0]), is = Math.min(Math.max(was, least), most);
+    return is === was ? now : changed(now, id, { set: { first: steps[is] } });
+  }, layout.site);
 }

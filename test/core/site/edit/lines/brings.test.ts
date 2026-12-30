@@ -22,6 +22,14 @@ const turned = (site: Site, product: string, id = 'station-1') => builds(layout(
 const conveyors = ({ items }: Site) => items.filter((i) => i.kind === 'hangers');
 const brings = (site: Site) => conveyors(site).map(({ name, set }) => [name, set.brings]);
 
+it('what stands at a line at the start is as far on as robots and tunnels before it have brought it', () => {
+  const first = (site: Site) => site.items.flatMap(({ id, set }) => (set.first ? [`${id} ${set.first}`] : []));
+  expect(first(turned(PLANT, 'cabinet'))).toEqual(['station-1 wall-right', 'station-2 welded', 'tunnel-1 welded', 'station-3 primed', 'tunnel-2 painted', 'station-5 door', 'tunnel-3 door']);
+  expect(first(turned(PLANT, 'battery'))).toEqual(['station-1 tray', 'station-2 tray', 'tunnel-1 module-4', 'station-3 module-4', 'tunnel-2 module-4', 'station-5 cover', 'tunnel-3 cover']);
+  // Whatever else it was made for meanwhile.
+  expect(first(turned(turned(PLANT, 'battery'), 'car'))).toEqual(first(PLANT));
+});
+
 describe('conveyors at a line that builds something else from now on', () => {
   it('bring what goes on once it has its paint after that, and until then what is on already', () => {
     expect(brings(turned(PLANT, 'cabinet'))).toEqual([['Left wall', 'wall-left'], ['Right wall', 'wall-right'], ['Door', 'door'], ['Right pieces', undefined], ['Door', 'door'], ['Right pieces', undefined]]);

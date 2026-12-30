@@ -1,8 +1,9 @@
 /** Units that ride through a place of their line: each stops there until all is done to it and there is room further on. */
 import { upon } from '../../frames';
-import { type Good, changes } from '../../goods';
+import type { Good } from '../../goods';
 import { isWhole, productOf } from '../../products/all';
 import type { Now } from '../../run/behaviour';
+import { turns } from '../along';
 import { AIR, LINE, type LineSet, roomIn } from './size';
 
 export interface Ride {
@@ -127,7 +128,7 @@ export function comesIn({ m }: Now<unknown, Rides>, run: Run, good: Good, over: 
 /** The place has been changed: whoever was on its way to a stop still is, and one that has no place any more is gone. Where something else is built now, they are that, and as far on. */
 export function keepRides(now: Now<unknown, Rides>, run: Run): void {
   const { m } = now, goods = current(now, run);
-  for (const unit of goods.values()) changes(unit, productOf(run.what));
+  for (const r of m.rides) turns(now.around.layout, now.id, goods.get(r.good)!, isOut(run, r));
   for (const r of [...m.rides]) {
     const good = goods.get(r.good)!;
     if (r.s > run.long || (m.rides.length > 1 && r !== m.rides.at(-1) && !isOut(run, r))) {

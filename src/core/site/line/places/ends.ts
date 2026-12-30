@@ -36,6 +36,7 @@ export const lineStart: Kind<LineSet & { what: string; every: number }, EndMemor
   grips: ({ set: { length } }) => longer(length),
   ports: ({ set: { length } }) => [portOf('out', length / 2)],
   opens: openings,
+  does: ({ set }) => upTo(productOf(set.product), set.what),
   runs: {
     start,
     step(now) {

@@ -6,7 +6,7 @@ import type { Site } from '@/core/site/types';
 import { chain, item, site } from '../../../../support/site/made';
 
 const start = { x: 0, y: 0, yaw: 0 };
-const LINE = chain(start, ['linestart-1', { what: 'tailgate' }], ['station-1', { first: 'roof' }], ['tunnel-1', { first: 'tailgate' }], ['station-2', { first: 'bumper-rear', colour: 'red' }], ['lineend-1']), OTHER = chain({ ...start, y: 20 }, ['linestart-2'], ['station-3'], ['lineend-2']);
+const LINE = chain(start, ['linestart-1', { what: 'roof', every: 60 }], ['station-1', { first: 'roof' }], ['tunnel-1', { first: 'tailgate' }], ['station-2', { first: 'bumper-rear', colour: 'red' }], ['lineend-1']), OTHER = chain({ ...start, y: 20 }, ['linestart-2'], ['station-3'], ['lineend-2']);
 const works = (key: string, on: string, from: string) => ({ key, at: start, set: { on, from } });
 const ALL: Site = {
   ...site(...LINE, ...OTHER, item('hangers-1', 9, 5, 0, { brings: 'left', speed: 0.3 }), item('hangers-2', 9, -5, 0, { brings: 'right' }), item('hangers-3', 9, 25), item('booth-1', 21, 0), item('booth-2', 9, 20), item('belt-1', 0, 10)),
@@ -28,7 +28,7 @@ describe('what is built on a line', () => {
     const now = Object.fromEntries(change('station-1', 'cabinet').items.map((i) => [i.id, i.set])), product = 'cabinet';
     expect([now['station-1'], now['tunnel-1'], now['station-2']]).toEqual([{ product, first: 'wall-right' }, { product, first: 'welded' }, { product, first: 'back', colour: 'red' }]);
     // At the first place its walls are on already, and all else goes on after the primer.
-    expect([now['hangers-1'], now['hangers-2'], now['linestart-1']]).toEqual([{ product, speed: 0.3, brings: 'wall-left' }, { product }, { product, what: 'welded' }]);
+    expect([now['hangers-1'], now['hangers-2'], now['linestart-1']]).toEqual([{ product, speed: 0.3, brings: 'wall-left' }, { product }, { product, every: 60 }]);
   });
 
   it('is the same stage where nothing changes', () => {
