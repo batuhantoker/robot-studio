@@ -19,6 +19,9 @@ export function weld(product: Product): Craft {
     get at() {
       return (at ??= spots().map(({ p }) => p));
     },
+    get none() {
+      return spots().length ? undefined : `${capital(many)} have nothing to weld`;
+    },
     wants: (unit, i) => !isBegun(unit, i) && spots()[i].joins.every((id) => unit.done.includes(id)) && !later.some((id) => unit.done.includes(id)),
     did(unit, i) {
       const some = ((unit.begun ??= {}).spots ??= []);

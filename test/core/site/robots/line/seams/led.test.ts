@@ -116,7 +116,7 @@ it('one that somebody holds in the way of another is waited for, however long th
   // Stretched out over the car.
   leads(plant, 'r2', [12, 70, 70, 0, 0, 0].map((v) => (v * Math.PI) / 180), 3);
   runs(plant, 60, () => said.add(says(plant)));
-  expect([...said]).toEqual(['Welds the body', 'Lets another robot pass']);
+  expect([...said]).toEqual(['Welds the car', 'Lets another robot pass']);
   plant.team.leads('r2', null);
   until(plant, () => now.done.includes('welded'));
   expect(now.done).toContain('welded');

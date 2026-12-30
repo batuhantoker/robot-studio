@@ -31,20 +31,31 @@ export const comesAs = ({ steps }: Product): string => steps[Math.max(0, steps.i
 const stepOf = (word: string): string => (word.startsWith('painted-') ? 'painted' : word);
 
 /** The parts that come right after something is done to the whole; the first ones for ''. */
-function partsAfter({ steps, parts }: Product, work: string): string[] {
+function partsAfter({ parts }: Product, steps: readonly string[], work: string): string[] {
   const all = steps.slice(steps.indexOf(work) + 1), end = all.findIndex((s) => !(s in parts));
   return end < 0 ? all : all.slice(0, end);
+}
+
+/** What is done to the whole of anything, in this order. */
+const WORKS = ['welded', 'primed', 'painted', 'checked'];
+
+/** The steps of a product with those among them that it has no use for: as if they were done to it as soon as they can be. */
+function inFull({ steps }: Product): string[] {
+  const all = [...steps];
+  WORKS.forEach((work, i) => { if (!all.includes(work)) all.splice(work === 'checked' ? all.length : (i && all.indexOf(WORKS[i - 1])) + 1, 0, work); });
+  return all;
 }
 
 /** What has been done to a unit once that is another product: the same where that has all of these steps. Else the same has been done to the whole, and the same share of the parts that come after each of that is on. */
 export function doneAs(from: Product, done: readonly string[], to: Product): string[] {
   const words = inOrder(from, done), had = new Set(words.map(stepOf)), colour = colourOf(done) ?? to.colours[0];
   if ([...had].every((s) => to.steps.includes(s))) return words;
-  const works = to.steps.filter((s) => !(s in to.parts)), knows = (work: string) => !work || from.steps.includes(work), isPast = (work: string) => works.slice(works.indexOf(work) + 1).some((s) => had.has(s));
-  return ['', ...works].flatMap((work) => {
-    const was = knows(work) ? partsAfter(from, work) : [], now = partsAfter(to, work), share = was.length ? was.filter((s) => had.has(s)).length / was.length : Number(isPast(work));
-    const isDone = !!work && (knows(work) ? had.has(work) : isPast(work));
-    return [...(isDone ? [work === 'painted' ? paintedIn(colour) : work] : []), ...now.slice(0, Math.round(share * now.length))];
+  const [all, goal] = [from, to].map(inFull), last = Math.max(...[...had].map((s) => all.indexOf(s))), isPast = (work: string) => last > all.indexOf(work);
+  return ['', ...WORKS].flatMap((work) => {
+    const was = partsAfter(from, all, work), now = partsAfter(to, goal, work), share = was.length ? was.filter((s) => had.has(s)).length / was.length : Number(isPast(work));
+    const isDone = to.steps.includes(work) && (from.steps.includes(work) ? had.has(work) : isPast(work));
+    // One without its first part would be nothing.
+    return [...(isDone ? [work === 'painted' ? paintedIn(colour) : work] : []), ...now.slice(0, Math.max(work ? 0 : 1, Math.round(share * now.length)))];
   });
 }
 

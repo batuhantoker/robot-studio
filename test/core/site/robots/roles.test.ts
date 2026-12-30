@@ -49,8 +49,8 @@ describe('a robot', () => {
 
   it('says what it lacks where panels come from, or are to go', () => {
     const says = (set: Settings, arm: One['arm']) => staffed(THINGS, at(9, set, arm)).team.says('main')!.text;
-    expect(says({ from: 'hangers-1', on: 'station-1' }, {})).toBe('Its tool can’t hold panels');
-    expect(says({ from: 'hangers-1', to: 'bench-1' }, { big: 'cups' })).toBe('Has no line to put the panels on');
+    expect(says({ from: 'hangers-1', on: 'station-1' }, {})).toBe('Its tool can’t hold such pieces');
+    expect(says({ from: 'hangers-1', to: 'bench-1' }, { big: 'cups' })).toBe('Has no line to put pieces on');
     expect(says({ from: 'bench-1', on: 'station-1' }, {})).toBe('Its tool has nothing to do there');
   });
 });

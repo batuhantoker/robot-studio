@@ -57,6 +57,8 @@ export interface Dab {
 /** Parts that one conveyor brings, by turns. */
 export interface PartSet {
   label: string;
+  /** Shorter, for the conveyor that brings them. */
+  called?: string;
   parts: readonly string[];
 }
 

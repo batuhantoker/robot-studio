@@ -37,7 +37,7 @@ interface Short {
 }
 
 const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = {
-  nozzle: 'Glued pieces need a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'Panels need a robot with a panel gripper.',
+  nozzle: 'Glued pieces need a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'The others need a robot with a panel gripper.',
 };
 
 const percent = (share: number): string => `${Math.floor(100 * share)}%`;
@@ -49,7 +49,7 @@ function short(plant: Plant, id: string): Short[] {
   return all.filter(({ share }) => share < least).map(({ does, share }) => ({ share, words: [`Only ${about}${percent(share)} of a part on `, { thing: id }, ` gets ${DONE[does][1]}.`] }));
 }
 
-/** On a unit every spot, stroke and panel counts. */
+/** On a unit every spot, stroke and piece counts. */
 function shortOnUnits(plant: Plant, id: string): Short[] {
   const one = aOf(builtAt(plant.layout, id));
   return plant.team.gets(id).filter(({ share }) => share < 1).map(({ does, share, of, lacks }) => ({
@@ -63,7 +63,7 @@ export const leftOut = (plant: Plant): { on: string; words: Short['words'] }[] =
   return worst ? [{ on, words: worst.words }] : [];
 });
 
-/** Panels for the line that no robot takes. */
+/** Pieces for the line that no robot takes. */
 function untaken({ layout, layout: { items, site: { robots = [] } } }: Plant): Verdict | null {
   const id = [...items.keys()].find((k) => broughtBy(layout, k).length && !robots.some((r) => r.set?.from === k));
   return id ? { words: ['Nobody takes from ', { thing: id }, `. Give a robot a ${broughtBy(layout, id).some((what) => partOf(what).by === 'bolts') ? 'wheel' : 'panel'} gripper, and set what it takes from.`] } : null;

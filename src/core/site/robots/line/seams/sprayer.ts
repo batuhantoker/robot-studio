@@ -13,7 +13,7 @@ const ALMOST = 0.999;
 
 export class Sprayer extends Seamer {
   protected readonly does = 'paint';
-  protected readonly doing = 'Paints the body';
+  protected readonly doing = 'Paints';
   /** Whether its gun is on. */
   runs = false;
   private strokes: Strokes | null = null;

@@ -2,6 +2,7 @@
 import { into } from '../../frames';
 import { kindOf } from '../../kinds';
 import { type Layout, type Placed, layout as laidOut } from '../../layout';
+import { builtAt } from '../../line/built';
 import { NONE } from '../../line/places/start';
 import { knows, productOf, products } from '../../products/all';
 import { type OwnData, type Owns, isLike } from '../../products/own/data';
@@ -11,6 +12,7 @@ import { stateAs } from '../../products/steps';
 import { LIMITS } from '../../saved';
 import type { Site } from '../../types';
 import { changed, differing } from '../change';
+import { handedOut } from './brings';
 import { joined } from './joined';
 
 const isPlace = (p: Placed | undefined): boolean => !!p?.ports.some((q) => q.line);
@@ -30,14 +32,14 @@ export function alongWith(layout: Layout, id: string): Set<string> {
   return new Set([id, ...line, ...brings, ...round]);
 }
 
-/** Something else is built on the line of this thing: whatever is on it at the start is as far on as it was. */
+/** Something else is built on the line of this thing: whatever is on it at the start is as far on as it was, and what goes on is handed out to the conveyors anew. */
 export function builds(layout: Layout, id: string, what: string): Site {
-  const to = productOf(what);
-  return [...alongWith(layout, id)].reduce((site, one) => {
+  const to = productOf(what), line = alongWith(layout, id), isOther = builtAt(layout, id).steps.join() !== to.steps.join(), site = [...line].reduce((site, one) => {
     const { set } = layout.items.get(one)!.it, from = productOf(set.product);
     const states = ['first', 'what'].filter((k) => k in set && set[k] !== NONE).map((k) => [k, stateAs(from, String(set[k]), to)] as const);
     return changed(site, one, { set: { ...Object.fromEntries(states), product: to.id } });
   }, layout.site);
+  return isOther ? [...handedOut(laidOut(site), line)].reduce((now, [from, brings]) => changed(now, from, { set: { brings } }), site) : site;
 }
 
 /** With these products of its own. Where a stage can't keep that many, those go first that nothing here builds, the oldest before the others; `stays` is about to be built. */

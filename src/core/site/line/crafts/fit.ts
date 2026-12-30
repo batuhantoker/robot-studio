@@ -34,7 +34,8 @@ export function fit(product: Product): Fitting {
     },
     lacks(unit, some) {
       const { done } = unit, left = some.filter((i) => !done.includes(pieces[i])), first = left.flatMap((i) => own[i].after).find((word) => !done.includes(word));
-      if (!left.length) return `${capital(many)} have their ${some.every((i) => own[i].by === 'bolts') ? 'wheels' : 'panels'} already`;
+      const called = new Set(some.map((i) => own[i].called ?? own[i].label.toLowerCase()));
+      if (!left.length) return `${capital(many)} have ${called.size > 1 ? 'these pieces' : `their ${[...called][0]}`} already`;
       if (first && !left.every((i) => isLate(unit, i))) return noneYet(product, first);
       return `${capital(many)} are ${colourOf(done) ? 'painted' : 'primed'} already`;
     },

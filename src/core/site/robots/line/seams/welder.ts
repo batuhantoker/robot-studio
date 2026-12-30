@@ -9,7 +9,7 @@ import { Spots } from './spots';
 
 export class Welder extends Seamer {
   protected readonly does = 'weld';
-  protected readonly doing = 'Welds the body';
+  protected readonly doing = 'Welds';
   /** Where the arm was at its last spot, and since when the current has been on there. */
   flash: { q: readonly number[]; since: number } | null = null;
 

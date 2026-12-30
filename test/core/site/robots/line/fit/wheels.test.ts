@@ -61,7 +61,7 @@ describe('a robot with a wheel gripper', () => {
 describe('with a tool that is not for that', () => {
   it.each([
     ['cups', 'wheels-left', 'Needs a wheel gripper for wheels', '. Wheels need a robot with a wheel gripper.'],
-    ['jaws', 'left', 'Needs a panel gripper for panels', '. Panels need a robot with a panel gripper.'],
+    ['jaws', 'left', 'Needs a panel gripper for these pieces', '. The others need a robot with a panel gripper.'],
   ] as const)('a robot with %s says what it takes, has no car wait, and the stage says so too', (big, brings, text, needs) => {
     const plant = one(brings, big);
     runs(plant, 20);

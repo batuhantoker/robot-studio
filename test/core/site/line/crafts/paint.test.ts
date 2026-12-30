@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
 import { craftOf } from '@/core/site/line/crafts/all';
 import { sprayed } from '@/core/site/line/crafts/paint';
+import { knows, productOf } from '@/core/site/products/all';
 import { outside } from '@/core/site/products/car/body/surface';
 import { CAR } from '@/core/site/products/car/car';
 import type { Step } from '@/core/site/products/car/steps';
+import type { ProductData } from '@/core/site/products/made/data';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 import { upTo } from '@/core/site/products/steps';
 
 const PAINT = craftOf(CAR, 'paint'), { strokes } = CAR;
@@ -27,6 +31,8 @@ describe('painting a body', () => {
   it('wants a primed one, and once only', () => {
     const wanted = (c: Good) => all.filter((i) => PAINT.wants(c, i)).length;
     expect([car('tailgate'), car('primed'), car('painted'), car('checked')].map(wanted)).toEqual([0, all.length, 0, 0]);
+    // Also where a few of its welds are missing.
+    expect(wanted({ ...car('primed'), done: car('primed').done.filter((step) => step !== 'welded') })).toBe(all.length);
   });
 
   it('goes on from how far each stroke has come, and never back', () => {
@@ -53,5 +59,16 @@ describe('painting a body', () => {
 
   it('says why cars want none of it', () => {
     expect([car('welded'), car('painted')].map((c) => PAINT.lacks(c, []))).toEqual(['Cars aren’t primed yet', 'Cars are painted already']);
+    expect(PAINT.none).toBeUndefined();
+  });
+
+  it('waits for no primer where none is needed, and is nothing for what never gets any paint', () => {
+    const parts = { base: { size: [1, 1, 1], at: [0, 0, 0], mass: 9 }, lid: { size: [1, 1, 0.1], at: [0, 0, 1], mass: 1 } } satisfies ProductData['parts'], welds = [{ part: 'lid', to: 'base', edges: ['left'] }] satisfies ProductData['welds'];
+    const own = (name: string, steps: string[]): OwnData => ({ name, parts, ...(steps.includes('welded') && { welds }), steps }), all = [own('Crate', ['base', 'lid', 'welded', 'painted']), own('Box', ['base', 'lid'])], ids = all.map(idOf);
+    knows(Object.fromEntries(all.map((data, i) => [ids[i], data])));
+    const [crate, box] = ids.map((id) => craftOf(productOf(id), 'paint')), wants = (craft: typeof crate, what: string, ...done: string[]) => craft.wants({ ...car('floor'), what, done }, 0);
+    expect([wants(crate, ids[0], 'base', 'lid'), wants(crate, ids[0], 'base', 'lid', 'welded'), wants(crate, ids[0], 'base', 'lid', 'welded', 'painted-red'), wants(box, ids[1], 'base', 'lid')]).toEqual([false, true, false, false]);
+    expect([crate.none, box.none, crate.lacks({ ...car('floor'), done: ['base', 'lid'] }, [])]).toEqual([undefined, 'Boxes get no paint', 'Crates aren’t welded yet']);
+    expect([craftOf(productOf(ids[1]), 'weld').none, craftOf(CAR, 'weld').none]).toEqual(['Boxes have nothing to weld', undefined]);
   });
 });

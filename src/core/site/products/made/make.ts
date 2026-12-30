@@ -7,7 +7,7 @@ import { beadOf } from './bead';
 import { type Body, bodiesIn, boxed, offFrom } from './body';
 import type { PartData, ProductData, Side } from './data';
 import { around, comesOut, holdOf, sideOf } from './faces';
-import { afterOf, isCoated, labelOf, orderOf, setsOf, statesOf } from './order';
+import { afterOf, isCoated, labelOf, orderOf, setsOf, shutBy, statesOf } from './order';
 import { spotsOf } from './spots';
 import { strokesOf } from './strokes';
 
@@ -24,9 +24,9 @@ function hullOf({ size, at }: PartData, bodies: readonly Body[]): Body {
 
 export function made(id: string, data: ProductData): Product {
   const { name, one = nounOf(name), many = pluralOf(one), parts: own, colors = Object.keys(COLOURS) as ColourId[] } = data, pieces = Object.keys(own), steps = orderOf(data), whole = around(pieces.map((part) => boxed(own[part].at, own[part].size)));
-  const bodies: Record<string, Body[]> = {}, sides: Record<string, Side> = {}, parts: Record<string, Part> = {};
+  const bodies: Record<string, Body[]> = {}, sides: Record<string, Side> = {}, parts: Record<string, Part> = {}, shut = shutBy(own);
   for (const part of pieces) {
-    const { size, at, mass, by, after = afterOf(part, steps), color, look } = own[part], label = labelOf(part, own[part]);
+    const { size, at, mass, by, after = afterOf(part, steps, shut(part)), color, look } = own[part], label = labelOf(part, own[part]);
     [bodies[part], sides[part]] = [bodiesIn(own[part]), sideOf(own[part], whole)];
     parts[part] = { label, size, mass, at, hold: holdOf(own[part], bodies[part], sides[part]), after, ...(by && { by }), ...(isCoated(part, steps) && !color && !look && { steel: true }) };
   }

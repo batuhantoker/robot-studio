@@ -19,7 +19,7 @@ import type { Fit } from './whole';
 
 /** It holds a panel in its place until that is fixed, and a wheel until all its nuts are tight (s). */
 const HOLDS = 3, BOLTS = 6;
-const NEEDS = { nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for panels' };
+const NEEDS = { nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for these pieces' };
 
 export class Fitter extends Handler {
   protected readonly does = 'fit';
@@ -97,12 +97,12 @@ export class Fitter extends Handler {
   protected thinks(): void {
     const { plant: { layout }, key, held, craft, set: { on, from } } = this, fits = this.plans();
     [this.isBringing, this.glues, this.onto] = [false, null, null];
-    if (!fits) return this.idles(say('blocked', 'Has no line to put the panels on'));
+    if (!fits) return this.idles(say('blocked', 'Has no line to put pieces on'));
     if (!fits.canBegin || this.getsOut(fits)) return;
-    if (!broughtBy(layout, from).length) return this.idles(say('blocked', 'Needs a panel conveyor to take from'));
+    if (!broughtBy(layout, from).length) return this.idles(say('blocked', 'Needs an overhead conveyor to take from'));
     if (isShared(layout, from, key)) return this.idles(say('blocked', `Another robot takes from ${nameOf(layout, from)}`));
     if (!fits.share) return this.idles(say('waits', 'Others do all of it'));
-    if (!fits.all.length) return this.idles(fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get panels to ${nameOf(layout, on)}`));
+    if (!fits.all.length) return this.idles(fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get pieces to ${nameOf(layout, on)}`));
     const { stands } = this;
     if (stands && this.n !== stands.n) this.misses.clear();
     this.n = stands?.n ?? this.n;
@@ -121,14 +121,14 @@ export class Fitter extends Handler {
     if (!isReady && !fit && (!stands || craft.wants(stands.unit, this.product.pieces.indexOf(nameIn(comes))))) return;
     if (!isGood && (!fit || wanted.length)) plant.tell(from, 'next');
     if (!front || !isGood) return this.idles(wanted.length ? say('waits', `Waits for ${nameOf(layout, from)}`) : this.waiting, (fit ?? all[0]).near);
-    this.says = say('works', `Takes the ${wordOf(fit)}`);
+    this.says = say('works', `Takes ${wordOf(fit)}`);
     if (this.heads(fit.near, fit, () => this.takes(fit, front), { next: fit.on }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, from)}`));
   }
 
   /** Once round past the nozzle with the glass in its hand. */
   private leads(good: Good, fit: Fit, by: NonNullable<Fit['glue']>): void {
     const { plant: { layout } } = this, goes = () => { this.glues = { good, by }; this.sets(by.leg, by.at, () => this.thinks()); };
-    this.says = say('works', `Puts glue on the ${wordOf(good)}`);
+    this.says = say('works', `Puts glue on ${wordOf(good)}`);
     if (this.heads(by.at, fit, goes, { next: by.leg }) === null) this.idles(noWay(`Finds no way to ${nameOf(layout, by.id)}`));
   }
 
@@ -137,7 +137,7 @@ export class Fitter extends Handler {
     const { plant: { layout }, stands, set: { on } } = this, fit = all.find((f) => f.what === good.what);
     if (fit?.glue && !isGlued(good)) return this.leads(good, fit, fit.glue);
     if (fit && stands && wanted.includes(fit)) {
-      [this.isBringing, this.says] = [true, say('works', `Brings the ${wordOf(good)}`)];
+      [this.isBringing, this.says] = [true, say('works', `Brings ${wordOf(good)}`)];
       if (this.heads(fit.before, fit, () => this.puts(fit, good, stands.unit), { next: fit.in, gives: () => this.misses.add(fit.i) }) !== null) return;
       this.misses.add(fit.i);
       return void (this.says = noWay(`Finds no way to ${nameOf(layout, on)}`));
@@ -145,18 +145,18 @@ export class Fitter extends Handler {
     if (fit && wanted.length && this.hangsBack(fit, good)) return;
     // With that in its hand there is nothing it can do for this one.
     if (stands && wanted.length) this.through = stands.n;
-    const why = () => (lacks === 'nozzle' && needsGlue(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get the ${wordOf(good)} to ${nameOf(layout, on)}`));
+    const why = () => (lacks === 'nozzle' && needsGlue(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get ${wordOf(good)} to ${nameOf(layout, on)}`));
     this.idles(fit ? this.waiting : why(), fit?.off);
   }
 
   private puts(fit: Fit, good: Good, unit: Good): void {
     const { plant, arm: { grip: { max } }, set: { from } } = this;
-    [this.isBringing, this.onto, this.says] = [false, { unit, i: fit.i }, say('works', `Puts the ${wordOf(good)} on`)];
+    [this.isBringing, this.onto, this.says] = [false, { unit, i: fit.i }, say('works', `Puts ${wordOf(good)} on`)];
     // The hanger that it came from isn't needed any more, if it is still there.
     if (!plant.on(from).some((g) => plant.free(g))) plant.tell(from, 'next');
     this.sets(fit.in, fit.there, () => {
       const bolts = partOf(good.what).by === 'bolts';
-      if (bolts) this.says = say('works', `Bolts the ${wordOf(good)} on`);
+      if (bolts) this.says = say('works', `Bolts ${wordOf(good)} on`);
       this.waits(bolts ? BOLTS : HOLDS, () => {
         this.isOn();
         this.waits(OPENS, () => void this.starting(fit.out, fit.before, () => this.thinks()), max);

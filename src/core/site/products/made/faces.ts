@@ -27,6 +27,15 @@ export function sideOf({ size, at, side }: PartData, whole: Pick<Body, 'lo' | 'h
   return thin ? (isBefore ? 'right' : 'left') : isBefore ? 'back' : 'front';
 }
 
+/** What lies over something else by no more than this counts as beside it (m). */
+const OVER = 0.01;
+
+/** Whether something is in the way of a part that goes in from a side: further out there, and over it. */
+export function shuts(other: Pick<Body, 'lo' | 'hi'>, box: Pick<Body, 'lo' | 'hi'>, side: Side): boolean {
+  const k = axisOf(side), isBeyond = OUT[side][k] > 0 ? other.lo[k] >= box.hi[k] - OVER : other.hi[k] <= box.lo[k] + OVER;
+  return isBeyond && [0, 1, 2].every((j) => j === k || Math.min(other.hi[j], box.hi[j]) - Math.max(other.lo[j], box.lo[j]) > OVER);
+}
+
 /** Where a line leaves the last of them that it goes through; null where it goes past all. */
 export function comesOut(bodies: readonly Body[], from: Vec3, way: Vec3): Vec3 | null {
   const far = Math.max(...bodies.map((b) => within(b, from, way)?.[1] ?? -Infinity));

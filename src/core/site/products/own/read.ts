@@ -4,7 +4,7 @@ import { COLOURS } from '../colours';
 import { bodiesIn, boxed } from '../made/body';
 import type { PartData, ProductData, ShapeData, WeldData } from '../made/data';
 import { around } from '../made/faces';
-import { isWork, orderOf } from '../made/order';
+import { isWork, orderOf, shutBy } from '../made/order';
 import type { Product } from '../product';
 import type { LikeData, OwnData } from './data';
 import { LARGEST, sizesFor } from './make';
@@ -77,7 +77,7 @@ function shapeFrom(raw: Record<string, unknown>, who: string, wrong: string[]): 
 /** Every part once, and each before what waits for it. */
 function outOfOrder({ parts, welds = [], ...data }: ProductData, who: string): string[] {
   const steps = orderOf({ parts, welds, steps: data.steps }), at = (step: string) => steps.indexOf(step), names = Object.keys(parts), last = Math.max(-1, ...welds.flatMap(({ part, to }) => [at(part), at(to)]));
-  const works = steps.filter(isWork), right = ['welded', 'primed', 'painted', 'checked'].filter((w) => works.includes(w));
+  const shut = shutBy(parts), works = steps.filter(isWork), right = ['welded', 'primed', 'painted', 'checked'].filter((w) => works.includes(w));
   return [
     ...steps.filter((s) => !isWork(s) && !names.includes(s)).map((s) => `${who}: steps names ${quoted(s)}, which isn’t one of its parts, welded, primed, painted or checked.`),
     ...steps.filter((s, i) => at(s) !== i).map((s) => `${who}: steps has ${s} more than once.`),
@@ -86,6 +86,7 @@ function outOfOrder({ parts, welds = [], ...data }: ProductData, who: string): s
     ...welds.flatMap(({ part, to }) => [part, to].filter((n) => !names.includes(n)).map((n) => `${who}: welds names ${quoted(n)}, which isn’t one of its parts.`)),
     ...(welds.length && at('welded') < last ? [`${who}: steps has welded ${at('welded') < 0 ? 'nowhere, though there are welds' : `before ${steps[last]}, which is to be welded`}.`] : []),
     ...(!welds.length && at('welded') >= 0 ? [`${who}: steps has welded, though it has no welds.`] : []),
+    ...names.filter((by) => at(by) > last).flatMap((by) => shut(by).filter((n) => at(n) > at(by)).map((n) => `${who}: steps has ${by} before ${n}, which it shuts in.`)),
     ...names.flatMap((n) => (parts[n].after ?? []).filter((s) => at(s) < 0 || at(s) >= at(n)).map((s) => `${who}: ${n} goes on after ${s}, which ${at(s) < 0 ? 'isn’t one of its steps' : 'comes later'}.`)),
   ];
 }

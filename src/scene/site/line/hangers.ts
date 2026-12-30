@@ -1,4 +1,4 @@
-/** Draws the panel conveyor: a rail that hangs from posts in the middle of its loop, the hangers that go round on it, and the box they come out of between dark strips. */
+/** Draws the overhead conveyor: a rail that hangs from posts in the middle of its loop, the hangers that go round on it, and the box they come out of between dark strips. */
 import * as THREE from 'three';
 import { BOX, type HangerSet, type Hangers, KERB, POST, lineOf, placeOf, postsOf } from '../../../core/site/line/hangers/conveyor';
 import { LOOP, onTrack } from '../../../core/site/line/hangers/track';

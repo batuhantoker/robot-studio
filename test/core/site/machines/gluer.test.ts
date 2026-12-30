@@ -6,7 +6,7 @@ import { item, site } from '../../../support/site/made';
 
 it('gives glue for as long as a robot asks for it', () => {
   const plant = new Plant(site(item('gluer-1', 1, 2))), says = () => plant.says('gluer-1');
-  expect(says()).toEqual({ state: 'waits', text: 'Waits for a robot with glass' });
+  expect(says()).toEqual({ state: 'waits', text: 'Waits for a robot with a piece to glue' });
   for (let i = 0; i < 60; i++) {
     plant.tell('gluer-1', 'glue');
     plant.advance(1 / 60);

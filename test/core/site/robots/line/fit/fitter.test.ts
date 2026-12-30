@@ -99,8 +99,8 @@ describe('where cars want something else', () => {
   it('leaves cars alone that want nothing of it, which go on, and says why once that isn’t just one', () => {
     const plant = one({ what: 'painted' }), heard = new Set<string>();
     runs(plant, 80, () => void heard.add(says(plant)));
-    expect([robot(plant).held, says(plant), plant.on('hangers-1').some((g) => g.by), plant.tally.of('main').parts]).toEqual([null, 'Cars have their panels already', false, 0]);
-    expect([...heard].slice(-2)).toEqual(['Waits for the next car', 'Cars have their panels already']);
+    expect([robot(plant).held, says(plant), plant.on('hangers-1').some((g) => g.by), plant.tally.of('main').parts]).toEqual([null, 'Cars have these pieces already', false, 0]);
+    expect([...heard].slice(-2)).toEqual(['Waits for the next car', 'Cars have these pieces already']);
     expect(place(plant).n).toBeGreaterThan(3);
   });
 });
@@ -169,21 +169,21 @@ describe('a stage that is changed while it works', () => {
     plant.refit(moved(plant.layout.site, { 'hangers-1': { ...HANGERS.at, y: HANGERS.at.y + 4 } }));
     until(plant, () => place(plant).n > n + 1);
     expect(place(plant).n).toBeGreaterThan(n + 1);
-    expect([robot(plant).gets, says(plant), plant.team.says('main')!.state]).toEqual([{ all: 3, some: 0 }, 'Can’t get panels to Station', 'blocked']);
+    expect([robot(plant).gets, says(plant), plant.team.says('main')!.state]).toEqual([{ all: 3, some: 0 }, 'Can’t get pieces to Station', 'blocked']);
   });
 
   it('tells what it lacks, and doesn’t keep cars waiting for that', () => {
     const plant = one(), set = (more: Settings) => { plant.refit(adjusted(plant.layout, 'main', more)); runs(plant, 2); return says(plant); };
-    expect(set({ from: '' })).toBe('Needs a panel conveyor to take from');
+    expect(set({ from: '' })).toBe('Needs an overhead conveyor to take from');
     expect(robot(plant).mate.gets).toBe(false);
-    expect(set({ from: 'hangers-1', on: '' })).toBe('Has no line to put the panels on');
+    expect(set({ from: 'hangers-1', on: '' })).toBe('Has no line to put pieces on');
     expect(set({ on: 'station-1' })).not.toMatch(/^(Has|Needs)/);
   });
 
   it('leaves a conveyor to the first robot that takes from it', () => {
     const plant = staffed([...lineOf('welded'), HANGERS], { at: FOOT, set: JOB, arm: CUPS }, { at: { x: X - 3, y: 2.6, yaw: YAW }, set: JOB, arm: CUPS });
     runs(plant, 20);
-    expect([says(plant, 'r2'), robot(plant, 'r2').mate.gets]).toEqual(['Another robot takes from Panel conveyor', false]);
+    expect([says(plant, 'r2'), robot(plant, 'r2').mate.gets]).toEqual(['Another robot takes from Overhead conveyor', false]);
     until(plant, () => has(plant).length === 3);
     expect(has(plant)).toEqual(LEFT);
   });

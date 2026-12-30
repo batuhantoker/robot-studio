@@ -23,7 +23,7 @@ describe('two parts of a line for different products', () => {
 it('a conveyor that brings parts of something else is told, and brings the right ones', () => {
   const s = (product: string): Site => ({ ...site(...line({}, {}), item('hangers-1', 9, 8, 0, { product })), robots: [{ key: 'main', at: { x: 9, y: 4, yaw: 0 }, set: { on: 'station-1', from: 'hangers-1' } }] });
   expect(wrongs(s('car'))).toEqual([]);
-  expect(wrongs(s('cabinet'))).toEqual(['Panel conveyor brings parts of a cabinet, but cars stop at Station. [Bring parts of a car]']);
+  expect(wrongs(s('cabinet'))).toEqual(['Overhead conveyor brings parts of a cabinet, but cars stop at Station. [Bring parts of a car]']);
   expect(pressed(s('cabinet'))!.items.at(-1)!.set).toEqual({});
 });
 

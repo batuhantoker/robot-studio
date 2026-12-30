@@ -1,6 +1,7 @@
 /** What is worked out from a product that somebody has written down, tried on a bench with a hole in its top, a lid and a round pot. */
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@/core/math/linear/vec';
+import { productOf } from '@/core/site/products/all';
 import type { ProductData } from '@/core/site/products/made/data';
 import { made } from '@/core/site/products/made/make';
 
@@ -32,6 +33,17 @@ describe('a product as plain data', () => {
     expect(bench.pieces.map((id) => !!bench.parts[id].steel)).toEqual([true, true, true, false, false]);
     expect(made('x', { name: 'X', parts: BENCH.parts }).steps).toEqual([...bench.pieces, 'checked']);
     expect(made('x', { ...BENCH, steps: ['legs', 'lid', 'side-wall', 'back', 'pot'] }).steps).toEqual(['legs', 'lid', 'side-wall', 'back', 'pot']);
+  });
+
+  it('has nothing shut in before it is there: what lies further out goes on later, whatever comes first in the list', () => {
+    const size: Vec3 = [0.3, 0.3, 0.1], mass = 1, { steps, parts } = made('x', { name: 'Pack', parts: {
+      tray: { size: [1, 0.6, 0.12], at: [0, 0, 0], mass }, cover: { size: [1, 0.6, 0.02], at: [0, 0, 0.12], mass }, handle: { size: [0.1, 0.02, 0.02], at: [0, 0, 0.14], mass },
+      left: { size, at: [-0.3, 0, 0.01], mass }, right: { size, at: [0.3, 0, 0.01], mass }, plug: { size: [0.05, 0.05, 0.05], at: [0.6, 0, 0.05], mass },
+    } });
+    expect(steps).toEqual(['tray', 'left', 'right', 'cover', 'handle', 'plug', 'checked']);
+    expect(['left', 'cover', 'handle', 'plug'].map((id) => parts[id].after)).toEqual([['tray'], ['tray', 'left', 'right'], ['tray', 'cover'], ['tray']]);
+    // The back wall comes from behind like the plate that it hides, and the door from the other side.
+    expect(['plate', 'back', 'door'].map((id) => productOf('cabinet').parts[id].after)).toEqual([['welded'], ['welded', 'plate'], ['welded']]);
   });
 
   it('may have come this far, and is brought these parts', () => {

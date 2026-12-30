@@ -16,6 +16,8 @@ export interface Craft {
   /** Whether it can be done to a unit as that is now, and hasn't been yet. */
   wants(unit: Good, i: number): boolean;
   did(unit: Good, i: number): void;
+  /** What is said of a product that nothing of the kind is done to. */
+  readonly none?: string;
   /** Why units like this one want nothing of what an arm gets to. */
   lacks(unit: Good, own: readonly number[]): string;
   /** About how long an arm takes for it, with the way there (s), where it is set to go `speed` times as fast as usual. */
@@ -25,5 +27,5 @@ export interface Craft {
 /** What is said where that isn't there yet: "Units have no doors yet". */
 export function noneYet({ many, parts }: Product, word: string): string {
   const { called, label } = parts[word] ?? {};
-  return word === 'welded' ? `${capital(many)} aren’t welded yet` : `${capital(many)} have no ${called ?? label.toLowerCase()} yet`;
+  return word in parts ? `${capital(many)} have no ${called ?? label.toLowerCase()} yet` : `${capital(many)} aren’t ${word} yet`;
 }

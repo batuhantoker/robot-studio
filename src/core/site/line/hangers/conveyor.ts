@@ -3,7 +3,7 @@ import { flat, upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
 import { partOf } from '../../products/all';
 import { BRINGS, PRODUCT } from '../fields';
-import { type Brings, broughtBy } from './sets';
+import { broughtBy, calledFor, type Brings } from './sets';
 import { BEND, LOOP, hungAs, hungAt, pitchOf } from './track';
 
 export type HangerSet = Brings & { length: number; speed: number };
@@ -64,14 +64,15 @@ export function postsOf(length: number): number[] {
 export const hangers: Kind<HangerSet, Hangers> = {
   id: 'hangers',
   group: 'belts',
-  label: 'Panel conveyor',
-  hint: 'Brings a robot doors and other parts on hangers',
+  label: 'Overhead conveyor',
+  hint: 'Brings a robot pieces for what a line builds',
   fields: {
     product: PRODUCT,
     brings: BRINGS,
     length: { type: 'number', label: 'Length', min: 2.5, max: 30, step: 0.1, start: 5, unit: 'm' },
     speed: { type: 'number', label: 'Speed', min: 0.1, max: 1, step: 0.05, start: 0.5, unit: 'm/s' },
   },
+  names: calledFor,
   solids({ set }) {
     const { length } = set, { box, ...pass } = lineOf(set), wide = 2 * (LOOP.r + KERB.out), solid = (part: string, from: number, to: number, w: number, low: number, high: number): Solid => ({ part, shape: 'box', at: upon(low, -(from + to) / 2), size: [to - from, w, high - low] });
     return [
@@ -131,7 +132,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
       m.on[good.id] = k;
       m.next = Math.max(m.next, k + 1);
     },
-    orders: ({ rest }) => (rest ? [] : [{ id: 'next', label: 'Next panel' }]),
+    orders: ({ rest }) => (rest ? [] : [{ id: 'next', label: 'Next piece' }]),
     told({ m, it: { set } }, order) {
       if (order === 'next' && !m.rest) [m.n, m.rest] = [m.n + 1, lineOf(set).pitch];
     },

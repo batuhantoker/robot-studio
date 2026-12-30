@@ -1,6 +1,6 @@
 /** Changes to a site. Each returns a new site and leaves the old one as it was. */
 import type { Kind } from '../kind';
-import { fitting, kindOf, startOf } from '../kinds';
+import { fitting, kindOf, made, startOf } from '../kinds';
 import { PLACE } from '../robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from '../types';
 
@@ -45,6 +45,11 @@ export function placed<T extends Pick<Placement, 'set'>>({ set: _, ...robot }: T
   return { ...robot, ...(Object.keys(now).length && { set: now }) } as T;
 }
 
+/** The name of one that is set to something else now: called after what it was set to, it is called after that. */
+function follows(kind: Kind, { set, name }: Item, next: Settings): string | undefined {
+  return name && kind.names?.(made(kind, { set }).set) === name ? kind.names(made(kind, { set: next }).set) : name;
+}
+
 /** An item by its id or a robot by its key. `set` names only the settings that change; an empty name takes the item's own away. */
 export function changed(site: Site, id: string, { set, name, ...rest }: Patch): Site {
   return {
@@ -53,8 +58,8 @@ export function changed(site: Site, id: string, { set, name, ...rest }: Patch): 
     items: site.items.map((i) => {
       const kind = i.id === id && kindOf(i.kind);
       if (!kind) return i;
-      const { name: was, ...item } = i, called = name === undefined ? was : name.trim();
-      return { ...item, ...rest, set: set ? differing(kind, { ...i.set, ...set }) : i.set, ...(called && { name: called }) };
+      const { name: was, ...item } = i, next = set ? differing(kind, { ...i.set, ...set }) : i.set, called = name === undefined ? follows(kind, i, next) : name.trim();
+      return { ...item, ...rest, set: next, ...(called && { name: called }) };
     }),
   };
 }

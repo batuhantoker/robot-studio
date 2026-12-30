@@ -37,7 +37,7 @@ export function doesAt({ items }: Layout, on: unknown, wears: Wears | null): Mat
   return wears.does;
 }
 
-/** Panels only go onto units, so there is no carrying them elsewhere. */
+/** What hangs on a conveyor only goes onto units, so there is no carrying it elsewhere. */
 const isForLine = ({ items }: Layout, { from, on }: JobSet): boolean => !!(items.get(from)?.kind.brings || items.get(on)?.kind.stops);
 
 /** Null where its tool has nothing to do. */
@@ -50,7 +50,7 @@ function roleOf(layout: Layout, job: JobSet, arm: Arm): typeof Worker | typeof F
 /** Why it has nothing to do. */
 function lacks({ items }: Layout, { from, on }: JobSet): string {
   if (!items.get(from)?.kind.brings) return 'Its tool has nothing to do there';
-  return items.get(on)?.kind.stops ? 'Its tool can’t hold panels' : 'Has no line to put the panels on';
+  return items.get(on)?.kind.stops ? 'Its tool can’t hold such pieces' : 'Has no line to put pieces on';
 }
 
 /** Whether its job is still one for the same sort of worker. */

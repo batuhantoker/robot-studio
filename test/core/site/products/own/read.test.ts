@@ -32,6 +32,7 @@ describe('a product that somebody wrote', () => {
     ['has a step nobody knows', made({ steps: ['body', 'door', 'dried'] }), 'box: steps names “dried”, which isn’t one of its parts, welded, primed, painted or checked.'],
     ['is painted before it is primed', made({ steps: ['body', 'door', 'painted', 'primed'] }), 'box: steps has painted and primed in this order. It goes primed and painted.'],
     ['is welded too early', made({ welds: [{ part: 'door', to: 'body', edges: ['left'] }], steps: ['body', 'welded', 'door'] }), 'box: steps has welded before door, which is to be welded.'],
+    ['has a step before what that shuts in', made({ steps: ['body', 'lid', 'door'] }, { body, lid: { size: [0.02, 1, 1], at: [0.54, 0, 0], mass: 1 }, door }), 'box: steps has lid before door, which it shuts in.'],
     ['waits for what comes later', made({ steps: ['body', 'door'] }, { body: { ...body, after: ['door'] }, door }), 'box: body goes on after door, which comes later.'],
   ])('is told when it %s', (_, raw, wrong) => {
     expect(read(raw)).toEqual({ data: null, wrong: [wrong] });

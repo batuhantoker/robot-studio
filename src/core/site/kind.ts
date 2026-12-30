@@ -141,6 +141,8 @@ export interface Kind<S extends Settings = any, M = any> {
   drawn?: When;
   /** What a new one is set to, where one that doesn't say is read as something else. */
   fresh?: Partial<S>;
+  /** What one may be called after as it is set: a name like that goes on to be true when its settings change. */
+  names?(set: S): string;
   /** A site has one at most. */
   single?: true;
   /** A wall or a fence: it leaves out of its solids, and of how it is drawn, what is in `it.gaps`. */

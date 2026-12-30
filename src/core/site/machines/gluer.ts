@@ -15,7 +15,7 @@ export const gluer: Kind<{ height: number }, GluerMemory> = {
   id: 'gluer',
   group: 'machines',
   label: 'Glue nozzle',
-  hint: 'Robots lead windshields and rear windows past it',
+  hint: 'Robots lead pieces past it that are glued on',
   fields: {
     height: { type: 'number', label: 'Height', min: 1, max: 2, step: 0.05, start: 1.6, unit: 'm' },
   },
@@ -37,6 +37,6 @@ export const gluer: Kind<{ height: number }, GluerMemory> = {
     told({ m }, order) {
       if (order === 'glue') m.on = LASTS;
     },
-    says: ({ on }) => (on ? { state: 'works', text: 'Glue comes' } : { state: 'waits', text: 'Waits for a robot with glass' }),
+    says: ({ on }) => (on ? { state: 'works', text: 'Glue comes' } : { state: 'waits', text: 'Waits for a robot with a piece to glue' }),
   },
 };

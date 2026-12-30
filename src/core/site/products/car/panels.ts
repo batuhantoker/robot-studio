@@ -13,7 +13,7 @@ const right = (part: Part, label: string): Part => ({ ...part, label, at: flip(p
 /** What is hung on once the body is welded, and what of that has a window in it. */
 const LATER = { after: ['welded'] }, DOOR = { steel: true, called: 'doors', whole: 0.81, ...LATER };
 const wheel = (x: number, label: string): Part => ({
-  label, mass: 17, size: [2 * WHEEL.r, WHEEL.wide, 2 * WHEEL.r], at: [x, WHEEL.y, WHEEL.z - WHEEL.r], hold: { p: [x, WHEEL.y + WHEEL.wide / 2, WHEEL.z], n: [0, 1, 0] }, by: 'bolts', ...LATER,
+  label, called: 'wheels', mass: 17, size: [2 * WHEEL.r, WHEEL.wide, 2 * WHEEL.r], at: [x, WHEEL.y, WHEEL.z - WHEEL.r], hold: { p: [x, WHEEL.y + WHEEL.wide / 2, WHEEL.z], n: [0, 1, 0] }, by: 'bolts', ...LATER,
 });
 
 const side: Part = { label: 'Left side', mass: 42, steel: true, called: 'sides', size: [3.649, 0.417, 1.251], at: [-0.056, 0.669, 0], hold: { p: flank(0, 0.6), n: [0, 1, 0] }, after: ['floor'] };

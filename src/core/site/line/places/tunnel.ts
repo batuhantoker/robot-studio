@@ -35,13 +35,20 @@ export function archesOf(set: LineSet): Arches {
   return { at: Array.from({ length: many }, (_, i) => (i / (many - 1) - 0.5) * long), wide: +(2 * passes.side + ARCH.wide).toFixed(3), high: +(passes.high + ARCH.high).toFixed(3), thick: ARCH.thick };
 }
 
-/** What has been done to a unit that has been through, and what is going on meanwhile. */
-const DOES: Record<TunnelSet['type'], { done?: string; says(one: string): string }> = {
-  primer: { done: 'primed', says: (one) => `Primes ${one}` },
-  oven: { says: () => 'Dries the paint' },
-  light: { done: 'checked', says: (one) => `Checks ${one}` },
+/** Which step of a product it is there for, what goes on meanwhile, and what is said of a product that hasn't got that step. */
+const DOES: Record<TunnelSet['type'], { step: string; says(one: string): string; none: string }> = {
+  primer: { step: 'primed', says: (one) => `Primes ${one}`, none: 'get no primer' },
+  oven: { step: 'painted', says: () => 'Dries the paint', none: 'have no paint to dry' },
+  light: { step: 'checked', says: (one) => `Checks ${one}`, none: 'aren’t checked' },
 };
 
+/** The step that a unit has behind it once it is through. */
+export const stepIn = ({ type }: Pick<TunnelSet, 'type'>): string => DOES[type].step;
+
+/** Whether anything is done in there to what is built; else that only goes through. */
+const isFor = (set: TunnelSet): boolean => productOf(set.product).steps.includes(stepIn(set));
+
+const TYPES = [['primer', 'Primer'], ['oven', 'Oven'], ['light', 'Light check']] as const;
 const isShut = ({ type }: TunnelSet): boolean => type !== 'light';
 
 function arches(set: TunnelSet): Solid[] {
@@ -56,12 +63,13 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
   hint: 'Primes, dries or checks what goes through',
   fields: {
     product: PRODUCT,
-    type: { type: 'choice', label: 'What it does', options: [['primer', 'Primer'], ['oven', 'Oven'], ['light', 'Light check']], start: 'primer' },
+    type: { type: 'choice', label: 'What it does', options: TYPES, start: 'primer' },
     time: { type: 'number', label: 'Takes', min: 5, max: 600, step: 5, start: 60, unit: 's' },
     first: FIRST,
     length: LENGTH,
     speed: SPEED,
   },
+  names: ({ type }) => TYPES.find(([id]) => id === type)![1],
   solids: ({ set }) => [bed(set.length), ...(isShut(set) ? [housing(set)] : arches(set))],
   grips: ({ set: { length } }) => longer(length),
   ports: ({ set: { length } }) => [portOf('in', -length / 2), portOf('out', length / 2)],
@@ -73,12 +81,13 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
   runs: {
     start: ({ set }) => ({ ...noRides(), in: set.first === NONE ? roomIn(set).way.high : 0, out: 0 }),
     step(now) {
-      const { m, dt, it: { set } } = now, { done } = DOES[set.type], { half, way: { high } } = roomIn(set);
+      const { m, dt, it: { set } } = now, step = stepIn(set), { half, way: { high } } = roomIn(set);
       let calls = false;
       goOn(now, runIn(set), {
-        isDone: () => m.t >= set.time,
+        isDone: () => !isFor(set) || m.t >= set.time,
         opens: () => (calls = true) && (!isShut(set) || (m.in >= high && m.out >= high)),
-        goes: (unit) => { if (done && !unit.done.includes(done)) becomes(unit, [...unit.done, done]); },
+        // The oven leaves the paint as it is.
+        goes: (unit) => { if (set.type !== 'oven' && isFor(set) && !unit.done.includes(step)) becomes(unit, [...unit.done, step]); },
       });
       // The way in stands open until there is a unit all the way inside, and again as soon as that one goes on.
       const last = m.rides.at(-1), isIn = !!last && last.stop === 0 && !isUnder(set, last.s - set.length / 2, -1) && last.s > half;
@@ -90,7 +99,8 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
     frees: () => false,
     lay: () => null,
     says({ rides, stands, full, ends, t }, { set }): Say {
-      const one = aOf(productOf(set.product));
+      const product = productOf(set.product), one = aOf(product);
+      if (!isFor(set) && !ends && !full) return { state: 'waits', text: `${capital(product.many)} ${DOES[set.type].none}` };
       if (!rides.length) return { state: 'waits', text: `Waits for ${one}` };
       if (!stands) return { state: 'works', text: `${capital(one)} goes on`, passing: true };
       if (ends) return { state: 'blocked', text: 'The line ends here', wrong: true };

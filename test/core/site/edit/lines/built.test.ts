@@ -27,8 +27,8 @@ describe('what is built on a line', () => {
   it('is as far on at the start as it was, and all else that is set stays', () => {
     const now = Object.fromEntries(change('station-1', 'cabinet').items.map((i) => [i.id, i.set])), product = 'cabinet';
     expect([now['station-1'], now['tunnel-1'], now['station-2']]).toEqual([{ product, first: 'wall-right' }, { product, first: 'welded' }, { product, first: 'back', colour: 'red' }]);
-    // There is no such set for the other one.
-    expect([now['hangers-1'], now['hangers-2'], now['linestart-1']]).toEqual([{ product, speed: 0.3 }, { product }, { product, what: 'welded' }]);
+    // At the first place its walls are on already, and all else goes on after the primer.
+    expect([now['hangers-1'], now['hangers-2'], now['linestart-1']]).toEqual([{ product, speed: 0.3, brings: 'wall-left' }, { product }, { product, what: 'welded' }]);
   });
 
   it('is the same stage where nothing changes', () => {

@@ -27,7 +27,7 @@ export abstract class Seamer extends AtLine<Plan> {
     const { plant: { layout }, here, set: { on }, craft } = this, plan = this.plans();
     if (!plan) return this.idles(say('blocked', on ? 'Has no line to work at' : 'Its tool can’t hold things'));
     if (!plan.isReady) return;
-    if (!plan.rest) return this.idles(plan.share ? lost(`Can’t reach ${nameOf(layout, on)}`) : say('waits', 'Others do all of it'));
+    if (!plan.rest) return this.idles(plan.share ? lost(`Can’t reach ${nameOf(layout, on)}`) : say('waits', craft.none ?? 'Others do all of it'));
     this.rest = plan.rest;
     const { stands } = this;
     if (stands && this.n !== stands.n) this.misses.clear();
@@ -48,7 +48,7 @@ export abstract class Seamer extends AtLine<Plan> {
       this.misses.add(deed.i);
       return void (this.says = noWay(`Finds no way to ${nameOf(layout, on)}`));
     }
-    this.says = say('works', this.doing);
+    this.says = say('works', `${this.doing} the ${this.product.one}`);
     const isThere = to === deed.from, then = () => (isThere ? this.works(deed, unit, stop, () => this.did(deed, unit)) : this.thinks());
     this.starting(leg, to, then, { next: isThere ? deed.along : undefined, gives: () => this.misses.add(deed.i) });
   }

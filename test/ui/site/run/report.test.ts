@@ -48,7 +48,7 @@ it('heads the list of everyone else with who they are', () => {
 
 it('counts cars on a line for them, and tells of each place there', () => {
   const line = chain({ x: 0, y: 0, yaw: 0 }, ['linestart-1'], ['station-1', { wait: 5, first: 'roof' }], ['tunnel-1'], ['lineend-1']), cars = panel([...line.map((i) => (i.id === 'station-1' ? { ...i, name: 'Welding' } : i)), item('hangers-1', 0, 9)]);
-  expect(cars.after(1)).toEqual(['Line, Line start1 car, Welding0 cars, Tunnel0 cars, Line end0 cars', 'On their own, Panel conveyor0 pieces']);
+  expect(cars.after(1)).toEqual(['Line, Line start1 car, Welding0 cars, Tunnel0 cars, Line end0 cars', 'On their own, Overhead conveyor0 pieces']);
   expect(cars.words()).toMatch(/Cars an hour.*One car takes–/);
   const parts = panel([...feed(), ...away(2, 0.4, 0.5)]);
   parts.after(1);

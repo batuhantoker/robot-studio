@@ -24,9 +24,16 @@ describe('another product in its place', () => {
     expect(doneAs(CABINET, upTo(CABINET, 'primed'), CAR)).toEqual(upTo(CAR, 'primed'));
   });
 
-  it('knows nothing of what isn’t done to it, and has had all of that when it is further on', () => {
-    expect(as(CAR, PACK, 'floor', 'roof', 'painted', 'checked')).toEqual(['tray', 'lid', 'lid', 'checked']);
-    expect([doneAs(PACK, ['tray', 'lid'], CABINET), doneAs(PACK, ['tray', 'lid', 'checked'], CABINET)]).toEqual([upTo(CABINET, 'wall-right'), upTo(CABINET, 'checked', 'gray')]);
+  it('has only its first part where nothing is welded or painted, until others have their coats, and is finished with them', () => {
+    expect(as(CAR, PACK, 'floor', 'roof', 'tailgate', 'painted', 'wheel-rear-right', 'checked')).toEqual(['tray', 'tray', 'tray', 'tray', 'lid', 'checked']);
+    expect([['tray'], ['tray', 'lid'], ['tray', 'lid', 'checked']].map((done) => doneAs(PACK, done, CABINET))).toEqual([upTo(CABINET, 'wall-right'), upTo(CABINET, 'door', 'gray'), upTo(CABINET, 'checked', 'gray')]);
+    // Primed and painted, but nobody welds it.
+    const BOX = made('box', { name: 'Box', parts: PACK.data!.parts, steps: ['tray', 'primed', 'painted', 'lid'] });
+    expect(as(CAR, BOX, 'roof', 'welded', 'primed', 'wheel-rear-right', 'checked')).toEqual(['tray', 'tray', 'primed', 'lid', 'lid']);
+  });
+
+  it('is never there without its first part', () => {
+    expect([doneAs(CAR, ['floor'], PACK), doneAs(CAR, [], PACK)]).toEqual([['tray'], []]);
   });
 
   it('keeps its color, and what was left out on the way stays undone', () => {

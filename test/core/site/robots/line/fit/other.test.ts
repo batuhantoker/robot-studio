@@ -2,7 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { PlaceMemory } from '@/core/site/line/places/place';
+import { knows } from '@/core/site/products/all';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
+import { wordOf } from '@/core/site/robots/line/fit/handler';
 import type { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { staffed } from '../../../../../support/site/arms';
@@ -57,4 +61,10 @@ describe.each([['on its way to a car', /^Brings the/], ['at a car', /^Puts the/]
     plant.team.dismiss('main');
     expect(plant.on('main')).toEqual([]);
   });
+});
+
+it('speaks of a piece as one does: "the windshield", but "module 2"', () => {
+  const PACK: OwnData = { name: 'Pack', parts: { tray: { size: [1, 1, 0.1], at: [0, 0, 0], mass: 5 }, 'module-2': { size: [1, 1, 0.1], at: [0, 0, 0.1], mass: 1 } } }, id = idOf(PACK);
+  knows({ [id]: PACK });
+  expect(['car/windscreen', `${id}/tray`, `${id}/module-2`].map((what) => wordOf({ what }))).toEqual(['the windshield', 'the tray', 'module 2']);
 });

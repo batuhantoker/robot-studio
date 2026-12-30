@@ -8,7 +8,10 @@ import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { Good } from '@/core/site/goods';
 import type { PlaceMemory } from '@/core/site/line/places/place';
 import { RIDES } from '@/core/site/line/places/size';
+import { knows } from '@/core/site/products/all';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
+import type { OwnData } from '@/core/site/products/own/data';
+import { idOf } from '@/core/site/products/own/id';
 import { endOf } from '@/core/site/robots/arm/upright';
 import type { Welder } from '@/core/site/robots/line/seams/welder';
 import type { Plant } from '@/core/site/run/plant';
@@ -113,5 +116,13 @@ describe('a robot with a spot gun', () => {
     const plant = staffed([...LINE, item('bench-1', 0, 6)], { at: beside(1), set: on, arm: { big: true, up: 0.6 } });
     plant.refit(adjusted(plant.layout, 'main', { on: 'bench-1' }));
     expect(plant.team.says('main')).toMatchObject({ state: 'blocked', text: 'Its tool has nothing to do there' });
+  });
+
+  it('says that there is nothing to weld on what has no welds, and lets that go on', () => {
+    const PACK: OwnData = { name: 'Pack', parts: { tray: { size: [1, 1, 0.1], at: [0, 0, 0], mass: 5 }, lid: { size: [1, 1, 0.1], at: [0, 0, 0.1], mass: 1 } } }, product = idOf(PACK);
+    knows({ [product]: PACK });
+    const plant = staffed(LINE.map((i) => ({ ...i, set: { ...i.set, product, what: 'lid' } })), { at: beside(1), set: on, arm: { big: true, up: 0.6 } });
+    until(plant, () => place(plant).n > 2);
+    expect([place(plant).n, plant.team.says('main')]).toEqual([3, { state: 'waits', text: 'Packs have nothing to weld' }]);
   });
 });

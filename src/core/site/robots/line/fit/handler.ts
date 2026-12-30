@@ -19,8 +19,11 @@ export const OPENS = 0.4;
 
 const stays = ({ out: [q] }: Stop): Leg => ({ time: 0, at: () => [...q] });
 
-/** "front left door", to read on from. */
-export const wordOf = ({ what }: { what: string }): string => partOf(what).label.toLowerCase();
+/** "the front left door", and "module 2" where that has a number. */
+export function wordOf({ what }: { what: string }): string {
+  const word = partOf(what).label.toLowerCase();
+  return /\d$/.test(word) ? word : `the ${word}`;
+}
 
 export abstract class Handler extends AtLine<Fits> {
   protected ways: Ways | null = null;
@@ -53,7 +56,7 @@ export abstract class Handler extends AtLine<Fits> {
   protected hangsBack(fit: Fit, good: Good): boolean {
     const { plant, here, arm, arm: { grip: { max } }, set: { from } } = this, thinks = () => this.thinks();
     if (!plant.places(good, from).length) return false;
-    this.says = say('works', `Hangs the ${wordOf(good)} back`);
+    this.says = say('works', `Hangs ${wordOf(good)} back`);
     if (here !== fit.off) return this.heads(fit.off, fit, thinks) !== null;
     this.sets(fit.lowers, fit.touch, () => {
       if (!plant.put(good, from, ridesAt(arm, this.q, fit.fixed))) return this.sets(fit.lifts, fit.off, thinks);
