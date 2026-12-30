@@ -4,6 +4,7 @@ import { jacobianAt } from '../../../chain/kinematics/jacobian';
 import { matVec } from '../../../math/linear/mat3';
 import { type Vec3, add, cross, normalize, scale, sub } from '../../../math/linear/vec';
 import { rotationError } from '../../../motion/stepping/limb-pose';
+import { isBeyond } from './bounds';
 import { NEAR, RADIAN, moved, square, step } from './damped';
 import type { Arm } from './types';
 
@@ -18,6 +19,7 @@ export function turnTo(way: Vec3, side: Vec3, to: Vec3, beside: Vec3): Vec3 {
 /** With its working end at `p`; null where it can't. `way` and `side` are square to each other, all in the arm's own frame, and `from` is near. */
 export function fixed(arm: Pick<Arm, 'chain' | 'tool'>, p: Vec3, way: Vec3, side: Vec3, from: readonly number[]): number[] | null {
   const { chain, tool } = arm;
+  if (isBeyond(chain, p, way, tool.beyond)) return null;
   let q = [...from];
   for (let i = 0; ; i++) {
     const f = chainFrames(chain, q), is = normalize(matVec(f.tip.R, tool.approach)), end = add(f.tip.p, scale(is, tool.beyond));

@@ -4,6 +4,7 @@ import { jacobianAt } from '../../../chain/kinematics/jacobian';
 import { matVec } from '../../../math/linear/mat3';
 import { type Vec3, add, cross, dot, normalize, scale, sub } from '../../../math/linear/vec';
 import { turned } from '../../frames';
+import { isBeyond } from './bounds';
 import { NEAR, RADIAN, moved, square, step } from './damped';
 import { turnTo } from './fixed';
 import type { Arm } from './types';
@@ -27,6 +28,7 @@ function off(down: Vec3, side: Vec3, turn: number, lean: number): Vec3 {
 /** Null where it can't get there. `turn` is where the jaws close along, null for any way. */
 export function pointed(arm: Jointed, p: Vec3, turn: number | null, from: readonly number[], lean = 0): number[] | null {
   const { chain, tool } = arm, rows = turn === null ? 2 : 3;
+  if (isBeyond(chain, p, [0, 0, -1], tool.beyond * Math.cos(lean), Math.abs(tool.beyond * Math.sin(lean)))) return null;
   let q = [...from];
   for (let i = 0; i <= STEPS; i++) {
     const f = chainFrames(chain, q), down = normalize(matVec(f.tip.R, tool.approach)), end = add(f.tip.p, scale(down, tool.beyond)), side = normalize(cross(cross(down, matVec(f.tip.R, tool.side)), down));

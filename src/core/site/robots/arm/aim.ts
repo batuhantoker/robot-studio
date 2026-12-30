@@ -3,6 +3,7 @@ import { chainFrames } from '../../../chain/kinematics/frames';
 import { jacobianAt } from '../../../chain/kinematics/jacobian';
 import { matVec } from '../../../math/linear/mat3';
 import { type Vec3, add, cross, dot, norm, normalize, perpendicular, scale, sub } from '../../../math/linear/vec';
+import { isBeyond } from './bounds';
 import { NEAR, RADIAN, moved, square, step } from './damped';
 import type { Arm } from './types';
 
@@ -21,6 +22,7 @@ export function pointsAt({ chain, tool }: Pick<Arm, 'chain' | 'tool'>, q: readon
 /** With its working end `off` before `p`, pointing along `way`; null where it can't. `from` is near, and `rest` where it works best. */
 export function aimed(arm: Pick<Arm, 'chain' | 'tool'>, p: Vec3, way: Vec3, off: number, from: readonly number[], rest: readonly number[]): number[] | null {
   const { chain, tool } = arm;
+  if (isBeyond(chain, p, way, tool.beyond + off)) return null;
   let q = [...from];
   for (let i = 0; ; i++) {
     const f = chainFrames(chain, q), is = normalize(matVec(f.tip.R, tool.approach)), end = add(f.tip.p, scale(is, tool.beyond + off)), turn = cross(is, way), far = norm(turn);
