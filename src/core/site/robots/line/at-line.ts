@@ -61,9 +61,9 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
     return task?.isReady ? { all: task.share, some: task.gets, ...(task.lacks && { lacks: task.lacks }) } : null;
   }
 
-  override moved(arm: Arm): void {
+  override moved(arm: Arm, isNew?: boolean): void {
     this.forgets();
-    super.moved(arm);
+    super.moved(arm, isNew);
   }
 
   refit(set: JobSet): void {

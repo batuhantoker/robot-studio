@@ -52,6 +52,20 @@ describe('a robot', () => {
     for (let i = 0; good.by && i < 100; i++) runs(plant, 0.1);
     expect(good.on).toBe('belt-2');
   });
+
+  it('begins anew where it is put all at once, whatever it works on', () => {
+    const line = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'roof' }], ['station-1', {}], ['lineend-1', {}]), { x } = line.find((i) => i.id === 'station-1')!.at;
+    for (const plant of [bench(by(SAND)), staffed(line, { at: { x, y: 2.5, yaw: -Math.PI / 2 }, set: { on: 'station-1' }, arm: { big: true, up: 0.6 } })]) {
+      const { team } = plant, one = team.worker('main')!, isFolded = () => one.q.slice(1).every((v, k) => Math.abs(v - one.arm.ready[k + 1]) < 1e-9);
+      for (let i = 0; i < 600 && team.says('main')!.state !== 'works'; i++) runs(plant, 0.1);
+      runs(plant, 2);
+      expect(isFolded()).toBe(false);
+      team.seat('main', one.arm, undefined, true);
+      expect(one.q).toEqual(one.arm.ready);
+      team.appear();
+      expect(isFolded()).toBe(true);
+    }
+  });
 });
 
 describe('all of them', () => {

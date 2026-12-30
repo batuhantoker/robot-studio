@@ -20,9 +20,9 @@ export abstract class AtPart extends Passer {
     this.finish = finishOf(arm.covers!, set.speed / 100);
   }
 
-  override moved(arm: Arm): void {
+  override moved(arm: Arm, isNew?: boolean): void {
     this.over = null;
-    super.moved(arm);
+    super.moved(arm, isNew);
   }
 
   /** What each dot of the part gets from it; null until that is known. */

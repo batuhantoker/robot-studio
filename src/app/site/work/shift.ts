@@ -28,12 +28,13 @@ interface AtWork {
 /** Modes that have a thing of their own for its hand. */
 const EMPTY: readonly Mode[] = ['task', 'physics'];
 
-/** So far apart is another place (m, rad). */
-const NEAR = 1e-6, LEVEL = 2e-3;
+/** So far apart is another place, and one where nobody carries it but puts it at once (m, rad). */
+const NEAR = 1e-6, LEVEL = 2e-3, FAR = 0.1, TURNED = 0.2;
 
 const yawOf = ({ R }: Transform): number => Math.atan2(R[3], R[0]);
 const isAt = ({ p: [x, y], ...at }: Transform, base: RobotBase): boolean =>
   Math.hypot(x - base.x, y - base.y) < NEAR && Math.abs(Math.sin((yawOf({ p: [x, y, 0], ...at }) - base.yaw) / 2)) < NEAR;
+const isFar = (a: Transform, b: Transform): boolean => Math.hypot(...a.p.map((v, i) => v - b.p[i])) > FAR || Math.abs(Math.sin((yawOf(a) - yawOf(b)) / 2)) > TURNED / 2;
 const alike = (a: Transform, b: Transform): boolean => isAt(a, { x: b.p[0], y: b.p[1], yaw: yawOf(b) }) && Math.abs(a.p[2] - b.p[2]) < LEVEL;
 
 export class Shift {
@@ -55,7 +56,9 @@ export class Shift {
 
   /** Before anything moves: whoever has come gets to work, who has gone stops, and one that is steered by hand is led by it. */
   begins(): void {
-    const { store: { state }, site: { plant: { team } }, viewport, crew, session } = this.studio;
+    const { store: { state }, site, site: { plant: { team } }, viewport, crew, session } = this.studio;
+    // Or one that has only just been put there would keep clear of where it stood before.
+    site.findsRobots();
     for (const key of this.there.keys()) if (!state.scene.some((r) => r.key === key)) this.ends(key);
     for (const { key, base } of state.scene) {
       const active = key === state.activeKey, robot = active ? session : crew.session(key), at = viewport.placeOf(key), was = this.there.get(key);
@@ -66,10 +69,11 @@ export class Shift {
         if (was) this.ends(key);
         this.comes(key, robot, at, active ? state.q : robot.home);
       } else if (was.hand && (was.up || !alike(was.at, at))) {
+        const isPut = !was.up && isFar(was.at, at);
         Object.assign(was, { at, arm: null, up: !isAt(at, base) });
         was.hand.arm.base = at;
         if (was.up) team.worker(key)!.lifted();
-        else team.seat(key, was.hand.arm);
+        else team.seat(key, was.hand.arm, undefined, isPut);
       }
     }
     this.leads();

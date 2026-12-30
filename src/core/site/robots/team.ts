@@ -73,7 +73,7 @@ export class Team {
   seat(key: string, arm: Arm, q?: readonly number[], isNew = !q): void {
     const there = this.workers.get(key), job = this.jobOf(key);
     this.unfit.delete(key);
-    if (there && job && isStill(there, this.plant.layout, job, arm)) there.moved(arm);
+    if (there && job && isStill(there, this.plant.layout, job, arm)) there.moved(arm, isNew);
     else if (job) this.employs(key, job, arm, q, isNew);
   }
 

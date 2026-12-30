@@ -5,7 +5,7 @@ import { endOf } from '@/core/site/robots/arm/upright';
 import { Planner } from '@/core/site/robots/work/planner';
 import type { Worker } from '@/core/site/robots/work/worker';
 import type { Plant } from '@/core/site/run/plant';
-import { away, feed, runs, staffed } from '../../../../support/site/arms';
+import { armAt, away, feed, runs, staffed } from '../../../../support/site/arms';
 
 const JOB = { from: 'belt-1', to: 'belt-2' };
 const shop = () => staffed([...feed(), ...away(2, 0.35, 0)], { at: { x: 0, y: 0, yaw: 0 }, set: JOB });
@@ -73,6 +73,32 @@ describe('as it comes', () => {
       thinks.mockRestore();
     }
     expect(plant.tally.of('main').parts).toBeGreaterThan(1);
+  });
+});
+
+describe('as it is put somewhere else in the middle of its work', () => {
+  /** A little further along and turned, with a block in its hand. */
+  const put = (isNew: boolean) => {
+    const plant = shop(), good = holding(plant), was = [...robot(plant).q];
+    plant.team.seat('main', armAt({ x: -0.1, y: 0, yaw: 0.5 }, { up: 0.5 }), undefined, isNew);
+    plant.team.appear();
+    const { arm, q } = robot(plant), [x, y] = applyTransform(arm.base, endOf(arm, q).p);
+    return { plant, good, was, arm, q: [...q], off: Math.hypot(good.at.x - x, good.at.y - y) };
+  };
+
+  it('begins there at once as it begins anywhere, with what it has in its hand', () => {
+    const { plant, good, was, arm, q, off } = put(true), { parts } = plant.tally.of('main');
+    expect([far(q.slice(1), arm.ready.slice(1)) < 1e-9, far(q, was) > 0.3]).toEqual([true, true]);
+    expect([robot(plant).held?.good, good.by, off < 0.05]).toEqual([good, 'main', true]);
+    expect(jumps(plant, 20)).toBeLessThan(0.12);
+    expect(plant.tally.of('main').parts).toBeGreaterThan(parts);
+  });
+
+  it('works on from the pose it is in where it was carried there', () => {
+    const { plant, was, q } = put(false), { parts } = plant.tally.of('main');
+    expect(q).toEqual(was);
+    expect(jumps(plant, 25)).toBeLessThan(0.12);
+    expect(plant.tally.of('main').parts).toBeGreaterThan(parts);
   });
 });
 

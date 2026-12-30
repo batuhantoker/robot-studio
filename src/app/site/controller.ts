@@ -46,10 +46,15 @@ export class SiteController {
     store.on(['mode'], (s) => s.mode !== 'stage' && s.picked.length && this.pick());
   }
 
+  /** Where everyone stands at this moment, for whatever goes round them. */
+  findsRobots(): void {
+    this.plant.robots = this.robots.bodies();
+  }
+
   /** With every frame, `dt` seconds after the last, in which the robots made `made` seconds of theirs. */
   goesOn(dt: number, made: number): void {
     if (!this.view.visible) return;
-    this.plant.robots = this.robots.bodies();
+    this.findsRobots();
     this.plant.advance(stageTime(this.store.state, dt, made));
   }
 

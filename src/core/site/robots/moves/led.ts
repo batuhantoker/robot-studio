@@ -55,9 +55,10 @@ export abstract class Led extends Mover {
     this.halts();
   }
 
-  /** From somewhere else the way it has gone leads nowhere. */
-  override moved(arm: Arm): void {
+  /** From somewhere else the way it has gone leads nowhere. One that `isNew` there simply is where it begins. */
+  override moved(arm: Arm, isNew = false): void {
     this.trail = null;
+    if (isNew) Object.assign(this, { isNew, q: [...arm.ready] });
     super.moved(arm);
   }
 
