@@ -9,6 +9,7 @@ import { roundFrom } from '../landing/round';
 import { type Move, carry, neatSpot } from '../snap/grid';
 import { inWalls } from '../walls/held';
 import { atWalls, useOf } from '../walls/openings';
+import { alongside } from './beside';
 import { builds } from './built';
 import { SAME, type Wanted, followed, partner } from './level';
 
@@ -38,15 +39,15 @@ function along(layout: Layout, id: string, ports: readonly Port[]): Map<string, 
 
 /** The site with this in the place of the item it was, and all that belongs to it with it. */
 export function replaced(layout: Layout, item: Item): Site {
-  const { site, items } = layout, p = items.get(item.id)!, ports = portsAt(p, item), to: Record<string, Spot> = {}, wanted: Wanted[] = [];
-  for (const [id, move] of along(layout, item.id, ports)) if (move) to[id] = neatSpot(move(items.get(id)!.item.at));
+  const { site, items } = layout, p = items.get(item.id)!, ports = portsAt(p, item), moves = along(layout, item.id, ports), to: Record<string, Spot> = {}, wanted: Wanted[] = [];
+  for (const [id, move] of moves) if (move) to[id] = neatSpot(move(items.get(id)!.item.at));
   for (const { id, at } of ports) {
     const other = partner(layout, item.id, id), was = p.ports.find((q) => q.id === id);
     if (other && was && Math.abs(was.at.z - at.z) > SAME) wanted.push({ ...other, z: at.z });
   }
   const sets = followed(layout, wanted, new Set([...items.keys()].filter((id) => id !== item.id)));
-  const now = moved({ ...site, items: site.items.map((i) => (i.id === item.id ? item : i)) }, to);
-  return inWalls(layout, [...sets].reduce((s, [id, set]) => changed(s, id, { set }), now), item.id);
+  const now = moved({ ...site, items: site.items.map((i) => (i.id === item.id ? item : i)) }, to), next = inWalls(layout, [...sets].reduce((s, [id, set]) => changed(s, id, { set }), now), item.id);
+  return p.ports.some((q) => q.line) ? alongside(layout, next, item, moves) : next;
 }
 
 function robotSet(site: Site, key: string, set: Settings): Site {
