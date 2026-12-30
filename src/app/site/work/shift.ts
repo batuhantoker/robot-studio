@@ -73,6 +73,7 @@ export class Shift {
       }
     }
     this.leads();
+    team.appear();
   }
 
   /** The robot in control does its job in every mode, until somebody steers it by hand. Where another setting is shown it has none. */

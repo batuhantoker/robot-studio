@@ -77,6 +77,11 @@ export class Team {
     else if (job) this.employs(key, job, arm, q, isNew);
   }
 
+  /** Those that have only just come take their places, though the stage may not go on yet. */
+  appear(): void {
+    for (const one of this.workers.values()) one.appears();
+  }
+
   /** `runs` the stage ahead, with somebody standing in for each robot that hasn't come yet; `sees` is told what they bring. */
   standsIn(runs: () => void, sees?: (key: string, did: Brought) => void): void {
     this.standIns = new Map([...this.hands()].filter(([key]) => !this.workers.has(key)));

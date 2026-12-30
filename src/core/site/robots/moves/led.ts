@@ -26,6 +26,13 @@ export abstract class Led extends Mover {
     this.isNew = !q;
   }
 
+  /** Whoever has only just come is where it begins before anybody sees it; it still gets to work with the next step. */
+  appears(): void {
+    if (!this.isNew) return;
+    this.comes();
+    this.then = () => {};
+  }
+
   /** Its joints are at `q`; it does nothing by itself until it is let go. */
   led(q: readonly number[]): void {
     const { arm, key, here, leg, t } = this, trail = (this.trail ??= new Trail(here));

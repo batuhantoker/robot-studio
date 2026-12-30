@@ -51,6 +51,17 @@ describe('as it comes', () => {
     expect(plant.tally.of('main').parts).toBeGreaterThan(1);
   });
 
+  it('is there before the stage goes on, for whoever looks, and gets to work no sooner for that', () => {
+    const [seen, other] = [comes(true), comes(true)], aside = seen.arm.ready.map((v, k) => v + (k === 0 ? 0.7 : 0)), begin = vi.spyOn(Planner.prototype, 'begin').mockReturnValue({ out: [aside], lean: 0 });
+    seen.plant.team.appear();
+    expect([robot(seen.plant).q, robot(other.plant).q]).toEqual([aside, other.arm.ready]);
+    for (const { plant } of [seen, other]) runs(plant, 1 / 60);
+    begin.mockRestore();
+    for (const { plant } of [seen, other]) runs(plant, 8);
+    expect(robot(seen.plant).q).toEqual(robot(other.plant).q);
+    expect(far(robot(seen.plant).q, aside)).toBeGreaterThan(0.1);
+  });
+
   it('goes there from where it has stood before, however long it thinks about the way', () => {
     const { plant, stood } = comes(false), { trip } = Planner.prototype;
     let n = 0;
