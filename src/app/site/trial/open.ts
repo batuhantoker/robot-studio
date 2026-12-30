@@ -61,15 +61,17 @@ export interface Opening {
   behind?: number;
   /** Robots that have loaded already, by their places: whoever has them disposes of them. */
   there?: ReadonlyMap<string, RobotSession>;
-  /** The robot that is tried out: those that never meet it are only stood in for. */
-  only?: string;
+  /** The robots that are tried out: those that never meet one of them are only stood in for. */
+  only?: readonly string[];
+  /** Hears of every second of what is behind it. */
+  each?(): void;
 }
 
-export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there, only }: Opening = {}): Promise<Opened> {
+export async function opened(sent: Site, shelf: Shelf | null, { seed, behind = BEHIND, there, only, each }: Opening = {}): Promise<Opened> {
   const came = manned(sent, shelf), { robots = [] } = came.site, plant = new Plant(came.site, seed);
   plant.robots = robots.map(({ key, at }) => bodyOf(key, null, at));
   plant.team.wears = wornIn(came);
-  plant.team.standsIn(() => { for (let t = 0; t < behind; t++) plant.advance(1); });
+  plant.team.standsIn(() => { for (let t = 0; t < behind; t++, each?.()) plant.advance(1); });
   if (behind) plant.team.findsWork();
   const sessions = there ?? await loaded(came, shelf);
   return {

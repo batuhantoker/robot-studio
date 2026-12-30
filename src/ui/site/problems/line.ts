@@ -28,7 +28,7 @@ export function mountProblems(host: HTMLElement, desk: Desk, wrong: Wrong): void
     if (!next) return;
     more.hidden = all.length < 2;
     more.textContent = `+${all.length - 1} more`;
-    finds = findsFor(desk, next);
+    finds = findsFor(desk, next, all);
     const label = finds?.label ?? next.label ?? '';
     [act.title, act.disabled] = [finds?.title ?? '', !!finds && !!trials.places.looking];
     if (act.textContent !== label) act.textContent = label;

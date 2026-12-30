@@ -9,6 +9,7 @@ import type { Site } from '../../../../core/site/types';
 import { betterOn } from '../../trial/line';
 import type { Shelf } from '../../trial/open';
 import { jobOn, spotFor } from '../../trial/spot';
+import { type Stuck, spotsFor } from '../../trial/spots';
 import { ruledOut } from '../ahead';
 import { overOf, ruledOver } from '../over';
 import { type Attempt, type Tried, tried } from '../tried';
@@ -21,11 +22,14 @@ export interface Asks {
   arm: { of: Attempt; gives: Tried };
   /** Where a robot of the stage does its job best, or why it can't do it. */
   place: { of: { site: Site; key: string }; gives: Place | string };
+  /** Where robots can do their job that get stuck where they stand, by their keys, or why there is no place for one. */
+  places: { of: Stuck; gives: Record<string, Place | string> };
   /** Where all who work at a place of a line get the most done, or null where nobody can do anything. */
   line: { of: { site: Site; on: string }; gives: Found | null };
 }
 
-export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], shelf: Shelf) => Promise<Asks[K]['gives']> };
+/** `tells` hears how much of it is done, from 0 to 1, where that is known. */
+export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], shelf: Shelf, tells: (share: number) => void) => Promise<Asks[K]['gives']> };
 
 export const answers: Answers = {
   async job({ site, key, arms, tool }) {
@@ -34,6 +38,7 @@ export const answers: Answers = {
     return { needs, out: Object.fromEntries(arms.map((arm) => [arm, over ? ruledOver(arm, tool, over) : ruledOut(its, arm, tool, needs)]).filter(([, why]) => why)) };
   },
   arm: tried,
-  place: ({ site, key }, shelf) => spotFor(site, key, shelf),
+  place: ({ site, key }, shelf, tells) => spotFor(site, key, shelf, { tells }),
+  places: spotsFor,
   line: ({ site, on }, shelf) => betterOn(site, on, shelf),
 };

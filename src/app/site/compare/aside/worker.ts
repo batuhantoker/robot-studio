@@ -8,11 +8,13 @@ export interface Question {
   of: never;
   shelf: Shelf;
 }
-/** The answer, or what went wrong. */
-export type Answer = { gives: unknown } | { fails: string };
+/** The answer, or what went wrong; and before that how much of it is done. */
+export type Answer = { gives: unknown } | { fails: string } | { share: number };
 
 const scope = self as unknown as { onmessage: ((e: MessageEvent<Question>) => void) | null; postMessage(answer: Answer): void };
 scope.onmessage = ({ data: { ask, of, shelf } }) => {
   goesBy(shelf);
-  void answers[ask](of, shelf).then((gives) => scope.postMessage({ gives }), (e: Error) => scope.postMessage({ fails: e.message }));
+  let told = 0;
+  const tells = (share: number) => { const now = Math.floor(100 * share) / 100; if (now > told) scope.postMessage({ share: (told = now) }); };
+  void answers[ask](of, shelf, tells).then((gives) => scope.postMessage({ gives }), (e: Error) => scope.postMessage({ fails: e.message }));
 };

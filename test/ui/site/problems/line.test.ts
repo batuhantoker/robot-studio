@@ -17,7 +17,7 @@ const FAR: Problem = { id: 'stuck:main', level: 'care', words: [{ id: 'main' }, 
 function line(...wrong: Problem[]) {
   const { store, site, robots } = deskOf([item('belt-1', 3), item('station-1', 0, 9), item('station-2', 9, 9)]), host = document.createElement('div') as unknown as Element, answers: ((a: Came) => void)[] = [];
   const looks = (at: readonly string[]) => { places.looking = { at, through: 0 }; return new Promise<Came>((done) => void answers.push((a) => { places.looking = null; done(a); })); };
-  const places = { looking: null as Looking | null, worth: ['station-1', 'station-2'], can: vi.fn(() => true), isFor: (key: string) => !!places.looking?.at.includes(key), place: vi.fn((key: string) => looks([key])), ease: vi.fn((...ons: string[]) => looks(ons)) }, trials = { places };
+  const places = { looking: null as Looking | null, worth: ['station-1', 'station-2'], can: vi.fn(() => true), isFor: (key: string) => !!places.looking?.at.includes(key), place: vi.fn((key: string) => looks([key])), ease: vi.fn((...ons: string[]) => looks(ons)), free: vi.fn((...keys: string[]) => looks(keys)), alongWith: vi.fn((key: string, all: readonly string[]) => (key.startsWith('at-line') ? [] : all.filter((k) => !k.startsWith('at-line')))) }, trials = { places };
   const desk = { store, site, robots, trials, blame: vi.fn(), show: vi.fn(), see: vi.fn(), note: vi.fn(), point: vi.fn() }, mend = vi.fn(() => ({ ...store.state.site, name: 'Better' }));
   let look = () => {};
   vi.spyOn(site, 'watch').mockImplementation((fn) => void (look = fn));
@@ -68,11 +68,29 @@ describe('a robot that can’t do its job from where it stands', () => {
     expect(its.button().textContent).toBe('Find a place');
     its.button().click();
     its.look();
-    expect([its.places.place.mock.calls, its.button().textContent, its.button().disabled]).toEqual([[['main']], 'Looking…', true]);
-    await its.answer('It stands where it does its job best now.', 'main');
-    expect([note.mock.lastCall![0], see.mock.calls, its.button().disabled]).toEqual(['It stands where it does its job best now.', [['main']], false]);
+    expect([its.places.free.mock.calls, its.button().textContent, its.button().disabled]).toEqual([[['main']], 'Looking…', true]);
+    its.places.looking = { at: ['main'], through: 0, share: 0.379 };
+    its.look();
+    expect(its.button().textContent).toBe('Looking… 37%');
+    await its.answer('It gets to everything from its new place.', 'main');
+    expect([note.mock.lastCall![0], see.mock.calls, its.button().disabled]).toEqual(['It gets to everything from its new place.', [['main']], false]);
     note.mock.lastCall![1].run();
     expect(undo).toHaveBeenCalledOnce();
+  });
+
+  it('gets one together with all the others that bring things, whichever is shown', async () => {
+    const more = ['r2', 'at-line-1'].map((key): Problem => ({ ...FAR, id: `stuck:${key}`, words: [{ id: key }, ' can’t reach Belt.'], seeks: key })), its = line(FAR, { ...FAR, id: 'other', seeks: undefined }, ...more), { places } = its;
+    expect(its.button().textContent).toBe('Find places');
+    its.button().click();
+    expect([places.free.mock.calls, places.place.mock.calls]).toEqual([[['main', 'r2']], []]);
+    await its.answer('2 robots get to everything from their new places.', 'main', 'r2');
+    expect(its.desk.see.mock.calls).toEqual([['main', 'r2']]);
+    // Where one is stuck at a line hangs on all who work there.
+    its.wrong.splice(0, 3);
+    its.look();
+    expect(its.button().textContent).toBe('Find a place');
+    its.button().click();
+    expect([places.free.mock.calls.length, places.place.mock.calls]).toEqual([1, [['at-line-1']]]);
   });
 
   it('stays where there is no such place, which is said', async () => {
@@ -88,7 +106,7 @@ describe('a robot that can’t do its job from where it stands', () => {
     its.look();
     expect(its.button().textContent).toBe('Show it');
     its.button().click();
-    expect([its.desk.show.mock.calls.length, its.places.place.mock.calls.length]).toEqual([1, 0]);
+    expect([its.desk.show.mock.calls.length, its.places.free.mock.calls.length]).toEqual([1, 0]);
   });
 });
 

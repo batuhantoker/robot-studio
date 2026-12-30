@@ -2,11 +2,11 @@
 import { layout } from '../../../core/site/layout';
 import { nameOf } from '../../../core/site/people/jobs/words';
 import { hasJob } from '../../../core/site/robots/fields';
-import { type Fit as FitOver, type Mate, findOver } from '../../../core/site/robots/spot/cover/find';
-import { type Fit, find } from '../../../core/site/robots/spot/find';
+import { type Fit, type Mate, findOver } from '../../../core/site/robots/spot/cover/find';
+import { find, getsStuck } from '../../../core/site/robots/spot/find';
 import { Floor } from '../../../core/site/robots/spot/floor';
 import type { Place } from '../../../core/site/robots/spot/look';
-import { type Need, needsOf } from '../../../core/site/robots/spot/needs';
+import { LONG, type Need, needsBy } from '../../../core/site/robots/spot/needs';
 import { Plant } from '../../../core/site/run/plant';
 import { finishOf } from '../../../core/site/surface/finishes';
 import { type HeldPart, partOn } from '../../../core/site/surface/held';
@@ -14,17 +14,17 @@ import type { Wears } from '../../../core/site/surface/tools';
 import type { Placement, Site } from '../../../core/site/types';
 import type { RobotSession } from '../../robots/session';
 import { bodyOf } from '../robots';
+import { BEHIND } from '../start';
 import { handOf } from '../work/hand';
 import { seekerOf, stood } from './crew';
 import { type Shelf, loaded, manned, opened, wornIn } from './open';
+import { PROOF, TRY, paces } from './pace';
 import { bestOver, donePart } from './part';
 
-/** So long it is tried at a place to see how quick it is there, and so long at the best one, until a pallet is full, to see that it gets on. By then something has to be done (s). */
-const TRY = 300, PROOF = 900, BEGINS = 120;
-/** The best of so many places is taken, of no more than so many that are tried. */
-const SOME = 4, TRIES = 12;
-/** An arm that is at work all the time counts as so much slower than one that has little to do. The next good is overdue after so many times the usual wait; and a place is good enough that is no more than so much slower than the next best was. */
-const BUSY = 0.2, OVERDUE = 1.5, SLACK = 0.1;
+/** The best of so many places is taken, of no more than so many that are tried; and one is good enough that is no more than so much slower than the next best was. */
+const SOME = 4, TRIES = 12, SLACK = 0.1;
+/** So much of the stage's time that takes, if every place is as good as it looks (s). */
+const ALL = LONG + SOME * (BEHIND + TRY) + BEHIND + PROOF;
 
 /** The same stage with one robot at another place. */
 export const movedTo = (site: Site, key: string, { at, stand }: Place): Site =>
@@ -32,12 +32,15 @@ export const movedTo = (site: Site, key: string, { at, stand }: Place): Site =>
 
 export const speedOf = ({ robots = [] }: Site, key: string): number => Number(robots.find((r) => r.key === key)?.set?.speed ?? 100) / 100;
 
-/** What the job of the robot at the place `key` asks for, whoever does it. */
-export function jobOn(site: Site, key: string): Need[] {
+/** What the jobs of the robots at these places ask for, whoever does them. `each` hears of every second it takes. */
+export function jobsOn(site: Site, keys: readonly string[], each?: () => void): Map<string, Need[]> {
   const plant = new Plant(site);
   plant.robots = (site.robots ?? []).filter((r) => r.entry).map((r) => bodyOf(r.key, null, r.at));
-  return needsOf(plant, key);
+  return needsBy(plant, keys, LONG, each);
 }
+
+/** The same for one of them. */
+export const jobOn = (site: Site, key: string): Need[] => jobsOn(site, [key]).get(key)!;
 
 /** The robot at the place `key`, to be put at one place after another; a text where it can't do anything. */
 function moving(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>) {
@@ -55,16 +58,24 @@ function moving(site: Site, key: string, sessions: ReadonlyMap<string, RobotSess
   };
 }
 
-/** The places that look good for it, one after the other; at the end, why there was none. */
-function* found(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>, needs: readonly Need[]): Generator<Fit, string> {
+/** Whether it gets stuck sooner or later where it stands now. */
+export function isStuck(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>, needs: readonly Need[]): boolean {
+  const its = moving(site, key, sessions);
+  if (typeof its === 'string') return false;
+  its.goes(its.given);
+  return getsStuck(its.plant, its.seeker, needs);
+}
+
+/** The places that look good for it, one after the other, and none like the `bad` ones; at the end, why there was none. */
+export function* found(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>, needs: readonly Need[], bad?: readonly Place[]): Generator<Place, string> {
   const its = moving(site, key, sessions);
   if (typeof its === 'string') return its;
   const { plant, seeker, floor, given, goes } = its;
-  return yield* find(plant, seeker, needs, floor, given, goes);
+  return yield* find(plant, seeker, needs, floor, given, goes, bad);
 }
 
 /** The same for one that goes all over a part, with all who work round it. */
-function* foundOver(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>, { id, ...held }: HeldPart): Generator<FitOver, string> {
+function* foundOver(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>, { id, ...held }: HeldPart): Generator<Fit, string> {
   const its = moving(site, key, sessions);
   if (typeof its === 'string') return its;
   const { plant, seeker, seeker: { arm }, floor, given, goes } = its, finish = finishOf(arm.covers!, speedOf(site, key));
@@ -75,22 +86,8 @@ function* foundOver(site: Site, key: string, sessions: ReadonlyMap<string, Robot
   return yield* findOver(plant, seeker, { ...held, finish, mates }, floor, given, nameOf(plant.layout, id), goes);
 }
 
-/** How quick it is there, in the middle of what the stage does: seconds from one good to the next, and some for being busy. A text says why it doesn't get on. */
-async function pace(site: Site, key: string, shelf: Shelf | null, there: ReadonlyMap<string, RobotSession>, seconds: number): Promise<number | string> {
-  const { plant, plant: { team, tally } } = await opened(site, shelf, { there, only: key }), { parts } = tally.of(key);
-  let did = 0, last = 0;
-  for (let t = 1; t <= seconds; t++) {
-    plant.advance(1);
-    const { state, passing, text = '' } = team.says(key) ?? {}, now = tally.of(key).parts - parts;
-    if (now > did) [did, last] = [now, t];
-    if ((state === 'blocked' && passing) || (t >= BEGINS && !did)) return text;
-  }
-  const every = last / did, isLate = seconds - last > OVERDUE * every;
-  return (isLate ? seconds / (did + 1) : every) * (1 + BUSY * tally.of(key, TRY).works);
-}
-
 /** `goes` says how quick it is at a place that has been found, or why it doesn't get on there. */
-async function bestOf(all: Generator<Fit, string>, goes: (place: Place, seconds: number) => Promise<number | string>): Promise<Place | string> {
+async function bestOf(all: Generator<Place, string>, goes: (place: Place, seconds: number) => Promise<number | string>): Promise<Place | string> {
   const good: { place: Place; is: number }[] = [], whys: string[] = [];
   for (let i = 0; i < TRIES && good.length < SOME; i++) {
     const next = all.next(), is = next.done ? next.value : await goes(next.value, TRY);
@@ -100,7 +97,7 @@ async function bestOf(all: Generator<Fit, string>, goes: (place: Place, seconds:
   }
   let best: { place: Place; is: number } | null = null;
   for (const { place, is: was } of good.sort((a, b) => a.is - b.is)) {
-    if (best && best.is < was * (1 + SLACK)) break;
+    if (best && best.is <= was * (1 + SLACK)) break;
     const is = await goes(place, PROOF);
     if (typeof is === 'string') whys.push(is);
     else if (!best || is < best.is) best = { place, is };
@@ -113,13 +110,21 @@ export function overOn(site: Site, key: string, wears: Wears | null): HeldPart |
   return wears && 'wide' in wears ? partOn(layout(site), site.robots!.find((r) => r.key === key)!.set?.on) : null;
 }
 
-/** `needs` are the same for whatever robot does the job. A text says why there is no place for it. */
-export async function spotFor(sent: Site, key: string, shelf: Shelf | null, needs?: readonly Need[]): Promise<Place | string> {
-  const came = manned(sent, shelf), { site } = came, over = overOn(site, key, wornIn(came)(key)), asks = over ? [] : needs ?? jobOn(site, key);
+export interface Asked {
+  /** What its job asks for, the same for whatever robot does it. */
+  needs?: readonly Need[];
+  /** Hears about how much is done, from 0 to 1. */
+  tells?(share: number): void;
+}
+
+/** A text says why there is no place for it. */
+export async function spotFor(sent: Site, key: string, shelf: Shelf | null, { needs, tells }: Asked = {}): Promise<Place | string> {
+  let seconds = 0;
+  const each = () => tells?.(Math.min(++seconds / ALL, 0.99)), came = manned(sent, shelf), { site } = came, over = overOn(site, key, wornIn(came)(key)), asks = over ? [] : needs ?? jobsOn(site, [key], each).get(key)!;
   if (!over && !asks.length) return 'Has nothing to do there';
   const sessions = await loaded(came, shelf);
   try {
-    if (!over) return await bestOf(found(site, key, sessions, asks), (place, seconds) => pace(movedTo(site, key, place), key, shelf, sessions, seconds));
+    if (!over) return await bestOf(found(site, key, sessions, asks), async (place, long) => (await paces(movedTo(site, key, place), [key], shelf, sessions, long, each)).get(key)!);
     const isAlone = site.robots!.every((r) => r.key === key || r.set?.on !== over.id);
     return await bestOver(foundOver(site, key, sessions, over), isAlone, async (place) => donePart((await opened(movedTo(sent, key, place), shelf, { there: sessions, behind: 0 })).plant, key));
   } finally {

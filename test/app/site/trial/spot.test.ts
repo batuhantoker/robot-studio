@@ -1,11 +1,13 @@
 /** Where a robot of the library would stand best on a stage, and why it can't do the job anywhere. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@/app/library/catalog';
 import { opened } from '@/app/site/trial/open';
+import * as pace from '@/app/site/trial/pace';
 import { type Done, donePart } from '@/app/site/trial/part';
 import { trial } from '@/app/site/trial/run';
 import { jobOn, movedTo, spotFor } from '@/app/site/trial/spot';
 import { READY, siteOf } from '@/core/site/ready/all';
+import type { Place } from '@/core/site/robots/spot/look';
 import type { Site } from '@/core/site/types';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 import { away, feed } from '../../../support/site/arms';
@@ -46,6 +48,30 @@ describe.skipIf(!pack)('the best place for a robot of the library', () => {
     expect(touches).toEqual([]);
     expect(arm.blocked).toBe(0);
     expect(arm.parts).toBeGreaterThan(came - 3);
+  });
+
+  it('is the one where it stays quick for long, of those that look good, and it is told how far that is', async () => {
+    fetchFromPack();
+    const tried = vi.spyOn(pace, 'paces'), run = async (...is: number[]) => {
+      const told: number[] = [], places: Place[] = [];
+      tried.mockClear();
+      tried.mockImplementation(async ({ robots: [r] = [] }, [key], _shelf, _there, seconds, each) => {
+        for (let t = 0; t < seconds; t++) each?.();
+        places.push({ at: r.at, stand: Number(r.set!.stand) });
+        return new Map([[key, is[places.length - 1]]]);
+      });
+      const place = await spotFor(across('ur10e'), 'main', catalog, { tells: (share) => told.push(share) });
+      expect(told).toEqual([...told].sort((a, b) => a - b));
+      return { which: places.findIndex((p) => JSON.stringify(p) === JSON.stringify(place)), long: tried.mock.calls.map((c) => c[4]), told };
+    };
+    const { TRY, PROOF } = pace, four = [TRY, TRY, TRY, TRY];
+    // The quickest at first gets slower, and the next one is as good as those after it look.
+    const { which, long, told: [first, ...told] } = await run(10, 8, 9, 20, 12, 9.5);
+    expect([which, long, first < 0.001, told.at(-1)!.toFixed(2)]).toEqual([2, [...four, PROOF, PROOF], true, '0.87']);
+    expect((await run(10, 10, 10, 10, 20, 19, 18, 17)).told.at(-1)).toBe(0.99);
+    // Where it only waits for others all are as good.
+    expect(await run(...Array.from({ length: 5 }, () => Infinity))).toMatchObject({ which: 0, long: [...four, PROOF] });
+    tried.mockRestore();
   });
 
   it('isn’t there for one that can’t do the job, and it says why', async () => {

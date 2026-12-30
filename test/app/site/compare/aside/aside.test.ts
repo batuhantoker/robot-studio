@@ -36,6 +36,16 @@ it('asks a few at a time, in turn, and ends each worker once it has answered', a
   expect([got.length, asked(), at()]).toEqual([3, ['a', 'b', 'c', 'd'], 1]);
 });
 
+it('hears how much of it is done until the answer comes', async () => {
+  const { aside, all, at } = office(1), told: number[] = [];
+  const asked = aside.ask('places', { site: site('a'), keys: ['main', 'r2'] }, shelf, undefined, (share) => told.push(share));
+  for (const share of [0.1, 0.4]) all[0].says({ share });
+  await settled();
+  expect([told, at()]).toEqual([[0.1, 0.4], 1]);
+  all[0].says({ gives: { main: 'no room' } });
+  expect([await asked, at()]).toEqual([{ main: 'no room' }, 0]);
+});
+
 it('says when one fails, and goes on with the next', async () => {
   const { aside, all, asked } = office(1), got: string[] = [];
   for (const id of ['a', 'b', 'c']) aside.ask('place', { site: site(id), key: 'main' }, shelf).then((v) => got.push(`${id} ${v}`), (e: Error) => got.push(`${id} fails: ${e.message}`));

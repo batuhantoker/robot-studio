@@ -27,6 +27,15 @@ describe('the buttons of a robot with a job', () => {
     expect(desk.site.undo).toHaveBeenCalledOnce();
   });
 
+  it('say how far it is', () => {
+    const { places, says, update } = row(null);
+    for (const [share, text] of [[undefined, 'Looking…'], [0, 'Looking… 0%'], [0.119, 'Looking… 11%']] as const) {
+      places.looking = { at: ['main'], through: 0, share };
+      update();
+      expect(says()).toBe(text);
+    }
+  });
+
   it('are about all who work at the same place of a line, where arms can’t be compared yet', () => {
     const { places, place, compare, says, update } = row('station-1');
     expect([says(), place.title, compare.hidden]).toEqual(['Best places', BETTER, true]);

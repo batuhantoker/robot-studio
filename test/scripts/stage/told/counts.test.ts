@@ -11,7 +11,7 @@ const CARS = { one: 'car', many: 'cars' }, PIECES = { one: 'piece', many: 'piece
 const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, unit: PART, works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });
 const result = (more: Partial<Result> = {}): Result => ({
   name: 'Line', minutes: 10, unit: PART, rate: 119.6, came: 21, went: 20, turned: 0, onTheWay: 3, takes: 75, verdict: 'Mill sets the pace: 30 s a part.',
-  robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], eases: false, ...more,
+  robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], eases: false, seeks: [], ...more,
 });
 
 describe('one stage', () => {

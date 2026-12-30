@@ -33,14 +33,14 @@ export function seekerOf(session: RobotSession, at: Spot): Seeker | string {
   return typeof hand === 'string' ? hand : { arm: hand.arm, foot: boltedAt(session.assembly), up: base.p[2], bolted: session.base === 'fixed' };
 }
 
-/** Those that stand too far off to meet this one, whatever it does. */
-function farFrom(key: string, all: readonly { key: string; hand: Hand | string | null }[]): string[] {
-  const arms = all.flatMap(({ key, hand }) => (hand && typeof hand !== 'string' ? [{ key, arm: hand.arm, far: lengthOf(hand.arm, hand.arm.ready) }] : [])), its = arms.find((a) => a.key === key);
-  return its ? arms.filter((a) => !canMeet(its.arm, its.far, a.arm, a.far)).map((a) => a.key) : [];
+/** Those that stand too far off to meet any of these, whatever they do. */
+function farFrom(keys: readonly string[], all: readonly { key: string; hand: Hand | string | null }[]): string[] {
+  const arms = all.flatMap(({ key, hand }) => (hand && typeof hand !== 'string' ? [{ key, arm: hand.arm, far: lengthOf(hand.arm, hand.arm.ready) }] : [])), its = arms.filter((a) => keys.includes(a.key));
+  return its.length ? arms.filter((a) => !its.some((one) => canMeet(one.arm, one.far, a.arm, a.far))).map((a) => a.key) : [];
 }
 
-/** `sessions` has the robots that have come, by their places. Where `only` one of them is tried out, somebody stands in for those that never meet it, which is much quicker. */
-export function crewOn(plant: Plant, sessions: ReadonlyMap<string, RobotSession>, only?: string): Member[] {
+/** `sessions` has the robots that have come, by their places. Where `only` some of them are tried out, somebody stands in for those that never meet one of them, which is much quicker. */
+export function crewOn(plant: Plant, sessions: ReadonlyMap<string, RobotSession>, only?: readonly string[]): Member[] {
   const there = (plant.layout.site.robots ?? []).flatMap(({ key, at, set }) => {
     const session = sessions.get(key);
     return session ? [{ key, spot: at, session, at: stood(session, at, Number(set?.stand ?? 0)) }] : [];

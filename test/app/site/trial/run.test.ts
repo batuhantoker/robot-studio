@@ -65,12 +65,20 @@ describe.skipIf(!pack)('a stage with robots', () => {
     expect(r.problems.length).toBeGreaterThan(1);
   });
 
+  it('tells who doesn’t get to what it is to bring, which another place may help with', async () => {
+    const far = { place: [2, 6] as [number, number] }, [near, off] = await Promise.all([tried({}), tried({ robots: { main: far } })]);
+    expect([near.seeks, off.seeks, off.verdict]).toEqual([[], ['main'], expect.stringMatching(/^KUKA KR 16-2 can’t reach /)]);
+  });
+
   it('tells what a robot leaves out at a line, which other places may help with', async () => {
     fetchFromPack();
     // On its own it gets to one side of a car.
     const { x: _, ...alone } = car('roof', {}, both('armor-fanuc-r2000ic-165f', [0, 2.5], { tool: 'weld_gun', stand: 0.6 }).slice(0, 1)), r = await trial(alone, catalog, { minutes: 10 });
-    expect([r.eases, r.problems]).toEqual([true, [expect.stringMatching(/^Only \d\d% of a car on Station gets welded\.$/)]]);
+    expect([r.eases, r.seeks, r.problems]).toEqual([true, [], [expect.stringMatching(/^Only \d\d% of a car on Station gets welded\.$/)]]);
     expect(r.verdict.startsWith(r.problems[0])).toBe(true);
+    // Those that work on what stands there aren't among the ones that don't get to what they bring.
+    const sands = { ...site(item('holder-1', 5, 5)), robots: [{ key: 'main', entry: 'cad:armor-ur10e', at: { x: 0, y: 0, yaw: 0 }, set: { tool: 'sander', on: 'holder-1' } }] }, welds = { ...alone, robots: alone.robots!.map((one) => ({ ...one, at: { ...one.at, y: 9 } })) };
+    for (const [off, name] of [[sands, 'Part holder'], [welds, 'Station']] as const) expect(await trial(off, catalog, { minutes: 1 })).toMatchObject({ seeks: [], verdict: expect.stringContaining(`can’t reach ${name}`) });
   });
 
   it('tells what a robot stands in, and since when', async () => {

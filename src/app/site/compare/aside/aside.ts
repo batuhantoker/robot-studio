@@ -7,8 +7,9 @@ type Beside = Pick<Worker, 'postMessage' | 'terminate'> & { onmessage: ((e: Mess
 
 interface Waiting {
   question: { ask: keyof Asks; of: unknown; shelf: Shelf };
-  /** Its turn has come. */
+  /** Its turn has come, and so much of it is done. */
   begins?(): void;
+  tells?(share: number): void;
   done(gives: unknown): void;
   fail(e: Error): void;
 }
@@ -23,9 +24,9 @@ export class Aside {
   constructor(private readonly make: () => Beside = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), private readonly many = room()) {}
 
   /** In turn. It never comes back once `stop` was called. */
-  ask<K extends keyof Asks>(ask: K, of: Asks[K]['of'], shelf: Shelf, begins?: () => void): Promise<Asks[K]['gives']> {
+  ask<K extends keyof Asks>(ask: K, of: Asks[K]['of'], shelf: Shelf, begins?: () => void, tells?: (share: number) => void): Promise<Asks[K]['gives']> {
     return new Promise((done, fail) => {
-      this.waiting.push({ question: { ask, of, shelf }, begins, done: done as Waiting['done'], fail });
+      this.waiting.push({ question: { ask, of, shelf }, begins, tells, done: done as Waiting['done'], fail });
       this.next();
     });
   }
@@ -47,7 +48,7 @@ export class Aside {
       this.next();
     };
     this.busy.add(worker);
-    worker.onmessage = ({ data }) => ends(() => ('fails' in data ? its.fail(new Error(data.fails)) : its.done(data.gives)));
+    worker.onmessage = ({ data }) => 'share' in data ? its.tells?.(data.share) : ends(() => ('fails' in data ? its.fail(new Error(data.fails)) : its.done(data.gives)));
     worker.onerror = (e) => ends(() => its.fail(new Error(e.message || 'It stopped')));
     worker.postMessage(its.question);
     its.begins?.();

@@ -21,17 +21,23 @@ const three: Site = {
 describe.skipIf(!pack)('where one robot is tried out', () => {
   it('those come that may meet it, and somebody stands in for the others', async () => {
     fetchFromPack();
-    const all = await opened(three, catalog, { behind: 0 }), some = await opened(three, catalog, { behind: 0, only: 'main' });
+    const all = await opened(three, catalog, { behind: 0 }), some = await opened(three, catalog, { behind: 0, only: ['main'] });
     expect([all, some].map((o) => o.crew.map((c) => c.key))).toEqual([['main', 'r2', 'r3'], ['main', 'r2']]);
     runs(some.plant, 60);
     expect(some.plant.team.worker('r3')).toBeUndefined();
     expect(['main', 'r2', 'r3'].map((key) => some.plant.tally.of(key).parts > 3)).toEqual([true, true, true]);
     [all, some].forEach((o) => o.dispose());
+    // Of several each brings its own along.
+    for (const [only, come] of [[['r3', 'main'], ['main', 'r2', 'r3']], [['r3', 'none'], ['r3']], [['none'], ['main', 'r2', 'r3']]]) {
+      const { crew, dispose } = await opened(three, catalog, { behind: 0, only });
+      expect(crew.map((c) => c.key)).toEqual(come);
+      dispose();
+    }
   });
 
   it('only what they touch is told', async () => {
     fetchFromPack();
-    const [all, some] = await Promise.all([undefined, 'main'].map((only) => trial(three, catalog, { minutes: 1, only })));
+    const [all, some] = await Promise.all([undefined, ['main']].map((only) => trial(three, catalog, { minutes: 1, only })));
     expect([all, some].map((r) => r.touches.map((t) => t.touches))).toEqual([['Bollard'], []]);
     expect(some.robots.map((r) => r.id)).toEqual(['main', 'r2', 'r3']);
   });

@@ -46,6 +46,15 @@ describe('the best place for a robot', () => {
     expect(await wrong).toEqual({ says: 'That didn’t work out: Out of memory.', moved: [] });
   });
 
+  it('is looked for as long as is told', async () => {
+    const { places, ask, tell, answer } = begun(JOB), asked = places.place('main');
+    tell.mockClear();
+    (ask.mock.calls[0][4] as (share: number) => void)(0.25);
+    expect([places.looking, tell.mock.calls.length]).toEqual([{ at: ['main'], through: 0, share: 0.25 }, 1]);
+    await answer(THERE);
+    await asked;
+  });
+
   it('is not taken once the stage has changed, or another arm has the job', async () => {
     for (const change of [(its: ReturnType<typeof begun>) => its.site.edit('belt-2', { set: { height: 0.9 } }), (its: ReturnType<typeof begun>) => its.site.change({ ...its.store.state.site, robots: [{ ...its.robot(), entry: 'cad:armor-kuka-kr16' }] })]) {
       wear('armor-kuka-kr16', 'vacuum_pad');
@@ -63,6 +72,64 @@ describe('the best place for a robot', () => {
     expect(['main', 'r2', 'r3'].map((key) => places.isFor(key))).toEqual([true, true, false]);
     await answer(better('station-2'));
     expect(await asked).toEqual({ says: 'All of a car gets done on Station 2 now. Station 2 is 1 m longer.', moved: ['station-2'] });
+  });
+});
+
+describe('places for robots that don’t get to everything', () => {
+  const TWO: Settings[] = [JOB, JOB, { from: 'belt-1', on: 'station-2' }, { on: 'holder-1' }], OTHER = { at: { x: 5, y: 0.5, yaw: 0 }, stand: 0 };
+
+  it('are looked for together, for all that bring things', () => {
+    const { places } = begun(...TWO, {});
+    expect([places.alongWith('r2', ['main', 'r2', 'r3', 'r4', 'r5']), places.alongWith('r3', ['main', 'r3']), places.alongWith('r4', ['main', 'r4'])]).toEqual([['main', 'r2'], [], []]);
+  });
+
+  it('are taken in one step that can be undone', async () => {
+    const { places, site, store, ask, answer, tell, robot } = begun(...TWO), was = store.state.site, asked = places.free('main', 'r2');
+    expect([ask.mock.calls[0].slice(0, 2), places.looking]).toEqual([['places', { site: expect.objectContaining({ id: was.id }), keys: ['main', 'r2'], others: [] }], { at: ['main', 'r2'], through: 0, share: 0 }]);
+    tell.mockClear();
+    (ask.mock.calls[0][4] as (share: number) => void)(0.4);
+    expect([places.looking, places.isFor('r2'), places.isFor('r3'), tell.mock.calls.length]).toEqual([{ at: ['main', 'r2'], through: 0, share: 0.4 }, true, false, 1]);
+    await answer({ main: THERE, r2: OTHER });
+    expect([await asked, places.looking]).toEqual([{ says: '2 robots get to everything from their new places.', moved: ['main', 'r2'] }, null]);
+    expect([robot(), robot(1), robot(2)]).toMatchObject([{ at: THERE.at, set: { ...JOB, stand: 0.3 } }, { at: OTHER.at, set: { ...JOB, stand: 0 } }, was.robots![2]]);
+    site.undo();
+    expect(store.state.site.robots).toEqual(was.robots);
+  });
+
+  it('are taken too for others that would get stuck later, unless one that stays has been moved meanwhile', async () => {
+    for (const [dragged, says] of [['r2', 'The stage has changed meanwhile, so everyone stays where they are.'], ['r3', '2 robots get to everything from their new places.']]) {
+      const { places, site, store, ask, answer, robot } = begun(JOB, JOB, JOB, { on: 'holder-1' }), asked = places.free('main'), at = { x: 9, y: 9, yaw: 0 };
+      expect(ask.mock.calls[0][1]).toMatchObject({ keys: ['main'], others: ['r2', 'r3'] });
+      site.change({ ...store.state.site, robots: store.state.site.robots!.map((r) => (r.key === dragged ? { ...r, at } : r)) });
+      await answer({ main: THERE, r3: OTHER });
+      expect((await asked).says).toBe(says);
+      expect([robot().at, robot(1).at, robot(2).at]).toMatchObject(dragged === 'r2' ? [{ x: 0 }, at, { x: 8 }] : [THERE.at, { x: 4 }, OTHER.at]);
+    }
+  });
+
+  it('are taken for those that have one, and it is said of the others why they have none', async () => {
+    const { places, site, store, answer, robot } = begun(...TWO), was = store.state.site, asked = places.free('main', 'r2');
+    await answer({ main: 'Can’t reach Belt', r2: OTHER });
+    expect([await asked, robot(), robot(1).at]).toEqual([{ says: 'armor-ur10e (2) gets to everything from its new place. Found no place for armor-ur10e: can’t reach Belt.', moved: ['r2'] }, was.robots![0], OTHER.at]);
+    const change = vi.spyOn(site, 'change'), none = places.free('main');
+    await answer({ main: 'Can’t reach Belt' });
+    expect([await none, change.mock.calls]).toEqual([{ says: 'Found no place for armor-ur10e: can’t reach Belt.', moved: [] }, []]);
+  });
+
+  it('are left once the stage has changed or an arm is another one, or if it can’t be worked out', async () => {
+    wear('armor-kuka-kr16', 'vacuum_pad');
+    // Another arm goes to the end of the list, where this one is already.
+    const { places, site, store, answer } = begun(JOB, JOB);
+    for (const change of [() => site.edit('belt-2', { set: { height: 0.9 } }), () => site.change({ ...store.state.site, robots: store.state.site.robots!.map((r) => (r.key === 'r2' ? { ...r, entry: 'cad:armor-kuka-kr16' } : r)) })]) {
+      const asked = places.free('main', 'r2');
+      change();
+      const now = store.state.site;
+      await answer({ main: THERE, r2: OTHER });
+      expect([await asked, store.state.site]).toEqual([{ says: 'The stage has changed meanwhile, so everyone stays where they are.', moved: [] }, now]);
+    }
+    const wrong = places.free('main');
+    await answer(new Error('Out of memory'));
+    expect([await wrong, places.looking]).toEqual([{ says: 'That didn’t work out: Out of memory.', moved: [] }, null]);
   });
 });
 

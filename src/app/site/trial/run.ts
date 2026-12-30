@@ -3,6 +3,7 @@ import { problems } from '../../../core/site/check/all';
 import { left } from '../../../core/site/check/left';
 import { type Problem, type Words, about } from '../../../core/site/check/problem';
 import { stuck } from '../../../core/site/check/stuck';
+import { Worker } from '../../../core/site/robots/work/worker';
 import { lastOn } from '../../../core/site/run/counts/covered';
 import { type Word, verdict } from '../../../core/site/run/counts/verdict';
 import type { Site } from '../../../core/site/types';
@@ -24,6 +25,8 @@ export interface Result extends Counted {
   problems: string[];
   /** Whether robots at a line leave something out that they may get to from other places. */
   eases: boolean;
+  /** Of the robots that bring things those that don't get to all of them from where they stand, by their keys. */
+  seeks: string[];
 }
 
 export interface Run {
@@ -33,8 +36,8 @@ export interface Run {
   until?: string;
   /** Another one gives the stage other luck. */
   seed?: number;
-  /** It is about this robot: those that never meet it are only stood in for, and what they touch isn't looked at. */
-  only?: string;
+  /** It is about these robots: those that never meet one of them are only stood in for, and what they touch isn't looked at. */
+  only?: readonly string[];
 }
 
 export async function trial(site: Site, shelf: Shelf | null, { minutes: least, until, seed, only }: Run): Promise<Result> {
@@ -57,6 +60,6 @@ export async function trial(site: Site, shelf: Shelf | null, { minutes: least, u
   return {
     name: site.name, minutes, ...counts.end(), verdict: said(cause?.words ?? verdict(plant).words),
     touches: touches.all.map((t) => ({ ...t, robot: nameOf(t.robot), touches: nameOf(t.touches), at: t.at - began })),
-    problems: [...all.filter(isRobot), ...all.filter((p) => !isRobot(p))].map((p) => said(p.words)), eases: short.length > 0,
+    problems: [...all.filter(isRobot), ...all.filter((p) => !isRobot(p))].map((p) => said(p.words)), eases: short.length > 0, seeks: all.flatMap(({ seeks }) => (seeks && plant.team.worker(seeks) instanceof Worker ? [seeks] : [])),
   };
 }
