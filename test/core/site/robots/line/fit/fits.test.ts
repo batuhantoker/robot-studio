@@ -105,8 +105,11 @@ describe('a panel that it can’t put on', () => {
     expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what: own(what), why }]]);
   });
 
-  it('is told by what it lacks where that is another tool', () => {
-    const jaws = { arm: bigArm(FOOT, 0.6, undefined, JAWS) }, lacks = (what: string, set = {}) => fits([what], set).plan.lacks;
-    expect([lacks('wheel-front-left'), lacks('door-front-left', jaws), lacks('windscreen'), lacks('door-rear-right')]).toEqual(['bolts', 'cups', 'nozzle', undefined]);
+  it('is told by what it lacks where another place doesn’t help', () => {
+    const jaws = { arm: bigArm(FOOT, 0.6, undefined, JAWS) }, weak = { arm: { ...bigArm(FOOT, 0.6, undefined, CUPS), lifts: 16 } }, lacks = (what: string[], set = {}) => fits(what, set).plan.lacks;
+    const apart = { arm: bigArm(FOOT, 0.6, undefined, { ...CUPS, cups: CUPS.cups!.map(([x, z, r]) => [3 * x, 3 * z, r]) }) };
+    expect([lacks(['wheel-front-left']), lacks(['door-front-left'], jaws), lacks(['windscreen']), lacks(['door-front-left'], apart), lacks(['door-front-left'], weak)]).toEqual(['bolts', 'cups', 'nozzle', 'hold', 'strength']);
+    // A place where it gets to all of them, or to more of them, helps with some.
+    expect([lacks(['door-rear-right']), lacks(['door-front-left', 'door-rear-right'], { arm: { ...weak.arm, lifts: 15 } }), lacks(['door-front-left'])]).toEqual([undefined, undefined, undefined]);
   });
 });

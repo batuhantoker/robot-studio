@@ -19,8 +19,8 @@ export interface Task {
   /** So many of the things that fall to it, and so many it gets to. */
   readonly share: number;
   readonly gets: number;
-  /** What it would take to get to more, unless that is another place or a larger arm. */
-  readonly lacks?: 'nozzle' | 'bolts' | 'cups';
+  /** What it would take to get to more, unless that is another place or a larger arm: a tool, or that all else could be held or lifted. */
+  readonly lacks?: 'nozzle' | 'bolts' | 'cups' | 'hold' | 'strength';
 }
 
 /** What it says of what is built there: while it waits for the next one, and once it is at one. */

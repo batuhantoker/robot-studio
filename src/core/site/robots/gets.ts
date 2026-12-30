@@ -19,11 +19,19 @@ export interface Gets {
 
 const AT_LINE: readonly Mate['does'][] = ['weld', 'fit', 'paint'];
 
+const TOOLS: readonly (Lack | undefined)[] = ['nozzle', 'bolts', 'cups'];
+
+/** What a tool is missing for comes first. That nobody can hold or lift the rest is only so where another place doesn't help any of them. */
+function lackOf(all: readonly AtLine['gets'][]): Lack | undefined {
+  const lacks = all.flatMap((gets) => (gets && gets.some < gets.all ? [gets.lacks] : []));
+  return lacks.find((l) => TOOLS.includes(l)) ?? (lacks.every(Boolean) ? lacks[0] : undefined);
+}
+
 function onUnits(all: readonly AtLine[]): Gets[] {
   const known = all.map(({ gets, craft: { does } }) => ({ does, gets }));
   if (known.some(({ gets }) => !gets)) return [];
   return AT_LINE.flatMap((does) => {
-    const some = known.filter((k) => k.does === does), sum = (what: 'all' | 'some') => some.reduce((n, { gets }) => n + gets![what], 0), of = sum('all'), lacks = some.map(({ gets }) => gets!.lacks).find(Boolean);
+    const some = known.flatMap((k) => (k.does === does ? [k.gets!] : [])), sum = (what: 'all' | 'some') => some.reduce((n, gets) => n + gets[what], 0), of = sum('all'), lacks = lackOf(some);
     return of ? [{ does, share: sum('some') / of, of, ...(lacks && { lacks }) }] : [];
   });
 }

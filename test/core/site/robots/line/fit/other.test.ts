@@ -7,9 +7,10 @@ import type { OwnData } from '@/core/site/products/own/data';
 import { idOf } from '@/core/site/products/own/id';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
 import { wordOf } from '@/core/site/robots/line/fit/handler';
+import { lacking } from '@/core/site/run/counts/covered';
 import type { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
-import { staffed } from '../../../../../support/site/arms';
+import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 
 const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
@@ -61,6 +62,14 @@ describe.each([['on its way to a car', /^Brings the/], ['at a car', /^Puts the/]
     plant.team.dismiss('main');
     expect(plant.on('main')).toEqual([]);
   });
+});
+
+it('says that it finds no hold where pieces are too small for its cups', () => {
+  const mass = 1, CLIPS: OwnData = { name: 'Board', parts: { board: { size: [1.6, 1, 0.05], at: [0, 0, 0], mass: 9 }, 'clip-1': { size: [0.05, 0.05, 0.05], at: [0.3, 0.3, 0.05], mass }, 'clip-2': { size: [0.05, 0.05, 0.05], at: [-0.3, 0.3, 0.05], mass } } }, product = idOf(CLIPS);
+  knows({ [product]: CLIPS });
+  const plant = staffed([...LINE.map((i) => ({ ...i, set: { product } })), { ...HANGERS, set: { product, brings: 'clip-1' } }], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+  runs(plant, 20);
+  expect([says(plant), lacking(plant)!.words.at(-1)]).toEqual(['Finds no hold on these pieces', '. The gripper finds no hold on the rest.']);
 });
 
 it('speaks of a piece as one does: "the windshield", but "module 2"', () => {

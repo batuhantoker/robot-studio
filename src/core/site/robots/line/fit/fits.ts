@@ -55,9 +55,10 @@ export class Fits implements Task {
   }
 
   get lacks(): Task['lacks'] {
-    const { fails, set: { nozzle, arm: { grip: { bolts = false } } } } = this;
-    if (!nozzle && fails.some(({ why }) => why === 'glue')) return 'nozzle';
-    return fails.some(({ what }) => (partOf(what).by === 'bolts') !== bolts) ? (bolts ? 'cups' : 'bolts') : undefined;
+    const { fails, set: { nozzle, arm: { grip: { bolts = false } } } } = this, [why, ...others] = new Set(fails.map((f) => f.why));
+    if (!nozzle && fails.some((f) => f.why === 'glue')) return 'nozzle';
+    if (fails.some(({ what }) => (partOf(what).by === 'bolts') !== bolts)) return bolts ? 'cups' : 'bolts';
+    return others.length ? undefined : why === 'holds' ? 'hold' : why === 'heavy' ? 'strength' : undefined;
   }
 
   /** What the parts are called on the conveyor. */

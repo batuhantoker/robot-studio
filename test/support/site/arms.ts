@@ -35,7 +35,7 @@ interface Built {
 }
 
 export function armAt(at: Spot, { up = 0, covers, grip = covers ? { min: 0, max: 0 } : JAWS, lifts = null, preset = 'iiwa14', big }: Built = {}): Arm {
-  if (big) return bigArm(at, up, covers, big === 'cups' ? CUPS : big === 'jaws' ? ROUND : undefined);
+  if (big) return { ...bigArm(at, up, covers, big === 'cups' ? CUPS : big === 'jaws' ? ROUND : undefined), lifts };
   const { x, y, yaw } = at, spec = parseRobot(JSON.parse(readFileSync(`presets/studio/${preset}.json`, 'utf8'))), chain = chainFromSpec(spec);
   const approach = normalize(chain.joints.at(-1)!.axis), side = normalize(cross(approach, Math.abs(approach[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   const joints = (q: readonly number[]): Vec3[] => [...chainFrames(chain, q).origins.slice(1), endOf(arm, q).p].map((p) => applyTransform(arm.base, p));

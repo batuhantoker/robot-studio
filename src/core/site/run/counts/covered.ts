@@ -37,7 +37,8 @@ interface Short {
 }
 
 const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = {
-  nozzle: 'Glued pieces need a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'The others need a robot with a panel gripper.',
+  nozzle: 'Glued pieces need a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'The rest needs a robot with a panel gripper.',
+  hold: 'The gripper finds no hold on the rest.', strength: 'The rest is too heavy for the robots there.',
 };
 
 const percent = (share: number): string => `${Math.floor(100 * share)}%`;

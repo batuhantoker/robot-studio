@@ -10,8 +10,8 @@ import { said } from '../../../../../support/site/stages/shops';
 
 const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'bumper-rear' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
 const FOOT = { x: X - 0.05, y: 2.6, yaw: YAW }, WHEELS = ['wheel-rear-left', 'wheel-front-left'];
-const one = (brings = 'wheels-left', big: 'jaws' | 'cups' = 'jaws'): Plant =>
-  staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings })], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big, up: 0.4 } });
+const one = (brings = 'wheels-left', big: 'jaws' | 'cups' = 'jaws', lifts: number | null = null): Plant =>
+  staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings })], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big, up: 0.4, lifts } });
 
 const robot = (plant: Plant) => plant.team.worker('main') as Fitter;
 const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
@@ -58,12 +58,13 @@ describe('a robot with a wheel gripper', () => {
   });
 });
 
-describe('with a tool that is not for that', () => {
+describe('with a tool that is not for that, or an arm that doesn’t lift it', () => {
   it.each([
-    ['cups', 'wheels-left', 'Needs a wheel gripper for wheels', '. Wheels need a robot with a wheel gripper.'],
-    ['jaws', 'left', 'Needs a panel gripper for these pieces', '. The others need a robot with a panel gripper.'],
-  ] as const)('a robot with %s says what it takes, has no car wait, and the stage says so too', (big, brings, text, needs) => {
-    const plant = one(brings, big);
+    ['cups', 'wheels-left', null, 'Needs a wheel gripper for wheels', '. Wheels need a robot with a wheel gripper.'],
+    ['jaws', 'left', null, 'Needs a panel gripper for these pieces', '. The rest needs a robot with a panel gripper.'],
+    ['cups', 'left', 8, 'These pieces are too heavy for it', '. The rest is too heavy for the robots there.'],
+  ] as const)('a robot with %s for %s, lifting %s, says what it takes, has no car wait, and the stage says so too', (big, brings, lifts, text, needs) => {
+    const plant = one(brings, big, lifts);
     runs(plant, 20);
     expect([says(plant), robot(plant).mate.gets, said(plant), lacking(plant)!.words.at(-1)]).toEqual([{ state: 'blocked', text }, false, `[main]: ${text}.`, needs]);
     until(plant, () => place(plant).n > 2);

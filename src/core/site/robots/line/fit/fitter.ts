@@ -19,7 +19,9 @@ import type { Fit } from './whole';
 
 /** It holds a panel in its place until that is fixed, and a wheel until all its nuts are tight (s). */
 const HOLDS = 3, BOLTS = 6;
-const NEEDS = { nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for these pieces' };
+const NEEDS = {
+  nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for these pieces', hold: 'Finds no hold on these pieces', strength: 'These pieces are too heavy for it',
+};
 
 export class Fitter extends Handler {
   protected readonly does = 'fit';

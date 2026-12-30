@@ -45,6 +45,9 @@ describe('a product as plain data', () => {
     } });
     expect(steps).toEqual(['tray', 'left', 'right', 'cover', 'handle', 'plug', 'checked']);
     expect(['left', 'cover', 'handle', 'plug'].map((id) => parts[id].after)).toEqual([['tray'], ['tray', 'left', 'right'], ['tray', 'cover'], ['tray']]);
+    // So it is with what gets welded.
+    const box = made('x', { name: 'Box', parts: { base: { size: [1, 1, 0.1], at: [0, 0, 0], mass }, bracket: { size: [0.3, 0.3, 0.2], at: [0, 0, 0.1], mass }, cover: { size: [1, 1, 0.02], at: [0, 0, 0.3], mass } }, welds: ['bracket', 'cover'].map((part) => ({ part, to: 'base', edges: ['left'] })) });
+    expect(['bracket', 'cover'].map((id) => box.parts[id].after)).toEqual([['base'], ['base', 'bracket']]);
     // The back wall comes from behind like the plate that it hides, and the door from the other side.
     expect(['plate', 'back', 'door'].map((id) => productOf('cabinet').parts[id].after)).toEqual([['painted'], ['painted', 'plate'], ['painted']]);
   });
