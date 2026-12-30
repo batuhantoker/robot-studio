@@ -27,10 +27,12 @@ a file, or a link from the studio in quotes. Several run side by side.
 
   --kinds [kind]   what can stand on a stage, and its settings
   --robots [name]  the arms that can work on one
+  --products [one] what lines can build, and how one is written down to start your own from;
+                   with --save it is a stage that builds that
 `;
 
 export interface Asked {
-  /** Stages; with `compare` one of them and the robots to try, with `kinds` or `robots` what to look for. */
+  /** Stages; with `compare` one of them and the robots to try, with `kinds`, `robots` or `products` what to look for. */
   words: string[];
   minutes?: number;
   results?: string;
@@ -41,11 +43,12 @@ export interface Asked {
   link: boolean;
   kinds: boolean;
   robots: boolean;
+  products: boolean;
   help: boolean;
 }
 
 const text = { type: 'string' } as const, given = { type: 'boolean', default: false } as const;
-const OPTIONS = { minutes: text, results: text, save: text, places: given, compare: given, for: text, link: given, kinds: given, robots: given, help: { ...given, short: 'h' } } as const;
+const OPTIONS = { minutes: text, results: text, save: text, places: given, compare: given, for: text, link: given, kinds: given, robots: given, products: given, help: { ...given, short: 'h' } } as const;
 
 const not = (why: string) => new Wrong([why, '', USAGE]);
 
@@ -64,6 +67,6 @@ export function readArgs(args: string[]): Asked {
   if (values.link && values.compare) throw not('--link and --compare don’t go together. Take --save, and then the link of that file.');
   if (values.places && values.compare) throw not('--places and --compare don’t go together. Take --places with --save, and then compare with that file.');
   if (values.places && words.length !== 1) throw not('--places takes one stage.');
-  if ((values.save || values.link) && !values.compare && words.length !== 1) throw not(`${values.save ? '--save' : '--link'} takes one stage.`);
+  if ((values.save || values.link) && !values.compare && words.length !== 1) throw not(`${values.save ? '--save' : '--link'} takes one ${values.products ? 'product' : 'stage'}.`);
   return { ...values, words, minutes };
 }

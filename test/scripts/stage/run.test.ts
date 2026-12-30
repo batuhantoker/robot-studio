@@ -53,6 +53,16 @@ describe('npm run stage', () => {
     expect((await unpacked(text))!.items.map((i) => [i.id, i.set.every])).toEqual([['infeed-1', 10], ['belt-1', undefined], ['outfeed-1', undefined]]);
   });
 
+  it('shows how a product is written down, and makes a stage of it', async () => {
+    const [all, one, saved, unknown] = await Promise.all([stage('--products'), stage('--products', 'car'), stage('--products', 'cabinet', '--save', 'own.json'), stage('--products', 'bus')]);
+    expect([all.code, one.code, saved.code, unknown.code]).toEqual([0, 0, 0, 1]);
+    expect(all.out).toMatch(/^product[^]+\ncar [^]+\ncabinet /);
+    expect(JSON.parse(one.out)).toMatchObject({ stage: 'cars', products: { 'own-car': { like: 'car', size: [4, 1.8, 1.3] } }, builds: 'own-car' });
+    expect(saved.out).toBe('Own cabinet plant is in own.json now. Run it with: npm run stage -- own.json\n');
+    expect(Object.keys(read('own.json').products['own-cabinet'].parts)).toContain('door');
+    expect(unknown.err).toBe('There is no product called “bus”. There are car and cabinet.\n');
+  });
+
   it('explains itself', async () => {
     const [help, none, kinds, unknown] = await Promise.all([stage('--help'), stage(), stage('--kinds', 'belt', 'mill'), stage('--kinds', 'belts')]);
     expect([help.code, none.code, kinds.code, unknown.code]).toEqual([0, 1, 0, 1]);

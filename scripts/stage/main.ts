@@ -12,6 +12,7 @@ import { type Result, trial } from '@/app/site/trial/run';
 import { listed } from '@/core/site/file/words';
 import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
+import { isWhole, products } from '@/core/site/products/all';
 import { type Asked, USAGE, readArgs } from './asked/args';
 import { type Library, type Place, called, libraryAt } from './asked/library';
 import { type Stage, stageFor } from './asked/source';
@@ -20,6 +21,7 @@ import { placed } from './places';
 import { SIDE, besides, sideBySide } from './side';
 import { compared, told } from './told/counts';
 import { armsTold, kindsTold } from './told/lists';
+import { ownLike, productsTold } from './told/products';
 import { Wrong } from './wrong';
 
 /** Where `npm run dev` shows the studio. */
@@ -37,11 +39,13 @@ async function put(name: string, text: string, flag: 'w' | 'wx'): Promise<void> 
   });
 }
 
+const isIn = (name: string, stage: string): string => `${stage} is in ${name} now. Run it with: npm run stage -- ${name}`;
+
 /** Writes the stage down, and says how to run it. */
 async function keep(name: string, { site, minutes }: Stage): Promise<string> {
   const { name: called, ...rest } = fileOf(site);
   await put(name, textOf({ name: called, ...(minutes > STRETCH && { minutes }), ...rest }), 'wx');
-  return `${called} is in ${name} now. Run it with: npm run stage -- ${name}`;
+  return isIn(name, called!);
 }
 
 const all = (what: unknown): string => `${JSON.stringify(what, null, 2)}\n`;
@@ -85,6 +89,14 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
     return kindsTold(words);
   }
   if (asked.robots) return armsTold(called(armsIn(await library()), words));
+  if (asked.products) {
+    const no = words.filter((w) => !isWhole(w)), [one] = words;
+    if (no.length) throw new Wrong([`There is no product called ${listed(no.map((w) => `“${w}”`), 'or')}. There are ${listed(products().map((p) => p.id))}.`]);
+    if (!one) return productsTold();
+    if (!save) return words.map((w) => textOf(ownLike(w))).join('\n').trimEnd();
+    await put(save, textOf(ownLike(one)), 'wx');
+    return isIn(save, ownLike(one).name!);
+  }
   if (!words.length) throw new Wrong([USAGE]);
 
   const stages = await stagesFor(asked.compare ? words.slice(0, 1) : words, (word) => stageFor(word, here, library, minutes));
