@@ -1,4 +1,4 @@
-/** How a gun is held at the spots where a car is welded: an electrode on either side of the sheets, its back past their free edge. */
+/** How a gun is held at the spots where a unit is welded: an electrode on either side of the sheets, its back past their free edge. */
 import { matVec } from '../../../../math/linear/mat3';
 import { applyTransform, compose, invert } from '../../../../math/linear/transform';
 import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../../math/linear/vec';
@@ -11,7 +11,7 @@ import type { Held, Holding, Out } from './holding';
 const TURNS = [0, 0.35, -0.35, 0.7, -0.7];
 /** Between spots the sheets pass through the open gun, a little way off the electrode that doesn't move, and no further than this to the next (m). */
 const OFF = 0.015, NEXT = 0.36, PARTS = 4;
-/** It leaves along the sheets past their edge, then straight out, at least until what was behind them has come out, and further still away from the car (m). */
+/** It leaves along the sheets past their edge, then straight out, at least until what was behind them has come out, and further still away from the unit (m). */
 const PAST = 0.15, OUT = 0.3, LEAST = 0.21, FURTHER = 0.4, STEP = 0.03;
 
 interface Place {
@@ -30,7 +30,7 @@ export class Spots implements Holding {
   readonly turns = TURNS.length;
   readonly once = 16;
 
-  /** `isGood` says whether the arm can stand like that with a car at that stop. */
+  /** `isGood` says whether the arm can stand like that with a unit at that stop. */
   constructor(private readonly arm: Arm, private readonly berth: Berth, private readonly isGood: (q: readonly number[], stop: number) => boolean) {}
 
   at(i: number, stop: number): Vec3 {
@@ -69,12 +69,12 @@ export class Spots implements Holding {
 
   /** In the arm's own frame. */
   private place(i: number, stop: number, turn: number): Place {
-    const to = compose(invert(this.arm.base), this.berth.cars[stop]), { p, n, free } = this.berth.product.spots()[i], [out, edge] = [n, free].map((v) => matVec(to.R, v)), along = squared(edge, out);
+    const to = compose(invert(this.arm.base), this.berth.units[stop]), { p, n, free } = this.berth.product.spots()[i], [out, edge] = [n, free].map((v) => matVec(to.R, v)), along = squared(edge, out);
     return { p: applyTransform(to, p), n: out, free: along, side: add(scale(along, Math.cos(TURNS[turn])), scale(cross(out, along), Math.sin(TURNS[turn]))) };
   }
 
-  /** To the side of the car that the spot is on. */
+  /** To the side of the unit that the spot is on. */
   private away(i: number, stop: number): Vec3 {
-    return matVec(compose(invert(this.arm.base), this.berth.cars[stop]).R, [0, Math.sign(this.berth.product.spots()[i].p[1]), 0]);
+    return matVec(compose(invert(this.arm.base), this.berth.units[stop]).R, [0, Math.sign(this.berth.product.spots()[i].p[1]), 0]);
   }
 }

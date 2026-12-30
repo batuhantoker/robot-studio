@@ -1,10 +1,11 @@
 /** The Analysis tab of the Stage mode: how much comes through and what sets the pace, then how the robots at work, each thing and everyone else there are doing. */
 import type { Layout } from '../../../core/site/layout';
+import { type Called, capital } from '../../../core/site/products/words';
 import { clock, duration } from '../../../core/site/run/counts/duration';
 import { isEnd } from '../../../core/site/run/counts/ends';
 import { isPerson, isSomeone } from '../../../core/site/run/counts/leads';
 import type { Tally } from '../../../core/site/run/counts/tally';
-import { type Unit, unitAt, unitOf } from '../../../core/site/run/counts/units';
+import { unitAt, unitOf } from '../../../core/site/run/counts/units';
 import { verdict } from '../../../core/site/run/counts/verdict';
 import { h, replace } from '../../dom/h';
 import type { Desk } from '../desk';
@@ -24,12 +25,12 @@ export interface Watched extends Pick<Desk, 'store' | 'site' | 'robots'> {
 const HINT = 'Put Parts in at one end of a belt and Parts out at the other, or have a robot work on a Part holder, and this counts what gets done.';
 
 /** The counts under the rate. Nothing is turned down on most stages, so that row comes with the first. */
-function counts(): { el: HTMLElement; show(tally: Tally, unit: Unit): void } {
+function counts(): { el: HTMLElement; show(tally: Tally, unit: Called): void } {
   const lines = ['Came in', 'Went out', 'Turned down', 'On the way', ''].map((label) => [h('dt', {}, label), h('dd')]);
   return {
     el: h('dl.kv', {}, ...lines.flat()),
     show({ came, went, turned, onTheWay, takes }, unit) {
-      say(lines[4][0], `One ${unit} takes`);
+      say(lines[4][0], `One ${unit.one} takes`);
       [came, went, turned, onTheWay.length, takes === null ? '–' : duration(takes)].forEach((v, i) => say(lines[i][1], String(v)));
       for (const el of lines[2]) hide(el, !turned);
     },
@@ -90,7 +91,7 @@ export function siteReport({ store, site, robots, addOperator }: Watched): HTMLE
     if (!tally.runs) return;
     const unit = unitOf(layout);
     say(rate, rateOf(tally));
-    say(an, `${unit[0].toUpperCase()}${unit.slice(1)}s an hour`);
+    say(an, `${capital(unit.many)} an hour`);
     count.show(tally, unit);
     told.show(steady(verdict(plant), fresh), name);
     let off = false;

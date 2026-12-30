@@ -1,4 +1,4 @@
-/** Cars that ride through a place of their line: each stops there until all is done to it and there is room further on. */
+/** Units that ride through a place of their line: each stops there until all is done to it and there is room further on. */
 import { upon } from '../../frames';
 import type { Good } from '../../goods';
 import { isWhole } from '../../products/all';
@@ -14,10 +14,10 @@ export interface Ride {
   stop: number;
 }
 
-export interface Cars {
+export interface Rides {
   /** The one furthest on first. */
   rides: Ride[];
-  /** Each time that a car comes to stand, also at a second stop, it gets the next number; and since when it stands (s). */
+  /** Each time that a unit comes to stand, also at a second stop, it gets the next number; and since when it stands (s). */
   n: number;
   stands: boolean;
   t: number;
@@ -29,7 +29,7 @@ export interface Cars {
 }
 
 export interface Run {
-  /** Its length, where a car stops, from the way in, and how fast it goes. */
+  /** Its length, where a unit stops, from the way in, and how fast it goes. */
   long: number;
   stops: readonly number[];
   speed: number;
@@ -40,14 +40,14 @@ export interface Run {
 /** What sums of metres may be off. */
 const TINY = 1e-6;
 
-export const noCars = (): Cars => ({ rides: [], n: 0, stands: false, t: 0, ran: 0, ends: false, full: false });
+export const noRides = (): Rides => ({ rides: [], n: 0, stands: false, t: 0, ran: 0, ends: false, full: false });
 
 /** Its middle at `s`, from the middle of the place. */
 const at = ({ long }: Run, s: number) => upon(LINE.high, s - long / 2);
 const isOut = ({ stops }: Run, r: Ride): boolean => r.stop >= stops.length;
 
 /** Goods that are there without a ride, as they are at the start, get one; rides without a good are over. */
-function current(now: Now<unknown, Cars>, run: Run): Map<string, Good> {
+function current(now: Now<unknown, Rides>, run: Run): Map<string, Good> {
   const { m, m: { rides } } = now, goods = new Map(now.goods().filter((g) => isWhole(g.what)).map((g) => [g.id, g]));
   for (let i = rides.length; i--;) if (!goods.has(rides[i].good)) rides.splice(i, 1);
   for (const [id, { at: { x } }] of goods) if (!rides.some((r) => r.good === id)) {
@@ -58,10 +58,10 @@ function current(now: Now<unknown, Cars>, run: Run): Map<string, Good> {
   return goods;
 }
 
-/** The car that stands there to be worked on; undefined while none does. */
-export const standing = ({ rides, stands }: Cars): Ride | undefined => (stands ? rides.at(-1) : undefined);
+/** The unit that stands there to be worked on; undefined while none does. */
+export const standing = ({ rides, stands }: Rides): Ride | undefined => (stands ? rides.at(-1) : undefined);
 
-/** What a place has a say in: whether all is done to the car that stands there; whether the way is open, asked once there is room further on; and what comes of a car that goes on from a stop. */
+/** What a place has a say in: whether all is done to the unit that stands there; whether the way is open, asked once there is room further on; and what comes of a unit that goes on from a stop. */
 export interface Says {
   isDone(): boolean;
   opens?(): boolean;
@@ -69,7 +69,7 @@ export interface Says {
 }
 
 /** Moves them on. */
-export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => true, goes = () => {} }: Says): void {
+export function goOn(now: Now<unknown, Rides>, run: Run, { isDone, opens = () => true, goes = () => {} }: Says): void {
   const { m, dt } = now, { long, stops, speed, half } = run, goods = current(now, run);
   [m.stands, m.full, m.ends] = [false, false, false];
   let front = Infinity, most = 0;
@@ -105,20 +105,20 @@ export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => 
 }
 
 /** How far the front of the next one may come in: only once the last one is on its way out. */
-export function roomFor(now: Now<unknown, Cars>, run: Run): number {
+export function roomFor(now: Now<unknown, Rides>, run: Run): number {
   const last = now.m.rides.at(-1);
   if (!last) return now.goods().length ? 0 : run.long;
   return isOut(run, last) ? last.s - run.half - AIR : 0;
 }
 
 /** One has come in, `over` metres past the start, at full speed. */
-export function comesIn({ m }: Now<unknown, Cars>, run: Run, good: Good, over: number): void {
+export function comesIn({ m }: Now<unknown, Rides>, run: Run, good: Good, over: number): void {
   m.rides.push({ good: good.id, s: over, v: run.speed, stop: 0 });
   good.at = at(run, over);
 }
 
 /** The place has been changed: whoever was on its way to a stop still is, and one that has no place any more is gone. */
-export function keepCars(now: Now<unknown, Cars>, run: Run): void {
+export function keepRides(now: Now<unknown, Rides>, run: Run): void {
   const { m } = now, goods = current(now, run);
   for (const r of [...m.rides]) {
     const good = goods.get(r.good)!;

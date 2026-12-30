@@ -8,12 +8,12 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 
 const LEFT = ['door-front-left', 'door-rear-left', 'bonnet'], YAW = -Math.PI / 2;
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'welded' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
 const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, HANGERS = item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' });
-const one = (): Plant => staffed([...LINE, HANGERS], { at: FOOT, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+const one = (): Plant => staffed([...LINE, HANGERS], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
 
 const robot = (plant: Plant) => plant.team.worker('main') as Fitter;
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
 const says = (plant: Plant) => plant.team.says('main')!.text;
 
 /** On until something `is` so; how long that takes (s). */

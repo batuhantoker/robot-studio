@@ -1,5 +1,6 @@
 /** Reads a site that was saved or sent, by this version or another: what it doesn't know or can't be is left out. */
 import { differing, newId, placed } from './edit/change';
+import { inNewNames } from './file/older';
 import { isBuilt } from './file/write';
 import type { Kind } from './kind';
 import { kindOf } from './kinds';
@@ -41,7 +42,8 @@ function robotsOf(raw: unknown, items: readonly Item[]): Placement[] {
   return all.filter((r, i) => all.findIndex((o) => o.key === r.key) === i);
 }
 
-export function readSite(raw: unknown): Site | null {
+export function readSite(kept: unknown): Site | null {
+  const raw = inNewNames(kept);
   if (!isObject(raw) || !Array.isArray(raw.items)) return null;
   const items: Item[] = [];
   let long = 0;

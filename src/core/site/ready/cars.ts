@@ -4,20 +4,20 @@ import { type Ready, arm, line, named, spot, thing } from './lay';
 /** The middle of each place on the line, which goes along x. */
 const WELDS = -22, DOORS = -16, PAINTS = -3, GLASS = 10, WHEELS = 16;
 
-const welder = (side: 1 | -1) => arm('armor-fanuc-r2000ic-165f', 'weld_gun', spot(WELDS, side * 2.5, -side * 90), { on: 'carline-1', stand: 0.6 });
+const welder = (side: 1 | -1) => arm('armor-fanuc-r2000ic-165f', 'weld_gun', spot(WELDS, side * 2.5, -side * 90), { on: 'station-1', stand: 0.6 });
 /** One that puts on what a conveyor brings; `out` is how far it stands from the middle of the line. */
 const fits = (place: number, from: number, tool: string, x: number, out: number, more = {}) =>
-  arm('armor-abb-irb6640', tool, spot(x, out, out > 0 ? -90 : 90), { from: `hangers-${from}`, on: `carline-${place}`, ...more });
+  arm('armor-abb-irb6640', tool, spot(x, out, out > 0 ? -90 : 90), { from: `hangers-${from}`, on: `station-${place}`, ...more });
 const fitters = [
   fits(2, 1, 'panel_gripper', DOORS + 2, 2.2, { stand: 0.4 }), fits(2, 2, 'panel_gripper', DOORS - 2.3, -2, { stand: 0.5 }),
   fits(4, 3, 'panel_gripper', GLASS + 2.1, 2.2, { stand: 0.7 }), fits(4, 4, 'panel_gripper', GLASS - 2.4, -2.1, { stand: 0.5 }),
   fits(5, 5, 'wheel_gripper', WHEELS - 0.05, 2.4), fits(5, 6, 'wheel_gripper', WHEELS - 0.05, -2.4),
 ];
-const painter = (id: string, side: 1 | -1, off: number) => arm(id, 'spray_gun', spot(PAINTS - 0.2, side * off, -side * 90), { on: 'carline-3', stand: 0.9 });
+const painter = (id: string, side: 1 | -1, off: number) => arm(id, 'spray_gun', spot(PAINTS - 0.2, side * off, -side * 90), { on: 'station-3', stand: 0.9 });
 const crew = (id: string, off: number) => [welder(1), welder(-1), ...fitters, painter(id, 1, off), painter(id, -1, off)];
 
 const NAMES = {
-  'carline-1': 'Welding', 'carline-2': 'Doors', 'cartunnel-1': 'Primer', 'carline-3': 'Painting', 'cartunnel-2': 'Oven', 'carline-4': 'Glass', 'carline-5': 'Wheels', 'cartunnel-3': 'Light check',
+  'station-1': 'Welding', 'station-2': 'Doors', 'tunnel-1': 'Primer', 'station-3': 'Painting', 'tunnel-2': 'Oven', 'station-4': 'Glass', 'station-5': 'Wheels', 'tunnel-3': 'Light check',
   'hangers-1': 'Left panels', 'hangers-2': 'Right panels', 'hangers-3': 'Front glass', 'hangers-4': 'Rear glass', 'hangers-5': 'Left wheels', 'hangers-6': 'Right wheels',
 };
 
@@ -27,9 +27,9 @@ export const cars: Ready = {
   items: named(NAMES, [
     thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 68, width: 25, height: 7, floor: 'grey' }),
     // No car stands at the glass: that many on the line would leave it faster than new ones are painted.
-    ...line(spot(-25, 0), ['carsin-1', { what: 'roof' }], ['carline-1', { car: 'roof' }], ['carline-2', { car: 'welded' }], ['cartunnel-1', { type: 'primer', car: 'tailgate' }],
-      ['carline-3', { stops: '2', car: 'primed' }], ['cartunnel-2', { type: 'oven', car: 'painted' }], ['carline-4'], ['carline-5', { car: 'bumper-rear' }],
-      ['cartunnel-3', { type: 'light', car: 'wheel-rear-right', time: 30 }], ['carsout-1']),
+    ...line(spot(-25, 0), ['linestart-1', { what: 'roof' }], ['station-1', { first: 'roof' }], ['station-2', { first: 'welded' }], ['tunnel-1', { type: 'primer', first: 'tailgate' }],
+      ['station-3', { stops: '2', first: 'primed' }], ['tunnel-2', { type: 'oven', first: 'painted' }], ['station-4'], ['station-5', { first: 'bumper-rear' }],
+      ['tunnel-3', { type: 'light', first: 'wheel-rear-right', time: 30 }], ['lineend-1']),
     thing('hangers-1', DOORS - 0.2, 4, -90, { brings: 'left' }),
     thing('hangers-2', DOORS - 0.1, -3.6, 90, { brings: 'right' }),
     thing('hangers-3', GLASS - 0.1, 4, -90, { brings: 'front', length: 4.2 }),

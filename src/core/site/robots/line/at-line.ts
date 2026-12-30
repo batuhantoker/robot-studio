@@ -1,8 +1,8 @@
-/** A robot at a line that cars stop at: what falls to it there is worked out bit by bit, done to one car after the other, and it is out of their way before the line goes on. */
+/** A robot at a line that units stop at: what falls to it there is worked out bit by bit, done to one unit after the other, and it is out of their way before the line goes on. */
 import { builtAt } from '../../line/built';
 import { type CraftId, craftOf } from '../../line/crafts/all';
 import type { Craft } from '../../line/crafts/craft';
-import { type Cars, standing } from '../../line/places/cars';
+import { type Rides, standing } from '../../line/places/rides';
 import { say } from '../../people/jobs/words';
 import type { Product } from '../../products/product';
 import type { Mate, Say } from '../../run/behaviour';
@@ -11,22 +11,21 @@ import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import { Passer } from '../moves/passer';
 import { Planner } from '../work/planner';
-import { Berth, type Car, carsNear } from './berth';
-import type { Feet, Stands, Task } from './task';
+import { Berth, type Unit, unitsNear } from './berth';
+import { type Feet, type Stands, type Task, nextOf } from './task';
 
 /** It looks about for something to do so often, or where something is wrong (s). */
 export const LOOKS = 0.2, STUCK = 1;
-const NEXT = say('waits', 'Waits for the next car');
 
-export abstract class AtCar<T extends Task = Task> extends Passer {
+export abstract class AtLine<T extends Task = Task> extends Passer {
   says: Say = say('waits', 'Looks for something to do');
   protected abstract readonly does: CraftId;
   /** The number of the last stop it is through with, and of the one it is at. */
   protected through = 0;
   protected n = 0;
-  /** What of that car it can't get to for now. */
+  /** What of that unit it can't get to for now. */
   protected readonly misses = new Set<number>();
-  /** The last car it has done something to; so many in a row since then that it had nothing to do to, and why. */
+  /** The last unit it has done something to; so many in a row since then that it had nothing to do to, and why. */
   protected worked = '';
   private idle = 0;
   private why = '';
@@ -93,7 +92,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   /** It is taken off its work. */
   ends(): void {}
 
-  /** Whether it stays out of the way of cars where it is. */
+  /** Whether it stays out of the way of units where it is. */
   protected abstract get isOut(): boolean;
   protected abstract planned(berth: Berth): T;
 
@@ -101,25 +100,25 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
 
   /** Null while none stands there. */
   protected get stands(): Stands | null {
-    const { plant, set: { on } } = this, m = plant.memory(on) as Cars | undefined, ride = m && standing(m), car = ride && plant.goods.get(ride.good);
-    return car ? { car, stop: ride.stop, n: m.n } : null;
+    const { plant, set: { on } } = this, m = plant.memory(on) as Rides | undefined, ride = m && standing(m), unit = ride && plant.goods.get(ride.good);
+    return unit ? { unit, stop: ride.stop, n: m.n } : null;
   }
 
-  /** It is through with a car, which counts where it did something to it, and won't again at a later stop. `own` is all that it gets to. */
-  protected finishes({ car, n }: Stands, isLast: boolean, own: readonly { i: number }[]): void {
-    const { craft } = this, isDone = this.worked === car.id, isIdle = !isDone && !own.some(({ i }) => craft.wants(car, i));
+  /** It is through with a unit, which counts where it did something to it, and won't again at a later stop. `own` is all that it gets to. */
+  protected finishes({ unit, n }: Stands, isLast: boolean, own: readonly { i: number }[]): void {
+    const { craft } = this, isDone = this.worked === unit.id, isIdle = !isDone && !own.some(({ i }) => craft.wants(unit, i));
     this.through = n;
     if (!isLast) return;
-    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(car, own.map(({ i }) => i))] : [0, ''];
+    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(unit, own.map(({ i }) => i))] : [0, ''];
     if (isDone) this.plant.tally.did(this.key);
   }
 
-  /** What it says until the next car comes. One that wants nothing may be there for all sorts of reasons, but not two. */
+  /** What it says until the next unit comes. One that wants nothing may be there for all sorts of reasons, but not two. */
   protected get waiting(): Say {
-    return this.idle > 1 ? say('blocked', this.why) : NEXT;
+    return this.idle > 1 ? say('blocked', this.why) : nextOf(this.product);
   }
 
-  /** The car it was about to work on has gone. */
+  /** The unit it was about to work on has gone. */
   protected isLate(): boolean {
     return this.says.state === 'works' && this.stands?.n !== this.n;
   }
@@ -146,7 +145,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   /** All that its work there hangs on. */
   protected get now(): string {
     const { set: { on, speed }, plant: { layout } } = this, there = layout.items.get(on);
-    return JSON.stringify([on, speed, this.product.id, there?.item.at, there?.kind.cars?.(there.it), this.feet(), this.nearby.map(({ p }) => p)]);
+    return JSON.stringify([on, speed, this.product.id, there?.item.at, there?.kind.stops?.(there.it), this.feet(), this.nearby.map(({ p }) => p)]);
   }
 
   /** What there is to do for it, as things are now; null where there is no line. */
@@ -164,12 +163,12 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
 
   /** The line as it sees it; null where there is none. */
   protected get berth(): Berth | null {
-    const { arm, plant: { layout }, set: { on } } = this, there = layout.items.get(on), stops = there?.kind.cars?.(there.it);
+    const { arm, plant: { layout }, set: { on } } = this, there = layout.items.get(on), stops = there?.kind.stops?.(there.it);
     return (this.line ??= there && stops ? new Berth(arm, there.item.at, stops, this.product, this.nearby) : null);
   }
 
-  /** Where cars may stand at other places that it gets near to. */
-  private get nearby(): Car[] {
-    return carsNear(this.plant.layout, this.set.on, this.arm.base.p, this.planner.far);
+  /** Where units may stand at other places that it gets near to. */
+  private get nearby(): Unit[] {
+    return unitsNear(this.plant.layout, this.set.on, this.arm.base.p, this.planner.far);
   }
 }

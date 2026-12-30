@@ -1,4 +1,4 @@
-/** Draws what a car goes through by itself: the primer and the oven as boxes with what they need on their roofs, and the arches of light. */
+/** Draws what a unit goes through by itself: the primer and the oven as boxes with what they need on their roofs, and the arches of light. */
 import * as THREE from 'three';
 import { lengthOf } from '../../../core/site/line/places/size';
 import { type Arches, type TunnelMemory, type TunnelSet, archesOf } from '../../../core/site/line/places/tunnel';
@@ -69,7 +69,7 @@ function arches(group: THREE.Group, { at: xs, wide, high, thick }: Arches): (m: 
     block(still, [thick, wide, thick], PAINT.frame(), x, 0, high - thick);
   }
   for (const s of [1, -1]) block(still, [xs[n - 1] - xs[0], 0.06, 0.1], PAINT.frame(), 0, s * (y + 0.02), high - 0.11);
-  // Three lights to each arch: one on either side, and one over the car.
+  // Three lights to each arch: one on either side, and one over the unit.
   const lit = new THREE.MeshBasicMaterial({ color: '#ffffff' }), in_ = y - thick / 2 - 0.012, tall = high - thick - 0.35, lights = many(group, 3 * n, new THREE.BoxGeometry(1, 1, 1), lit, () => [0, 0, 0]), at = new THREE.Matrix4(), c = new THREE.Color();
   for (let i = 0; i < 3 * n; i++) {
     const x = xs[Math.floor(i / 3)], k = (i % 3) - 1;
@@ -81,7 +81,7 @@ function arches(group: THREE.Group, { at: xs, wide, high, thick }: Arches): (m: 
   group.add(still);
   let was = '';
   return ({ stands }, time) => {
-    // While a car is looked at, a bright line goes over it from arch to arch.
+    // While a unit is looked at, a bright line goes over it from arch to arch.
     const on = stands ? Math.floor(time * 5) % n : -1, key = `${stands} ${on}`;
     if (key === was) return;
     was = key;

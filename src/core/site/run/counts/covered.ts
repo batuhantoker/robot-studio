@@ -1,5 +1,7 @@
-/** What to say about parts that robots go all over, and about cars: nobody works on them, too much is left out, or what takes the time. */
+/** What to say about parts that robots go all over, and about units: nobody works on them, too much is left out, or what takes the time. */
+import { builtAt } from '../../line/built';
 import { partOf } from '../../products/all';
+import { aOf } from '../../products/words';
 import type { Lack } from '../../robots/gets';
 import { broughtBy } from '../../robots/line/fit/shares';
 import { DONE } from '../../surface/finishes';
@@ -15,12 +17,12 @@ const ABOUT = 0.9, UNSURE = 0.08;
 /** The things that hold such parts. */
 export const holders = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] => [...items].filter(([, p]) => p.kind.surface).map(([id]) => id);
 
-/** The places where cars stop to be worked on. */
-const places = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] => [...items].filter(([, p]) => p.kind.cars).map(([id]) => id);
+/** The places where units stop to be worked on. */
+const places = ({ layout: { items } }: Pick<Plant, 'layout'>): string[] => [...items].filter(([, p]) => p.kind.stops).map(([id]) => id);
 
 /** The robots that are there for either. */
 export const finishers = ({ layout: { items, site: { robots = [] } } }: Pick<Plant, 'layout'>): string[] =>
-  robots.filter((r) => { const kind = items.get(String(r.set?.on))?.kind; return kind?.surface || kind?.cars; }).map((r) => r.key);
+  robots.filter((r) => { const kind = items.get(String(r.set?.on))?.kind; return kind?.surface || kind?.stops; }).map((r) => r.key);
 
 /** What came of the last part that was done with there; null before that, and where none are worked on. */
 export const lastOn = (plant: Plant, id: string): Work['last'] => (plant.layout.items.get(id)?.kind.surface ? (plant.memory(id) as Work).last : null);
@@ -35,7 +37,7 @@ interface Short {
 }
 
 const HELPS = 'Another place or a larger arm may get to more.', NEEDS: Record<Lack, string> = {
-  nozzle: 'Glass needs a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'Panels need a robot with a panel gripper.',
+  nozzle: 'Glued pieces need a glue nozzle near the robot.', bolts: 'Wheels need a robot with a wheel gripper.', cups: 'Panels need a robot with a panel gripper.',
 };
 
 const percent = (share: number): string => `${Math.floor(100 * share)}%`;
@@ -47,28 +49,29 @@ function short(plant: Plant, id: string): Short[] {
   return all.filter(({ share }) => share < least).map(({ does, share }) => ({ share, words: [`Only ${about}${percent(share)} of a part on `, { thing: id }, ` gets ${DONE[does][1]}.`] }));
 }
 
-/** On a car every spot, stroke and panel counts. */
-function shortOnCars(plant: Plant, id: string): Short[] {
+/** On a unit every spot, stroke and panel counts. */
+function shortOnUnits(plant: Plant, id: string): Short[] {
+  const one = aOf(builtAt(plant.layout, id));
   return plant.team.gets(id).filter(({ share }) => share < 1).map(({ does, share, of, lacks }) => ({
-    share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} pieces get onto a car on `, { thing: id }, '.'] : [`Only ${percent(share)} of a car on `, { thing: id }, ` gets ${DONE[does][1]}.`],
+    share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} pieces get onto ${one} on `, { thing: id }, '.'] : [`Only ${percent(share)} of ${one} on `, { thing: id }, ` gets ${DONE[does][1]}.`],
   }));
 }
 
-/** Panels for cars that no robot takes. */
+/** Panels for the line that no robot takes. */
 function untaken({ layout, layout: { items, site: { robots = [] } } }: Plant): Verdict | null {
   const id = [...items.keys()].find((k) => broughtBy(layout, k).length && !robots.some((r) => r.set?.from === k));
   return id ? { words: ['Nobody takes from ', { thing: id }, `. Give a robot a ${broughtBy(layout, id).some((what) => partOf(what).by === 'bolts') ? 'wheel' : 'panel'} gripper, and set what it takes from.`] } : null;
 }
 
-/** One where nobody works, or whose parts or cars go before they are done. */
+/** One where nobody works, or whose parts or units go before they are done. */
 export function lacking(plant: Plant): Verdict | null {
-  const { robots = [] } = plant.layout.site, isIdle = (id: string) => !robots.some((r) => r.set?.on === id), cars = places(plant), nobody = (thing: string, tools: string): Verdict => ({ words: ['Nobody works on ', { thing }, `. Give a robot ${tools}, and set what it works on.`] });
+  const { robots = [] } = plant.layout.site, isIdle = (id: string) => !robots.some((r) => r.set?.on === id), stops = places(plant), nobody = (thing: string, tools: string): Verdict => ({ words: ['Nobody works on ', { thing }, `. Give a robot ${tools}, and set what it works on.`] });
   const idle = holders(plant).find(isIdle);
   if (idle) return nobody(idle, 'a sander, a spray gun or a scanner');
-  if (cars.length && cars.every(isIdle)) return nobody(cars[0], 'a spot welding gun, a panel gripper or a spray gun');
+  if (stops.length && stops.every(isIdle)) return nobody(stops[0], 'a spot welding gun, a panel gripper or a spray gun');
   const left = untaken(plant);
   if (left) return left;
-  const [worst] = [...holders(plant).flatMap((id) => short(plant, id)), ...cars.flatMap((id) => shortOnCars(plant, id))].sort((a, b) => a.share - b.share);
+  const [worst] = [...holders(plant).flatMap((id) => short(plant, id)), ...stops.flatMap((id) => shortOnUnits(plant, id))].sort((a, b) => a.share - b.share);
   return worst ? { words: [...worst.words.slice(0, -1), `${worst.words.at(-1)} ${worst.lacks ? NEEDS[worst.lacks] : HELPS}`] } : null;
 }
 

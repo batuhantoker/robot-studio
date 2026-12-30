@@ -8,7 +8,7 @@ import type { Step } from '@/core/site/products/car/steps';
 import { upTo } from '@/core/site/products/steps';
 
 const WELD = craftOf(CAR, 'weld');
-const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(CAR, step), on: 'carline-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
+const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(CAR, step), on: 'station-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
 const wanted = (c: Good): string[] => weldSpots().flatMap((s, i) => (WELD.wants(c, i) ? [s.id.replace(/-(left|right)-\d+$/, '')] : []));
 
 describe('welding a body', () => {

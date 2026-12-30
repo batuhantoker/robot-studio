@@ -61,7 +61,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
   id: 'hangers',
   group: 'belts',
   label: 'Panel conveyor',
-  hint: 'Brings a robot doors and other panels for cars',
+  hint: 'Brings a robot doors and other parts on hangers',
   fields: {
     brings: setField,
     length: { type: 'number', label: 'Length', min: 2.5, max: 30, step: 0.1, start: 5, unit: 'm' },
@@ -83,7 +83,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
   },
   grips: ({ set }) => [{ field: 'length', per: 1, at: flat(-set.length - lineOf(set).box, 0, Math.PI), across: 1 }, { field: 'length', per: 1, at: flat(KERB.out), across: 0 }],
   nests: ({ set }, { what }) => lineOf(set).panels.filter((is) => is === what).map((is) => hungAt(is, 0)),
-  panels: ({ set }) => lineOf(set).panels.map((what) => ({ what, at: hungAt(what, 0) })),
+  brings: ({ set }) => lineOf(set).panels.map((what) => ({ what, at: hungAt(what, 0) })),
   stock({ set }) {
     const { panels, pitch, end } = lineOf(set);
     return Array.from({ length: Math.floor(end / pitch) + 1 }, (_, k) => ({ what: panels[k % panels.length], at: hungAt(panels[k % panels.length], -k * pitch) }));

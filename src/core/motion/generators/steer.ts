@@ -39,7 +39,7 @@ export function wheelsOf(robot: MotionRobot, q: number[], body: Body): Wheel[] {
 
 export function slalom(robot: MotionRobot, q0: number[], wheels: Wheel[], size: number, period = 5): MotionClip {
   const fixed = wheels.filter((w) => w.steer === null);
-  // Cars turn about their rear axle; all-wheel steering turns about the middle.
+  // Units turn about their rear axle; all-wheel steering turns about the middle.
   const pool = fixed.length ? fixed : wheels;
   const centre = pool.reduce((s, w) => s + w.ahead, 0) / Math.max(pool.length, 1);
   const base = Math.max(...wheels.map((w) => Math.abs(w.ahead - centre)), 0.05);

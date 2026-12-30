@@ -1,11 +1,14 @@
-/** What a robot at a line has to do to each car there, and what it needs to know for that. */
+/** What a robot at a line has to do to each unit there, and what it needs to know for that. */
 import type { Good } from '../../goods';
+import { say } from '../../people/jobs/words';
+import type { Called } from '../../products/words';
+import type { Say } from '../../run/behaviour';
 import type { Spot } from '../../types';
 
-/** Where those stand that do the same to the cars there, the first of them first, what each of them takes things from, and which of them it is. */
+/** Where those stand that do the same to the units there, the first of them first, what each of them takes things from, and which of them it is. */
 export type Feet = () => { all: readonly Spot[]; from: readonly string[]; me: number };
 
-/** What a robot does to each car. */
+/** What a robot does to each unit. */
 export interface Task {
   /** It knows all that it can do; enough to begin with; and there is nothing more to find out. */
   isReady: boolean;
@@ -20,9 +23,13 @@ export interface Task {
   readonly lacks?: 'nozzle' | 'bolts' | 'cups';
 }
 
-/** A car that stands there, at which stop, and which stand of all that is. */
+/** What it says of what is built there: while it waits for the next one, and once it is at one. */
+export const nextOf = ({ one }: Called): Say => say('waits', `Waits for the next ${one}`);
+export const worksOn = ({ one }: Called): Say => say('works', `Works on the ${one}`);
+
+/** A unit that stands there, at which stop, and which stand of all that is. */
 export interface Stands {
-  car: Good;
+  unit: Good;
   stop: number;
   n: number;
 }

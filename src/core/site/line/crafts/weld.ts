@@ -3,7 +3,8 @@ import type { Vec3 } from '../../../math/linear/vec';
 import { SPOT } from '../../../robot/effectors/spot';
 import { type Good, becomes } from '../../goods';
 import type { Product } from '../../products/product';
-import { type Craft, capital, noneYet } from './craft';
+import { capital } from '../../products/words';
+import { type Craft, noneYet } from './craft';
 
 /** From one spot to the next beside it, and from one seam to another (s). */
 const ON = 0.49, OVER = 4.3;
@@ -11,20 +12,20 @@ const ON = 0.49, OVER = 4.3;
 export function weld(product: Product): Craft {
   const { spots, steps, parts, pieces, many } = product, later = steps.slice(steps.indexOf('welded') + 1).filter((word) => word in parts);
   const seam = (i: number): string => spots()[i].id.slice(0, spots()[i].id.lastIndexOf('-'));
-  const isBegun = (car: Good, i: number): boolean => car.done.includes('welded') || !!car.begun?.spots?.includes(i);
+  const isBegun = (unit: Good, i: number): boolean => unit.done.includes('welded') || !!unit.begun?.spots?.includes(i);
   let at: readonly Vec3[] | null = null;
   return {
     does: 'weld', product, seam,
     get at() {
       return (at ??= spots().map(({ p }) => p));
     },
-    wants: (car, i) => !isBegun(car, i) && spots()[i].joins.every((id) => car.done.includes(id)) && !later.some((id) => car.done.includes(id)),
-    did(car, i) {
-      const some = ((car.begun ??= {}).spots ??= []);
+    wants: (unit, i) => !isBegun(unit, i) && spots()[i].joins.every((id) => unit.done.includes(id)) && !later.some((id) => unit.done.includes(id)),
+    did(unit, i) {
+      const some = ((unit.begun ??= {}).spots ??= []);
       if (!some.includes(i)) some.push(i);
       if (some.length < spots().length) return;
-      delete car.begun;
-      becomes(car, [...car.done, 'welded']);
+      delete unit.begun;
+      becomes(unit, [...unit.done, 'welded']);
     },
     lacks({ done }) {
       const missing = pieces.find((id) => !done.includes(id) && spots().some(({ joins }) => joins.includes(id))), first = later.find((id) => done.includes(id));

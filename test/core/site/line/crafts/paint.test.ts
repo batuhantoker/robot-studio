@@ -9,7 +9,7 @@ import type { Step } from '@/core/site/products/car/steps';
 import { upTo } from '@/core/site/products/steps';
 
 const PAINT = craftOf(CAR, 'paint'), { strokes } = CAR;
-const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(CAR, step), on: 'carline-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
+const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(CAR, step), on: 'station-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
 const all = strokes().map((_, i) => i);
 
 describe('painting a body', () => {

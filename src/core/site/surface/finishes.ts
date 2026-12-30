@@ -27,7 +27,7 @@ export interface Finish extends Covers {
 /** In the order they are done to a part. */
 export const ORDER: readonly Does[] = ['sand', 'paint', 'scan'];
 
-/** How it is said of a part or a car that it is being done, and that it was. */
+/** How it is said of a part or a unit that it is being done, and that it was. */
 export const DONE: Readonly<Record<Does | 'weld' | 'fit', readonly [doing: string, done: string]>> = { sand: ['Sanding', 'sanded'], paint: ['Painting', 'painted'], scan: ['Scanning', 'scanned'], weld: ['Welding', 'welded'], fit: ['Fitting', 'fitted'] };
 
 /**

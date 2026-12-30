@@ -41,7 +41,7 @@ export interface Good {
   done: string[];
   /** The letter on a parcel's label: where it goes. */
   to?: string;
-  /** What robots have begun on it and not finished: on a car the spots it has been welded at, by their place in the list of all, and how far each stroke of paint has come, as a share, in the colour it gets; and on a pane, how much of its glue. It goes along with it. */
+  /** What robots have begun on it and not finished: on a unit the spots it has been welded at, by their place in the list of all, and how far each stroke of paint has come, as a share, in the colour it gets; and on a pane, how much of its glue. It goes along with it. */
   begun?: { spots?: number[]; strokes?: number[]; colour?: ColourId; glue?: number };
   /** The item that carries it; null on the floor or in a robot's hand. */
   on: string | null;
@@ -57,16 +57,16 @@ export type Like = Partial<Pick<Good, 'size' | 'mass' | 'to'>>;
 /** How long a good is along a line it is turned `yaw` from. */
 export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math.abs(l * Math.cos(yaw)) + Math.abs(w * Math.sin(yaw));
 
-/** What is in store has been shut before, and a car there has come so far. */
+/** What is in store has been shut before, and a unit there has come so far. */
 export function inStore(good: Good, done: readonly string[] = []): Good {
   if (good.what === 'carton' || good.what === 'box') good.done.push('sealed');
   if (isWhole(good.what)) becomes(good, done);
   return good;
 }
 
-/** All that has been done to a car, now. */
-export function becomes(car: Good, done: readonly string[]): void {
-  [car.done, car.mass] = [[...done], weighs(productIn(car.what), done)];
+/** All that has been done to a unit, now. */
+export function becomes(unit: Good, done: readonly string[]): void {
+  [unit.done, unit.mass] = [[...done], weighs(productIn(unit.what), done)];
 }
 
 /** A new good, before it has a place; also to ask whether there is room for one like it. */

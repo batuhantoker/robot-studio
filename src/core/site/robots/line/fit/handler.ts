@@ -1,4 +1,4 @@
-/** What a robot does with panels but for the car: off their conveyor and back onto it, and the ways between its stops. */
+/** What a robot does with panels but for the unit: off their conveyor and back onto it, and the ways between its stops. */
 import { type Vec3, norm, sub } from '../../../../math/linear/vec';
 import type { Good } from '../../../goods';
 import { say } from '../../../people/jobs/words';
@@ -7,7 +7,7 @@ import type { Say } from '../../../run/behaviour';
 import { pointsAt } from '../../arm/aim';
 import type { Leg, Stop } from '../../arm/types';
 import { ridesAt } from '../../moves/held';
-import { AtCar, LOOKS, STUCK } from '../at-line';
+import { AtLine, LOOKS, STUCK } from '../at-line';
 import type { Ways } from '../ways';
 import type { Fit, Fits } from './fits';
 import { holdOf } from './stands';
@@ -21,7 +21,7 @@ const stays = ({ out: [q] }: Stop): Leg => ({ time: 0, at: () => [...q] });
 /** "front left door", to read on from. */
 export const wordOf = ({ what }: { what: string }): string => partOf(what).label.toLowerCase();
 
-export abstract class Handler extends AtCar<Fits> {
+export abstract class Handler extends AtLine<Fits> {
   protected ways: Ways | null = null;
   /** The panel its cups are at, and where its tool was as they touched it. */
   private touches: { deep: readonly number[]; tip: Vec3 } | null = null;
@@ -47,7 +47,7 @@ export abstract class Handler extends AtCar<Fits> {
     }, min));
   }
 
-  /** Straight out of a car, or up off the hooks with a panel: it may come back there when somebody has led it away. False when it is at neither. */
+  /** Straight out of a unit, or up off the hooks with a panel: it may come back there when somebody has led it away. False when it is at neither. */
   protected getsOut({ all }: Fits): boolean {
     const { here } = this, out = all.flatMap((f): [Stop, Leg, Stop][] => [[f.there, f.out, f.before], [f.has, f.lifts, f.off]]).find(([at]) => at === here);
     if (out) this.starting(out[1], out[2], () => this.thinks());

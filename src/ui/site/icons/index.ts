@@ -1,12 +1,12 @@
 /** The drawing of every kind of thing that can stand on a stage, by its id. */
 import { BELTS } from './belts';
 import { BUILDING } from './building';
-import { CARS } from './cars';
+import { LINE } from './line';
 import { MACHINES } from './machines';
 import { PEOPLE } from './people';
 import { STORAGE } from './storage';
 
-const DRAWN: Record<string, string> = { ...BELTS, ...MACHINES, ...PEOPLE, ...STORAGE, ...BUILDING, ...CARS };
+const DRAWN: Record<string, string> = { ...BELTS, ...MACHINES, ...PEOPLE, ...STORAGE, ...BUILDING, ...LINE };
 
 export const isDrawn = (kind: string): boolean => kind in DRAWN;
 

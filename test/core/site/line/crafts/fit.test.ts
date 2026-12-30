@@ -9,7 +9,7 @@ import type { Step } from '@/core/site/products/car/steps';
 import { upTo } from '@/core/site/products/steps';
 
 const FIT = craftOf(CAR, 'fit') as Fitting, PIECES = CAR.pieces;
-const car = (done: readonly string[]): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: [...done], on: 'carline-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
+const car = (done: readonly string[]): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: [...done], on: 'station-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
 const wanted = (...done: string[]): string[] => PIECES.filter((_, i) => FIT.wants(car(done), i));
 const upon = (step: Step): string[] => wanted(...upTo(CAR, step));
 

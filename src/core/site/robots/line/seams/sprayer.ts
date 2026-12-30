@@ -1,4 +1,4 @@
-/** A robot that paints cars: it goes over the body stroke by stroke, and the colour grows behind its gun. */
+/** A robot that paints units: it goes over the body stroke by stroke, and the colour grows behind its gun. */
 import type { Good } from '../../../goods';
 import { sprayed } from '../../../line/crafts/paint';
 import { COLOURS } from '../../../products/colours';
@@ -17,7 +17,7 @@ export class Sprayer extends Seamer {
   /** Whether its gun is on. */
   runs = false;
   private strokes: Strokes | null = null;
-  private over: { deed: Deed; car: Good; stop: number } | null = null;
+  private over: { deed: Deed; unit: Good; stop: number } | null = null;
 
   get finish(): Finish {
     return finishOf(this.arm.covers!, this.set.speed / 100);
@@ -25,11 +25,11 @@ export class Sprayer extends Seamer {
 
   /** What it sprays. */
   get color(): string | undefined {
-    const colour = this.over?.car.begun?.colour;
+    const colour = this.over?.unit.begun?.colour;
     return colour && COLOURS[colour].hex;
   }
 
-  /** It never sprays past the car. */
+  /** It never sprays past the unit. */
   get hits(): boolean {
     return this.runs;
   }
@@ -38,15 +38,15 @@ export class Sprayer extends Seamer {
     super.step(dt);
     const { over, leg, strokes } = this;
     this.runs = !!over && !!strokes && leg === over.deed.along && !this.isUp;
-    if (this.runs) sprayed(over!.car, over!.deed.i, Math.min(strokes!.share(over!.deed.i, over!.stop, this.q), ALMOST));
+    if (this.runs) sprayed(over!.unit, over!.deed.i, Math.min(strokes!.share(over!.deed.i, over!.stop, this.q), ALMOST));
   }
 
   protected holding(berth: Berth, isGood: (q: readonly number[], stop: number) => boolean): Strokes {
     return (this.strokes = new Strokes(this.arm, berth, this.finish, isGood));
   }
 
-  protected works(deed: Deed, car: Good, stop: number, then: () => void): void {
-    this.over = { deed, car, stop };
+  protected works(deed: Deed, unit: Good, stop: number, then: () => void): void {
+    this.over = { deed, unit, stop };
     this.starting(deed.along!, deed.to, () => {
       this.over = null;
       then();

@@ -1,12 +1,12 @@
-/** A real robot with six cups at a car line, in the real studio: each cup follows the panel it is at, and stands out like the rest once it is at none. */
+/** A real robot with six cups at a line for cars, in the real studio: each cup follows the panel it is at, and stands out like the rest once it is at none. */
 import { stageFromLibrary } from '../../../support/built';
 import { describe, expect, it, vi } from 'vitest';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
 import { pack } from '../../../support/pack';
 import { chain, item, site } from '../../../support/site/made';
 
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'welded' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x, YAW = -Math.PI / 2;
-const ROBOT = { key: 'main', entry: 'cad:armor-abb-irb6640', at: { x: X + 2, y: 2.2, yaw: YAW }, set: { tool: 'panel_gripper', stand: 0.4, from: 'hangers-1', on: 'carline-1' } };
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x, YAW = -Math.PI / 2;
+const ROBOT = { key: 'main', entry: 'cad:armor-abb-irb6640', at: { x: X + 2, y: 2.2, yaw: YAW }, set: { tool: 'panel_gripper', stand: 0.4, from: 'hangers-1', on: 'station-1' } };
 
 async function plant() {
   const all = await stageFromLibrary('armor-abb-irb6640'), { studio, store, settle, play } = all, grip = () => studio.session?.rigs.find((r) => r?.kind === 'panel_gripper')?.grip;

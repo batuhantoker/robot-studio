@@ -1,4 +1,4 @@
-/** The ways of an arm beside a line that cars stop at: one of the planner's, or where none of those is clear one that is searched for bit by bit. */
+/** The ways of an arm beside a line that units stop at: one of the planner's, or where none of those is clear one that is searched for bit by bit. */
 import { detour } from '../../../trajectory/detour';
 import type { Plant } from '../../run/plant';
 import { paced } from '../arm/pace';
@@ -66,7 +66,7 @@ export class Ways {
 
   constructor(private readonly plant: Pick<Plant, 'time'>, private readonly arm: Arm, private readonly planner: Planner, private readonly berth: Berth) {}
 
-  /** From one stop to another past the car at that one. Null where there is no way, undefined while that isn't known yet. */
+  /** From one stop to another past the unit at that one. Null where there is no way, undefined while that isn't known yet. */
   go(from: Stop, to: Stop, held: Held | null, stop: number, { fits = () => true, searches = true }: Wanted = {}): Leg | null | undefined {
     const { plant: { time }, planner, berth } = this, pair = { from, to, held, stop }, known = this.found.get(from)?.get(to);
     const isFit = (leg: Leg) => berth.passes(leg, stop, held) && fits(leg);

@@ -1,6 +1,6 @@
 /** The robots that work on a stage. */
 import { describe, expect, it, vi } from 'vitest';
-import { AtCar } from '@/core/site/robots/line/at-line';
+import { AtLine } from '@/core/site/robots/line/at-line';
 import type { Plant } from '@/core/site/run/plant';
 import { armAt, away, feed, runs, staffed } from '../../../support/site/arms';
 import { PAINT, PART, SAND, bench, by, robot, until } from '../../../support/site/holder';
@@ -85,9 +85,9 @@ describe('all of them', () => {
 });
 
 it('think one after the other, for the first of them to begin soon, and not as much once all of them can', () => {
-  const LINE = chain({ x: 0, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), { x } = LINE.find(({ id }) => id === 'carline-1')!.at, on = { on: 'carline-1' };
+  const LINE = chain({ x: 0, y: 0, yaw: 0 }, ['linestart-1', { what: 'roof' }], ['station-1', {}], ['lineend-1', {}]), { x } = LINE.find(({ id }) => id === 'station-1')!.at, on = { on: 'station-1' };
   const plant = staffed([...LINE, item('hangers-1', x - 0.4, 4, -Math.PI / 2, { brings: 'left' })], ...[1, -1].map((side) => ({ at: { x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }, set: on, arm: { big: true, up: 0.6 } })), { at: { x: x + 1.8, y: 2.2, yaw: -Math.PI / 2 }, set: { ...on, from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
-  const { thinksOn } = AtCar.prototype, log: { key: string; can: boolean }[][] = [], thinks = vi.spyOn(AtCar.prototype, 'thinksOn').mockImplementation(function (this: AtCar) { thinksOn.call(this); log.at(-1)!.push({ key: this.key, can: ['main', 'r2', 'r3'].every((key) => (plant.team.worker(key) as AtCar).canBegin) }); });
+  const { thinksOn } = AtLine.prototype, log: { key: string; can: boolean }[][] = [], thinks = vi.spyOn(AtLine.prototype, 'thinksOn').mockImplementation(function (this: AtLine) { thinksOn.call(this); log.at(-1)!.push({ key: this.key, can: ['main', 'r2', 'r3'].every((key) => (plant.team.worker(key) as AtLine).canBegin) }); });
   try {
     for (let i = 0; i < 600; i++) { log.push([]); plant.advance(1 / 60); }
   } finally {

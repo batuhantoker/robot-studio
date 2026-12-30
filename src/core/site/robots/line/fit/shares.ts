@@ -8,7 +8,7 @@ import type { Feet } from '../task';
 /** What is brought there, by turns; nothing by what isn't a conveyor for panels. */
 export function broughtBy({ items }: Layout, from: string): string[] {
   const there = items.get(from);
-  return there?.kind.panels?.(there.it).map(({ what }) => what) ?? [];
+  return there?.kind.brings?.(there.it).map(({ what }) => what) ?? [];
 }
 
 /** Whether another robot that comes first takes from the same conveyor: they would be in each other's way there. */
@@ -16,7 +16,7 @@ export const isShared = ({ site: { robots = [] } }: Layout, from: string, key: s
 
 /** What falls to one of them, and at which stop. */
 export function piecesOf(layout: Layout, on: string, feet: Feet): { i: number; stop: number }[] {
-  const { all, from, me } = feet(), there = layout.items.get(on), product = builtAt(layout, on), stops = there?.kind.cars?.(there.it), brought = from.map((id, k) => (from.indexOf(id) === k ? broughtBy(layout, id) : []));
+  const { all, from, me } = feet(), there = layout.items.get(on), product = builtAt(layout, on), stops = there?.kind.stops?.(there.it), brought = from.map((id, k) => (from.indexOf(id) === k ? broughtBy(layout, id) : []));
   if (!there || !stops || me < 0) return [];
   // What is made for something else is of no use here.
   return brought[me].filter((what) => productIn(what) === product).flatMap((what) => {

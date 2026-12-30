@@ -1,6 +1,7 @@
 /** What a line builds: the parts it is made of, the order they go on in, and where it is welded, painted and glued. All in its own frame: x forward, y left, z up, 0 at its underside. */
 import type { Vec3 } from '../../math/linear/vec';
 import type { GoodKind } from '../goods';
+import type { Called } from './words';
 
 /** A place on a sheet and the way out of it. */
 export interface Place {
@@ -55,12 +56,10 @@ export interface PartSet {
   parts: readonly string[];
 }
 
-export interface Product {
+/** What is built on a line, stop by stop. One of them on its way is a unit. */
+export interface Product extends Called {
   id: string;
   label: string;
-  /** What texts say of one and of several: "car", "cars". */
-  one: string;
-  many: string;
   parts: Readonly<Record<string, Part>>;
   /** Their names, for places in lists. */
   pieces: readonly string[];

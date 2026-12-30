@@ -1,6 +1,6 @@
 /** Who stands in for a robot that puts panels on until it has come: cars get the same from them, in about the same time, and nothing is on the way when the robot takes over. */
 import { describe, expect, it } from 'vitest';
-import type { Cars } from '@/core/site/line/places/cars';
+import type { Rides } from '@/core/site/line/places/rides';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
 import { Plant } from '@/core/site/run/plant';
 import { BOLTS, type Wears } from '@/core/site/surface/tools';
@@ -9,15 +9,15 @@ import { staffed } from '../../../../../support/site/arms';
 import { chain, item, site } from '../../../../../support/site/made';
 
 const LEFT = ['door-front-left', 'door-rear-left', 'bonnet'], YAW = -Math.PI / 2;
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'welded' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
-const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, THINGS = [...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' })], JOB = { on: 'carline-1', from: 'hangers-1' };
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
+const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, THINGS = [...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' })], JOB = { on: 'station-1', from: 'hangers-1' };
 
 function alone(set: Settings = JOB): Plant {
   const plant = new Plant({ ...site(...THINGS), robots: [{ key: 'main', at: FOOT, set }] } as Site);
   plant.team.wears = () => ({ does: 'fit' });
   return plant;
 }
-const car = (plant: Plant) => plant.goods.get((plant.memory('carline-1') as Cars).rides.at(-1)?.good ?? '');
+const car = (plant: Plant) => plant.goods.get((plant.memory('station-1') as Rides).rides.at(-1)?.good ?? '');
 const has = (plant: Plant) => LEFT.filter((what) => car(plant)?.done.includes(what));
 
 /** Seconds from the first car that stands there until so many have all of it. */
@@ -26,7 +26,7 @@ function takes(plant: Plant, cars: number): number {
   let since = 0;
   while (plant.time < 300) {
     plant.advance(1 / 30);
-    if ((plant.memory('carline-1') as Cars).stands) since ||= plant.time;
+    if ((plant.memory('station-1') as Rides).stands) since ||= plant.time;
     if (has(plant).length === 3) whole.add(car(plant)!.id);
     if (whole.size === cars) return plant.time - since;
   }
@@ -36,7 +36,7 @@ function takes(plant: Plant, cars: number): number {
 describe('somebody who stands in for a robot that puts panels on', () => {
   it('puts on the same, in about the same time', () => {
     const plant = alone();
-    expect(plant.team.crew('carline-1')).toEqual([{ does: 'fit', gets: true, through: 0, clear: true }]);
+    expect(plant.team.crew('station-1')).toEqual([{ does: 'fit', gets: true, through: 0, clear: true }]);
     let is = 0;
     plant.team.standsIn(() => { is = takes(plant, 2); });
     const real = takes(staffed(THINGS, { at: FOOT, set: JOB, arm: { big: 'cups', up: 0.6 } }), 2);
@@ -45,9 +45,9 @@ describe('somebody who stands in for a robot that puts panels on', () => {
   });
 
   it('takes longer for glass, for the glue on it, and leaves it alone where no nozzle is near', () => {
-    const items = [...LINE.map((i) => (i.id === 'carsin-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }], nozzle = item('gluer-1', FOOT.x + 1, FOOT.y + 2);
+    const items = [...LINE.map((i) => (i.id === 'linestart-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }], nozzle = item('gluer-1', FOOT.x + 1, FOOT.y + 2);
     const done = (seconds: number, ...more: Item[]) => {
-      const plant = new Plant({ ...site(...items, ...more), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), stands = () => (plant.memory('carline-1') as Cars).stands;
+      const plant = new Plant({ ...site(...items, ...more), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), stands = () => (plant.memory('station-1') as Rides).stands;
       plant.team.wears = () => ({ does: 'fit' });
       plant.team.standsIn(() => {
         while (!stands()) plant.advance(1 / 30);
@@ -60,10 +60,10 @@ describe('somebody who stands in for a robot that puts panels on', () => {
   });
 
   it('has the first one for each car ready, with its glue on, if there is time for it', () => {
-    const items = [...LINE.map((i) => (i.id === 'carsin-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }, item('gluer-1', FOOT.x + 1, FOOT.y + 2)];
+    const items = [...LINE.map((i) => (i.id === 'linestart-1' ? { ...i, set: { what: 'painted' } } : i)), { ...THINGS.at(-1)!, set: { brings: 'glass' } }, item('gluer-1', FOOT.x + 1, FOOT.y + 2)];
     /** Seconds from when the second car stands there until it has its panes. */
     const second = (wait: number) => {
-      const plant = new Plant({ ...site(...items.map((i) => (i.id === 'carline-1' ? { ...i, set: { wait } } : i))), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), line = () => plant.memory('carline-1') as Cars, at: number[] = [];
+      const plant = new Plant({ ...site(...items.map((i) => (i.id === 'station-1' ? { ...i, set: { wait } } : i))), robots: [{ key: 'main', at: FOOT, set: JOB }] } as Site), line = () => plant.memory('station-1') as Rides, at: number[] = [];
       plant.team.wears = () => ({ does: 'fit' });
       plant.team.standsIn(() => {
         while (line().n < 2 || !line().stands) plant.advance(1 / 30);
@@ -89,7 +89,7 @@ describe('somebody who stands in for a robot that puts panels on', () => {
       let gets = false;
       plant.team.standsIn(() => {
         for (let t = 0; t < 60; t += 1 / 30) plant.advance(1 / 30);
-        [{ gets }] = plant.team.crew('carline-1');
+        [{ gets }] = plant.team.crew('station-1');
       });
       return [gets, plant.tally.of('main').parts > 0];
     };
@@ -112,7 +112,7 @@ describe('somebody who stands in for a robot that puts panels on', () => {
     const plant = alone();
     plant.team.standsIn(() => { for (let t = 0; t < 150; t++) plant.advance(1); });
     expect(plant.tally.of('main').parts).toBe(2);
-    for (const set of [{ from: 'hangers-1' }, { on: 'carline-1' }, { from: 'hangers-1', to: 'carline-1' }] as Settings[]) {
+    for (const set of [{ from: 'hangers-1' }, { on: 'station-1' }, { from: 'hangers-1', to: 'station-1' }] as Settings[]) {
       const idle = alone(set), count = () => idle.on('hangers-1').length;
       idle.advance(1);
       const had = count();

@@ -1,4 +1,4 @@
-/** Wheel gripper: three jaws go round a car's wheel from the front and hold it by its tire, and five nut runners between them turn all its nuts at once. */
+/** Wheel gripper: three jaws go round a unit's wheel from the front and hold it by its tire, and five nut runners between them turn all its nuts at once. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { copiesAt, screwsAt } from '../../../common/fasteners';

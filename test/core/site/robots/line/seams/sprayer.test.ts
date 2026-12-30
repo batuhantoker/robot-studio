@@ -13,12 +13,12 @@ import { PAINT } from '../../../../../support/site/holder';
 import { chain, site } from '../../../../../support/site/made';
 
 const { strokes } = CAR;
-const items = (set: Settings = {}) => chain({ x: -12, y: 0, yaw: 0 }, ['carsin-1', { what: 'primed' }], ['carline-1', { stops: '2', apart: 2, ...set }], ['carsout-1', {}]), X = items().find((i) => i.id === 'carline-1')!.at.x;
-const beside = (side: number) => ({ x: X - 0.2, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
+const items = (set: Settings = {}) => chain({ x: -12, y: 0, yaw: 0 }, ['linestart-1', { what: 'primed' }], ['station-1', { stops: '2', apart: 2, ...set }], ['lineend-1', {}]), X = items().find((i) => i.id === 'station-1')!.at.x;
+const beside = (side: number) => ({ x: X - 0.2, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'station-1' };
 const line = (set: Settings, ...sides: number[]): Plant => staffed(items(set), ...sides.map((side) => ({ at: beside(side), set: on, arm: { big: true, covers: PAINT, up: 0.8 } })));
 
 const robot = (plant: Plant, key = 'main') => plant.team.worker(key) as Sprayer;
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
 const car = (plant: Plant): Good | undefined => plant.goods.get(place(plant).rides.at(-1)?.good ?? '');
 /** The colours of the cars that have gone on from there, the first one first. */
 function painted(plant: Plant, seconds: number): (string | null)[] {

@@ -6,7 +6,7 @@ import { RIDES } from '@/core/site/line/places/size';
 import { partOf } from '@/core/site/products/all';
 import { CAR } from '@/core/site/products/car/car';
 import { colourOf, upTo } from '@/core/site/products/steps';
-import type { AtCar } from '@/core/site/robots/line/at-line';
+import type { AtLine } from '@/core/site/robots/line/at-line';
 import { carriedTo } from '@/core/site/robots/moves/held';
 import type { Plant } from '@/core/site/run/plant';
 import { fetchFromPack, pack } from '../../../support/pack';
@@ -42,7 +42,7 @@ describe.skipIf(!pack)('two robots at a car', () => {
   /** Once a robot holds a panel in its place, that is where the car will have it: how far off each of these is, and how far turned. */
   function placed() {
     const off: number[] = [], last = new Map<string, Vec3>();
-    const look = (plant: Plant, cars: readonly Good[], crew: readonly AtCar[]) => {
+    const look = (plant: Plant, cars: readonly Good[], crew: readonly AtLine[]) => {
       for (const { key, arm, q, held, says } of crew) if (held?.fixed && /^(Puts|Bolts) the/.test(says.text)) {
         const { p, R } = carriedTo(arm, q, held.fixed), { at } = partOf(held.good.what), far = cars.map((car) => plant.poseOf(car)).map(({ x, y }) => norm(sub(p, [x + at[0], y + at[1], RIDES + at[2]])));
         if (norm(sub(p, last.get(key) ?? [0, 0, 0])) < 1e-9) off.push(Math.min(...far), norm(sub([R[0], R[4], R[8]], [1, 1, 1])));

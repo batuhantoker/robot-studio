@@ -18,8 +18,8 @@ export interface End {
   at: Pose;
   /** What the conveyor there hands on to the next one, besides its height. */
   like: Settings;
-  /** For cars, as its port is. */
-  cars?: true;
+  /** For units, as its port is. */
+  line?: true;
 }
 
 /** Where a new item stands, and with which settings. */
@@ -59,7 +59,7 @@ function endsOf(ports: readonly Port[], way: Port['way']): Port[] {
 function freePorts({ items, next, from }: Layout, id: string, way: Port['way']): End[] {
   const thing = items.get(id), speed = thing?.it.set.speed, taken = way === 'out' ? next : from;
   const free = endsOf(thing?.ports ?? [], way).filter((p) => !taken.has(end(id, p.id)));
-  return free.map((p) => ({ id, port: p.id, way, at: p.at, like: { width: p.width, ...(typeof speed === 'number' && { speed }) }, ...(p.cars && { cars: p.cars }) }));
+  return free.map((p) => ({ id, port: p.id, way, at: p.at, like: { width: p.width, ...(typeof speed === 'number' && { speed }) }, ...(p.line && { line: p.line }) }));
 }
 
 export const allFree = (layout: Layout, way: Port['way']): End[] => [...layout.items.keys()].flatMap((id) => freePorts(layout, id, way));
@@ -74,7 +74,7 @@ function ahead(from: Spot, to: Spot): number {
 function pastWorker(layout: Layout, id: string): End[] {
   const [on] = waysOn(layout, id), starts = [...layout.items.values()].flatMap((p) => p.ports.filter((q) => q.way === 'in'));
   if (!on || on.port || starts.some((p) => Math.abs(ahead(on.at, p.at)) < SHORT)) return [];
-  const leads = allFree(layout, 'out').filter((e) => !e.cars).map((e) => ({ ...e, far: ahead(e.at, on.at) })).filter(({ at, far }) => at.z === on.at.z && far > PAST && far < LEADS).sort((a, b) => a.far - b.far)[0];
+  const leads = allFree(layout, 'out').filter((e) => !e.line).map((e) => ({ ...e, far: ahead(e.at, on.at) })).filter(({ at, far }) => at.z === on.at.z && far > PAST && far < LEADS).sort((a, b) => a.far - b.far)[0];
   return [{ id, way: 'out', at: leads ? { ...out(leads.at, { x: leads.far, y: 0, yaw: 0 }), z: leads.at.z } : on.at, like: leads?.like ?? {} }];
 }
 
@@ -91,7 +91,7 @@ export function handedOn({ fields }: Kind, { at, like }: Pick<End, 'at' | 'like'
 /** Something new with one of its ends at another's, and with the length that joins it to a free end straight on, if there is one; null when it has no end for this. */
 export function fitted(layout: Layout, kind: Kind, to: End, set: Settings = {}): Fit | null {
   const enters = to.way === 'out' ? 'in' : 'out', side = to.way === 'out' ? 1 : -1;
-  const own = (all: Settings, way: Port['way']) => endsOf(kind.ports?.(made(kind, { set: all })) ?? [], way).find((p) => p.cars === to.cars)?.at;
+  const own = (all: Settings, way: Port['way']) => endsOf(kind.ports?.(made(kind, { set: all })) ?? [], way).find((p) => p.line === to.line)?.at;
   let all: Settings = { ...handedOn(kind, to), ...set };
   const first = own(all, enters);
   if (!first) return null;
@@ -99,7 +99,7 @@ export function fitted(layout: Layout, kind: Kind, to: End, set: Settings = {}):
   if (to.at.z > 0 && first.z !== to.at.z && typeof all.height === 'number') all = { ...all, height: all.height + to.at.z - first.z };
   const stand = (s: Settings): Fit => ({ at: standAt(own(s, enters) ?? first, to.at), set: s });
 
-  const { length } = kind.fields, onward = allFree(layout, enters).filter((e) => e.cars === to.cars).map((e) => ({ at: e.at, ...into(to.at, e.at) })).filter(({ y, yaw }) => Math.abs(y) < EXACT && Math.abs(yaw) < EXACT);
+  const { length } = kind.fields, onward = allFree(layout, enters).filter((e) => e.line === to.line).map((e) => ({ at: e.at, ...into(to.at, e.at) })).filter(({ y, yaw }) => Math.abs(y) < EXACT && Math.abs(yaw) < EXACT);
   const [next] = onward.map(({ at, x }) => ({ at, far: side * x })).filter(({ far }) => far > EXACT).sort((a, b) => a.far - b.far);
   if (length?.type === 'number' && next && next.far > length.min - EXACT && next.far < Math.min(MEETS, length.max) + EXACT) {
     const long = stand({ ...all, length: next.far }), other = own(long.set, enters === 'in' ? 'out' : 'in');
@@ -113,7 +113,7 @@ export function sided(layout: Layout, robots: Robots, kind: Kind, to: End, set: 
   const { side } = kind.fields, sides = side?.type === 'choice' && !('side' in set) ? side.options.map(([s]) => ({ ...set, side: s })) : [set], fits = sides.flatMap((s) => fitted(layout, kind, to, s) ?? []);
   if (fits.length < 2) return fits[0] ?? null;
   const ends = [...allFree(layout, 'out'), ...allFree(layout, 'in')], all = fits.map((fit) => {
-    const it = made(kind, { set: fit.set }), joins = (kind.ports?.(it) ?? []).flatMap((p) => ends.filter((e) => e.way !== p.way && e.cars === p.cars && alike(out(fit.at, p.at), e.at)).map((e) => e.id));
+    const it = made(kind, { set: fit.set }), joins = (kind.ports?.(it) ?? []).flatMap((p) => ends.filter((e) => e.way !== p.way && e.line === p.line && alike(out(fit.at, p.at), e.at)).map((e) => e.id));
     return { fit, joins, clear: isClear(onStage(fit.at, kind.solids(it)), obstacles(layout, robots, onStage(fit.at, kind.opens?.(it) ?? []), new Set(joins))) };
   });
   return (all.find((o) => o.joins.length > 1) ?? all.find((o) => o.clear) ?? all[0]).fit;

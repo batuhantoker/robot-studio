@@ -1,6 +1,6 @@
-/** The line for cars and what belongs to it, drawn 64 × 48. */
-export const CARS: Record<string, string> = {
-  carline: `
+/** A line that something is built on and what belongs to it, drawn 64 × 48. */
+export const LINE: Record<string, string> = {
+  station: `
     <path d="M1.7 29.9L52.6 43.7L63.4 34.9L12.5 21.1Z" fill="#1d354d" stroke="none" opacity=".12"/>
     <path d="M13.1 23.5L13.1 21.1"/>
     <path d="M34.6 29.3L34.6 26.9"/>
@@ -33,7 +33,7 @@ export const CARS: Record<string, string> = {
     <path d="M15.6 25.2A1.3 1 50.9 0 1 17.3 27.3A1.3 1 50.9 0 1 15.6 25.2Z" fill="#ffffff"/>
     <path d="M36.8 29.7A3.4 2.6 50.9 0 1 41.1 35A3.4 2.6 50.9 0 1 36.8 29.7Z" fill="#46515d"/>
     <path d="M38.1 31.3A1.3 1 50.9 0 1 39.8 33.4A1.3 1 50.9 0 1 38.1 31.3Z" fill="#ffffff"/>`,
-  carsin: `
+  linestart: `
     <path d="M4.3 35.8L51.5 48.6L64 38.4L16.8 25.6Z" fill="#1d354d" stroke="none" opacity=".12"/>
     <path d="M4.5 15.2L26.9 21.2L40.3 10.3L17.9 4.3Z" fill="#ffffff"/>
     <path d="M4.5 35.6L26.9 41.7L26.9 21.2L4.5 15.2Z" fill="#e5eaf0"/>
@@ -63,7 +63,7 @@ export const CARS: Record<string, string> = {
     <path d="M43.5 37.4A1.2 0.9 50.9 0 1 45 39.2A1.2 0.9 50.9 0 1 43.5 37.4Z" fill="#ffffff"/>
     <path d="M8.1 25.9L20.9 29.4"/>
     <path d="M17.3 25.5L21.2 29.5L17.3 31.4"/>`,
-  carsout: `
+  lineend: `
     <path d="M0.3 29.9L47.8 42.8L59.9 32.9L12.5 20Z" fill="#1d354d" stroke="none" opacity=".12"/>
     <path d="M11.6 23.2L11.6 21.2"/>
     <path d="M22.5 26.2L22.5 24.1"/>
@@ -95,7 +95,7 @@ export const CARS: Record<string, string> = {
     <path d="M36.3 33.1L36.3 25.1"/>
     <path d="M39.5 33.9L39.5 26"/>
     <path d="M27.8 29.6L41.8 27.8"/>`,
-  cartunnel: `
+  tunnel: `
     <path d="M3.1 33.4L52 46.7L62.4 38.2L13.5 25Z" fill="#1d354d" stroke="none" opacity=".12"/>
     <path d="M4.5 16.6L34 24.6L45.7 15.1L16.1 7.1Z" fill="#ffffff"/>
     <path d="M4.5 33.8L34 41.8L34 24.6L4.5 16.6Z" fill="#e5eaf0"/>

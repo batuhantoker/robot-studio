@@ -50,10 +50,10 @@ export class Trials {
     this.listening.push(fn);
   }
 
-  /** Whether it has a job that somebody else could be tried at: nobody knows yet how to look for places at a line for cars. */
+  /** Whether it has a job that somebody else could be tried at: nobody knows yet how to look for places at a line where something is built. */
   can(key: string): boolean {
     const its = this.placeOf(key), on = this.store.state.site.items.find((i) => i.id === its?.set?.on);
-    return !!its?.entry && hasJob(its.set) && !(on && kindOf(on.kind)?.cars) && !!this.catalog();
+    return !!its?.entry && hasJob(its.set) && !(on && kindOf(on.kind)?.stops) && !!this.catalog();
   }
 
   compare(key: string): void {

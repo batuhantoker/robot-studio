@@ -1,8 +1,8 @@
-/** How much of a part, or of what there is to do to each car, gets done from where the robots stand. */
+/** How much of a part, or of what there is to do to each unit, gets done from where the robots stand. */
 import type { Mate } from '../run/behaviour';
 import { ORDER } from '../surface/finishes';
 import { Finisher } from './cover/finisher';
-import { AtCar } from './line/at-line';
+import { AtLine } from './line/at-line';
 import type { Task } from './line/task';
 import type { AtWork } from './roles';
 
@@ -17,12 +17,12 @@ export interface Gets {
   lacks?: Lack;
 }
 
-const AT_CARS: readonly Mate['does'][] = ['weld', 'fit', 'paint'];
+const AT_LINE: readonly Mate['does'][] = ['weld', 'fit', 'paint'];
 
-function onCars(all: readonly AtCar[]): Gets[] {
+function onUnits(all: readonly AtLine[]): Gets[] {
   const known = all.map(({ gets, craft: { does } }) => ({ does, gets }));
   if (known.some(({ gets }) => !gets)) return [];
-  return AT_CARS.flatMap((does) => {
+  return AT_LINE.flatMap((does) => {
     const some = known.filter((k) => k.does === does), sum = (what: 'all' | 'some') => some.reduce((n, { gets }) => n + gets![what], 0), of = sum('all'), lacks = some.map(({ gets }) => gets!.lacks).find(Boolean);
     return of ? [{ does, share: sum('some') / of, of, ...(lacks && { lacks }) }] : [];
   });
@@ -30,8 +30,8 @@ function onCars(all: readonly AtCar[]): Gets[] {
 
 /** What becomes of it for each thing that those do to it who work there; nothing until that is known of all of them. */
 export function getsOf(workers: readonly (AtWork | undefined)[]): Gets[] {
-  const atCars = workers.filter((w) => w instanceof AtCar);
-  if (atCars.length) return atCars.length < workers.length ? [] : onCars(atCars);
+  const atLine = workers.filter((w) => w instanceof AtLine);
+  if (atLine.length) return atLine.length < workers.length ? [] : onUnits(atLine);
   const coats = workers.flatMap((w) => (w instanceof Finisher && w.coat ? [{ coat: w.coat, finish: w.finish }] : []));
   if (coats.length < workers.length) return [];
   return ORDER.flatMap((does) => {

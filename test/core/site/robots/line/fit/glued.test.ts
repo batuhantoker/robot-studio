@@ -70,7 +70,7 @@ it('gets more and more of its glue, none of it goes off again, and once it is al
 describe('a robot with a windshield', () => {
   const FOOT = { x: 1.4, y: 1.9, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, BY = Math.PI / 3, GLUER = item('gluer-1', FOOT.x + 2.2 * Math.cos(BY), FOOT.y + 2.2 * Math.sin(BY), BY - Math.PI);
   function planned(...more: Item[]) {
-    const arm = bigArm(FOOT, 0.6, undefined, CUPS), plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', FRONT.x, FRONT.y, FRONT.yaw, { brings: 'front' }), ...more)), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm);
+    const arm = bigArm(FOOT, 0.6, undefined, CUPS), plant = new Plant(site(item('station-1', 0, 0), item('hangers-1', FRONT.x, FRONT.y, FRONT.yaw, { brings: 'front' }), ...more)), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm);
     const what = 'car/windscreen', nozzle = nozzleBy(plant.layout, arm.base.p, planner.far), hung = new Map([[what, frameOf(out(FRONT, hungAt(what, 0)))]]);
     const plan = new Fits({ arm, planner, berth, ways: new Ways(plant, arm, planner, berth), hung, share: [{ i: CAR.pieces.indexOf('windscreen'), stop: 0 }], nozzle });
     for (let n = 0; !plan.isReady && n < 5000; n++) {

@@ -38,13 +38,13 @@ describe('what a robot can be set to', () => {
     expect(shown(SANDS)).toEqual(['on', 'stand']);
     expect(shown(SANDS, { on: 'holder-1' })).toEqual(['on', 'speed', 'stand']);
     // A spot takes as long as it takes.
-    expect([shown(WELDS), shown(WELDS, { on: 'carline-1' })]).toEqual([['on', 'stand'], ['on', 'stand']]);
+    expect([shown(WELDS), shown(WELDS, { on: 'station-1' })]).toEqual([['on', 'stand'], ['on', 'stand']]);
     expect(shown({ ...BARE, stands: false })).toEqual([]);
   });
 
   it('is a line for cars once it takes panels, which don’t go anywhere else', () => {
     expect(shown(HOLDS, { from: 'hangers-1' }, true)).toEqual(['from', 'on', 'stand']);
-    expect(shown(HOLDS, { from: 'hangers-1', at: 'mill-1', on: 'carline-1' }, true)).toEqual(['from', 'at', 'on', 'stand']);
+    expect(shown(HOLDS, { from: 'hangers-1', at: 'mill-1', on: 'station-1' }, true)).toEqual(['from', 'at', 'on', 'stand']);
   });
 
   it('is also a job it was given with another tool, so that it can be taken off it', () => {

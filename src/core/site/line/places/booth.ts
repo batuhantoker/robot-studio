@@ -1,4 +1,4 @@
-/** The glass house that cars are painted in: the line goes through its ends, and the light comes from its open roof. */
+/** The glass house that units are painted in: the line goes through its ends, and the light comes from its open roof. */
 import { upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
 import { type LineSet, roomIn } from './size';
@@ -18,7 +18,7 @@ export const booth: Kind<BoothSet> = {
   id: 'booth',
   group: 'building',
   label: 'Paint booth',
-  hint: 'A glass house around the place where cars are painted',
+  hint: 'A glass house around the place where robots paint',
   fields: {
     length: { type: 'number', label: 'Length', min: 5.6, max: 20, step: 0.1, start: 8.4, unit: 'm' },
     width: { type: 'number', label: 'Width', min: 5, max: 14, step: 0.1, start: 7.6, unit: 'm' },

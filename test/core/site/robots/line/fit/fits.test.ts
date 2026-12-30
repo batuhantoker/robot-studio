@@ -21,7 +21,7 @@ import { item, site } from '../../../../../support/site/made';
 const FOOT = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, own = (part: string) => whatOf(CAR, part), LEFT = ['door-front-left', 'door-rear-left', 'bonnet'];
 /** The plan of an arm for these panels, with the front of their conveyor there. */
 function fits(some: readonly string[] = LEFT, { arm = bigArm(FOOT, 0.6, undefined, CUPS), front = FRONT, ...more }: { arm?: Arm; front?: typeof FRONT } & Partial<Setting> = {}) {
-  const plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', front.x, front.y, front.yaw, { brings: 'left' }))), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm), ways = new Ways(plant, arm, planner, berth);
+  const plant = new Plant(site(item('station-1', 0, 0), item('hangers-1', front.x, front.y, front.yaw, { brings: 'left' }))), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm), ways = new Ways(plant, arm, planner, berth);
   const hung = new Map(some.map(own).map((what): [string, Transform] => [what, frameOf(out(front, hungAt(what, 0)))])), plan = new Fits({ arm, planner, berth, ways, hung, share: some.map((what) => ({ i: CAR.pieces.indexOf(what), stop: 0 })), ...more });
   let n = 0;
   for (; !plan.isReady && n < 5000; n++) {
@@ -44,10 +44,10 @@ describe('a plan for panels', () => {
 
   it('takes each one as it hangs, and has it right in its place on the car', () => {
     for (const { what, fixed, touch, has, off, there } of plan.all) {
-      const hangs = hung.get(what)!, [{ R, p }] = berth.cars, at = (q: readonly number[]) => carriedTo(arm, q, fixed);
+      const hangs = hung.get(what)!, [{ R, p }] = berth.units, at = (q: readonly number[]) => carriedTo(arm, q, fixed);
       expect(touch.out[0]).toEqual(has.out[0]);
       nearly(at(touch.out[0]), hangs);
-      nearly(at(there.out[0]), compose({ R, p }, { R: berth.cars[0].R, p: partOf(what).at }));
+      nearly(at(there.out[0]), compose({ R, p }, { R: berth.units[0].R, p: partOf(what).at }));
       // Up off its hooks first, and then away from the conveyor: a door leans, so that is down a little.
       const lifted = at(off.out[0]).p, away = applyTransform({ R: hangs.R, p: [0, 0, 0] }, partOf(what).hold.n);
       expect(at(has.out[1]).p[2] - hangs.p[2]).toBeCloseTo(0.03, 3);
@@ -76,7 +76,7 @@ describe('a panel that it can’t put on', () => {
   it.each<[string, string, Parameters<typeof fits>[1]]>([
     ['holds', 'wheel-front-left', {}], ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, { ...CUPS, gives: 1e-4 }) }],
     ['heavy', 'door-front-left', { arm: { ...bigArm(FOOT, 0.6, undefined, CUPS), lifts: 16 } }],
-    ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, JAWS) }], ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['car', 'door-rear-right', {}],
+    ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, JAWS) }], ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['unit', 'door-rear-right', {}],
   ])('is told by why: %s (%s)', (why, what, set) => {
     const { plan } = fits([what], set);
     expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what: own(what), why }]]);

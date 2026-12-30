@@ -5,7 +5,7 @@ import { productOf } from '../../products/all';
 import type { Product } from '../../products/product';
 import { BODY, skidOf } from '../../products/ride';
 
-/** From one place to the next where a car stops once at each, how high its rollers carry, how wide it is, and how fast a car gets to its pace (m, m/s²). */
+/** From one place to the next where a unit stops once at each, how high its rollers carry, how wide it is, and how fast a unit gets to its pace (m, m/s²). */
 export const LINE = { pitch: 6, high: 0.35, wide: 1, starts: 0.4 };
 /** So high over the floor the 0 of what rides on it is (m). */
 export const RIDES = LINE.high + BODY;
@@ -42,5 +42,5 @@ export const roomIn = ({ product }: Pick<LineSet, 'product'>): Room => roomOf(pr
 
 export const SPEED: NumberField = { type: 'number', label: 'Speed', min: 0.1, max: 0.8, step: 0.05, start: 0.6, unit: 'm/s' };
 
-export const portOf = (way: 'in' | 'out', x: number): Port => ({ id: way, way, at: upon(LINE.high, x), width: LINE.wide, cars: true });
+export const portOf = (way: 'in' | 'out', x: number): Port => ({ id: way, way, at: upon(LINE.high, x), width: LINE.wide, line: true });
 export const bed = (long: number, x = 0): Solid => ({ part: 'rollers', shape: 'box', at: upon(0, x), size: [long, LINE.wide, LINE.high] });

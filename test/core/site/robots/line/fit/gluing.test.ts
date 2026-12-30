@@ -9,13 +9,13 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 import { said } from '../../../../../support/site/stages/shops';
 
-const YAW = -Math.PI / 2, BY = Math.PI / 3, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'painted' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
+const YAW = -Math.PI / 2, BY = Math.PI / 3, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'painted' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
 const FOOT = { x: X + 1.4, y: 1.9, yaw: YAW }, GLUER = item('gluer-1', FOOT.x + 2.2 * Math.cos(BY), FOOT.y + 2.2 * Math.sin(BY), BY - Math.PI);
-const one = (brings: string, ...more: Item[]): Plant => staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings }), ...more], { at: FOOT, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+const one = (brings: string, ...more: Item[]): Plant => staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings }), ...more], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
 
 const robot = (plant: Plant) => plant.team.worker('main') as Fitter;
 const says = (plant: Plant) => plant.team.says('main')!.text;
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
 const car = (plant: Plant): Good | undefined => plant.goods.get(place(plant).rides.at(-1)?.good ?? '');
 const pane = (plant: Plant) => robot(plant).held?.good;
 function until(plant: Plant, is: () => boolean, most = 120): number {
@@ -69,7 +69,7 @@ describe('without a nozzle in reach', () => {
     until(plant, () => !!robot(plant).gets);
     const { some } = robot(plant).gets!;
     expect([robot(plant).gets, some > 0]).toEqual([{ all: 3, some, lacks: 'nozzle' }, true]);
-    expect(said(plant)).toBe(`Only ${some} of 3 pieces get onto a car on [Car line]. Glass needs a glue nozzle near the robot.`);
+    expect(said(plant)).toBe(`Only ${some} of 3 pieces get onto a car on [Station]. Glued pieces need a glue nozzle near the robot.`);
     until(plant, () => place(plant).n > 3);
     expect(place(plant).n).toBeGreaterThan(3);
   });

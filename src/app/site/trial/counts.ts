@@ -1,9 +1,10 @@
 /** What everything on a stage did in a run: added up from stretches as long as the stage's own counts reach back. */
 import { called } from '../../../core/site/edit/change';
+import type { Called } from '../../../core/site/products/words';
 import type { State } from '../../../core/site/run/behaviour';
 import { lastOn } from '../../../core/site/run/counts/covered';
 import { isPerson } from '../../../core/site/run/counts/leads';
-import { type Unit, unitAt, unitOf } from '../../../core/site/run/counts/units';
+import { unitAt, unitOf } from '../../../core/site/run/counts/units';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Work } from '../../../core/site/surface/work';
 import { flowsOf } from '../../../ui/site/run/flows';
@@ -12,12 +13,12 @@ import { flowsOf } from '../../../ui/site/run/flows';
 export const STRETCH = 10;
 const STATES: readonly State[] = ['works', 'waits', 'blocked', 'off'];
 
-/** A thing, a person or a robot: shares of its time, how many parts, cars or panels left it, and what it says at the end. */
+/** A thing, a person or a robot: shares of its time, how many left it, and what it says at the end. */
 export interface Did extends Record<State, number> {
   id: string;
   name: string;
   parts: number;
-  unit: Unit;
+  unit: Called;
   says: string;
   /** Where parts are worked on all over: what came of the last one that was done in that time. */
   last?: NonNullable<Work['last']>;
@@ -27,7 +28,7 @@ export interface Did extends Record<State, number> {
 
 export interface Counted {
   /** What goes out, and how many an hour. */
-  unit: Unit;
+  unit: Called;
   rate: number;
   came: number;
   went: number;

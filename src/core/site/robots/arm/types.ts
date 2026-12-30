@@ -23,7 +23,7 @@ export interface Grip {
   gives?: number;
   /** A magnet holds nothing else. */
   onlySteel?: boolean;
-  /** It has nut runners between its jaws, and is made for the wheels of cars. */
+  /** It has nut runners between its jaws, and is made for the wheels of units. */
   bolts?: boolean;
 }
 

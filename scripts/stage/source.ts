@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MARK, unpacked } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
+import { inNewNames } from '@/core/site/file/older';
 import { listed, misshapen, over, siteFrom } from '@/core/site/file/read';
 import { CAD, type SiteFile, fileOf } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
@@ -38,7 +39,7 @@ async function fileFor(asked: string, dir: string, library: Library, from: reado
   });
   let own: SiteFile;
   try {
-    own = JSON.parse(text);
+    own = inNewNames(JSON.parse(text)) as SiteFile;
   } catch (e) {
     throw new Wrong([`${name} can’t be read as JSON: ${(e as Error).message}.`]);
   }

@@ -10,7 +10,7 @@ export const SHORT: readonly string[] = [
   'tool',
   'truck dock',
   'stays',
-  'carline carsin carsout cartunnel booth hangers apart wait colour car brings time',
+  'station linestart lineend tunnel booth hangers apart wait colour first brings time',
   'parcels sorter exits ways',
   'gluer',
 ].flatMap((line) => line.split(' '));

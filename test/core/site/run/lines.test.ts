@@ -10,7 +10,7 @@ import { chain, item, joined, portsOf, site } from '../../../support/site/made';
 import { Watch } from '../../../support/site/watch';
 
 /** Those for cars have a line of their own, see car/places. */
-const THROUGH = GROUPS.flatMap((g) => g.kinds).filter((k) => ['in', 'out'].every((way) => portsOf(item(`${k.id}-1`)).some((p) => p.way === way && !p.cars)));
+const THROUGH = GROUPS.flatMap((g) => g.kinds).filter((k) => ['in', 'out'].every((way) => portsOf(item(`${k.id}-1`)).some((p) => p.way === way && !p.line)));
 const WHAT = Object.keys(GOODS) as GoodId[];
 
 /** Its smallest or its largest. */

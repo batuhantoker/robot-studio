@@ -1,4 +1,4 @@
-/** All that a robot does to each car that stops at its place: worked out once, bit by bit for the picture to go on meanwhile, and then done to one car after the other. */
+/** All that a robot does to each unit that stops at its place: worked out once, bit by bit for the picture to go on meanwhile, and then done to one unit after the other. */
 import { apart } from '../../arm/path';
 import type { Arm, Leg, Stop } from '../../arm/types';
 import type { Planner } from '../../work/planner';
@@ -18,7 +18,7 @@ export interface Setting {
   holding: Holding;
   /** For each stop, those of one seam together. */
   share: readonly (readonly (readonly number[])[])[];
-  /** Where it could wait for the next car. */
+  /** Where it could wait for the next unit. */
   waits(): readonly Stop[];
 }
 
@@ -35,7 +35,7 @@ interface Seam {
 export class Plan {
   /** For each stop, in the order they are done. */
   deeds: readonly (readonly Deed[])[] = [];
-  /** Where it waits: near to where its work begins and ends, and out of the way of cars. Null where there is no such place. */
+  /** Where it waits: near to where its work begins and ends, and out of the way of units. Null where there is no such place. */
   rest: Stop | null = null;
   isReady = false;
   private readonly work = this.goes();
@@ -64,7 +64,7 @@ export class Plan {
     return this.deeds.flat().length;
   }
 
-  /** A way from one place to another past the car at that stop: null where there is none, undefined while that isn't known. */
+  /** A way from one place to another past the unit at that stop: null where there is none, undefined while that isn't known. */
   way(from: Stop, to: Stop, stop: number, fits: (leg: Leg) => boolean = () => true): Leg | null | undefined {
     const { arm, planner, berth } = this.set;
     return planner.trip(from, to, { gap: arm.grip.max }, { swings: true, fits: (leg) => berth.passes(leg, stop) && fits(leg) });

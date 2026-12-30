@@ -32,7 +32,7 @@ interface Settable {
   lacks(key: string): boolean;
 }
 
-/** Whether a setting is of use to a robot: that hangs on its tool, and on whether it takes `panels`, which only go onto cars. A job that it was given stays in sight, so that it can be taken off it. */
+/** Whether a setting is of use to a robot: that hangs on its tool, and on whether it takes `panels`, which only go onto units. A job that it was given stays in sight, so that it can be taken off it. */
 export function suits(key: string, { does, stands }: Skill, { from, at, to, on, ...set }: Settings, panels = false): boolean {
   switch (key) {
     // Shown by a row of its own.
@@ -49,7 +49,7 @@ function settable({ site, robots }: Pick<Desk, 'site' | 'robots'>, { thing, robo
   if (thing) return { id: thing.item.id, kind: thing.kind, set: thing.it.set, lacks: () => false };
   const place = robot && site.plant.layout.site.robots?.find((r) => r.key === robot.key), skill = robot && robots.skill(robot.key);
   if (!place || !skill) return null;
-  const { set } = made(PLACE, { set: place.set ?? {} }), panels = !!site.plant.layout.items.get(String(set.from))?.kind.panels;
+  const { set } = made(PLACE, { set: place.set ?? {} }), panels = !!site.plant.layout.items.get(String(set.from))?.kind.brings;
   return { id: place.key, kind: PLACE, set, lacks: (key) => !suits(key, skill, set, panels) };
 }
 

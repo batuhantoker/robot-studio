@@ -23,16 +23,16 @@ export interface Followers {
 /** In the order they are offered: what is most used first, the end of the line last. */
 const STRIP: readonly (string | Choice)[] = [
   'belt', 'rollers', { kind: 'curve', label: 'Curve left', set: { side: 'left' } }, { kind: 'curve', label: 'Curve right', set: { side: 'right' } }, 'slope', 'merge', 'split', 'sorter',
-  'mill', 'lathe', 'press', 'sealer', 'inspection', 'outfeed', 'infeed', 'carline', 'cartunnel', 'carsout', 'carsin',
+  'mill', 'lathe', 'press', 'sealer', 'inspection', 'outfeed', 'infeed', 'station', 'tunnel', 'lineend', 'linestart',
 ];
 
 /** The end that is asked for, else the one a line goes on from first. */
 const endAt = (layout: Layout, id: string, port?: string): End | undefined => freeEnds(layout, id).find((e) => port === undefined || e.port === port);
 
-/** A machine stands beside the end of a conveyor, but not of a line for cars. Conveyors join it; past a machine that is emptied by hand they are only those one can set things down on. */
+/** A machine stands beside the end of a conveyor, but not of a line that something is built on. Conveyors join it; past a machine that is emptied by hand they are only those one can set things down on. */
 function fits(kind: Kind, to: End): boolean {
-  if (!kind.ports) return kind.group === 'machines' && !!kind.stands && !!to.port && !to.cars;
-  return kind.ports(made(kind, { set: {} })).some((p) => p.way !== to.way && p.cars === to.cars) && (!!to.port || !!kind.stands);
+  if (!kind.ports) return kind.group === 'machines' && !!kind.stands && !!to.port && !to.line;
+  return kind.ports(made(kind, { set: {} })).some((p) => p.way !== to.way && p.line === to.line) && (!!to.port || !!kind.stands);
 }
 
 const same = (a: Choice, b: Choice): boolean => a.kind === b.kind && JSON.stringify(a.set ?? {}) === JSON.stringify(b.set ?? {});

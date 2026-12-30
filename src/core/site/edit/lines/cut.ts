@@ -55,7 +55,7 @@ export function cutIn(layout: Layout, kind: Kind, at: Spot, wanted: Settings = {
   if (!on) return null;
   const { belt, way, along } = on, { site } = layout, { speed } = belt.it.set, set = { ...handedOn(kind, { at: way.in.at, like: { width: way.in.width, ...(typeof speed === 'number' && { speed }) } }), ...wanted };
   const own = throughOf(kind, set), two = site.items.length + 2 <= FULL;
-  if (!own || own.in.cars || Math.abs(own.in.at.z - way.in.at.z) > EXACT) return null;
+  if (!own || own.in.line || Math.abs(own.in.at.z - way.in.at.z) > EXACT) return null;
   const room = way.long - own.long, fits = shares(layout, belt, room, Math.round((along - into(own.in.at, flat()).x) / GRID) * GRID, two), side = fits || !two ? null : yields(layout, belt);
   if (!fits && !side) return null;
   const [before, after] = fits ?? [LEFT, LEFT], more = before + after - room, first = side?.before ? -more : 0;

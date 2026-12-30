@@ -5,22 +5,22 @@ import { moved } from '@/core/site/edit/change';
 import type { Hangers } from '@/core/site/line/hangers/conveyor';
 import type { PlaceMemory } from '@/core/site/line/places/place';
 import { pointsAt } from '@/core/site/robots/arm/aim';
-import { AtCar } from '@/core/site/robots/line/at-line';
+import { AtLine } from '@/core/site/robots/line/at-line';
 import type { Fits } from '@/core/site/robots/line/fit/fits';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
 import type { Plant } from '@/core/site/run/plant';
 import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 
-const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'welded' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
+const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
 const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, HANGERS = item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' });
-const one = (): Plant => staffed([...LINE, HANGERS], { at: FOOT, set: { on: 'carline-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
+const one = (): Plant => staffed([...LINE, HANGERS], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } });
 
 const robot = (plant: Plant) => plant.team.worker('main') as Fitter;
 const says = (plant: Plant) => plant.team.says('main')!.text;
 /** What it knows how to put on by now, in the order it has found out. */
 const known = (plant: Plant) => ((robot(plant) as unknown as { task: Fits | null }).task?.all ?? []).map(({ what }) => what);
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory, n = (plant: Plant) => (plant.memory('hangers-1') as Hangers).n;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory, n = (plant: Plant) => (plant.memory('hangers-1') as Hangers).n;
 function until(plant: Plant, is: () => boolean, most = 120): void {
   for (let t = 0; !is() && t < most * 60; t++) plant.advance(1 / 60);
   expect(is()).toBe(true);
@@ -38,9 +38,9 @@ function late(...has: string[]): Plant {
 
 /** It gets no further than the first panel with its thoughts, until it `goesOn`. */
 function slowly(plant: Plant, does: (goesOn: () => void) => void): void {
-  const { thinksOn } = AtCar.prototype;
+  const { thinksOn } = AtLine.prototype;
   let isSlow = true;
-  const thinks = vi.spyOn(AtCar.prototype, 'thinksOn').mockImplementation(function (this: AtCar) { if (!isSlow || !known(plant).length) thinksOn.call(this); });
+  const thinks = vi.spyOn(AtLine.prototype, 'thinksOn').mockImplementation(function (this: AtLine) { if (!isSlow || !known(plant).length) thinksOn.call(this); });
   try {
     does(() => { isSlow = false; });
   } finally {

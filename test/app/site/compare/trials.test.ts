@@ -19,7 +19,7 @@ const able = (arm: string): Able => ({ arm, title: arm, place: THERE, rate: 100,
 const settled = () => new Promise((r) => setTimeout(r));
 
 function begun(entry = 'cad:armor-ur10e', set: Settings = JOB) {
-  const { store, site } = deskOf([...feed(8), ...away(2, 0.6, 0.5), item('carline-1', 0, 9)]), answers: ((gives: unknown) => void)[] = [], stop = vi.fn();
+  const { store, site } = deskOf([...feed(8), ...away(2, 0.6, 0.5), item('station-1', 0, 9)]), answers: ((gives: unknown) => void)[] = [], stop = vi.fn();
   const ask = vi.fn((..._: unknown[]) => new Promise((done) => void answers.push(done)));
   store.set({ library: [...buildEntries(catalog, []), MINE, OTHER], scene: [{ key: 'main', entryId: entry, base: { x: 0, y: 0, yaw: 0 }, parked: null, set }] });
   const trials = new Trials(store, site, () => catalog, false, () => ({ ask, stop }) as never), changed = vi.fn();
@@ -31,7 +31,7 @@ beforeEach(() => (wear('armor-ur10e', 'vacuum_pad'), wear('armor-kuka-kr16', nul
 
 it('is offered for a job that parts are brought to or taken from, and not yet for one at a line of cars', () => {
   expect(begun().trials.can('main')).toBe(true);
-  expect(begun(undefined, { on: 'carline-1' }).trials.can('main')).toBe(false);
+  expect(begun(undefined, { on: 'station-1' }).trials.can('main')).toBe(false);
 });
 
 describe('a comparison of arms', () => {

@@ -35,7 +35,7 @@ export interface Hung {
   high: number;
 }
 
-/** What is on a car's side hangs as it is there. What lies flat on it hangs on its edge, and all of them with their outside out of the loop. */
+/** What is on a unit's side hangs as it is there. What lies flat on it hangs on its edge, and all of them with their outside out of the loop. */
 function hangs(what: string): Hung {
   const { at, size: [l, w, h], hold: { p, n } } = partOf(what), isFlat = n[2] > Math.SQRT1_2, roll = isFlat ? Math.PI / 2 : 0;
   const yaw = isFlat ? Math.PI / 2 : Math.abs(n[1]) > Math.abs(n[0]) ? (-Math.sign(n[1]) * Math.PI) / 2 : n[0] > 0 ? 0 : Math.PI;

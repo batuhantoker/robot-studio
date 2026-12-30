@@ -18,5 +18,5 @@ it('brings out as many cars an hour when it opens as later on, and says what set
   });
   const [first, second, later] = rates;
   expect(Math.max(Math.abs(first / later - 1), Math.abs(second / later - 1))).toBeLessThan(0.07);
-  expect(said).toEqual(Array(3).fill([{ thing: 'carline-3' }, ' sets the pace: ']));
+  expect(said).toEqual(Array(3).fill([{ thing: 'station-3' }, ' sets the pace: ']));
 });

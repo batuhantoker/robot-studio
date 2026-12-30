@@ -1,4 +1,4 @@
-/** Panel gripper: six vacuum cups on a light frame of square tubes, each on a spring, so that they follow the curve of a car's door or roof. */
+/** Panel gripper: six vacuum cups on a light frame of square tubes, each on a spring, so that they follow the curve of a unit's door or roof. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { copiesAt, screwsAt } from '../../../common/fasteners';

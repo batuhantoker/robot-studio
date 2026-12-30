@@ -1,23 +1,23 @@
-/** A robot that goes along the seams or strokes of a car, one after the other, and waits for the next car where it is out of the way. */
+/** A robot that goes along the seams or strokes of a unit, one after the other, and waits for the next unit where it is out of the way. */
 import type { Good } from '../../../goods';
 import { nameOf, say } from '../../../people/jobs/words';
 import type { Say } from '../../../run/behaviour';
 import type { Leg, Stop } from '../../arm/types';
 import { lost, noWay } from '../../work/why';
-import { AtCar, LOOKS, STUCK } from '../at-line';
+import { AtLine, LOOKS, STUCK } from '../at-line';
 import type { Berth } from '../berth';
 import { shareOf } from '../shares';
 import { type Deed, before } from './chain';
 import type { Holding } from './holding';
 import { Plan } from './plan';
 
-export abstract class Seamer extends AtCar<Plan> {
+export abstract class Seamer extends AtLine<Plan> {
   /** What it says while it is at it. */
   protected abstract readonly doing: string;
 
   protected abstract holding(berth: Berth, isGood: (q: readonly number[], stop: number) => boolean): Holding;
   /** It is where that begins, and does it. */
-  protected abstract works(deed: Deed, car: Good, stop: number, then: () => void): void;
+  protected abstract works(deed: Deed, unit: Good, stop: number, then: () => void): void;
 
   protected get isOut(): boolean {
     return this.here === this.rest && !this.leg;
@@ -29,7 +29,7 @@ export abstract class Seamer extends AtCar<Plan> {
 
   protected thinks(): void {
     const { plant: { layout }, here, set: { on }, craft } = this, plan = this.plans();
-    if (!plan) return this.idles(say('blocked', on ? 'Has no car line to work at' : 'Its tool can’t hold things'));
+    if (!plan) return this.idles(say('blocked', on ? 'Has no line to work at' : 'Its tool can’t hold things'));
     if (!plan.isReady) return;
     if (!plan.rest) return this.idles(plan.share ? lost(`Can’t reach ${nameOf(layout, on)}`) : say('waits', 'Others do all of it'));
     this.rest = plan.rest;
@@ -37,7 +37,7 @@ export abstract class Seamer extends AtCar<Plan> {
     if (stands && this.n !== stands.n) this.misses.clear();
     this.n = stands?.n ?? this.n;
     if (!stands || this.through === stands.n) return this.idles(this.waiting);
-    const { car, stop } = stands, deed = plan.deeds[stop].find(({ i }) => !this.misses.has(i) && craft.wants(car, i));
+    const { unit, stop } = stands, deed = plan.deeds[stop].find(({ i }) => !this.misses.has(i) && craft.wants(unit, i));
     if (!deed) {
       this.finishes(stands, !plan.deeds.slice(stop + 1).some((d) => d.length), plan.deeds.flat());
       return this.idles(this.waiting);
@@ -53,13 +53,13 @@ export abstract class Seamer extends AtCar<Plan> {
       return void (this.says = noWay(`Finds no way to ${nameOf(layout, on)}`));
     }
     this.says = say('works', this.doing);
-    const isThere = to === deed.from, then = () => (isThere ? this.works(deed, car, stop, () => this.did(deed, car)) : this.thinks());
+    const isThere = to === deed.from, then = () => (isThere ? this.works(deed, unit, stop, () => this.did(deed, unit)) : this.thinks());
     this.starting(leg, to, then, { next: isThere ? deed.along : undefined, gives: () => this.misses.add(deed.i) });
   }
 
-  protected did(deed: Deed, car: Good): void {
-    this.craft.did(car, deed.i);
-    this.worked = car.id;
+  protected did(deed: Deed, unit: Good): void {
+    this.craft.did(unit, deed.i);
+    this.worked = unit.id;
     this.here = deed.to;
     this.rests();
   }

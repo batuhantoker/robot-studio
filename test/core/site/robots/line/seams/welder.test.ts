@@ -1,4 +1,4 @@
-/** Robots with spot guns at a car line: they weld each body all over, spot by spot, and let it go on once they are out of its way. */
+/** Robots with spot guns at a line for cars: they weld each body all over, spot by spot, and let it go on once they are out of its way. */
 import { describe, expect, it } from 'vitest';
 import { applyTransform } from '@/core/math/linear/transform';
 import { norm, sub } from '@/core/math/linear/vec';
@@ -16,12 +16,12 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { bigArm } from '../../../../../support/site/car/big';
 import { chain, item } from '../../../../../support/site/made';
 
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
-const beside = (side: number, x = X) => ({ x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'roof' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
+const beside = (side: number, x = X) => ({ x, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'station-1' };
 const line = (...sides: number[]): Plant => staffed(LINE, ...sides.map((side) => ({ at: beside(side), set: on, arm: { big: true, up: 0.6 } })));
 
 const robot = (plant: Plant, key = 'main') => plant.team.worker(key) as Welder;
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
 /** The car at the place, or the last that was there. */
 const car = (plant: Plant): Good | undefined => plant.goods.get(place(plant).rides.at(-1)?.good ?? '');
 const spots = (plant: Plant) => car(plant)?.begun?.spots ?? [];
@@ -95,7 +95,7 @@ describe('a robot with a spot gun', () => {
     until(plant, () => !!robot(plant).gets);
     expect(robot(plant).gets!.some).toBe(0);
     runs(plant, 3);
-    expect(plant.team.says('main')).toMatchObject({ state: 'blocked', text: 'Can’t reach Car line' });
+    expect(plant.team.says('main')).toMatchObject({ state: 'blocked', text: 'Can’t reach Station' });
     // Nobody waits for one that has nothing to do there.
     expect(robot(plant).mate.gets).toBe(false);
   });

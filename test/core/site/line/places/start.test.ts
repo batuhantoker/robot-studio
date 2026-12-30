@@ -9,7 +9,7 @@ import { chain, site } from '../../../../support/site/made';
 
 describe('cars at the start', () => {
   it('have another colour at every place', () => {
-    const cars = { car: 'painted' }, line = chain({ x: 0, y: 0, yaw: 0 }, ['carline-1', cars], ['cartunnel-2', { ...cars, type: 'oven' }], ['carline-3', cars], ['carline-4', cars], ['cartunnel-5', cars], ['carline-6', cars]);
+    const cars = { first: 'painted' }, line = chain({ x: 0, y: 0, yaw: 0 }, ['station-1', cars], ['tunnel-2', { ...cars, type: 'oven' }], ['station-3', cars], ['station-4', cars], ['tunnel-5', cars], ['station-6', cars]);
     const plant = new Plant(site(...line)), seen = [...plant.goods.values()].map((g) => colourOf(g.done));
     expect(new Set(seen)).toEqual(new Set(Object.keys(COLOURS)));
   });

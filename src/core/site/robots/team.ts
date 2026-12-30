@@ -9,7 +9,7 @@ import type { Arm } from './arm/types';
 import type { Brush } from './cover/brush';
 import { type JobSet, PLACE, hasJob } from './fields';
 import { type Gets, getsOf } from './gets';
-import type { AtCar } from './line/at-line';
+import type { AtLine } from './line/at-line';
 import type { Feet } from './line/task';
 import { type AtWork, type Hand, doesAt, employed, isStill, standIn, wornBy } from './roles';
 import { type Brought, StandIn } from './work/stand-in';
@@ -59,7 +59,7 @@ export class Team {
     });
   }
 
-  /** How much of a part or a car in there gets done by those who work on it. */
+  /** How much of a part or a unit in there gets done by those who work on it. */
   gets(item: string): Gets[] {
     return getsOf((this.plant.layout.site.robots ?? []).filter((r) => r.set?.on === item).map((r) => this.workers.get(r.key)));
   }
@@ -106,7 +106,7 @@ export class Team {
     }));
   }
 
-  /** Where those stand that do the same as this one to the cars that stop there, and what they take things from, whether they have come yet or not. */
+  /** Where those stand that do the same as this one to the units that stop there, and what they take things from, whether they have come yet or not. */
   private feet = (key: string): Feet => () => {
     const { layout, layout: { site: { robots = [] } } } = this.plant, on = robots.find((r) => r.key === key)?.set?.on;
     const does = (one: string) => { const there = this.workers.get(one); return doesAt(layout, on, there ? wornBy(there.arm) : this.wears(one)); }, some = robots.filter((r) => r.set?.on === on && !this.unfit.has(r.key) && does(r.key) === does(key));
@@ -167,7 +167,7 @@ export class Team {
   /** One after the other, or all of them would begin as late as the last one: first those that can't begin yet, then those that have nothing to do. */
   private thinks(): void {
     for (let n = 0; n < FIRST; n++) {
-      const all = [...this.workers.values()].filter((w): w is AtCar => 'isThinking' in w && w.isThinking), one = all.find((w) => !w.canBegin) ?? (n < LATER ? all.find((w) => w.says.state !== 'works') ?? all[0] : undefined);
+      const all = [...this.workers.values()].filter((w): w is AtLine => 'isThinking' in w && w.isThinking), one = all.find((w) => !w.canBegin) ?? (n < LATER ? all.find((w) => w.says.state !== 'works') ?? all[0] : undefined);
       if (!one) return;
       one.thinksOn();
     }

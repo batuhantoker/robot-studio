@@ -12,12 +12,12 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 
 const LEFT = ['door-front-left', 'door-rear-left', 'bonnet'], YAW = -Math.PI / 2;
-const lineOf = (what: string): Item[] => chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what }], ['carline-1', {}], ['carsout-1', {}]), X = lineOf('welded').find((i) => i.id === 'carline-1')!.at.x;
-const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, HANGERS = item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' }), JOB = { on: 'carline-1', from: 'hangers-1' }, CUPS = { big: 'cups', up: 0.6 } as const;
+const lineOf = (what: string): Item[] => chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what }], ['station-1', {}], ['lineend-1', {}]), X = lineOf('welded').find((i) => i.id === 'station-1')!.at.x;
+const FOOT = { x: X + 1.8, y: 2.2, yaw: YAW }, HANGERS = item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings: 'left' }), JOB = { on: 'station-1', from: 'hangers-1' }, CUPS = { big: 'cups', up: 0.6 } as const;
 const one = ({ what = 'welded', hangers = HANGERS, set = JOB as Settings } = {}): Plant => staffed([...lineOf(what), hangers], { at: FOOT, set, arm: CUPS });
 
 const robot = (plant: Plant, key = 'main') => plant.team.worker(key) as Fitter;
-const place = (plant: Plant) => plant.memory('carline-1') as PlaceMemory;
+const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;
 const car = (plant: Plant): Good | undefined => plant.goods.get(place(plant).rides.at(-1)?.good ?? '');
 const says = (plant: Plant, key = 'main') => plant.team.says(key)!.text;
 const has = (plant: Plant) => LEFT.filter((what) => car(plant)?.done.includes(what));
@@ -169,15 +169,15 @@ describe('a stage that is changed while it works', () => {
     plant.refit(moved(plant.layout.site, { 'hangers-1': { ...HANGERS.at, y: HANGERS.at.y + 4 } }));
     until(plant, () => place(plant).n > n + 1);
     expect(place(plant).n).toBeGreaterThan(n + 1);
-    expect([robot(plant).gets, says(plant), plant.team.says('main')!.state]).toEqual([{ all: 3, some: 0 }, 'Can’t get panels to Car line', 'blocked']);
+    expect([robot(plant).gets, says(plant), plant.team.says('main')!.state]).toEqual([{ all: 3, some: 0 }, 'Can’t get panels to Station', 'blocked']);
   });
 
   it('tells what it lacks, and doesn’t keep cars waiting for that', () => {
     const plant = one(), set = (more: Settings) => { plant.refit(adjusted(plant.layout, 'main', more)); runs(plant, 2); return says(plant); };
     expect(set({ from: '' })).toBe('Needs a panel conveyor to take from');
     expect(robot(plant).mate.gets).toBe(false);
-    expect(set({ from: 'hangers-1', on: '' })).toBe('Has no car line to put the panels on');
-    expect(set({ on: 'carline-1' })).not.toMatch(/^(Has|Needs)/);
+    expect(set({ from: 'hangers-1', on: '' })).toBe('Has no line to put the panels on');
+    expect(set({ on: 'station-1' })).not.toMatch(/^(Has|Needs)/);
   });
 
   it('leaves a conveyor to the first robot that takes from it', () => {

@@ -2,8 +2,9 @@
 import type { Did } from '@/app/site/trial/counts';
 import type { Result } from '@/app/site/trial/run';
 import { listed } from '@/core/site/file/read';
+import type { Called } from '@/core/site/products/words';
 import { clock, duration, hourly } from '@/core/site/run/counts/duration';
-import { type Unit, counted } from '@/core/site/run/counts/units';
+import { counted } from '@/core/site/run/counts/units';
 import { DONE } from '@/core/site/surface/finishes';
 
 /** Columns as wide as their widest cell. `sides` has a letter for each: `l` where its text begins at the left, `r` for numbers. */
@@ -33,9 +34,9 @@ export const troubles = ({ touches, problems, verdict }: Result): string[] => [
 ];
 
 /** Each with the shares of its time, and with what it counts where that isn't what goes out. */
-function shares(all: readonly Did[], unit: Unit): string {
-  const off = all.some((d) => d.off > 0.005), row = (d: Did) => [d.name, d.parts && d.unit !== unit ? counted(d.parts, d.unit) : String(d.parts), percent(d.works), percent(d.waits), percent(d.blocked), ...(off ? [percent(d.off)] : [])];
-  return table([['', `${unit}s`, 'working', 'waiting', 'held up', ...(off ? ['off'] : [])], ...all.map(row)], off ? 'lrrrrr' : 'lrrrr');
+function shares(all: readonly Did[], unit: Called): string {
+  const off = all.some((d) => d.off > 0.005), row = (d: Did) => [d.name, d.parts && d.unit.many !== unit.many ? counted(d.parts, d.unit) : String(d.parts), percent(d.works), percent(d.waits), percent(d.blocked), ...(off ? [percent(d.off)] : [])];
+  return table([['', unit.many, 'working', 'waiting', 'held up', ...(off ? ['off'] : [])], ...all.map(row)], off ? 'lrrrrr' : 'lrrrr');
 }
 
 /** What came of the last part that was worked on at each place for that. */
@@ -48,7 +49,7 @@ export function told(r: Result): string {
   const parts = [`${r.came} came in`, `${r.went} went out`, ...(turned ? [`${turned} turned down`] : []), `${r.onTheWay} on the way`].join(', ');
   return [
     `${r.name}, ${r.minutes} min`, '',
-    `${hourly(r.rate)} ${r.unit}s an hour`,
+    `${hourly(r.rate)} ${r.unit.many} an hour`,
     `${parts}${r.takes === null ? '' : `; one takes ${duration(r.takes)}`}`,
     r.verdict, '',
     ...(all.length ? [shares(all, r.unit), ''] : []),

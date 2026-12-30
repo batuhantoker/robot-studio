@@ -14,14 +14,14 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { PAINT } from '../../../../../support/site/holder';
 import { chain } from '../../../../../support/site/made';
 
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), PRIMED = chain({ x: -12, y: 0, yaw: 0 }, ['carsin-1', { what: 'primed' }], ['carline-1', { stops: '2', apart: 2 }], ['carsout-1', {}]);
-const beside = (items: typeof LINE, side: number, back = 0) => ({ x: items.find((i) => i.id === 'carline-1')!.at.x - back, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'roof' }], ['station-1', {}], ['lineend-1', {}]), PRIMED = chain({ x: -12, y: 0, yaw: 0 }, ['linestart-1', { what: 'primed' }], ['station-1', { stops: '2', apart: 2 }], ['lineend-1', {}]);
+const beside = (items: typeof LINE, side: number, back = 0) => ({ x: items.find((i) => i.id === 'station-1')!.at.x - back, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'station-1' };
 const welders = (...sides: number[]): Plant => staffed(LINE, ...sides.map((side) => ({ at: beside(LINE, side), set: on, arm: { big: true, up: 0.6 } })));
 const painter = (): Plant => staffed(PRIMED, { at: beside(PRIMED, 1, 0.2), set: on, arm: { big: true, covers: PAINT, up: 0.8 } });
 
 const robot = <T = Welder>(plant: Plant, key = 'main') => plant.team.worker(key) as T;
 const says = (plant: Plant) => plant.team.says('main')!.text;
-const car = (plant: Plant) => plant.goods.get((plant.memory('carline-1') as PlaceMemory).rides.at(-1)?.good ?? '');
+const car = (plant: Plant) => plant.goods.get((plant.memory('station-1') as PlaceMemory).rides.at(-1)?.good ?? '');
 const spots = (plant: Plant) => car(plant)?.begun?.spots?.length ?? 0;
 const sprayed = (plant: Plant) => (car(plant)?.begun?.strokes ?? []).reduce((sum, s) => sum + s, 0);
 

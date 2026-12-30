@@ -35,7 +35,7 @@ describe('a way that is searched for', () => {
 });
 
 describe('the ways of an arm beside a line', () => {
-  const at = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, arm = bigArm(at, 0.6, undefined, CUPS), LINE = { x: 0, y: 0, yaw: 0 }, plant = new Plant(site(item('carline-1', 0, 0)));
+  const at = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, arm = bigArm(at, 0.6, undefined, CUPS), LINE = { x: 0, y: 0, yaw: 0 }, plant = new Plant(site(item('station-1', 0, 0)));
   const made = (free = arm) => { const berth = new Berth(free, LINE, [0], CAR), planner = new Planner(plant, free); return { berth, planner, ways: new Ways(plant, free, planner, berth) }; };
   const HOOD: Held = { good: newGood('car/bonnet'), hold: { at: [0, 0, 0], turn: 0, lean: 0, gap: 0, open: 0.12 }, fixed: { R: [0, 0, 1, 0, 1, 0, -1, 0, 0], p: [0.4, 0, 0] } };
   /** Turned to the side, away from the line, and over the car's nose from one side to the other. */

@@ -1,9 +1,9 @@
-/** Who of those that do the same to a car does which of it: each whatever is nearest to where they stand, at the stop where it is nearest. */
+/** Who of those that do the same to a unit does which of it: each whatever is nearest to where they stand, at the stop where it is nearest. */
 import type { Vec3 } from '../../../math/linear/vec';
 import { into } from '../../frames';
 import type { Spot } from '../../types';
 
-/** For each stop what falls to the `me`th of those who stand at `feet`. `line` is where the place is that cars stop at, and `points` are where on the car each thing is done, in its own frame. */
+/** For each stop what falls to the `me`th of those who stand at `feet`. `line` is where the place is that units stop at, and `points` are where on the unit each thing is done, in its own frame. */
 export function shareOf(points: readonly Vec3[], line: Spot, stops: readonly number[], feet: readonly Spot[], me: number): number[][] {
   const own = feet.map((f) => into(line, f)), mine: number[][] = stops.map(() => []);
   points.forEach(([x, y], i) => {

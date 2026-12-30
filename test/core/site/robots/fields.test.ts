@@ -24,6 +24,6 @@ it('takes things from where it can hold them upright, and loads the machines tha
 
 it('works on what shows it a surface and where cars stop, which it can’t take from, load or put things on', () => {
   const { from, at, to, on } = PLACE.fields;
-  expect(taken(on.takes)).toEqual(['carline', 'holder']);
+  expect(taken(on.takes)).toEqual(['holder', 'station']);
   expect([from, at, to].flatMap((field) => taken(field.takes))).not.toContain('holder');
 });

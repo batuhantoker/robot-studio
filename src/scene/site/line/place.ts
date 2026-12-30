@@ -1,4 +1,4 @@
-/** Draws one place of the line for cars: its rollers, and between them the pins that hold a skid where it stops. */
+/** Draws one place of a line where something is built: its rollers, and between them the pins that hold a skid where it stops. */
 import * as THREE from 'three';
 import { type PlaceMemory, type PlaceSet, longOf, stopsOf } from '../../../core/site/line/places/place';
 import { LINE } from '../../../core/site/line/places/size';
@@ -7,7 +7,7 @@ import { PAINT } from '../paints';
 import { block, drum, merged, moving } from '../shapes';
 import { bed } from './bed';
 
-/** So far from the middle of a car its pins are, and so far they go up (m). */
+/** So far from the middle of a unit its pins are, and so far they go up (m). */
 const PINS = 0.95, UP = 0.07;
 
 export const drawPlace: Draw<PlaceSet, PlaceMemory> = ({ set }) => {

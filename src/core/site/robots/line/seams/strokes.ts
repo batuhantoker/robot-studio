@@ -1,4 +1,4 @@
-/** How a spray gun is led over a car: square to the sheets all along a stroke or leant a little, and as far off them as its spray is wide there. */
+/** How a spray gun is led over a unit: square to the sheets all along a stroke or leant a little, and as far off them as its spray is wide there. */
 import { chainFrames } from '../../../../chain/kinematics/frames';
 import { matVec } from '../../../../math/linear/mat3';
 import { applyTransform, compose, invert } from '../../../../math/linear/transform';
@@ -26,7 +26,7 @@ export class Strokes implements Holding {
   private readonly known = new Map<string, Place[]>();
   private readonly shoulder: Vec3;
 
-  /** `isGood` says whether the arm can stand like that with a car at that stop. */
+  /** `isGood` says whether the arm can stand like that with a unit at that stop. */
   constructor(private readonly arm: Arm, private readonly berth: Berth, private readonly finish: Finish, private readonly isGood: (q: readonly number[], stop: number) => boolean) {
     this.pace = finish.pace;
     this.shoulder = chainFrames(arm.chain, arm.ready).origins[1];
@@ -89,7 +89,7 @@ export class Strokes implements Holding {
 
   /** In the arm's own frame, with the way the gun leans back. */
   private line(i: number, stop: number, turn: number): Place[] {
-    const key = `${i} ${stop} ${turn}`, to = compose(invert(this.arm.base), this.berth.cars[stop]), line = this.known.get(key) ?? this.berth.product.strokes()[i].way.map(({ p, n }) => this.leant(applyTransform(to, p), matVec(to.R, n), LEANS[turn]));
+    const key = `${i} ${stop} ${turn}`, to = compose(invert(this.arm.base), this.berth.units[stop]), line = this.known.get(key) ?? this.berth.product.strokes()[i].way.map(({ p, n }) => this.leant(applyTransform(to, p), matVec(to.R, n), LEANS[turn]));
     this.known.set(key, line);
     return line;
   }

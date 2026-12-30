@@ -1,21 +1,24 @@
-/** Draws where cars come from and where they go: a closed box with a door to the line, a lamp or a counter over it. */
+/** Draws where units come from and where they go: a closed box with a door to the line, a lamp or a counter over it. */
 import * as THREE from 'three';
 import { COUNTER } from '../../../core/site/belts/feeds';
-import type { Cars } from '../../../core/site/line/places/cars';
+import type { Rides } from '../../../core/site/line/places/rides';
 import { type LineSet, lengthOf } from '../../../core/site/line/places/size';
+import { productOf } from '../../../core/site/products/all';
+import { capital } from '../../../core/site/products/words';
 import { counter } from '../belts/parts/counter';
 import type { Draw } from '../drawing';
 import { merged, moving } from '../shapes';
 import { bed } from './bed';
 import { boxOf, shell } from './shell';
 
-type Memory = Cars & { up: number; count: number };
+type Memory = Rides & { up: number; count: number };
 
-const drawEnd = (words: string, end: 1 | -1): Draw<LineSet, Memory> => ({ set }) => {
-  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, lengthOf(set)), box = boxOf(set), lift = shell(group, seeThrough, box, { words, color: '#2f62a6', ends: [end], panes: false }).get(end)!;
+const drawEnd = (goes: string, end: 1 | -1): Draw<LineSet, Memory> => ({ set }) => {
+  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, lengthOf(set)), box = boxOf(set), words = `${capital(productOf(set.product).many)} ${goes}`;
+  const lift = shell(group, seeThrough, box, { words, color: '#2f62a6', ends: [end], panes: false }).get(end)!;
   const count = end < 0 ? moving(new THREE.Group()) : null, number = count && counter();
   if (count && number) {
-    // Seen from the line, where the finished cars come from.
+    // Seen from the line, where the finished units come from.
     count.add(number.group);
     count.scale.setScalar(2.2);
     count.rotation.z = Math.PI / 2;
@@ -32,5 +35,5 @@ const drawEnd = (words: string, end: 1 | -1): Draw<LineSet, Memory> => ({ set })
   };
 };
 
-export const drawCarsIn = drawEnd('Cars in', 1);
-export const drawCarsOut = drawEnd('Cars out', -1);
+export const drawLineStart = drawEnd('in', 1);
+export const drawLineEnd = drawEnd('out', -1);

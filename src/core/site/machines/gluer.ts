@@ -1,4 +1,4 @@
-/** A nozzle on a post that glue comes out of, pumped from a barrel behind it: a robot leads a pane of glass past it before it puts that on a car. */
+/** A nozzle on a post that glue comes out of, pumped from a barrel behind it: a robot leads a pane of glass past it before it puts that on a unit. */
 import { flat } from '../frames';
 import type { Kind, Solid } from '../kind';
 
