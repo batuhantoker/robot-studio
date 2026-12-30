@@ -27,7 +27,6 @@ export function depth(a: Solid, b: Solid): number {
 }
 
 interface Bulk {
-  p: Placed;
   solids: readonly Solid[];
   box: Box;
 }
@@ -38,21 +37,24 @@ const known = new WeakMap<Placed, Bulk>();
 function bulkOf(p: Placed): Bulk {
   const there = known.get(p);
   if (there) return there;
-  const solids = p.solids.filter((s) => !s.mark), bulk = { p, solids, box: around(solids.map((s) => boxOf(s))) };
+  const solids = p.solids.filter((s) => !s.mark), bulk = { solids, box: around(solids.map((s) => boxOf(s))) };
   known.set(p, bulk);
   return bulk;
 }
 
+const bulks = ({ items }: Layout): (Bulk & { p: Placed })[] => [...items.values()].filter((p) => !onFoot(p)).map((p) => ({ p, ...bulkOf(p) })).filter((b) => b.solids.length);
+
 const apart = ([a0, a1, b0, b1]: Box, [c0, c1, d0, d1]: Box): boolean => a1 - DEEP <= c0 || c1 - DEEP <= a0 || b1 - DEEP <= d0 || d1 - DEEP <= b0;
+const isIn = (a: Bulk, b: Bulk): boolean => !apart(a.box, b.box) && a.solids.some((s) => b.solids.some((t) => depth(s, t) > DEEP));
 
 const isJoined = ({ next, from }: Layout, { item, ports }: Placed, other: string): boolean =>
   ports.some((p) => next.get(end(item.id, p.id))?.item === other || from.get(end(item.id, p.id))?.item === other);
 
 /** Every two that do. People walk round things, joined ends reach into each other, and a wall is open where something goes through it. The one that was moved `last` is named first. */
 export function overlaps(layout: Layout, robots: Robots, last: readonly string[]): Problem[] {
-  const all = [...layout.items.values()].filter((p) => !onFoot(p)).map(bulkOf).filter((b) => b.solids.length), found: Problem[] = [];
+  const all = bulks(layout), found: Problem[] = [];
   all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
-    if (apart(a.box, b.box) || isJoined(layout, a.p, b.p.item.id) || !a.solids.some((s) => b.solids.some((t) => depth(s, t) > DEEP))) return;
+    if (!isIn(a, b) || isJoined(layout, a.p, b.p.item.id)) return;
     const [one, other] = [a.p, b.p].sort((p, q) => Number(isHall(p.kind)) - Number(isHall(q.kind)) || Number(last.includes(q.item.id)) - Number(last.includes(p.item.id)));
     const [id, by] = [one.item.id, other.item.id], hall = isHall(other.kind);
     found.push({
@@ -61,4 +63,10 @@ export function overlaps(layout: Layout, robots: Robots, last: readonly string[]
     });
   }));
   return found;
+}
+
+/** Robots that stand in a thing or in each other, in pairs. It isn't told as a problem, as what they really touch shows on the stage. */
+export function clashes(layout: Layout, robots: Robots): string[] {
+  const things = bulks(layout).map((b) => ({ ...b, id: b.p.item.id })), all = [...robots].filter(([, r]) => r.solids.length).map(([id, { solids }]) => ({ id, solids, box: around(solids.map((s) => boxOf(s))) }));
+  return all.flatMap((r, i) => [...things, ...all.slice(i + 1)].filter((o) => isIn(r, o)).map((o) => pair('in', r.id, o.id)));
 }

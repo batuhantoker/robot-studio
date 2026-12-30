@@ -20,6 +20,8 @@ export interface Problem {
   shows?: readonly string[];
   /** A robot, by its key, that may do its job from another place. */
   seeks?: string;
+  /** A place of a line, by its id, where the robots may get to more from other places. */
+  eases?: string;
 }
 
 /** The things a problem is about, in the order it names them. */

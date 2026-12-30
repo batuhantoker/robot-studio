@@ -3,8 +3,10 @@ import { rodrigues } from '../../../core/math/linear/mat3';
 import type { Transform } from '../../../core/math/linear/transform';
 import { lengthOf } from '../../../core/site/robots/arm/ready';
 import { canMeet } from '../../../core/site/robots/moves/neighbour';
+import type { Seeker } from '../../../core/site/robots/spot/look';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Spot } from '../../../core/site/types';
+import { boltedAt } from '../../../scene/viewport/stand';
 import type { RobotSession } from '../../robots/session';
 import { raise } from '../../robots/stand';
 import { bodyOf } from '../robots';
@@ -23,6 +25,12 @@ export interface Member {
 export function stood(session: RobotSession, { x, y, yaw }: Spot, stand: number): Transform {
   raise(session, stand);
   return { R: rodrigues([0, 0, 1], yaw), p: [x, y, -session.assembly.floorZ] };
+}
+
+/** What is known of one that can be put at one place after another; a text where it can't do anything. */
+export function seekerOf(session: RobotSession, at: Spot): Seeker | string {
+  const base = stood(session, at, 0), hand = handOf(session, base);
+  return typeof hand === 'string' ? hand : { arm: hand.arm, foot: boltedAt(session.assembly), up: base.p[2], bolted: session.base === 'fixed' };
 }
 
 /** Those that stand too far off to meet this one, whatever it does. */

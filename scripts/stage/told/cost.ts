@@ -1,7 +1,7 @@
 /** Parts lists for reading in a terminal. */
 import type { Part } from '@/core/cost/types';
 import { pricedOn, sum } from '@/core/cost/words';
-import { table, wrapped } from './told';
+import { table, wrapped } from './counts';
 
 /** Each part with its price, and beside it what it is for. */
 export function partsTold(parts: readonly Part[]): string {

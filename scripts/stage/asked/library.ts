@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type Catalog, asksWith, loadCatalog } from '@/app/library/catalog';
-import { Wrong } from './wrong';
+import { Wrong } from '../wrong';
 
 export interface Place {
   root: string;

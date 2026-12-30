@@ -1,10 +1,12 @@
 /** What can be asked about arms on a stage, and how each is worked out. It takes seconds, so it is done beside the page. */
 import type { EffectorKind } from '../../../../core/robot/schema/types';
 import { layout } from '../../../../core/site/layout';
+import type { Found } from '../../../../core/site/robots/spot/line/station';
 import type { Place } from '../../../../core/site/robots/spot/look';
 import type { Need } from '../../../../core/site/robots/spot/needs';
 import { coversBy } from '../../../../core/site/surface/tools';
 import type { Site } from '../../../../core/site/types';
+import { betterOn } from '../../trial/line';
 import type { Shelf } from '../../trial/open';
 import { jobOn, spotFor } from '../../trial/spot';
 import { ruledOut } from '../ahead';
@@ -19,6 +21,8 @@ export interface Asks {
   arm: { of: Attempt; gives: Tried };
   /** Where a robot of the stage does its job best, or why it can't do it. */
   place: { of: { site: Site; key: string }; gives: Place | string };
+  /** Where all who work at a place of a line get the most done, or null where nobody can do anything. */
+  line: { of: { site: Site; on: string }; gives: Found | null };
 }
 
 export type Answers = { [K in keyof Asks]: (of: Asks[K]['of'], shelf: Shelf) => Promise<Asks[K]['gives']> };
@@ -31,4 +35,5 @@ export const answers: Answers = {
   },
   arm: tried,
   place: ({ site, key }, shelf) => spotFor(site, key, shelf),
+  line: ({ site, on }, shelf) => betterOn(site, on, shelf),
 };

@@ -7,8 +7,8 @@ import type { Catalog, CatalogRobot } from '@/app/library/catalog';
 import { packed } from '@/app/site/link/text';
 import type { SiteFile } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
-import { stageFor } from '../../../scripts/stage/source';
-import type { Wrong } from '../../../scripts/stage/wrong';
+import { stageFor } from '../../../../scripts/stage/asked/source';
+import type { Wrong } from '../../../../scripts/stage/wrong';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'stage-'));
 afterAll(() => rmSync(dir, { recursive: true }));

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs stages without a browser, by the app's own code. What it takes is in args.ts, and: npm run stage -- --help
+// Runs stages without a browser, by the app's own code. What it takes is in asked/args.ts, and: npm run stage -- --help
 import { fileURLToPath } from 'node:url';
 import { loadEnv, runnerImport } from 'vite';
 

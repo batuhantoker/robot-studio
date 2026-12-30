@@ -1,46 +1,31 @@
-/** What the panels can have tried out on the stage as it is: which arm does the job of a robot best, and where a robot does it best. */
+/** What the panels can have tried out on the stage as it is: which arm does the job of a robot best, and where robots do theirs best. */
 import { CAD } from '../../../core/site/file/write';
-import { turned } from '../../../core/site/frames';
-import { kindOf } from '../../../core/site/kinds';
-import { hasJob } from '../../../core/site/robots/fields';
-import type { Place } from '../../../core/site/robots/spot/look';
-import type { Placement, Site } from '../../../core/site/types';
 import type { Catalog } from '../../library/catalog';
 import type { Store } from '../../state/store';
 import type { LibraryEntry, StudioState } from '../../state/types';
 import type { SiteController } from '../controller';
-import { outfitted } from '../link/sharing';
-import type { Shelf } from '../trial/open';
 import { movedTo } from '../trial/spot';
-import { toolOf } from './arms';
 import { Aside } from './aside/aside';
 import { Comparison, FEW } from './comparison';
+import { Places } from './places';
+import { type Sent, besides, robotAt, sent, stands } from './stage';
 import { type Able, withArm } from './tried';
-
-/** What has a say in how a job goes besides the arm that does it and where that stands. */
-const besides = ({ id, items, robots = [] }: Site, key: string, { own }: Shelf): string =>
-  JSON.stringify([id, items, robots.map((r) => (r.key === key ? [toolOf(r.entry ?? '', r.set, own), { ...r.set, tool: '', stand: 0 }] : r))]);
-
-const NEAR = 0.005;
-const stands = ({ at, set }: Placement, { at: to, stand }: Place): boolean => Math.max(Math.hypot(at.x - to.x, at.y - to.y), Math.abs(turned(at.yaw - to.yaw)), Math.abs(Number(set?.stand ?? 0) - stand)) < NEAR;
-
-const ended = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 export class Trials {
   readonly comparison: Comparison;
-  /** The robot a place is looked for, while one is. */
-  looking: string | null = null;
+  readonly places: Places;
   private readonly listening: (() => void)[] = [];
   private readonly tell = () => this.listening.forEach((fn) => fn());
 
   /** `small` is a computer with little memory: robots are tried one at a time there. */
-  constructor(private readonly store: Store<StudioState>, private readonly site: Pick<SiteController, 'change'>, private readonly catalog: () => Catalog | null, small = false, private readonly aside = () => new Aside(undefined, small ? 1 : undefined)) {
+  constructor(private readonly store: Store<StudioState>, private readonly site: Pick<SiteController, 'change' | 'plant' | 'standings'>, private readonly catalog: () => Catalog | null, small = false, aside = () => new Aside(undefined, small ? 1 : undefined)) {
     this.comparison = new Comparison(aside(), this.tell, small ? FEW : undefined);
+    this.places = new Places(store, site, catalog, aside, this.tell);
     store.on(['site', 'library'], () => {
       const { now } = this.comparison;
       if (!now) return;
       // Another stage, or the robot has gone.
-      if (now.site.id !== store.state.site.id || !this.placeOf(now.key)?.entry) this.comparison.end();
+      if (now.site.id !== store.state.site.id || !robotAt(store.state.site, now.key)?.entry) this.comparison.end();
       else this.tell();
     });
   }
@@ -50,10 +35,9 @@ export class Trials {
     this.listening.push(fn);
   }
 
-  /** Whether it has a job that somebody else could be tried at: nobody knows yet how to look for places at a line where something is built. */
+  /** Whether it has a job that other arms could be tried at: nobody knows yet how to do that at a line where something is built. */
   can(key: string): boolean {
-    const its = this.placeOf(key), on = this.store.state.site.items.find((i) => i.id === its?.set?.on);
-    return !!its?.entry && hasJob(its.set) && !(on && kindOf(on.kind)?.stops) && !!this.catalog();
+    return this.places.can(key) && !this.places.lineOf(key);
   }
 
   compare(key: string): void {
@@ -68,14 +52,14 @@ export class Trials {
 
   /** Whether an arm that was tried stands where it did best. */
   isThere({ arm, place }: Able): boolean {
-    const { now } = this.comparison, its = now && this.placeOf(now.key);
+    const { now } = this.comparison, its = now && robotAt(this.store.state.site, now.key);
     return !!its && its.entry === `${CAD}${arm}` && stands(its, place);
   }
 
   /** Whether the stage is another one since. */
   get stale(): boolean {
-    const { now } = this.comparison, { site, shelf } = this.stage();
-    return !!now && besides(site, now.key, shelf) !== besides(now.site, now.key, now.shelf);
+    const { now } = this.comparison;
+    return !!now && besides(this.stage(), now.key) !== besides(now, now.key);
   }
 
   /** Puts an arm that was tried where it did best, with the tool it had then. */
@@ -84,34 +68,11 @@ export class Trials {
     if (now && library.some((e) => e.id === `${CAD}${arm}`)) this.site.change(movedTo(withArm(site, now.key, arm, now.tool), now.key, place));
   }
 
-  /** Puts a robot where it does its job best, and says what came of it; `moved` is whether there is something to undo. */
-  async place(key: string): Promise<{ says: string; moved: boolean }> {
-    const { site, shelf } = this.stage(), before = besides(site, key, shelf), was = this.placeOf(key)?.entry, still = (says: string) => ({ says, moved: false });
-    this.looking = key;
-    this.tell();
-    const place = await this.aside().ask('place', { site, key }, shelf).catch((e: Error) => e);
-    this.looking = null;
-    this.tell();
-    const its = this.placeOf(key), now = this.stage();
-    if (place instanceof Error) return still(ended(`That didn’t work out: ${place.message}`));
-    if (typeof place === 'string') return still(ended(`Found no place for it: ${place[0].toLowerCase()}${place.slice(1)}`));
-    if (its?.entry !== was || besides(now.site, key, now.shelf) !== before) return still('The stage has changed meanwhile, so it stays where it is.');
-    if (its && stands(its, place)) return still('It stands at its best place already.');
-    this.site.change(movedTo(this.store.state.site, key, place));
-    return { says: 'It stands where it does its job best now.', moved: true };
-  }
-
-  private placeOf(key: string): Placement | undefined {
-    return this.store.state.site.robots?.find((r) => r.key === key);
-  }
-
   private entryOf(key: string): LibraryEntry | undefined {
-    return this.store.state.library.find((e) => e.id === this.placeOf(key)?.entry);
+    return this.store.state.library.find((e) => e.id === robotAt(this.store.state.site, key)?.entry);
   }
 
-  /** With what its arms wear, and the robots that only this browser has. */
-  private stage(): { site: Site; shelf: Shelf } {
-    const { site, library } = this.store.state, own = library.filter((e) => e.group === 'mine' && site.robots?.some((r) => r.entry === e.id));
-    return { site: outfitted(site, library), shelf: { ...this.catalog()!, own } };
+  private stage(): Sent {
+    return sent(this.store.state, this.catalog()!);
   }
 }

@@ -9,9 +9,9 @@ import { listed } from '@/core/site/file/words';
 import { CAD, type SiteFile, fileOf } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
 import type { Site } from '@/core/site/types';
+import { Wrong } from '../wrong';
 import type { Library } from './library';
 import { known } from './robots';
-import { Wrong } from './wrong';
 
 export interface Stage {
   site: Site;

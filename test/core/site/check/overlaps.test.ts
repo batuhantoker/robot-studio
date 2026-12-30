@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { depth } from '@/core/site/check/overlaps';
+import { clashes, depth } from '@/core/site/check/overlaps';
 import { indoors } from '@/core/site/edit/place';
-import { upon } from '@/core/site/frames';
+import { flat, upon } from '@/core/site/frames';
 import type { Solid } from '@/core/site/kind';
 import { layout } from '@/core/site/layout';
+import type { Standing } from '@/core/site/solids';
 import type { Item } from '@/core/site/types';
 import { pressed, wrongs } from '../../../support/site/checks';
 import { clicks } from '../../../support/site/clicks';
@@ -68,4 +69,13 @@ describe('things that stand in each other', () => {
     expect(wrongs(after)).toEqual([]);
     expect(after.items[1].at.x - after.items[0].at.x).toBeCloseTo(line[1].at.x - line[0].at.x, 9);
   });
+});
+
+it('robots stand in things or in each other', () => {
+  const foot = (key: string, x: number, y: number, many = 1): [string, Standing] => [key, { at: flat(x, y), solids: Array.from({ length: many }, () => ({ part: 'foot', shape: 'box', at: upon(0, x, y), size: [0.8, 0.8, 1] })) }];
+  const all = layout(site(item('bench-1', 0, 0), item('area-1', 5, 0))), of = (...robots: [string, Standing][]) => clashes(all, new Map(robots));
+  expect(of(foot('main', 3, 0), foot('r2', 3.9, 0), foot('r3', 5, 0))).toEqual([]);
+  expect(of(foot('main', 0.5, 0), foot('r2', 1.2, 0), foot('r3', 3, 0))).toEqual(['in:bench-1:main', 'in:main:r2']);
+  // One that hasn't come yet takes no floor.
+  expect(of(foot('main', 0, 0, 0))).toEqual([]);
 });

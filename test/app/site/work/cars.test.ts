@@ -95,8 +95,8 @@ describe.skipIf(!pack)('two robots at a car', () => {
     expect(wrong).toEqual([]);
     expect(workers.map((w) => w.gets)).toEqual([{ all: 2, some: 2 }, { all: 2, some: 2 }]);
     expect([...said]).toEqual(expect.arrayContaining(['Takes the front left wheel', 'Bolts the rear right wheel on']));
-    expect(whole.size).toBe(3);
-    expect([...whole.values()][0]).toBeLessThan(70);
+    expect(whole.size).toBe(4);
+    expect([...whole.values()][0]).toBeLessThan(60);
     expect(off.length).toBeGreaterThan(1000);
     expect(Math.max(...off)).toBeLessThan(1e-3);
   });

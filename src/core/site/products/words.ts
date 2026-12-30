@@ -10,7 +10,7 @@ export interface Called {
 export const called = ({ one, many }: Called): Called => ({ one, many });
 
 /** "a car", "an engine". */
-export const aOf = ({ one }: Called): string => `${/^[aeiou]/i.test(one) ? 'an' : 'a'} ${one}`;
+export const aOf = ({ one }: Called): string => `${(/^\p{Lu}{2}/u.test(one) ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(one) ? 'an' : 'a'} ${one}`;
 
 /** One of what has that name, amid a sentence: "fridge" for "Fridge", but "SUV". */
 export const nounOf = (name: string): string => (/^\p{Lu}(?!\p{Lu})/u.test(name) ? name[0].toLowerCase() + name.slice(1) : name);

@@ -32,7 +32,7 @@ const lastOf = (plant: Plant) => holders(plant).flatMap((id) => { const last = l
 /** What is left out, for all to read, and how much gets done. */
 interface Short {
   share: number;
-  words: Word[];
+  words: Exclude<Word, { name: string }>[];
   lacks?: Lack;
 }
 
@@ -56,6 +56,12 @@ function shortOnUnits(plant: Plant, id: string): Short[] {
     share, lacks, words: does === 'fit' ? [`Only ${Math.round(share * of)} of ${of} pieces get onto ${one} on `, { thing: id }, '.'] : [`Only ${percent(share)} of ${one} on `, { thing: id }, ` gets ${DONE[does][1]}.`],
   }));
 }
+
+/** Where robots leave something out of units that they would have the tools for: at each place what they leave out the most of. */
+export const leftOut = (plant: Plant): { on: string; words: Short['words'] }[] => places(plant).flatMap((on) => {
+  const [worst] = shortOnUnits(plant, on).filter(({ lacks }) => !lacks).sort((a, b) => a.share - b.share);
+  return worst ? [{ on, words: worst.words }] : [];
+});
 
 /** Panels for the line that no robot takes. */
 function untaken({ layout, layout: { items, site: { robots = [] } } }: Plant): Verdict | null {

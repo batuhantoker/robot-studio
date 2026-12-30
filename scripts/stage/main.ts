@@ -7,17 +7,19 @@ import { type Arm, armsIn } from '@/app/site/compare/arms';
 import { type Tried, tried } from '@/app/site/compare/tried';
 import { MARK, packed } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
+import { betterOn } from '@/app/site/trial/line';
 import { type Result, trial } from '@/app/site/trial/run';
 import { listed } from '@/core/site/file/words';
 import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
-import { type Asked, USAGE, readArgs } from './args';
+import { type Asked, USAGE, readArgs } from './asked/args';
+import { type Library, type Place, called, libraryAt } from './asked/library';
+import { type Stage, stageFor } from './asked/source';
 import { attempts, compareTold, withBest, written } from './compare';
-import { type Library, type Place, called, libraryAt } from './library';
-import { armsTold, kindsTold } from './lists';
+import { placed } from './places';
 import { SIDE, besides, sideBySide } from './side';
-import { type Stage, stageFor } from './source';
-import { compared, told } from './told';
+import { compared, told } from './told/counts';
+import { armsTold, kindsTold } from './told/lists';
 import { Wrong } from './wrong';
 
 /** Where `npm run dev` shows the studio. */
@@ -66,7 +68,6 @@ async function stagesFor(words: readonly string[], read: (word: string) => Promi
 
 /** Prints how the arms do, before anything is written that could fail. */
 async function comparison(stage: Stage, { words: [, ...names], for: key, results, save }: Asked, root: string, arms: readonly Arm[]): Promise<string> {
-  if (save && existsSync(path.resolve(here, save))) throw taken(save);
   const jobs = attempts(stage, arms, names, key), title = (i: number) => arms.find((a) => a.id === jobs[i].arm)!.title;
   const got = (await sideBySide(root, jobs, progress(jobs.length))).map((r, i): Tried => (r instanceof Error ? { arm: jobs[i].arm, title: title(i), why: `Couldn’t be tried: ${r.message}` } : r)), its = best(got);
   console.log(compareTold(jobs[0], got, arms));
@@ -86,7 +87,14 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
   if (asked.robots) return armsTold(called(armsIn(await library()), words));
   if (!words.length) throw new Wrong([USAGE]);
 
-  const stages = await stagesFor(asked.compare ? words.slice(0, 1) : words, (word) => stageFor(word, here, library, minutes)), [first] = stages;
+  const stages = await stagesFor(asked.compare ? words.slice(0, 1) : words, (word) => stageFor(word, here, library, minutes));
+  if (save && existsSync(path.resolve(here, save))) throw taken(save);
+  if (asked.places) {
+    const { stage, says } = await placed(stages[0], root, progress);
+    console.log(says);
+    stages[0] = stage;
+  }
+  const [first] = stages;
   if (asked.link) return `${LOCAL}${MARK}${await packed(first.site)}`;
   if (asked.compare) return comparison(first, asked, root, armsIn(await library()));
   if (save) return keep(save, first);
@@ -100,7 +108,7 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
 
 export async function main(args: string[], place: Place): Promise<number> {
   const library = libraryAt(place), run = async ({ site, minutes }: Stage) => trial(site, site.robots?.length ? await library() : null, { minutes });
-  if (args[0] === SIDE) return besides(async (job) => ('arm' in job ? tried(job, await library()) : run(job)));
+  if (args[0] === SIDE) return besides(async (job) => ('arm' in job ? tried(job, await library()) : 'on' in job ? betterOn(job.site, job.on, await library()) : run(job)));
   try {
     const said = await answer(readArgs(args), place.root, library, run);
     if (said) console.log(said);

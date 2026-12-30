@@ -12,11 +12,10 @@ import { finishOf } from '../../../core/site/surface/finishes';
 import { type HeldPart, partOn } from '../../../core/site/surface/held';
 import type { Wears } from '../../../core/site/surface/tools';
 import type { Placement, Site } from '../../../core/site/types';
-import { boltedAt } from '../../../scene/viewport/stand';
 import type { RobotSession } from '../../robots/session';
 import { bodyOf } from '../robots';
 import { handOf } from '../work/hand';
-import { stood } from './crew';
+import { seekerOf, stood } from './crew';
 import { type Shelf, loaded, manned, opened, wornIn } from './open';
 import { bestOver, donePart } from './part';
 
@@ -31,7 +30,7 @@ const BUSY = 0.2, OVERDUE = 1.5, SLACK = 0.1;
 export const movedTo = (site: Site, key: string, { at, stand }: Place): Site =>
   ({ ...site, robots: site.robots!.map((r): Placement => (r.key === key ? { ...r, at, set: { ...r.set, stand } } : r)) });
 
-const speedOf = ({ robots = [] }: Site, key: string): number => Number(robots.find((r) => r.key === key)?.set?.speed ?? 100) / 100;
+export const speedOf = ({ robots = [] }: Site, key: string): number => Number(robots.find((r) => r.key === key)?.set?.speed ?? 100) / 100;
 
 /** What the job of the robot at the place `key` asks for, whoever does it. */
 export function jobOn(site: Site, key: string): Need[] {
@@ -42,13 +41,13 @@ export function jobOn(site: Site, key: string): Need[] {
 
 /** The robot at the place `key`, to be put at one place after another; a text where it can't do anything. */
 function moving(site: Site, key: string, sessions: ReadonlyMap<string, RobotSession>) {
-  const { at, set } = site.robots!.find((r) => r.key === key)!, session = sessions.get(key)!, { assembly } = session, plant = new Plant(site), base = stood(session, at, 0), hand = handOf(session, base);
-  if (typeof hand === 'string') return hand;
-  const { arm } = hand, others = site.robots!.filter((r) => r.key !== key).map((r) => bodyOf(r.key, sessions.get(r.key), r.at)), given: Place = { at, stand: Number(set?.stand ?? 0) };
+  const { at, set } = site.robots!.find((r) => r.key === key)!, session = sessions.get(key)!, plant = new Plant(site), seeker = seekerOf(session, at);
+  if (typeof seeker === 'string') return seeker;
+  const { arm } = seeker, others = site.robots!.filter((r) => r.key !== key).map((r) => bodyOf(r.key, sessions.get(r.key), r.at)), given: Place = { at, stand: Number(set?.stand ?? 0) };
   const floor = new Floor(plant.layout, new Map(others.map(({ id, x, y, solids = [] }) => [id, { at: { x, y, yaw: 0 }, solids }])), at, new Set([set?.from, set?.at, set?.to, set?.on].map(String)));
   plant.robots = others;
   return {
-    plant, floor, given, seeker: { arm, foot: boltedAt(assembly), up: base.p[2], bolted: session.base === 'fixed' },
+    plant, floor, given, seeker,
     goes(to: Place) {
       arm.base = stood(session, to.at, to.stand);
       plant.robots = [...others, bodyOf(key, session, to.at)];

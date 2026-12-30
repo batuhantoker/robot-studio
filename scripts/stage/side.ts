@@ -4,12 +4,20 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Attempt, Tried } from '@/app/site/compare/tried';
 import type { Result } from '@/app/site/trial/run';
-import type { Stage } from './source';
+import type { Found } from '@/core/site/robots/spot/line/station';
+import type { Site } from '@/core/site/types';
+import type { Stage } from './asked/source';
+
+/** All who work at a place of a line, for whom better places are looked for. */
+export interface AtLine {
+  site: Site;
+  on: string;
+}
 
 /** What such a process works out, and what comes of it. */
-export type Job = Stage | Attempt;
-type Of<J extends Job> = J extends Attempt ? Tried : Result;
-export type Runs = (job: Job) => Promise<Result | Tried>;
+export type Job = Stage | Attempt | AtLine;
+type Of<J extends Job> = J extends Attempt ? Tried : J extends AtLine ? Found | null : Result;
+export type Runs = (job: Job) => Promise<Of<Job>>;
 
 /** Tells the command that it is one of these. */
 export const SIDE = '--side';
@@ -21,10 +29,10 @@ const room = (): number => Math.max(1, Math.min(Math.floor(os.availableParalleli
 function one<J extends Job>(run: string, job: J): Promise<Of<J>> {
   return new Promise((done, fail) => {
     const child = fork(run, [SIDE], { serialization: 'advanced' });
-    let result: Of<J> | null = null, why = '';
-    child.once('message', (said: { result?: Of<J>; why?: string }) => ([result, why] = [said.result ?? null, said.why ?? '']));
+    let said: { result: Of<J> } | { why: string } | null = null;
+    child.once('message', (m) => (said = m as typeof said));
     child.once('error', fail);
-    child.once('exit', (code) => (result ? done(result) : fail(new Error(why || `It stopped with code ${code}.`))));
+    child.once('exit', (code) => (said && 'result' in said ? done(said.result) : fail(new Error(said?.why || `It stopped with code ${code}.`))));
     child.send(job);
   });
 }

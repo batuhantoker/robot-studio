@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '@/core/math/random/rng';
-import { mended, problems } from '@/core/site/check/all';
-import { flat, upon } from '@/core/site/frames';
+import { isNoWorse, mended, problems } from '@/core/site/check/all';
 import { changed, moved } from '@/core/site/edit/change';
 import { nudged } from '@/core/site/edit/moves/drag';
 import type { Robots } from '@/core/site/edit/place';
+import { flat, upon } from '@/core/site/frames';
 import { GROUPS } from '@/core/site/kinds';
 import { type Layout, layout } from '@/core/site/layout';
 import type { Spot } from '@/core/site/types';
@@ -33,6 +33,16 @@ function proper(seed: number, many: number): { all: Layout; robots: Robots } {
   }
   return { all, robots };
 }
+
+describe('another stage', () => {
+  it('is no worse unless a joint comes apart or a new problem comes with it', () => {
+    const base = { ...site(item('belt-1', 0), item('belt-2', 2), item('bench-1', 0, 4)), robots: [{ key: 'main', at: flat(0, -3) }] }, all = layout(base), at = flat(0, -3), robots: Robots = new Map([['main', { at, solids: [{ part: 'base', shape: 'box', at: upon(0, at.x, at.y), size: [0.6, 0.6, 1.2] }] }]]);
+    const isFine = (id: string, x: number, y: number, leads?: string) => isNoWorse(moved(base, { [id]: flat(x, y) }), all, robots, leads);
+    expect([all.next.size, isFine('bench-1', 1, 5), isFine('belt-2', 2, 3), isFine('bench-1', 0, 0)]).toEqual([1, true, false, false]);
+    // A robot goes along with its place.
+    expect([isFine('main', 0, -4), isFine('main', 2, 0), isFine('main', 2, 0, 'in:belt-2:main')]).toEqual([true, false, true]);
+  });
+});
 
 describe('a stage that was built properly', () => {
   it('has nothing wrong with it', () => {

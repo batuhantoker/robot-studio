@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { called, libraryAt } from '../../../scripts/stage/library';
+import { called, libraryAt } from '../../../../scripts/stage/asked/library';
 
 const root = mkdtempSync(path.join(tmpdir(), 'library-')), far = 'https://pack.example/robots/';
 afterEach(() => {
@@ -34,7 +34,7 @@ describe('the list of robots', () => {
 it('says so when there is no list', async () => {
   vi.resetModules();
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
-  const { libraryAt: anew } = await import('../../../scripts/stage/library');
+  const { libraryAt: anew } = await import('../../../../scripts/stage/asked/library');
   await expect(anew({ root, pack: far })()).rejects.toThrow(/^The list of robots can’t be read\. Check your connection/);
 });
 

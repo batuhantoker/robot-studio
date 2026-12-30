@@ -25,7 +25,8 @@ export const cars: Ready = {
   id: 'cars',
   name: 'Car plant',
   items: named(NAMES, [
-    thing('hall-1', 0, 0, 0, { type: 'warehouse', length: 68, width: 25, height: 7, floor: 'grey' }),
+    // There is room behind the line for places that get longer with larger cars.
+    thing('hall-1', 2, 0, 0, { type: 'warehouse', length: 72, width: 25, height: 7, floor: 'grey' }),
     // No car stands at the glass: that many on the line would leave it faster than new ones are painted.
     ...line(spot(-25, 0), ['linestart-1', { what: 'roof' }], ['station-1', { first: 'roof' }], ['station-2', { first: 'welded' }], ['tunnel-1', { type: 'primer', first: 'tailgate' }],
       ['station-3', { stops: '2', first: 'primed' }], ['tunnel-2', { type: 'oven', first: 'painted' }], ['station-4'], ['station-5', { first: 'bumper-rear' }],
@@ -42,7 +43,7 @@ export const cars: Ready = {
     // Nobody walks where robots move. The fences end at the boxes that cars come out of and go into.
     ...[[-25.8, -11.2], [4.6, 25.8]].flatMap(([from, to], i) => [1, -1].map((side, k) =>
       thing(`fence-${2 * i + k + 1}`, 0, 0, 0, { door: 'none' }, [[from, side * 1.7], [from, side * 6.6], [to, side * 6.6], [to, side * 1.7]]))),
-    ...[1, -1].map((side, i) => thing(`lane-${i + 1}`, 0, 0, 0, { width: 1.2 }, [[-33, side * 11.6], [33, side * 11.6]])),
+    ...[1, -1].map((side, i) => thing(`lane-${i + 1}`, 0, 0, 0, { width: 1.2 }, [[-33, side * 11.6], [37, side * 11.6]])),
     thing('gate-1', -34, -8.4, 180, { stands: 'wall', width: 3.6, height: 3.6 }),
     thing('passer-1', -18, -11.6, 0, { look: 7, walks: 'about' }),
     thing('passer-2', 22, -7, 90, { look: 5, walks: 'about' }),

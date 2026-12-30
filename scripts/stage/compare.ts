@@ -12,10 +12,10 @@ import { hasJob } from '@/core/site/robots/fields';
 import { hourly } from '@/core/site/run/counts/duration';
 import { coversBy } from '@/core/site/surface/tools';
 import type { Placement, Site } from '@/core/site/types';
-import { partsTold } from './cost';
-import { called } from './library';
-import type { Stage } from './source';
-import { percent, table, wrapped } from './told';
+import { called } from './asked/library';
+import type { Stage } from './asked/source';
+import { partsTold } from './told/cost';
+import { percent, table, wrapped } from './told/counts';
 import { Wrong } from './wrong';
 
 /** The robot whose job it is about; with several, somebody has to say which. */

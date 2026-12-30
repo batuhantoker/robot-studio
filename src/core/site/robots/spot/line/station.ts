@@ -14,14 +14,14 @@ import { type Hand, type Setup, ownOf, setUp } from './setup';
 /** So many settings of the place are worked out in full at the most. */
 const FULL = 3;
 /** Shares that differ by less are the same. */
-const DUST = 1e-9;
+export const DUST = 1e-9;
 
-/** What is better: how the place itself is set, and where robots stand with their things then, seen from the middle of it. */
+/** What is better: how the place itself is set, and where robots stand with their things then, seen from the middle of it. Neither says anything where nothing is. */
 export interface Found {
   on: string;
   set: Settings;
   robots: Readonly<Record<string, Setup>>;
-  /** How much of what is to be done there gets done, as it was and then: 1 is all. */
+  /** How much of what is to be done there gets done, as it was and then: 1 is all, up to `DUST`. */
   had: number;
   gets: number;
 }
@@ -44,17 +44,16 @@ class Station {
     this.scene = new Scene(crew);
   }
 
-  run(): Found | null {
+  run(): Found {
     const { crew: { on }, site } = this, had = this.rate(site);
-    if (had > 1 - DUST) return null;
     let best = { set: {} as Settings, site, gets: had }, left = FULL;
-    for (const { set, site: now, can, offs } of this.worth()) {
+    if (had < 1 - DUST) for (const { set, site: now, can, offs } of this.worth()) {
       if (can < best.gets + DUST) continue;
       const to = this.inTurn(now, offs), gets = this.rate(to);
       if (gets > best.gets + DUST) best = { set, site: to, gets };
       if (gets > 1 - DUST || !--left) break;
     }
-    return best.gets > had + DUST ? { on, set: best.set, robots: this.moved(best.site, best.set), had, gets: best.gets } : null;
+    return { on, set: best.set, robots: this.moved(best.site, best.set), had, gets: best.gets };
   }
 
   /** What is worth working out in full: at once what promises all, the smallest change first, and after that the rest, the best first. */
@@ -74,7 +73,7 @@ class Station {
   private mean(of: (hands: readonly Hand[], does: CraftId) => number): number {
     const { scene, site, crew: { hands } } = this, by = new Map<CraftId, Hand[]>(), layout = laidOut(site);
     for (const h of hands) { const does = scene.does(h, layout); if (does) by.set(does, [...(by.get(does) ?? []), h]); }
-    return [...by].reduce((n, [does, some]) => n + of(some, does), 0) / by.size;
+    return by.size ? [...by].reduce((n, [does, some]) => n + of(some, does), 0) / by.size : 1;
   }
 
   private rate(site: Site): number {
@@ -128,8 +127,7 @@ class Station {
   }
 }
 
-/** Null where there is nothing better. */
-export const betterAt = (crew: Crew, site: Site): Found | null => new Station(crew, site).run();
+export const betterAt = (crew: Crew, site: Site): Found => new Station(crew, site).run();
 
 /** The site with all that is better there. */
 export function eased(site: Site, { on, set, robots }: Found): Site {

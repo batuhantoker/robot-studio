@@ -7,7 +7,7 @@ import { built } from './built';
 import { ends } from './ends';
 import { goods } from './goods';
 import { outside } from './outside';
-import { overlaps } from './overlaps';
+import { clashes, overlaps } from './overlaps';
 import { idle } from './people';
 import { type Problem, about, pair } from './problem';
 
@@ -26,14 +26,17 @@ const standingOn = ({ robots = [] }: Site, were: Robots): Robots => new Map([...
   return [key, at === r.at ? r : { at, solids: r.solids.map((s) => ({ ...s, at: out(at, into(r.at, s.at)) })) }];
 }));
 
-/** The first site that puts a problem right, takes no joint apart and brings no other problem; null when there is none. */
-export function mended(problem: Problem, layout: Layout, robots: Robots): Site | null {
-  const were = new Set(problems(layout, robots).map((p) => p.id));
-  for (const make of problem.tries ?? []) {
+/** Whether another site takes no joint apart and brings no problem that isn't there yet; `leads` is one that may come. */
+export function isNoWorse(site: Site, layout: Layout, robots: Robots, leads?: string): boolean {
+  const next = laidOut(site), all = (on: Layout, bodies: Robots) => [...problems(on, bodies).map((p) => p.id), ...clashes(on, bodies)], were = new Set(all(layout, robots));
+  return next.next.size >= layout.next.size && all(next, standingOn(site, robots)).every((id) => were.has(id) || id === leads);
+}
+
+/** The first site that puts a problem right and is no worse otherwise; null when there is none. */
+export function mended({ id, tries = [], leads }: Problem, layout: Layout, robots: Robots): Site | null {
+  for (const make of tries) {
     const site = make();
-    if (site === layout.site) continue;
-    const next = laidOut(site), now = problems(next, standingOn(site, robots));
-    if (next.next.size >= layout.next.size && now.every((p) => p.id !== problem.id && (were.has(p.id) || p.id === problem.leads))) return site;
+    if (site !== layout.site && isNoWorse(site, layout, robots, leads) && !problems(laidOut(site), standingOn(site, robots)).some((p) => p.id === id)) return site;
   }
   return null;
 }

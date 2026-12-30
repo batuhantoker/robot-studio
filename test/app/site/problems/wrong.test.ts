@@ -1,5 +1,5 @@
 import { deskOf, thing } from '../../../support/site/desk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Wrong } from '@/app/site/problems/wrong';
 import type { Problem } from '@/core/site/check/problem';
 import { moved } from '@/core/site/edit/change';
@@ -52,6 +52,15 @@ describe('what is wrong with the stage', () => {
     site.undo();
     expect(at(700)).toEqual([]);
     expect(at(1100)).toHaveLength(1);
+  });
+
+  it('tells later what is left out of units at a line, unless something else is wrong there', () => {
+    const { site, at, move } = watched([...chain({ x: 0, y: 5, yaw: 0 }, ['station-1'], ['station-2']), item('bench-1', 3, 9)]), LEFT = 'Only 90% of a car on Station gets welded.';
+    vi.spyOn(site.plant.team, 'gets').mockImplementation((on) => (on === 'station-1' ? [{ does: 'weld', share: 0.9, of: 80 }] : []));
+    expect([at(0), at(2900), at(3100)]).toEqual([[], [], [LEFT]]);
+    move({ 'bench-1': { x: 3, y: 5, yaw: 0 } });
+    at(3200);
+    expect(at(3600)).toEqual([expect.stringMatching(/^Workbench stands in Station\./), LEFT]);
   });
 
   it('counts only one thing against what can’t get on, and later', () => {

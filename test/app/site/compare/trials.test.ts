@@ -29,9 +29,9 @@ function begun(entry = 'cad:armor-ur10e', set: Settings = JOB) {
 const robotOf = ({ store }: Pick<ReturnType<typeof begun>, 'store'>) => store.state.site.robots![0];
 beforeEach(() => (wear('armor-ur10e', 'vacuum_pad'), wear('armor-kuka-kr16', null)));
 
-it('is offered for a job that parts are brought to or taken from, and not yet for one at a line of cars', () => {
-  expect(begun().trials.can('main')).toBe(true);
-  expect(begun(undefined, { on: 'station-1' }).trials.can('main')).toBe(false);
+it('is offered for a job that parts are brought to or taken from, and not yet for one at a line of cars, where only other places are looked for', () => {
+  const able = ({ trials }: ReturnType<typeof begun>) => [trials.can('main'), trials.places.can('main')];
+  expect([able(begun()), able(begun(undefined, { on: 'station-1' })), able(begun(undefined, {}))]).toEqual([[true, true], [false, true], [false, false]]);
 });
 
 describe('a comparison of arms', () => {
@@ -91,31 +91,5 @@ describe('a comparison of arms', () => {
     expect(trials.stale).toBe(false);
     site.undo();
     expect(robotOf(its)).toEqual({ key: 'main', entry: 'cad:armor-ur10e', at: { x: 0, y: 0, yaw: 0 }, set: JOB });
-  });
-});
-
-describe('the best place for a robot', () => {
-  it('is where it is put, unless it stands there or there is none', async () => {
-    const its = begun(), { trials, says, ask } = its, first = trials.place('main');
-    expect([trials.looking, ask.mock.calls[0][0]]).toEqual(['main', 'place']);
-    await says(THERE);
-    expect([await first, trials.looking, robotOf(its)]).toMatchObject([{ moved: true }, null, { at: THERE.at, set: { ...JOB, stand: 0.3 } }]);
-    const again = trials.place('main');
-    await says(THERE);
-    expect(await again).toEqual({ says: 'It stands at its best place already.', moved: false });
-    const none = trials.place('main');
-    await says('Can’t reach Belt and Belt 2 from one place');
-    expect(await none).toEqual({ says: 'Found no place for it: can’t reach Belt and Belt 2 from one place.', moved: false });
-  });
-
-  it('is not taken once the stage has changed, or another arm has the job', async () => {
-    for (const change of [(its: ReturnType<typeof begun>) => its.site.edit('belt-2', { set: { height: 0.9 } }), (its: ReturnType<typeof begun>) => its.site.change({ ...its.store.state.site, robots: [{ ...robotOf(its), entry: 'cad:armor-kuka-kr16' }] })]) {
-      wear('armor-kuka-kr16', 'vacuum_pad');
-      const its = begun(), asked = its.trials.place('main');
-      change(its);
-      await its.says(THERE);
-      expect(await asked).toEqual({ says: 'The stage has changed meanwhile, so it stays where it is.', moved: false });
-      expect(robotOf(its).at).toMatchObject({ x: 0, y: 0 });
-    }
   });
 });

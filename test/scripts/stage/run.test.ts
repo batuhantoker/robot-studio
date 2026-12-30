@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { unpacked } from '@/app/site/link/text';
-import type { SiteFile } from '@/core/site/file/write';
+import { type SiteFile, fileOf, textOf } from '@/core/site/file/write';
 import { pack } from '../../support/pack';
+import { both, line as lineOf } from '../../support/site/car/line';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'stage '));
 afterAll(() => rmSync(dir, { recursive: true }));
@@ -73,6 +74,19 @@ describe('npm run stage', () => {
     // Nobody waits for something that can't be kept.
     const again = await stage('arm.json', '--compare', '--save', 'best.json');
     expect([again.code, again.out, again.err]).toEqual([1, '', 'best.json is there already. Take another name, or delete it first.\n']);
+  });
+
+  it.skipIf(!pack)('finds better places for robots at a line, and writes down the stage with them', async () => {
+    const { x: _, ...own } = lineOf('roof', { length: 8 }, both('armor-fanuc-r2000ic-165f', [0, 2.8], { stand: 0.6, tool: 'weld_gun' }));
+    writeFileSync(path.join(dir, 'welds.json'), textOf({ ...fileOf({ ...own, name: 'Welds' }), products: { suv: { like: 'car', name: 'SUV', size: [4.5, 1.95, 1.65] } }, builds: 'suv' }));
+    const { code, out, err } = await stage('welds.json', '--places', '--save', 'better.json');
+    expect([code, err]).toEqual([0, '']);
+    expect(out).toMatch(/^All of an SUV gets done on Station now\.[^\n]*\n\n +before +now\nStation +\d\d% +100%\n\nWelds is in better\.json now\./);
+    const [was, is] = ['welds.json', 'better.json'].map((name) => read(name).robots.main);
+    expect([is.robot, is.on, JSON.stringify(is.place) !== JSON.stringify(was.place)]).toEqual([was.robot, was.on, true]);
+    // It is asked for once a file can be written, where somebody works at a line, and not beside a comparison.
+    const no = await Promise.all([stage('welds.json', '--places', '--save', 'better.json'), stage('line.json', '--places'), stage('welds.json', '--places', '--compare')]);
+    expect(no.map(({ code, err }) => [code, err.split('\n')[0]])).toEqual([[1, 'better.json is there already. Take another name, or delete it first.'], [1, 'No robot works at a line on this stage, so there are no better places to look for.'], [1, '--places and --compare don’t go together. Take --places with --save, and then compare with that file.']]);
   });
 
   it.skipIf(!pack)('runs one with a robot of the library', async () => {

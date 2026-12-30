@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Did } from '@/app/site/trial/counts';
 import type { Result } from '@/app/site/trial/run';
 import { PART } from '@/core/site/run/counts/units';
-import { USAGE, readArgs } from '../../../scripts/stage/args';
-import { armsTold, kindsTold } from '../../../scripts/stage/lists';
-import { compared, table, told } from '../../../scripts/stage/told';
+import { USAGE, readArgs } from '../../../../scripts/stage/asked/args';
+import { compared, table, told } from '../../../../scripts/stage/told/counts';
+import { armsTold, kindsTold } from '../../../../scripts/stage/told/lists';
 
 const CARS = { one: 'car', many: 'cars' }, PIECES = { one: 'piece', many: 'pieces' };
 const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, unit: PART, works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });

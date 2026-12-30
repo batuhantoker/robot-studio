@@ -4,7 +4,7 @@ import { allowed } from '@/core/site/file/read';
 import type { Field, Kind } from '@/core/site/kind';
 import { GROUPS, kindOf } from '@/core/site/kinds';
 import { PLACE } from '@/core/site/robots/fields';
-import { table } from './told';
+import { table } from './counts';
 
 /** "goes from 0.5 to 12 m", and how it comes. */
 function field(name: string, f: Field): string[] {

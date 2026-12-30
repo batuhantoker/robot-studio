@@ -5,7 +5,7 @@ import type { Able, Tried } from '@/app/site/compare/tried';
 import type { Price } from '@/core/cost/types';
 import type { Placement, Site } from '@/core/site/types';
 import { attempts, compareTold, withBest, written } from '../../../scripts/stage/compare';
-import { partsTold } from '../../../scripts/stage/cost';
+import { partsTold } from '../../../scripts/stage/told/cost';
 import { away, feed } from '../../support/site/arms';
 import { item, site } from '../../support/site/made';
 

@@ -1,5 +1,6 @@
 /** The line that says what is wrong on the stage, and what its button does. */
 import { describe, expect, it, vi } from 'vitest';
+import type { Came, Looking } from '@/app/site/compare/places';
 import type { Wrong } from '@/app/site/problems/wrong';
 import type { Problem } from '@/core/site/check/problem';
 import type { Desk } from '@/ui/site/desk';
@@ -14,20 +15,21 @@ const FAR: Problem = { id: 'stuck:main', level: 'care', words: [{ id: 'main' }, 
 
 /** The line over a stage where this is wrong, which can be changed. */
 function line(...wrong: Problem[]) {
-  const { store, site, robots } = deskOf([item('belt-1', 3)]), host = document.createElement('div') as unknown as Element, answers: ((a: { says: string; moved: boolean }) => void)[] = [];
-  const trials = { looking: null as string | null, can: vi.fn(() => true), place: vi.fn((key: string) => { trials.looking = key; return new Promise((done) => void answers.push((a) => { trials.looking = null; done(a); })); }) };
+  const { store, site, robots } = deskOf([item('belt-1', 3), item('station-1', 0, 9), item('station-2', 9, 9)]), host = document.createElement('div') as unknown as Element, answers: ((a: Came) => void)[] = [];
+  const looks = (at: readonly string[]) => { places.looking = { at, through: 0 }; return new Promise<Came>((done) => void answers.push((a) => { places.looking = null; done(a); })); };
+  const places = { looking: null as Looking | null, worth: ['station-1', 'station-2'], can: vi.fn(() => true), isFor: (key: string) => !!places.looking?.at.includes(key), place: vi.fn((key: string) => looks([key])), ease: vi.fn((...ons: string[]) => looks(ons)) }, trials = { places };
   const desk = { store, site, robots, trials, blame: vi.fn(), show: vi.fn(), see: vi.fn(), note: vi.fn(), point: vi.fn() }, mend = vi.fn(() => ({ ...store.state.site, name: 'Better' }));
   let look = () => {};
   vi.spyOn(site, 'watch').mockImplementation((fn) => void (look = fn));
   mountProblems(host as unknown as HTMLElement, desk as unknown as Desk, { look: () => wrong, mend } as unknown as Wrong);
   look();
   const button = () => host.all('tb')[0] as Element & { disabled: boolean }, says = () => host.all('site-problem').map((e) => e.children[1].children[0].textContent);
-  const answer = async (says: string, moved: boolean) => {
+  const answer = async (says: string, ...moved: string[]) => {
     answers.shift()!({ says, moved });
     await new Promise((r) => setTimeout(r));
     look();
   };
-  return { desk, trials, mend, wrong, look: () => look(), says, button, answer };
+  return { desk, places, mend, wrong, look: () => look(), says, button, answer };
 }
 
 describe('the line for what is wrong', () => {
@@ -35,7 +37,7 @@ describe('the line for what is wrong', () => {
     const its = line({ ...FAR, seeks: undefined });
     expect([its.says(), its.button().textContent]).toEqual([['Robot main can’t reach Belt.'], 'Show it']);
     its.button().click();
-    expect([its.desk.show.mock.calls, its.trials.place.mock.calls]).toEqual([[['main', 'belt-1']], []]);
+    expect([its.desk.show.mock.calls, its.places.place.mock.calls]).toEqual([[['main', 'belt-1']], []]);
     its.wrong.pop();
     its.look();
     expect(its.says()).toEqual([]);
@@ -66,8 +68,8 @@ describe('a robot that can’t do its job from where it stands', () => {
     expect(its.button().textContent).toBe('Find a place');
     its.button().click();
     its.look();
-    expect([its.trials.place.mock.calls, its.button().textContent, its.button().disabled]).toEqual([[['main']], 'Looking…', true]);
-    await its.answer('It stands where it does its job best now.', true);
+    expect([its.places.place.mock.calls, its.button().textContent, its.button().disabled]).toEqual([[['main']], 'Looking…', true]);
+    await its.answer('It stands where it does its job best now.', 'main');
     expect([note.mock.lastCall![0], see.mock.calls, its.button().disabled]).toEqual(['It stands where it does its job best now.', [['main']], false]);
     note.mock.lastCall![1].run();
     expect(undo).toHaveBeenCalledOnce();
@@ -76,16 +78,54 @@ describe('a robot that can’t do its job from where it stands', () => {
   it('stays where there is no such place, which is said', async () => {
     const its = line(FAR);
     its.button().click();
-    await its.answer('Found no place for it: can’t reach Belt.', false);
+    await its.answer('Found no place for it: can’t reach Belt.');
     expect([its.desk.note.mock.lastCall, its.desk.see.mock.calls, its.button().textContent]).toEqual([['Found no place for it: can’t reach Belt.', undefined], [], 'Find a place']);
   });
 
   it('is only shown when no place can be looked for', () => {
     const its = line(FAR);
-    its.trials.can.mockReturnValue(false);
+    its.places.can.mockReturnValue(false);
     its.look();
     expect(its.button().textContent).toBe('Show it');
     its.button().click();
-    expect([its.desk.show.mock.calls.length, its.trials.place.mock.calls.length]).toEqual([1, 0]);
+    expect([its.desk.show.mock.calls.length, its.places.place.mock.calls.length]).toEqual([1, 0]);
+  });
+});
+
+describe('places of a line where something is left out', () => {
+  const LEFT: Problem = { id: 'left:station-1', level: 'care', words: ['Only 86% of a car on ', { id: 'station-1' }, ' gets welded.'], eases: 'station-1' };
+
+  it('get better all together, however many are shown', async () => {
+    const its = line(LEFT), { places, desk: { note, see } } = its;
+    expect([its.says(), its.button().textContent]).toEqual([['Only 86% of a car on Station gets welded.'], 'Find better places']);
+    its.button().click();
+    its.look();
+    expect([places.ease.mock.calls, its.button().textContent, its.button().disabled]).toEqual([[['station-1', 'station-2']], 'Looking… 0 of 2', true]);
+    places.looking = { at: ['station-1', 'station-2'], through: 1 };
+    its.look();
+    expect(its.button().textContent).toBe('Looking… 1 of 2');
+    await its.answer('All of a car gets done on Station 2 now.', 'station-2');
+    expect([note.mock.lastCall![0], see.mock.calls]).toEqual(['All of a car gets done on Station 2 now.', [['station-2']]]);
+  });
+
+  it('have no button once nothing better was found, and have one again when the stage has changed', async () => {
+    const its = line(LEFT), { places } = its;
+    places.worth = ['station-1'];
+    its.button().click();
+    its.look();
+    expect(its.button().textContent).toBe('Looking…');
+    places.worth = [];
+    await its.answer('Found no better places for them.');
+    expect([its.says(), its.button()]).toEqual([['Only 86% of a car on Station gets welded.'], undefined]);
+    places.worth = ['station-1'];
+    its.look();
+    expect(its.button().textContent).toBe('Find better places');
+  });
+
+  it('wait while a place for a single robot is looked for', () => {
+    const its = line(LEFT);
+    its.places.looking = { at: ['main'], through: 0 };
+    its.look();
+    expect([its.button().textContent, its.button().disabled]).toEqual(['Find better places', true]);
   });
 });
