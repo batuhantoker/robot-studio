@@ -47,6 +47,11 @@ describe('what comes next', () => {
     }
   });
 
+  it('is for what is built on that line, where others are for something else', () => {
+    const both = site(item('station-1'), item('station-2', 0, 9, 0, { product: 'cabinet' })), after = (id: string, port: string) => followed(layout(both), id, port, { kind: 'tunnel', label: 'Tunnel' }).site.items.at(-1)!.set;
+    expect([after('station-1', 'out'), after('station-2', 'out'), after('station-2', 'in')]).toEqual([{}, { product: 'cabinet' }, { product: 'cabinet' }]);
+  });
+
   it('goes on and on with the first choice', () => {
     let now = click(site(), 'infeed').site, id = 'infeed-1';
     for (let i = 0; i < 6; i++) { const { all, likely } = followers(layout(now), id); ({ site: now, id } = followed(layout(now), id, undefined, all[likely])); }

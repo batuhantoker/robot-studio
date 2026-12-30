@@ -3,6 +3,7 @@ import type { Robots } from '../edit/place';
 import { into, out } from '../frames';
 import { type Layout, layout as laidOut } from '../layout';
 import type { Site } from '../types';
+import { built } from './built';
 import { ends } from './ends';
 import { goods } from './goods';
 import { outside } from './outside';
@@ -15,7 +16,7 @@ export function problems(layout: Layout, robots: Robots, last: readonly string[]
   const met = ends(layout, robots), said = new Set(met.map((p) => p.id));
   // Two ends that reach into each other are to be joined, not moved apart.
   const inside = overlaps(layout, robots, last).filter((p) => { const [a, b] = about(p); return !b || !said.has(pair('ends', a, b)); });
-  const all = [...inside, ...met, ...goods(layout), ...idle(layout, robots), ...outside(layout, robots)];
+  const all = [...inside, ...met, ...built(layout), ...goods(layout), ...idle(layout, robots), ...outside(layout, robots)];
   return [...all.filter((p) => p.level === 'wrong'), ...all.filter((p) => p.level === 'care')];
 }
 

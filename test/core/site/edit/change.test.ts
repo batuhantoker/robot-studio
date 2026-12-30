@@ -56,6 +56,12 @@ describe('changes to a site', () => {
     expect(added(empty, kind, flat(), { look: 3 })[0].items[0].set).toEqual({ look: 3 });
   });
 
+  it('make a new thing of a line for what is built there, as long as that is one thing', () => {
+    const [station, hangers] = ['station', 'hangers'].map((id) => kindOf(id)!), [one] = added(empty, station, flat(), { product: 'cabinet' }), [two] = added(one, hangers, flat(9)), [other] = added(two, station, flat(20), { product: 'car' });
+    expect([two.items.map((i) => i.set), added(two, belt, flat(5))[0].items[2].set]).toEqual([[{ product: 'cabinet' }, { product: 'cabinet' }], {}]);
+    expect([added(empty, station, flat())[0].items[0].set, other.items[2].set, added(other, station, flat(30))[0].items[3].set]).toEqual([{}, {}, {}]);
+  });
+
   it('name an item, and number those without a name, which keep their number', () => {
     let site = empty;
     for (let i = 0; i < 3; i++) [site] = added(site, belt, flat());

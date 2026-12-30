@@ -6,6 +6,7 @@ import type { Hangers } from '../../../line/hangers/conveyor';
 import { nameOf, say } from '../../../people/jobs/words';
 import { nameIn, partOf, whatOf } from '../../../products/all';
 import type { Stop } from '../../arm/types';
+import type { JobSet } from '../../fields';
 import { frameOf, ridesAt } from '../../moves/held';
 import { lost, noWay } from '../../work/why';
 import type { Berth } from '../berth';
@@ -45,6 +46,16 @@ export class Fitter extends Handler {
   protected override get now(): string {
     const { plant: { layout }, set: { on, from } } = this, there = layout.items.get(from);
     return super.now + JSON.stringify([from, there?.item.at, there?.it.set, piecesOf(layout, on, this.feet), this.nozzle]);
+  }
+
+  /** What its conveyor brings no more is gone, as is all that hung there. */
+  override refit(set: JobSet): void {
+    const { plant, held } = this, panels = broughtBy(plant.layout, set.from);
+    if (held && panels.length && !panels.includes(held.good.what)) {
+      plant.drop(held.good);
+      [this.held, this.onto, this.glues] = [null, null, null];
+    }
+    super.refit(set);
   }
 
   protected override isLate(): boolean {

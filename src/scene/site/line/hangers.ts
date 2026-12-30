@@ -1,6 +1,6 @@
 /** Draws the panel conveyor: a rail that hangs from posts in the middle of its loop, the hangers that go round on it, and the box they come out of between dark strips. */
 import * as THREE from 'three';
-import { BOX, type Hangers, KERB, POST, lineOf, placeOf, postsOf } from '../../../core/site/line/hangers/conveyor';
+import { BOX, type HangerSet, type Hangers, KERB, POST, lineOf, placeOf, postsOf } from '../../../core/site/line/hangers/conveyor';
 import { LOOP, onTrack } from '../../../core/site/line/hangers/track';
 import type { Draw } from '../drawing';
 import { PAINT, paint } from '../paints';
@@ -72,7 +72,7 @@ function box(g: THREE.Group, length: number, long: number): void {
   plate(g, 'Panels', COLOR, { x, y: wide / 2 });
 }
 
-export const drawHangers: Draw<{ brings: string; length: number; speed: number }, Hangers> = ({ set }) => {
+export const drawHangers: Draw<HangerSet, Hangers> = ({ set }) => {
   const group = new THREE.Group(), still = new THREE.Group(), { panels, pitch, box: long, end } = lineOf(set), most = Math.floor((2 * end) / pitch) + 1;
   stand(still, set.length);
   box(still, set.length, long);

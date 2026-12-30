@@ -72,7 +72,7 @@ export function fieldRows(desk: Desk & Pointing, pull: Pull): Part {
       corners.hidden = !isUsed(now.kind.drawn, set);
       for (const { key, f, row } of rows) {
         row.el.hidden = now.lacks(key) || !isUsed(f.when, set);
-        row.update(set[key]);
+        row.update(set[key], set);
       }
     },
   };

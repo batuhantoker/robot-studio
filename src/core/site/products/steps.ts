@@ -24,6 +24,36 @@ export function inOrder({ steps }: Product, done: readonly string[]): string[] {
 export const upTo = ({ steps }: Product, step: string, colour?: ColourId): string[] =>
   steps.slice(0, steps.indexOf(step) + 1).map((s) => (s === 'painted' && colour ? paintedIn(colour) : s));
 
+/** As what most come onto a line: with all that is welded, but before that is done; where nothing is, with the first of its parts. */
+export const comesAs = ({ steps }: Product): string => steps[Math.max(0, steps.indexOf('welded') - 1)];
+
+/** 'painted' for 'painted-red'. */
+const stepOf = (word: string): string => (word.startsWith('painted-') ? 'painted' : word);
+
+/** The parts that come right after something is done to the whole; the first ones for ''. */
+function partsAfter({ steps, parts }: Product, work: string): string[] {
+  const all = steps.slice(steps.indexOf(work) + 1), end = all.findIndex((s) => !(s in parts));
+  return end < 0 ? all : all.slice(0, end);
+}
+
+/** What has been done to a unit once that is another product: the same where that has all of these steps. Else the same has been done to the whole, and the same share of the parts that come after each of that is on. */
+export function doneAs(from: Product, done: readonly string[], to: Product): string[] {
+  const words = inOrder(from, done), had = new Set(words.map(stepOf)), colour = colourOf(done) ?? to.colours[0];
+  if ([...had].every((s) => to.steps.includes(s))) return words;
+  const works = to.steps.filter((s) => !(s in to.parts)), knows = (work: string) => !work || from.steps.includes(work), isPast = (work: string) => works.slice(works.indexOf(work) + 1).some((s) => had.has(s));
+  return ['', ...works].flatMap((work) => {
+    const was = knows(work) ? partsAfter(from, work) : [], now = partsAfter(to, work), share = was.length ? was.filter((s) => had.has(s)).length / was.length : Number(isPast(work));
+    const isDone = !!work && (knows(work) ? had.has(work) : isPast(work));
+    return [...(isDone ? [work === 'painted' ? paintedIn(colour) : work] : []), ...now.slice(0, Math.round(share * now.length))];
+  });
+}
+
+/** The same for how far one may have come at the start. */
+export function stateAs(from: Product, state: string, to: Product): string {
+  const done = doneAs(from, upTo(from, state), to).map(stepOf);
+  return (to.states.filter(([step]) => done.includes(step)).at(-1) ?? to.states[0])[0];
+}
+
 export const partsOn = ({ parts }: Product, done: readonly string[]): string[] => [...new Set(done.filter((word) => word in parts))];
 
 /** What it weighs so far (kg). */

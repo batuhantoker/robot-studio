@@ -1,6 +1,6 @@
 /** Reads a stage that somebody wrote down. Unlike a saved one nothing in it is passed over: what can't be is told, in words. */
 import type { Field, Kind } from '../kind';
-import { fitting, kindOf } from '../kinds';
+import { choicesOf, fitting, kindOf } from '../kinds';
 import { PLACE } from '../robots/fields';
 import { LIMITS, readSite } from '../saved';
 import type { Site, Spot } from '../types';
@@ -16,10 +16,10 @@ const quoted = (v: unknown): string => (typeof v === 'string' ? `“${v}”` : J
 /** "a, b and c". */
 export const listed = (all: readonly string[], last = 'and'): string => (all.length > 1 ? `${all.slice(0, -1).join(', ')} ${last} ${all.at(-1)}` : all.join());
 
-/** What a number, a choice or a switch can be: "goes from 0.5 to 12 m". */
-export function allowed(f: Exclude<Field, { type: 'item' }>): string {
+/** What a number, a choice or a switch can be on a thing that is set like this: "goes from 0.5 to 12 m". */
+export function allowed(f: Exclude<Field, { type: 'item' }>, set: Written = {}): string {
   if (f.type === 'switch') return 'is true or false';
-  if (f.type === 'choice') return `is ${listed(f.options.map(([o]) => o), 'or')}`;
+  if (f.type === 'choice') return `is ${listed(choicesOf(f, set).options.map(([o]) => o), 'or')}`;
   return `goes from ${f.min} to ${f.max}${f.unit && ` ${f.unit}`}${Number.isInteger(f.step) && Number.isInteger(f.min) && f.step > 1 ? ` in steps of ${f.step}` : ''}`;
 }
 
@@ -65,11 +65,11 @@ export function siteFrom(raw: unknown): { site: Site; wrong: string[] } {
 
   /** Its settings as its kind has them. A choice may be written as a number: 90 for "90". */
   const settings = (id: string, kind: Pick<Kind, 'fields'>, its: Written, own: readonly string[]) => Object.fromEntries(Object.entries(its).flatMap(([k, given]) => {
-    const f = Object.hasOwn(kind.fields, k) ? kind.fields[k] : null, v = f?.type === 'choice' && typeof given === 'number' ? String(given) : given;
+    const f = Object.hasOwn(kind.fields, k) ? kind.fields[k] : null, v = f?.type === 'choice' && typeof given === 'number' ? String(given) : given, set = { ...its, [k]: v };
     if (own.includes(k) || v === undefined) return [];
     if (!f) wrong.push(`${id} has no setting ${quoted(k)}. It has ${listed([...own, ...Object.keys(kind.fields)])}.`);
     else if (f.type !== 'item') {
-      if (fitting(kind, k, v) !== v) wrong.push(`${id}: ${k} ${allowed(f)}, not ${quoted(v)}.`);
+      if (fitting(kind, k, set) !== v) wrong.push(`${id}: ${k} ${allowed(f, set)}, not ${quoted(v)}.`);
     } else if (v !== '') {
       const to = kinds.get(String(v));
       if (!to) wrong.push(`${id}: ${k} names ${quoted(v)}, which isn’t there.`);

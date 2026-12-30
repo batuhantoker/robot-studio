@@ -5,10 +5,11 @@ import type { Kind, Solid } from '../../kind';
 import { productOf } from '../../products/all';
 import { aOf, capital } from '../../products/words';
 import type { Now, Say } from '../../run/behaviour';
+import { FIRST, LENGTH, PRODUCT, SPEED } from '../fields';
 import { housing, isUnder, leaves, lifted, openings } from './box';
-import { type Rides, comesIn, goOn, keepRides, noRides, type Run, roomFor } from './rides';
-import { LINE, type LineSet, SPEED, bed, lengthOf, portOf, roomIn } from './size';
-import { NONE, stateField, doneAs } from './start';
+import { type Rides, comesIn, goOn, keepRides, noRides, roomFor, runIn } from './rides';
+import { LINE, type LineSet, bed, longer, portOf, roomIn } from './size';
+import { NONE, startsAs } from './start';
 
 export type TunnelSet = LineSet & { type: 'primer' | 'oven' | 'light'; time: number; first: string };
 
@@ -30,7 +31,7 @@ export interface Arches {
 }
 
 export function archesOf(set: LineSet): Arches {
-  const { passes } = roomIn(set), long = lengthOf(set) - 2 * ARCH.in, many = Math.max(2, Math.round(long / ARCH.every) + 1);
+  const { passes } = roomIn(set), long = set.length - 2 * ARCH.in, many = Math.max(2, Math.round(long / ARCH.every) + 1);
   return { at: Array.from({ length: many }, (_, i) => (i / (many - 1) - 0.5) * long), wide: +(2 * passes.side + ARCH.wide).toFixed(3), high: +(passes.high + ARCH.high).toFixed(3), thick: ARCH.thick };
 }
 
@@ -41,7 +42,6 @@ const DOES: Record<TunnelSet['type'], { done?: string; says(one: string): string
   light: { done: 'checked', says: (one) => `Checks ${one}` },
 };
 
-const run = (set: TunnelSet): Run => ({ long: lengthOf(set), stops: [lengthOf(set) / 2], speed: set.speed, half: roomIn(set).half });
 const isShut = ({ type }: TunnelSet): boolean => type !== 'light';
 
 function arches(set: TunnelSet): Solid[] {
@@ -55,35 +55,38 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
   label: 'Tunnel',
   hint: 'Primes, dries or checks what goes through',
   fields: {
+    product: PRODUCT,
     type: { type: 'choice', label: 'What it does', options: [['primer', 'Primer'], ['oven', 'Oven'], ['light', 'Light check']], start: 'primer' },
     time: { type: 'number', label: 'Takes', min: 5, max: 600, step: 5, start: 60, unit: 's' },
-    first: stateField('There at the start', NONE),
+    first: FIRST,
+    length: LENGTH,
     speed: SPEED,
   },
-  solids: ({ set }) => [bed(lengthOf(set)), ...(isShut(set) ? [housing(set)] : arches(set))],
-  ports: ({ set }) => { const half = lengthOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
+  solids: ({ set }) => [bed(set.length), ...(isShut(set) ? [housing(set)] : arches(set))],
+  grips: ({ set: { length } }) => longer(length),
+  ports: ({ set: { length } }) => [portOf('in', -length / 2), portOf('out', length / 2)],
   opens: openings,
   stock({ set }, stands) {
     const product = productOf(set.product);
-    return set.first === NONE ? [] : [{ what: product.id, at: upon(LINE.high), done: doneAs(product, set.first, stands) }];
+    return set.first === NONE ? [] : [{ what: product.id, at: upon(LINE.high), done: startsAs(product, set.first, stands) }];
   },
   runs: {
     start: ({ set }) => ({ ...noRides(), in: set.first === NONE ? roomIn(set).way.high : 0, out: 0 }),
     step(now) {
       const { m, dt, it: { set } } = now, { done } = DOES[set.type], { half, way: { high } } = roomIn(set);
       let calls = false;
-      goOn(now, run(set), {
+      goOn(now, runIn(set), {
         isDone: () => m.t >= set.time,
         opens: () => (calls = true) && (!isShut(set) || (m.in >= high && m.out >= high)),
         goes: (unit) => { if (done && !unit.done.includes(done)) becomes(unit, [...unit.done, done]); },
       });
       // The way in stands open until there is a unit all the way inside, and again as soon as that one goes on.
-      const last = m.rides.at(-1), isIn = !!last && last.stop === 0 && !isUnder(set, last.s - lengthOf(set) / 2, -1) && last.s > half;
+      const last = m.rides.at(-1), isIn = !!last && last.stop === 0 && !isUnder(set, last.s - set.length / 2, -1) && last.s > half;
       m.in = lifted(m.in, calls || !isIn, dt, high);
       m.out = lifted(m.out, calls || leaves(now), dt, high);
     },
-    room: (now) => (isShut(now.it.set) && now.m.in < roomIn(now.it.set).way.high ? 0 : roomFor(now, run(now.it.set))),
-    enter: (now, good, _port, over) => comesIn(now, run(now.it.set), good, over),
+    room: (now, _port, good) => (isShut(now.it.set) && now.m.in < roomIn(now.it.set).way.high ? 0 : roomFor(now, runIn(now.it.set), good)),
+    enter: (now, good, _port, over) => comesIn(now, runIn(now.it.set), good, over),
     frees: () => false,
     lay: () => null,
     says({ rides, stands, full, ends, t }, { set }): Say {
@@ -93,6 +96,6 @@ export const tunnel: Kind<TunnelSet, TunnelMemory> = {
       if (ends) return { state: 'blocked', text: 'The line ends here', wrong: true };
       return full ? { state: 'blocked', text: 'Waits for room further on', room: true } : { state: 'works', text: `${DOES[set.type].says(one)}, ${Math.max(1, Math.ceil(set.time - t))} s left` };
     },
-    adapt: (now: Now<TunnelSet, TunnelMemory>) => keepRides(now, run(now.it.set)),
+    adapt: (now: Now<TunnelSet, TunnelMemory>) => keepRides(now, runIn(now.it.set)),
   },
 };

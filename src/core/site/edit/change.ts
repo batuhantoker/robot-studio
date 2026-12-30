@@ -1,6 +1,6 @@
 /** Changes to a site. Each returns a new site and leaves the old one as it was. */
 import type { Kind } from '../kind';
-import { fitting, kindOf } from '../kinds';
+import { fitting, kindOf, startOf } from '../kinds';
 import { PLACE } from '../robots/fields';
 import type { Item, Path, Placement, Settings, Site, Spot } from '../types';
 
@@ -8,7 +8,7 @@ export type Patch = Partial<Pick<Item, 'at' | 'set' | 'name' | 'path'>>;
 
 /** The settings that fit and differ from how the kind comes. */
 export const differing = (kind: Pick<Kind, 'fields'>, set: Readonly<Record<string, unknown>>): Settings =>
-  Object.fromEntries(Object.keys(kind.fields).filter((k) => k in set).map((k) => [k, fitting(kind, k, set[k])] as const).filter(([k, v]) => v !== kind.fields[k].start));
+  Object.fromEntries(Object.keys(kind.fields).filter((k) => k in set).map((k) => [k, fitting(kind, k, set)] as const).filter(([k, v]) => v !== startOf(kind.fields[k], set)));
 
 const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf('-') + 1)) || 0;
 
@@ -25,12 +25,18 @@ function newLook({ items }: Site, { id, fields }: Kind): Settings {
   return { look: free ?? look.min + (alike.length % many) };
 }
 
+/** What is built on all lines here is built on the next one too. */
+function builtHere({ items }: Site, { fields }: Kind): Settings {
+  const all = fields.product ? new Set(items.filter((i) => kindOf(i.kind)?.fields.product).map((i) => i.set.product)) : [], [product] = all;
+  return [...all].length === 1 && product ? { product } : {};
+}
+
 /** The site with a new item, and its id; the site as it was, and the id there, for a kind of which there is one at most. */
 export function added(site: Site, kind: Kind, at: Spot, set: Settings = {}, path?: Path): [Site, string] {
   const there = kind.single && site.items.find((i) => i.kind === kind.id);
   if (there) return [site, there.id];
   const id = newId(site, kind.id);
-  return [{ ...site, items: [...site.items, { id, kind: kind.id, at, set: differing(kind, { ...newLook(site, kind), ...set }), ...(path && { path }) }] }, id];
+  return [{ ...site, items: [...site.items, { id, kind: kind.id, at, set: differing(kind, { ...newLook(site, kind), ...builtHere(site, kind), ...set }), ...(path && { path }) }] }, id];
 }
 
 /** A robot's place with these settings and no others. */

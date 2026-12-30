@@ -1,9 +1,9 @@
 /** Units that ride through a place of their line: each stops there until all is done to it and there is room further on. */
 import { upon } from '../../frames';
-import type { Good } from '../../goods';
-import { isWhole } from '../../products/all';
+import { type Good, changes } from '../../goods';
+import { isWhole, productOf } from '../../products/all';
 import type { Now } from '../../run/behaviour';
-import { AIR, LINE } from './size';
+import { AIR, LINE, type LineSet, roomIn } from './size';
 
 export interface Ride {
   good: string;
@@ -29,6 +29,8 @@ export interface Rides {
 }
 
 export interface Run {
+  /** What is built there. */
+  what: string;
   /** Its length, where a unit stops, from the way in, and how fast it goes. */
   long: number;
   stops: readonly number[];
@@ -39,6 +41,10 @@ export interface Run {
 
 /** What sums of metres may be off. */
 const TINY = 1e-6;
+
+/** Units stop once in the middle of a place, or at these places from its middle on. */
+export const runIn = (set: LineSet, stops: readonly number[] = [0], long = set.length): Run =>
+  ({ what: productOf(set.product).id, long, stops: stops.map((x) => x + long / 2), speed: set.speed, half: roomIn(set).half });
 
 export const noRides = (): Rides => ({ rides: [], n: 0, stands: false, t: 0, ran: 0, ends: false, full: false });
 
@@ -104,9 +110,10 @@ export function goOn(now: Now<unknown, Rides>, run: Run, { isDone, opens = () =>
   }
 }
 
-/** How far the front of the next one may come in: only once the last one is on its way out. */
-export function roomFor(now: Now<unknown, Rides>, run: Run): number {
+/** How far the front of the next one may come in: only once the last one is on its way out, and only what is built there. */
+export function roomFor(now: Now<unknown, Rides>, run: Run, { what }: Good): number {
   const last = now.m.rides.at(-1);
+  if (what !== run.what) return 0;
   if (!last) return now.goods().length ? 0 : run.long;
   return isOut(run, last) ? last.s - run.half - AIR : 0;
 }
@@ -117,9 +124,10 @@ export function comesIn({ m }: Now<unknown, Rides>, run: Run, good: Good, over: 
   good.at = at(run, over);
 }
 
-/** The place has been changed: whoever was on its way to a stop still is, and one that has no place any more is gone. */
+/** The place has been changed: whoever was on its way to a stop still is, and one that has no place any more is gone. Where something else is built now, they are that, and as far on. */
 export function keepRides(now: Now<unknown, Rides>, run: Run): void {
   const { m } = now, goods = current(now, run);
+  for (const unit of goods.values()) changes(unit, productOf(run.what));
   for (const r of [...m.rides]) {
     const good = goods.get(r.good)!;
     if (r.s > run.long || (m.rides.length > 1 && r !== m.rides.at(-1) && !isOut(run, r))) {

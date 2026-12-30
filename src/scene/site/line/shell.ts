@@ -1,7 +1,7 @@
 /** Draws the closed boxes on the line: panels on a plinth, a flat roof, an opening at one end or both with a quick door before it, and what it is on either side. */
 import * as THREE from 'three';
 import { boxed } from '../../../core/site/line/places/box';
-import { type LineSet, type Room, lengthOf, roomIn } from '../../../core/site/line/places/size';
+import { type LineSet, type Room, roomIn } from '../../../core/site/line/places/size';
 import { drawDoorLeaf } from '../building/dock/door';
 import { PAINT, glass } from '../paints';
 import { bar, block, moving } from '../shapes';
@@ -24,7 +24,7 @@ export interface Box {
 
 export function boxOf(set: LineSet): Box {
   const { box, way } = roomIn(set);
-  return { long: boxed(lengthOf(set)), ...box, way };
+  return { long: boxed(set.length), ...box, way };
 }
 
 /** How high up its name begins, and its panes: from where, to where, how many and how wide. */

@@ -1,6 +1,6 @@
 /** The line that products ride on: rollers that carry their skids from place to place, always as high and as wide; and the room each takes up on its way. */
-import { upon } from '../../frames';
-import type { NumberField, Port, Solid } from '../../kind';
+import { endsOf, upon } from '../../frames';
+import type { Grip, Port, Solid } from '../../kind';
 import { productOf } from '../../products/all';
 import type { Product } from '../../products/product';
 import { BODY, skidOf } from '../../products/ride';
@@ -34,13 +34,12 @@ export function roomOf(product: Product): Room {
   return is;
 }
 
-/** What a place of the line is set to: how long it is, how fast things go through it, and what is built there. */
-export type LineSet = { length?: number; speed: number; product?: string };
+/** What a place of the line is set to: what is built there, how long it is, and how fast things go through it. */
+export type LineSet = { product: string; length: number; speed: number };
 
-export const lengthOf = ({ length = LINE.pitch }: Pick<LineSet, 'length'>): number => length;
 export const roomIn = ({ product }: Pick<LineSet, 'product'>): Room => roomOf(productOf(product));
 
-export const SPEED: NumberField = { type: 'number', label: 'Speed', min: 0.1, max: 0.8, step: 0.05, start: 0.6, unit: 'm/s' };
-
 export const portOf = (way: 'in' | 'out', x: number): Port => ({ id: way, way, at: upon(LINE.high, x), width: LINE.wide, line: true });
-export const bed = (long: number, x = 0): Solid => ({ part: 'rollers', shape: 'box', at: upon(0, x), size: [long, LINE.wide, LINE.high] });
+export const bed = (long: number): Solid => ({ part: 'rollers', shape: 'box', at: upon(0), size: [long, LINE.wide, LINE.high] });
+/** Both ends of a place can be dragged. */
+export const longer = (long: number): Grip[] => endsOf(long).map((at, i) => ({ field: 'length', per: 1, at, across: 1 - i }));

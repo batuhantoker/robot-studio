@@ -9,6 +9,7 @@ import { roundFrom } from '../landing/round';
 import { type Move, carry, neatSpot } from '../snap/grid';
 import { inWalls } from '../walls/held';
 import { atWalls, useOf } from '../walls/openings';
+import { builds } from './built';
 import { SAME, type Wanted, followed, partner } from './level';
 
 const portsAt = ({ kind }: Placed, item: Item): Port[] => (kind.ports?.(made(kind, item)) ?? []).map((p) => ({ ...p, at: out(item.at, p.at) }));
@@ -53,10 +54,11 @@ function robotSet(site: Site, key: string, set: Settings): Site {
   return of(now) === of(site) ? site : now;
 }
 
-/** A setting changed in the panel. Goods go on coming into the piece where they did, and nothing else is changed on it. `here` is where somebody is who has walked off. */
+/** A setting changed in the panel; what is built is changed on all of its line. Goods go on coming into the piece where they did, and nothing else is changed on it. `here` is where somebody is who has walked off. */
 export function adjusted(layout: Layout, id: string, set: Settings, here?: Spot): Site {
   const { site, items } = layout, p = items.get(id);
   if (!p) return robotSet(site, id, set);
+  if ('product' in set) return set.product === p.it.set.product ? site : builds(layout, id, String(set.product));
   const next = differing(p.kind, { ...p.item.set, ...set }), now = made(p.kind, { ...p.item, set: next }).set;
   if (Object.keys(now).every((k) => now[k] === p.it.set[k])) return site;
   const item = { ...p.item, set: next }, enters = p.ports.find((q) => q.way === 'in'), there = enters && portsAt(p, item).find((q) => q.id === enters.id);

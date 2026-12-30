@@ -1,6 +1,7 @@
 /** The glass house that units are painted in: the line goes through its ends, and the light comes from its open roof. */
 import { upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
+import { PRODUCT } from '../fields';
 import { type LineSet, roomIn } from './size';
 
 export type BoothSet = Pick<LineSet, 'product'> & { length: number; width: number; height: number };
@@ -20,6 +21,7 @@ export const booth: Kind<BoothSet> = {
   label: 'Paint booth',
   hint: 'A glass house around the place where robots paint',
   fields: {
+    product: PRODUCT,
     length: { type: 'number', label: 'Length', min: 5.6, max: 20, step: 0.1, start: 8.4, unit: 'm' },
     width: { type: 'number', label: 'Width', min: 5, max: 14, step: 0.1, start: 7.6, unit: 'm' },
     height: { type: 'number', label: 'Height', min: 3.4, max: 8, step: 0.1, start: 4.6, unit: 'm' },

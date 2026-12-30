@@ -2,7 +2,9 @@
 import type { Vec3 } from '../math/linear/vec';
 import { isWhole, partOf, productIn } from './products/all';
 import type { ColourId } from './products/colours';
+import type { Product } from './products/product';
 import { ridingOf, weighs } from './products/ride';
+import { doneAs } from './products/steps';
 import type { Pose } from './types';
 
 export interface GoodKind {
@@ -67,6 +69,15 @@ export function inStore(good: Good, done: readonly string[] = []): Good {
 /** All that has been done to a unit, now. */
 export function becomes(unit: Good, done: readonly string[]): void {
   [unit.done, unit.mass] = [[...done], weighs(productIn(unit.what), done)];
+}
+
+/** Another product is built now: a unit is one of those, and as far on. What had only been begun on it has to be done again. */
+export function changes(unit: Good, to: Product): void {
+  const from = productIn(unit.what);
+  if (from === to) return;
+  [unit.what, unit.size] = [to.id, [...ridingOf(to).size]];
+  delete unit.begun;
+  becomes(unit, doneAs(from, unit.done, to));
 }
 
 /** A new good, before it has a place; also to ask whether there is room for one like it. */

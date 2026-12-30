@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COUNTER } from '../../../core/site/belts/feeds';
 import type { Rides } from '../../../core/site/line/places/rides';
-import { type LineSet, lengthOf } from '../../../core/site/line/places/size';
+import type { LineSet } from '../../../core/site/line/places/size';
 import { productOf } from '../../../core/site/products/all';
 import { capital } from '../../../core/site/products/words';
 import { counter } from '../belts/parts/counter';
@@ -14,7 +14,7 @@ import { boxOf, shell } from './shell';
 type Memory = Rides & { up: number; count: number };
 
 const drawEnd = (goes: string, end: 1 | -1): Draw<LineSet, Memory> => ({ set }) => {
-  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, lengthOf(set)), box = boxOf(set), words = `${capital(productOf(set.product).many)} ${goes}`;
+  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, set.length), box = boxOf(set), words = `${capital(productOf(set.product).many)} ${goes}`;
   const lift = shell(group, seeThrough, box, { words, color: '#2f62a6', ends: [end], panes: false }).get(end)!;
   const count = end < 0 ? moving(new THREE.Group()) : null, number = count && counter();
   if (count && number) {

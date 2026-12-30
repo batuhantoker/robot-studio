@@ -2,14 +2,11 @@
 import { flat, upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
 import { partOf } from '../../products/all';
-import { broughtBy, setField } from './sets';
-import { BEND, LOOP, hungAt, pitchOf } from './track';
+import { BRINGS, PRODUCT } from '../fields';
+import { type Brings, broughtBy } from './sets';
+import { BEND, LOOP, hungAs, hungAt, pitchOf } from './track';
 
-export interface HangerSet extends Record<string, number | string> {
-  brings: string;
-  length: number;
-  speed: number;
-}
+export type HangerSet = Brings & { length: number; speed: number };
 
 export interface Hangers {
   /** The hanger at the front, or the next to get there, counted from the first on; how far it still has to go (m), and how fast they all go (m/s). */
@@ -27,7 +24,7 @@ const STARTS = 0.3, TINY = 1e-6;
 export const BOX = { wide: 2.6, high: 3.3 };
 export const KERB = { out: 0.4, high: 0.12 };
 export const POST = { apart: 3, wide: 0.14 };
-/** Where panels go by, from the floor up and from the one at the front back (m). */
+/** Where panels go by at the least, from the floor up and from the one at the front back (m). */
 const PASS = { low: 0.65, high: 2.35, wide: 2.4, from: 0.42 };
 
 export interface Line {
@@ -36,6 +33,10 @@ export interface Line {
   pitch: number;
   box: number;
   end: number;
+  /** Where they go by, from the floor up (m). */
+  low: number;
+  high: number;
+  wide: number;
 }
 
 const kept = new WeakMap<HangerSet, Line>();
@@ -43,7 +44,10 @@ const kept = new WeakMap<HangerSet, Line>();
 export function lineOf(set: HangerSet): Line {
   const was = kept.get(set);
   if (was) return was;
-  const panels = broughtBy(set), pitch = pitchOf(panels), is = { panels, pitch, box: pitch, end: BEND + set.length - LOOP.r + pitch / 2 };
+  const panels = broughtBy(set), pitch = pitchOf(panels), hung = panels.map(hungAs), is = {
+    panels, pitch, box: pitch, end: BEND + set.length - LOOP.r + pitch / 2,
+    low: Math.min(PASS.low, ...hung.map((h) => h.low)), high: Math.max(PASS.high, ...hung.map((h) => h.high)), wide: Math.max(PASS.wide, ...hung.map((h) => 2 * (LOOP.r + Math.max(h.in, h.out)))),
+  };
   kept.set(set, is);
   return is;
 }
@@ -63,15 +67,16 @@ export const hangers: Kind<HangerSet, Hangers> = {
   label: 'Panel conveyor',
   hint: 'Brings a robot doors and other parts on hangers',
   fields: {
-    brings: setField,
+    product: PRODUCT,
+    brings: BRINGS,
     length: { type: 'number', label: 'Length', min: 2.5, max: 30, step: 0.1, start: 5, unit: 'm' },
     speed: { type: 'number', label: 'Speed', min: 0.1, max: 1, step: 0.05, start: 0.5, unit: 'm/s' },
   },
   solids({ set }) {
-    const { length } = set, { box } = lineOf(set), wide = 2 * (LOOP.r + KERB.out), solid = (part: string, from: number, to: number, w: number, low: number, high: number): Solid => ({ part, shape: 'box', at: upon(low, -(from + to) / 2), size: [to - from, w, high - low] });
+    const { length } = set, { box, ...pass } = lineOf(set), wide = 2 * (LOOP.r + KERB.out), solid = (part: string, from: number, to: number, w: number, low: number, high: number): Solid => ({ part, shape: 'box', at: upon(low, -(from + to) / 2), size: [to - from, w, high - low] });
     return [
       solid('kerb', -KERB.out, length, wide, 0, KERB.high),
-      solid('hangers', PASS.from, length, PASS.wide, PASS.low, PASS.high),
+      solid('hangers', PASS.from, length, pass.wide, pass.low, pass.high),
       solid('rail', -0.06, length, 2 * LOOP.r + 0.12, LOOP.rail - 0.1, LOOP.rail + 0.2),
       ...postsOf(length).map((x) => solid('post', x - POST.wide / 2, x + POST.wide / 2, POST.wide, 0, LOOP.rail)),
       solid('box', length, length + box, BOX.wide, 0, BOX.high),

@@ -29,10 +29,15 @@ export interface NumberField extends Labelled {
   unit: '' | 'm' | 'm/s' | 's' | 'kg' | '°' | '%' | '/min';
 }
 
-export interface ChoiceField extends Labelled {
-  type: 'choice';
+export interface Choices {
   options: readonly (readonly [value: string, label: string])[];
   start: string;
+}
+
+export interface ChoiceField extends Labelled, Choices {
+  type: 'choice';
+  /** The same where it hangs on what else is set. */
+  of?(set: Readonly<Record<string, unknown>>): Choices;
 }
 
 export interface SwitchField extends Labelled {

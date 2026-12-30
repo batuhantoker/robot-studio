@@ -57,9 +57,9 @@ function endsOf(ports: readonly Port[], way: Port['way']): Port[] {
 }
 
 function freePorts({ items, next, from }: Layout, id: string, way: Port['way']): End[] {
-  const thing = items.get(id), speed = thing?.it.set.speed, taken = way === 'out' ? next : from;
+  const thing = items.get(id), { speed, product } = thing?.it.set ?? {}, taken = way === 'out' ? next : from;
   const free = endsOf(thing?.ports ?? [], way).filter((p) => !taken.has(end(id, p.id)));
-  return free.map((p) => ({ id, port: p.id, way, at: p.at, like: { width: p.width, ...(typeof speed === 'number' && { speed }) }, ...(p.line && { line: p.line }) }));
+  return free.map((p) => ({ id, port: p.id, way, at: p.at, like: { width: p.width, ...(typeof speed === 'number' && { speed }), ...(p.line && { product }) }, ...(p.line && { line: p.line }) }));
 }
 
 export const allFree = (layout: Layout, way: Port['way']): End[] => [...layout.items.keys()].flatMap((id) => freePorts(layout, id, way));

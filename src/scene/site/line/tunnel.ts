@@ -1,6 +1,5 @@
 /** Draws what a unit goes through by itself: the primer and the oven as boxes with what they need on their roofs, and the arches of light. */
 import * as THREE from 'three';
-import { lengthOf } from '../../../core/site/line/places/size';
 import { type Arches, type TunnelMemory, type TunnelSet, archesOf } from '../../../core/site/line/places/tunnel';
 import type { Draw } from '../drawing';
 import { PAINT, once, paint } from '../paints';
@@ -91,7 +90,7 @@ function arches(group: THREE.Group, { at: xs, wide, high, thick }: Arches): (m: 
 }
 
 export const drawTunnel: Draw<TunnelSet, TunnelMemory> = ({ set }) => {
-  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, lengthOf(set)), { type } = set;
+  const group = new THREE.Group(), seeThrough = new THREE.Group(), ran = bed(group, set.length), { type } = set;
   if (type === 'light') {
     const shines = arches(group, archesOf(set));
     return { group: merged(group), pose: (m, time) => { ran(m.ran); shines(m, time); } };

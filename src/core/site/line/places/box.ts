@@ -2,9 +2,10 @@
 import { beyond } from '../../belts/parts/joint';
 import { upon } from '../../frames';
 import type { Solid } from '../../kind';
+import type { Product } from '../../products/product';
 import type { Now } from '../../run/behaviour';
 import type { Rides } from './rides';
-import { type LineSet, lengthOf, roomIn } from './size';
+import { AIR, type LineSet, roomIn, roomOf } from './size';
 
 /** Between a box and either end of its place, where its door hangs (m). */
 const DOORS = 0.4;
@@ -13,13 +14,16 @@ export const boxed = (long: number): number => +(long - 2 * DOORS).toFixed(3);
 /** Up and down (m/s), as quick doors move; and how near to a unit one doesn't come down (m). */
 const UP = 2, DOWN = 1.2, NEAR = 0.15;
 
+/** How long a place has to be: so that two skids at places behind each other don't touch, and the doors of a closed box shut behind one (m). */
+export const leastOf = (product: Product, isBox: boolean): number => 2 * roomOf(product).half + (isBox ? 2 * (DOORS + NEAR) : AIR);
+
 export function housing(set: LineSet): Solid {
   const { box } = roomIn(set);
-  return { part: 'housing', shape: 'box', at: upon(0), size: [boxed(lengthOf(set)), box.wide, box.high] };
+  return { part: 'housing', shape: 'box', at: upon(0), size: [boxed(set.length), box.wide, box.high] };
 }
 
 /** Whether a unit whose middle is `x` from that of the box is in the way of the door at its front end, 1, or its rear one, -1. */
-export const isUnder = (set: LineSet, x: number, end: 1 | -1): boolean => Math.abs(x - (end * boxed(lengthOf(set))) / 2) < roomIn(set).half + NEAR;
+export const isUnder = (set: LineSet, x: number, end: 1 | -1): boolean => Math.abs(x - (end * boxed(set.length)) / 2) < roomIn(set).half + NEAR;
 
 /** Whether one is on its way out, or not all the way out of the door yet. */
 export const leaves = (now: Now<any, Rides>): boolean => now.m.rides.some((r) => r.stop > 0) || beyond(now, 'out', 'next').some((o) => isUnder(now.it.set, o.at.x, 1));
@@ -29,6 +33,6 @@ export const lifted = (up: number, isOpen: boolean, dt: number, high: number): n
 
 /** What it takes out of a wall that it stands in, or before which its door is. */
 export function openings({ set }: { set: LineSet }): Solid[] {
-  const { box, way } = roomIn(set), long = lengthOf(set), inner = boxed(long), side = (long - inner) / 2, gap = (x: number, l: number, wide: number, high: number): Solid => ({ part: 'gap', shape: 'box', at: upon(0, x), size: [l, wide, high] });
+  const { box, way } = roomIn(set), long = set.length, inner = boxed(long), side = (long - inner) / 2, gap = (x: number, l: number, wide: number, high: number): Solid => ({ part: 'gap', shape: 'box', at: upon(0, x), size: [l, wide, high] });
   return [gap(0, inner, box.wide + 0.1, box.high + 0.05), ...[1, -1].map((s) => gap((s * (inner + side)) / 2, side + 0.02, way.wide + 0.3, way.high + 0.45))];
 }

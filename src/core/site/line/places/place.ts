@@ -6,18 +6,12 @@ import { COLOURS, type ColourId } from '../../products/colours';
 import { aOf, capital } from '../../products/words';
 import type { Now, Say } from '../../run/behaviour';
 import { isToPaint } from '../crafts/paint';
-import { type Rides, type Run, comesIn, goOn, keepRides, noRides, roomFor, standing } from './rides';
-import { LINE, SPEED, bed, portOf, roomOf } from './size';
-import { BY_TURNS, NONE, stateField, colourOn, doneAs } from './start';
+import { FIRST, LENGTH, PRODUCT, SPEED } from '../fields';
+import { type Rides, type Run, comesIn, goOn, keepRides, noRides, roomFor, runIn, standing } from './rides';
+import { LINE, type LineSet, bed, longer, portOf } from './size';
+import { BY_TURNS, NONE, colourOn, startsAs } from './start';
 
-export interface PlaceSet extends Record<string, number | string> {
-  stops: '1' | '2';
-  apart: number;
-  wait: number;
-  colour: string;
-  first: string;
-  speed: number;
-}
+export type PlaceSet = LineSet & { stops: '1' | '2'; apart: number; wait: number; colour: string; first: string };
 
 export interface PlaceMemory extends Rides {
   /** So many robots are still at work on the unit that stands there, or have yet to begin. */
@@ -28,15 +22,12 @@ export interface PlaceMemory extends Rides {
 
 export const isTwice = ({ stops }: PlaceSet): boolean => stops === '2';
 /** A place where units stop twice is that much longer, so that they have as much room as ever. */
-export const longOf = (set: PlaceSet): number => LINE.pitch + (isTwice(set) ? set.apart : 0);
+export const longOf = (set: PlaceSet): number => set.length + (isTwice(set) ? set.apart : 0);
 
 /** Where the middle of a unit is when it stands there, from the middle of the place. */
 export const stopsOf = (set: PlaceSet): number[] => (isTwice(set) ? [-set.apart / 2, set.apart / 2] : [0]);
 
-export function runOf({ set }: Made<PlaceSet>): Run {
-  const long = longOf(set);
-  return { long, stops: stopsOf(set).map((x) => x + long / 2), speed: set.speed, half: roomOf(productOf(set.product)).half };
-}
+export const runOf = ({ set }: Made<PlaceSet>): Run => runIn(set, stopsOf(set), longOf(set));
 
 /** A body gets its colour from the place where it is painted, as soon as it stands there. */
 function colours(now: Now<PlaceSet, PlaceMemory>): void {
@@ -67,19 +58,22 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   label: 'Station',
   hint: 'What is built stops here for robots to work on it',
   fields: {
+    product: PRODUCT,
     stops: { type: 'choice', label: 'Each one stops', hint: 'Twice where robots can’t get to all of it at once', options: [['1', 'Once'], ['2', 'Twice']], start: '1' },
     apart: { type: 'number', label: 'Between the stops', min: 0.5, max: 3, step: 0.05, start: 2, unit: 'm', when: ['stops', '2'] },
     wait: { type: 'number', label: 'Stands for at least', min: 0, max: 600, step: 5, start: 0, unit: 's' },
     colour: { type: 'choice', label: 'Paint', hint: 'Where robots paint it', options: [[BY_TURNS, 'All colors by turns'], ...Object.entries(COLOURS).map(([id, { label }]) => [id, label] as const)], start: BY_TURNS },
-    first: stateField('There at the start', NONE),
+    first: FIRST,
+    length: LENGTH,
     speed: SPEED,
   },
   solids: ({ set }) => [bed(longOf(set))],
   stops: ({ set }) => stopsOf(set),
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
+  grips: ({ set }) => longer(longOf(set)),
   stock({ set }, stands) {
     const product = productOf(set.product);
-    return set.first === NONE ? [] : [{ what: product.id, at: upon(LINE.high, stopsOf(set)[0]), done: doneAs(product, set.first, stands) }];
+    return set.first === NONE ? [] : [{ what: product.id, at: upon(LINE.high, stopsOf(set)[0]), done: startsAs(product, set.first, stands) }];
   },
   runs: {
     start: () => ({ ...noRides(), busy: 0, painted: 0 }),
@@ -88,7 +82,7 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
       colours(now);
     },
     says,
-    room: (now) => roomFor(now, runOf(now.it)),
+    room: (now, _port, good) => roomFor(now, runOf(now.it), good),
     enter: (now, good, _port, over) => comesIn(now, runOf(now.it), good, over),
     lay: () => null,
     frees: () => false,

@@ -1,6 +1,6 @@
 /** A setting of a thing, as a row: its label, and what sets it. */
 import type { Field } from '../../../../core/site/kind';
-import type { Setting } from '../../../../core/site/types';
+import type { Setting, Settings } from '../../../../core/site/types';
 import { h } from '../../../dom/h';
 import type { Desk } from '../../desk';
 import type { Pointing } from '../choosing';
@@ -9,8 +9,8 @@ import type { Pull } from '../pull';
 
 export interface Row {
   el: HTMLElement;
-  /** Show it as it is now; what is being typed stays. */
-  update(v: Setting): void;
+  /** Show it as it is now, beside all else that is set; what is being typed stays. */
+  update(v: Setting, all: Settings): void;
 }
 
 /** One setting of one thing, and the ways to change it. */

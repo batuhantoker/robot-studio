@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { matMul, matVec, rodrigues } from '@/core/math/linear/mat3';
 import { type Vec3, sub } from '@/core/math/linear/vec';
 import { newGood } from '@/core/site/goods';
+import type { Made } from '@/core/site/kind';
 import { made } from '@/core/site/kinds';
 import { type HangerSet, type Hangers, hangers, lineOf } from '@/core/site/line/hangers/conveyor';
-import { LOOP, hungAt, pitchOf } from '@/core/site/line/hangers/track';
-import { isPart, partOf, whatOf } from '@/core/site/products/all';
+import { LOOP, hungAs, hungAt, pitchOf } from '@/core/site/line/hangers/track';
+import { isPart, partOf, products, whatOf } from '@/core/site/products/all';
 import { CAR } from '@/core/site/products/car/car';
 import { Plant } from '@/core/site/run/plant';
 import type { Pose } from '@/core/site/types';
 import { item, site } from '../../../../support/site/made';
 
-const SETS = hangers.fields.brings.type === 'choice' ? hangers.fields.brings.options.map(([id]) => id) : [];
+/** All that they bring, for everything that is built. */
+const SETS = products().flatMap((p) => Object.keys(p.sets).map((brings) => ({ product: p.id, brings }))), PARTS = products().flatMap((p) => p.pieces.map((part) => whatOf(p, part)));
 const plantOf = (set = {}) => new Plant(site(item('hangers-1', 0, 0, 0, set)));
 const memory = (plant: Plant) => plant.memory('hangers-1') as Hangers;
 const front = (plant: Plant) => plant.on('hangers-1').find((g) => plant.free(g));
@@ -25,7 +27,7 @@ function hung({ x, y, z, yaw, roll = 0 }: Pose, p: Vec3): { p: Vec3; turned: Vec
 }
 
 describe('the panel conveyor', () => {
-  it.each(CAR.pieces.map((part) => whatOf(CAR, part)))('holds out a %s with its outside to the robot, right before it', (what) => {
+  it.each(PARTS)('holds out a %s with its outside to the robot, right before it', (what) => {
     const { at, hold } = partOf(what), pose = hungAt(what, 0), { p: [, y, z] } = hung(pose, sub(hold.p, at)), { turned } = hung(pose, hold.n);
     expect([y, z]).toEqual([expect.closeTo(0, 9), expect.closeTo(LOOP.hold, 9)]);
     // Glass leans as it does on the car.
@@ -56,8 +58,8 @@ describe('the panel conveyor', () => {
     expect([memory(plant).n, plant.orders('hangers-1').map((o) => o.id)]).toEqual([1, ['next']]);
   });
 
-  it.each(SETS)('hangs %s on and takes them off only inside its box', (brings) => {
-    const plant = plantOf({ brings, length: 4 }), { panels, box } = lineOf(made(hangers, { set: { brings, length: 4 } }).set as HangerSet), were = new Map<string, Pose>();
+  it.each(SETS)('hangs $brings of a $product on and takes them off only inside its box', (some) => {
+    const set = { ...some, length: 4 }, plant = plantOf(set), { panels, box } = lineOf(made(hangers, { set }).set as HangerSet), were = new Map<string, Pose>();
     const isIn = (what: string, { x }: Pose) => { const { front, back } = { front: pitchOf([what]) / 2 - 0.225, back: pitchOf([what]) / 2 - 0.225 }; return x - back > -4 - box - 0.01 && x + front < -4 + 0.01; };
     for (let i = 0; i < 9 * 60 * 4; i++) {
       if (i % 540 === 0) plant.tell('hangers-1', 'next');
@@ -71,8 +73,16 @@ describe('the panel conveyor', () => {
     expect(panels.every(isPart)).toBe(true);
   });
 
-  it.each(SETS)('leaves air between %s all the way round', (brings) => {
-    const { panels, pitch } = lineOf(made(hangers, { set: { brings } }).set as HangerSet);
+  it.each(SETS)('takes as much room as $brings of a $product', (set) => {
+    const it = made(hangers, { set }) as Made<HangerSet>, { at, size } = hangers.solids(it).find((s) => s.part === 'hangers')!, { panels } = lineOf(it.set);
+    for (const { low, high, in: inner, out } of panels.map(hungAs)) {
+      expect([low, high]).toEqual([expect.closeTo(Math.max(low, at.z), 9), expect.closeTo(Math.min(high, at.z + size[2]), 9)]);
+      expect(LOOP.r + Math.max(inner, out)).toBeLessThanOrEqual(size[1] / 2);
+    }
+  });
+
+  it.each(SETS)('leaves air between $brings of a $product all the way round', (set) => {
+    const { panels, pitch } = lineOf(made(hangers, { set }).set as HangerSet);
     /** Some places all over the box of a panel, as seen from above. */
     const all = (what: string, s: number) => {
       const { size: [l, w, h] } = partOf(what), pose = hungAt(what, s), steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];

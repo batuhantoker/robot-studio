@@ -1,7 +1,7 @@
 /** Every kind of item there is, by group. A new kind goes into the list of its group. */
 import { BELTS } from './belts/all';
 import { BUILDING } from './building/all';
-import type { GroupId, Kind, Made, NumberField, Solid, When } from './kind';
+import type { ChoiceField, Choices, Field, GroupId, Kind, Made, NumberField, Solid, When } from './kind';
 import { MACHINES } from './machines/all';
 import { PEOPLE } from './people/all';
 import { STORAGE } from './storage/all';
@@ -25,12 +25,20 @@ function within({ min, max, step }: NumberField, v: number): number {
   return Math.min(Math.max(on, min), max);
 }
 
-/** A value a field takes, or how the field starts. */
-export function fitting(kind: Pick<Kind, 'fields'>, key: string, v: unknown): Setting {
-  const f = kind.fields[key];
+type Raw = Readonly<Record<string, unknown>>;
+
+/** What there is to choose from for an item that is set like this. */
+export const choicesOf = (f: ChoiceField, set: Raw): Choices => f.of?.(set) ?? f;
+
+/** How a field starts there. */
+export const startOf = (f: Field, set: Raw): Setting => (f.type === 'choice' ? choicesOf(f, set).start : f.start);
+
+/** The value of a setting, or how its field starts if it takes no such value. */
+export function fitting(kind: Pick<Kind, 'fields'>, key: string, set: Raw): Setting {
+  const f = kind.fields[key], v = set[key];
   if (f.type === 'number') return typeof v === 'number' && Number.isFinite(v) ? within(f, v) : f.start;
   if (f.type === 'switch') return typeof v === 'boolean' ? v : f.start;
-  if (f.type === 'choice') return f.options.some(([o]) => o === v) ? (v as string) : f.start;
+  if (f.type === 'choice') return choicesOf(f, set).options.some(([o]) => o === v) ? (v as string) : startOf(f, set);
   return typeof v === 'string' ? v : f.start;
 }
 
@@ -45,6 +53,6 @@ export const isUsed = (when: When | undefined, set: Settings): boolean => !when 
 
 /** An item as its kind reads it. */
 export function made(kind: Pick<Kind, 'fields' | 'path' | 'drawn'>, item: Pick<Item, 'set' | 'path'>, gaps: readonly Solid[] = []): Made {
-  const set: Settings = Object.fromEntries(Object.keys(kind.fields).map((k) => [k, fitting(kind, k, item.set[k])]));
+  const set: Settings = Object.fromEntries(Object.keys(kind.fields).map((k) => [k, fitting(kind, k, item.set)]));
   return { set, path: (isUsed(kind.drawn, set) && ((item.path && corners(item.path)) ?? kind.path)) || [], gaps };
 }
