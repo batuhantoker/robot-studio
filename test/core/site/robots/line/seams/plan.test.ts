@@ -19,8 +19,7 @@ interface Case {
   isLong?: boolean;
 }
 
-/** The order it does five spots in, which way its tool is turned for each, and how often it goes in. */
-function plan({ opens, holds = () => true, leads = () => true, isLong = false }: Case) {
+function made({ opens, holds = () => true, leads = () => true, isLong = false }: Case) {
   const holding = {
     turns: 2, once: 9, at: () => [1, 0, 0],
     holds: (i, _, turn) => (holds(i, turn) ? [0, ...(isLong ? [0.01] : [])].map((more) => [0.1 * i + more, 0.2 * turn, 0]) : null),
@@ -31,7 +30,12 @@ function plan({ opens, holds = () => true, leads = () => true, isLong = false }:
   const planner = { trip: (from: Stop, to: Stop) => (isOpen(from) && isOpen(to) ? { time: 1, at: () => [0, 0, 0] } : null) } as unknown as Planner;
   const it = new Plan({ arm, planner, holding, berth: { passes: () => true } as unknown as Berth, share: [[[0, 1, 2, 3, 4]]], waits: () => [rest] });
   for (let i = 0; i < 99 && !it.isReady; i++) it.goesOn();
-  const deeds = it.deeds.flat();
+  return it;
+}
+
+/** The order it does five spots in, which way its tool is turned for each, and how often it goes in. */
+function plan(as: Case) {
+  const deeds = made(as).deeds.flat();
   return { order: deeds.map((d) => d.i), turns: deeds.map((d) => Math.round(d.from.out[0][1] * 5)), goesIn: deeds.filter((d, n) => !d.hop || d.hop.after !== deeds[n - 1]).length };
 }
 
@@ -51,6 +55,13 @@ describe('the plan for a seam', () => {
   it('takes the way to hold the tool that does most of it, not the first that does some', () => {
     const cut = { opens: (i: number, turn: number) => turn === 1 || i < 3, leads: (i: number, turn: number) => turn === 1 || i !== 2 };
     expect(plan(cut)).toEqual({ order: [0, 1, 2, 3, 4], turns: [1, 1, 1, 1, 1], goesIn: 1 });
+  });
+
+  it.each([['spot', false], ['stroke', true]])('leads on from each %s to the end of the row', (_, isLong) => {
+    const it = made({ opens: (i) => i === 0 || i === 4, isLong }), [deeds] = it.deeds, way: Stop[] = [];
+    for (let at: Stop | undefined = deeds[0].from; at && way.length < 20; at = it.on(at, 0)?.to) way.push(at);
+    expect(way).toEqual([...new Set(deeds.flatMap((d) => [d.from, d.to]))]);
+    expect(it.on(it.rest!, 0)).toBeUndefined();
   });
 
   it('does what that leaves out another way', () => {

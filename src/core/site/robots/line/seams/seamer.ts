@@ -69,12 +69,13 @@ export abstract class Seamer extends AtLine<Plan> {
 
   /** Nothing to do, or no way on from here: it goes to where it waits. */
   private idles(why: Say, asks = false): void {
-    const { here, rest, task } = this;
+    const { here, rest, task } = this, stop = this.stands?.stop ?? 0;
     this.says = why;
     if (!asks) this.rests();
     if (here === rest || (!asks && this.isAside)) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
-    const leg = task ? task.way(here, rest, this.stands?.stop ?? 0, (l) => this.mayGo(l)) : this.planner.trip(here, rest, this.load, { swings: true, long: true });
+    const leg = task ? task.way(here, rest, stop, (l) => this.mayGo(l)) : this.planner.trip(here, rest, this.load, { swings: true, long: true });
     if (leg === undefined) return;
-    if (leg ? !this.starting(leg, rest, () => this.thinks(), { asks }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
+    const on = leg ? { leg, to: rest } : task?.on(here, stop);
+    if (on ? !this.starting(on.leg, on.to, () => this.thinks(), { asks }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
   }
 }

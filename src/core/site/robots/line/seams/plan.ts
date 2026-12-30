@@ -3,7 +3,7 @@ import { apart } from '../../arm/path';
 import type { Arm, Leg, Stop } from '../../arm/types';
 import type { Planner } from '../../work/planner';
 import type { Berth } from '../berth';
-import { type Deed, chained, thereAndBack } from './chain';
+import { type Deed, type Step, before, chained, thereAndBack } from './chain';
 import type { Held, Holding } from './holding';
 import { runsOf } from './runs';
 
@@ -68,6 +68,11 @@ export class Plan {
   way(from: Stop, to: Stop, stop: number, fits: (leg: Leg) => boolean = () => true): Leg | null | undefined {
     const { arm, planner, berth } = this.set;
     return planner.trip(from, to, { gap: arm.grip.max }, { swings: true, fits: (leg) => berth.passes(leg, stop) && fits(leg) });
+  }
+
+  /** On along the row that a place is on, towards its end: only there it is sure to get out. */
+  on(here: Stop, stop: number): Step | undefined {
+    return this.deeds[stop].flatMap((d) => [...(d.along ? [{ at: d.from, leg: d.along, to: d.to }] : []), ...before(d)]).find(({ at }) => at === here);
   }
 
   private *goes(): Generator<undefined, void> {
