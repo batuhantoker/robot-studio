@@ -106,11 +106,11 @@ describe('a robot at a line', () => {
 });
 
 describe('a robot at a line whose work', () => {
-  /** After three cars that come like that, `far` from the middle of the place. */
-  function after(what: string, { arm, from }: Pick<Worker, 'arm'> & { from?: string }, { far = 0, every = 0, each = (_: Plant) => {} } = {}): Plant {
+  /** After so many cars that come like that, `far` from the middle of the place. */
+  function after(what: string, { arm, from }: Pick<Worker, 'arm'> & { from?: string }, { cars = 3, far = 0, every = 0, each = (_: Plant) => {} } = {}): Plant {
     const line = chain(FROM, ['linestart-1', { what, every }], ['station-1', {}], ['lineend-1', {}]), at = { x: line.find((i) => i.id === 'station-1')!.at.x + far, y: 2.5, yaw: YAW };
     const plant = staffed([...line, ...(from ? [item(from, at.x - 2.2, at.y + 1.8, YAW, { brings: 'left' })] : [])], { at, set: { on: 'station-1', ...(from && { from }) }, arm });
-    until(plant, () => (each(plant), (plant.memory('station-1') as Rides & { n: number }).n > 3));
+    until(plant, () => (each(plant), !cars || (plant.memory('station-1') as Rides & { n: number }).n > cars));
     return plant;
   }
   /** What it says and gets, and whether that is told as something wrong. */
@@ -122,6 +122,16 @@ describe('a robot at a line whose work', () => {
     ['couldn’t put them on', bolter, 'tailgate', 'Cars have these pieces already'],
   ] as const)('is done before cars come to it has nothing to do, and nothing is wrong: one that %s', (_, robot, what, text) => {
     expect(told(after(what, robot))).toEqual([{ state: 'waits', text }, [], 0]);
+  });
+
+  it('is done before knows it before the first car comes, as the line tells', () => {
+    const early = (what: string, robot: Parameters<typeof after>[1]) => {
+      const plant = after(what, robot, { cars: 0 }), me = plant.team.worker('main') as AtLine;
+      until(plant, () => me.gets && !me.says.text.startsWith('Looks'));
+      return [plant.on('station-1').length, plant.team.says('main')!.text, me.gets!.all];
+    };
+    expect([early('tailgate', bolter), early('welded', welder), early('painted', painter)]).toEqual(Array(3).fill([0, 'Waits for the next car', 0]));
+    expect([early('welded', bolter), early('roof', welder)]).toMatchObject([[0, 'Needs a panel gripper for these pieces', 3], [0, 'Waits for the next car', 80]]);
   });
 
   it('is done before but for what it doesn’t get to is still told of that', () => {
@@ -143,9 +153,9 @@ describe('a robot at a line whose work', () => {
   it('is done before finds out anew what it gets to once other pieces come', () => {
     const plant = after('tailgate', fitter), me = plant.team.worker('main') as AtLine;
     expect(me.gets).toEqual({ all: 0, some: 0 });
-    plant.refit(adjusted(plant.layout, 'hangers-1', { brings: 'bonnet' }));
+    plant.refit(adjusted(plant.layout, 'hangers-1', { brings: 'glass' }));
     until(plant, () => me.gets?.all !== 0 && me.gets);
-    expect(me.gets!.all).toBe(1);
+    expect(me.gets).toEqual({ all: 2, some: 0, lacks: 'nozzle' });
   });
 
   it.each([

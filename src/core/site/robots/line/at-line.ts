@@ -1,5 +1,5 @@
 /** A robot at a line that units stop at: what falls to it there is worked out bit by bit, done to one unit after the other, and it is out of their way before the line goes on. */
-import type { Good } from '../../goods';
+import { comesWith } from '../../line/along';
 import { builtAt } from '../../line/built';
 import { type CraftId, craftOf } from '../../line/crafts/all';
 import type { Craft } from '../../line/crafts/craft';
@@ -13,6 +13,7 @@ import type { JobSet } from '../fields';
 import { Passer } from '../moves/passer';
 import { Planner } from '../work/planner';
 import { Berth } from './berth';
+import { Idle } from './idle';
 import { type Feet, type Stands, type Task, nextOf } from './task';
 import { type Unit, rollsBy, unitsNear } from './units';
 
@@ -27,12 +28,9 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   protected n = 0;
   /** What of that unit it can't get to for now. */
   protected readonly misses = new Set<number>();
-  /** The last unit it has done something to; so many in a row since then that it had nothing to do to, and why. */
+  /** The last unit it has done something to, and what it makes of others. */
   protected worked = '';
-  private idle = 0;
-  private why = '';
-  /** Whether that had all of its work done before. */
-  protected isSpare = false;
+  protected idle: Idle | null = null;
   protected task: T | null = null;
   private line: Berth | null = null;
   /** What that was made for. */
@@ -60,9 +58,9 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
 
   /** How much of what falls to it it gets to, which is nothing at all while units come with that done; null until that is known. */
   get gets(): { all: number; some: number; lacks?: Task['lacks'] } | null {
-    const { task, isSpare } = this;
+    const { task, idle } = this;
     if (!task?.isReady) return null;
-    return isSpare ? { all: 0, some: 0 } : { all: task.own.length, some: task.gets, ...(task.lacks && { lacks: task.lacks }) };
+    return idle?.isSpare ? { all: 0, some: 0 } : { all: task.own.length, some: task.gets, ...(task.lacks && { lacks: task.lacks }) };
   }
 
   override moved(arm: Arm, isNew?: boolean): void {
@@ -122,20 +120,13 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   protected finishes({ unit, n }: Stands, isLast: boolean): void {
     this.through = n;
     if (!isLast) return;
-    this.sees(unit);
-    if (this.worked === unit.id) this.plant.tally.did(this.key);
+    const hasWorked = this.worked === unit.id;
+    this.idle?.sees(unit, hasWorked);
+    if (hasWorked) this.plant.tally.did(this.key);
   }
 
-  /** Whether a unit wants any of what falls to it, and else why not. */
-  protected sees(unit: Good): void {
-    const { craft, task } = this, own = task?.own ?? [], isIdle = this.worked !== unit.id && !own.some((i) => craft.wants(unit, i));
-    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(unit, own)] : [0, ''];
-    this.isSpare = isIdle && own.every((i) => craft.has(unit, i));
-  }
-
-  /** What it says until the next unit comes. One that wants nothing may be there for all sorts of reasons, but not two. Where its work is done before, nothing holds it up. */
   protected get waiting(): Say {
-    return this.idle > 1 ? say(this.isSpare ? 'waits' : 'blocked', this.why) : nextOf(this.product);
+    return this.idle?.says ?? nextOf(this.product);
   }
 
   /** Whether it is about to do something to the unit there. */
@@ -178,12 +169,13 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
     const { made, now } = this;
     if (made !== now) this.forgets();
     this.made = now;
-    const { berth } = this;
-    return berth && (this.task ??= this.planned(berth));
+    const { berth, craft, plant: { layout }, set: { on } } = this;
+    if (berth && !this.task) this.idle = new Idle(craft, (this.task = this.planned(berth)).own, comesWith(layout, on));
+    return berth && this.task;
   }
 
   private forgets(): void {
-    [this.task, this.line, this.free, this.made, this.idle, this.isSpare] = [null, null, null, '', 0, false];
+    [this.task, this.line, this.free, this.made] = [null, null, null, ''];
   }
 
   /** The line as it sees it; null where there is none. */

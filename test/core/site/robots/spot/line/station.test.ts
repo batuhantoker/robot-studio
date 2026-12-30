@@ -29,6 +29,11 @@ describe('better places at a line', () => {
     expect(betterAt({ ...crew, hands: [] }, site)).toEqual(all);
   });
 
+  it('are none for whoever has all of that done before', () => {
+    const before = line('welded', {}, feet(3.4));
+    expect(betterAt(crewOf(before), before)).toMatchObject({ set: {}, robots: {}, had: 1 });
+  });
+
   it('are none either where nobody gets any further from elsewhere', () => {
     // It would take cups for the panels.
     const site = line('welded', { length: 8 }, [{ entry: 'x', at: [1.8, 2.2], set: { stand: 0.6 }, brings: { what: 'left', at: [-2.2, 1.8] } }]);
@@ -52,7 +57,7 @@ describe('better places at a line', () => {
   });
 
   it('count each craft the same, however many pieces it has to do', () => {
-    const base = line('welded', { length: 8 }, [{ entry: 'x', at: [0, -3.4], set: { stand: 0.6 } }, { entry: 'x', at: [1.8, 2.8], set: { stand: 0.6 }, brings: { what: 'left', at: [-2.2, 1.8] } }]), crew = crewOf(base, { r2: CUPS }), now = new Scene(crew).gets(base), share = (key: string) => now.get(key)!.some / now.get(key)!.all;
+    const base = line('roof', { length: 8 }, [{ entry: 'x', at: [0, -3.4], set: { stand: 0.6 } }, { entry: 'x', at: [1.8, 2.8], set: { stand: 0.6 }, brings: { what: 'left', at: [-2.2, 1.8] } }]), crew = crewOf(base, { r2: CUPS }), now = new Scene(crew).gets(base), share = (key: string) => now.get(key)!.some / now.get(key)!.all;
     expect(now.get('main')!.all).toBeGreaterThan(10 * now.get('r2')!.all);
     expect(betterAt(crew, base)!.had).toBeCloseTo((share('main') + share('r2')) / 2, 6);
   });

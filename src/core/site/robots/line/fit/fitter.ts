@@ -107,8 +107,8 @@ export class Fitter extends Handler {
     if (!fits.all.length) {
       // None stops for it, so it looks at those that come by.
       const [unit] = plant.on(on);
-      if (unit) this.sees(unit);
-      return this.idles(this.isSpare ? this.waiting : fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get pieces to ${nameOf(layout, on)}`));
+      if (unit) this.idle?.sees(unit, false);
+      return this.idles(this.idle?.isSpare ? this.waiting : fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get pieces to ${nameOf(layout, on)}`));
     }
     const { stands } = this;
     if (stands && this.n !== stands.n) this.misses.clear();

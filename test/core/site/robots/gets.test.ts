@@ -6,7 +6,7 @@ import { type Worker, runs, staffed } from '../../../support/site/arms';
 import { PAINT } from '../../../support/site/holder';
 import { chain, item } from '../../../support/site/made';
 
-const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'welded' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
+const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'roof' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
 const PANELS = item('hangers-1', X - 0.4, 4, -Math.PI / 2, { brings: 'left' }), on = 'station-1';
 const OTHERS = item('hangers-2', X + 2, -4.5, Math.PI / 2, { brings: 'right' });
 const beside = (side: number, arm: Worker['arm'], set = {}, x = 0): Worker => ({ at: { x: X + x, y: side, yaw: (-Math.sign(side) * Math.PI) / 2 }, set: { on, ...set }, arm: { up: 0.6, ...arm } });

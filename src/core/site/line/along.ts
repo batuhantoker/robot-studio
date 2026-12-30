@@ -30,6 +30,12 @@ export function reached(layout: Layout, id: string, isThrough = false): [least: 
   return [before(steps.findIndex((s) => !had.has(s))), before(steps.findIndex((s) => comes.has(s) && !had.has(s)))];
 }
 
+/** What units have behind them for certain as they come to a place. */
+export function comesWith(layout: Layout, id: string): string[] {
+  const product = productOf(layout.items.get(id)!.it.set.product);
+  return upTo(product, product.steps[reached(layout, id)[0]]);
+}
+
 /** Something else is built from now on: a unit is one of those, and has come as far as one does there. */
 export function turns(layout: Layout, id: string, unit: Good, isThrough: boolean): void {
   const from = productIn(unit.what), to = productOf(layout.items.get(id)!.it.set.product);
