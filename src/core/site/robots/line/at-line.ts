@@ -1,52 +1,26 @@
 /** A robot at a line that cars stop at: what falls to it there is worked out bit by bit, done to one car after the other, and it is out of their way before the line goes on. */
-import type { Transform } from '../../../math/linear/transform';
-import type { Good } from '../../goods';
+import { builtAt } from '../../line/built';
+import { type CraftId, craftOf } from '../../line/crafts/all';
 import type { Craft } from '../../line/crafts/craft';
 import { type Cars, standing } from '../../line/places/cars';
 import { say } from '../../people/jobs/words';
+import type { Product } from '../../products/product';
 import type { Mate, Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
-import type { Spot } from '../../types';
 import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import { Passer } from '../moves/passer';
 import { Planner } from '../work/planner';
-import { Berth, carsAt } from './berth';
+import { Berth, type Car, carsNear } from './berth';
+import type { Feet, Stands, Task } from './task';
 
 /** It looks about for something to do so often, or where something is wrong (s). */
 export const LOOKS = 0.2, STUCK = 1;
 const NEXT = say('waits', 'Waits for the next car');
-/** Cars at other places count when their middles are no further off than it reaches and this (m). */
-const HALF = 2.4;
-
-/** Where those stand that do the same to the cars there, the first of them first, what each of them takes things from, and which of them it is. */
-export type Feet = () => { all: readonly Spot[]; from: readonly string[]; me: number };
-
-/** What a robot does to each car. */
-export interface Task {
-  /** It knows all that it can do; enough to begin with; and there is nothing more to find out. */
-  isReady: boolean;
-  readonly canBegin: boolean;
-  readonly isDone: boolean;
-  /** Another moment to think. */
-  goesOn(): void;
-  /** So many of the things that fall to it, and so many it gets to. */
-  readonly share: number;
-  readonly gets: number;
-  /** What it would take to get to more, unless that is another place or a larger arm. */
-  readonly lacks?: 'nozzle' | 'bolts' | 'cups';
-}
-
-/** A car that stands there, at which stop, and which stand of all that is. */
-export interface Stands {
-  car: Good;
-  stop: number;
-  n: number;
-}
 
 export abstract class AtCar<T extends Task = Task> extends Passer {
   says: Say = say('waits', 'Looks for something to do');
-  abstract readonly craft: Craft;
+  protected abstract readonly does: CraftId;
   /** The number of the last stop it is through with, and of the one it is at. */
   protected through = 0;
   protected n = 0;
@@ -66,9 +40,18 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
     super(plant, key, arm, mates, q);
   }
 
+  /** What is built where it works. */
+  protected get product(): Product {
+    return builtAt(this.plant.layout, this.set.on);
+  }
+
+  get craft(): Craft {
+    return craftOf(this.product, this.does);
+  }
+
   /** What the line has to know of it. */
   get mate(): Mate {
-    const { task, through, craft: { does } } = this;
+    const { task, through, does } = this;
     return { does, gets: !task?.isReady || task.gets > 0, through, clear: this.isOut && !this.isLed && !this.isUp };
   }
 
@@ -163,7 +146,7 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   /** All that its work there hangs on. */
   protected get now(): string {
     const { set: { on, speed }, plant: { layout } } = this, there = layout.items.get(on);
-    return JSON.stringify([on, speed, there?.item.at, there?.kind.cars?.(there.it), this.feet(), this.nearby.map(({ p }) => p)]);
+    return JSON.stringify([on, speed, this.product.id, there?.item.at, there?.kind.cars?.(there.it), this.feet(), this.nearby.map(({ p }) => p)]);
   }
 
   /** What there is to do for it, as things are now; null where there is no line. */
@@ -182,12 +165,11 @@ export abstract class AtCar<T extends Task = Task> extends Passer {
   /** The line as it sees it; null where there is none. */
   protected get berth(): Berth | null {
     const { arm, plant: { layout }, set: { on } } = this, there = layout.items.get(on), stops = there?.kind.cars?.(there.it);
-    return (this.line ??= there && stops ? new Berth(arm, there.item.at, stops, this.nearby) : null);
+    return (this.line ??= there && stops ? new Berth(arm, there.item.at, stops, this.product, this.nearby) : null);
   }
 
   /** Where cars may stand at other places that it gets near to. */
-  private get nearby(): Transform[] {
-    const { arm: { base: { p: [x, y] } }, planner: { far }, plant: { layout }, set: { on } } = this;
-    return [...layout.items].flatMap(([id, { item: { at }, kind, it }]) => (id === on || !kind.cars ? [] : carsAt(at, kind.cars(it)))).filter(({ p }) => Math.hypot(p[0] - x, p[1] - y) < far + HALF);
+  private get nearby(): Car[] {
+    return carsNear(this.plant.layout, this.set.on, this.arm.base.p, this.planner.far);
   }
 }

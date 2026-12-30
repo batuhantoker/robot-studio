@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { matVec } from '@/core/math/linear/mat3';
 import { applyTransform, compose, invert } from '@/core/math/linear/transform';
 import { type Vec3, add, dot, norm, scale, sub } from '@/core/math/linear/vec';
-import { strokes } from '@/core/site/line/crafts/paint';
+import { CAR } from '@/core/site/products/car/car';
 import { pointsAt } from '@/core/site/robots/arm/aim';
 import { Berth } from '@/core/site/robots/line/berth';
 import { Strokes } from '@/core/site/robots/line/seams/strokes';
@@ -11,7 +11,8 @@ import { finishOf } from '@/core/site/surface/finishes';
 import { bigArm } from '../../../../../support/site/car/big';
 import { PAINT } from '../../../../../support/site/holder';
 
-const arm = bigArm({ x: 0.8, y: 2.5, yaw: -Math.PI / 2 }, 0.8, PAINT), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0]), finish = finishOf(PAINT), led = new Strokes(arm, berth, finish, () => true);
+const { strokes } = CAR;
+const arm = bigArm({ x: 0.8, y: 2.5, yaw: -Math.PI / 2 }, 0.8, PAINT), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), finish = finishOf(PAINT), led = new Strokes(arm, berth, finish, () => true);
 const back = compose(invert(berth.cars[0]), arm.base), FRONT = strokes().flatMap((s, i) => (s.seam === 'front-left' ? [i] : []));
 
 /** Where the gun points on the car, and which way. */

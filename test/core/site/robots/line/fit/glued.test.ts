@@ -4,11 +4,13 @@ import { type Transform, applyTransform } from '@/core/math/linear/transform';
 import { type Vec3, add, dot, norm, scale, sub } from '@/core/math/linear/vec';
 import { out } from '@/core/site/frames';
 import { newGood } from '@/core/site/goods';
-import { PIECES } from '@/core/site/line/crafts/fit';
+import { isGlued, lays } from '@/core/site/line/crafts/glue';
 import { hungAt } from '@/core/site/line/hangers/track';
-import { BEAD } from '@/core/site/products/car/joints/flanges';
-import { type Pane, glueLines, isGlued, lays } from '@/core/site/products/car/joints/glue';
-import { PANELS, type PanelId } from '@/core/site/products/car/panels';
+import { whatOf } from '@/core/site/products/all';
+import { BEAD } from '@/core/site/products/bead';
+import { CAR } from '@/core/site/products/car/car';
+import { type Pane, glueLines } from '@/core/site/products/car/joints/glue';
+import { PANELS } from '@/core/site/products/car/panels';
 import { Berth } from '@/core/site/robots/line/berth';
 import { Fits } from '@/core/site/robots/line/fit/fits';
 import { ledBy, nozzleBy } from '@/core/site/robots/line/fit/glued';
@@ -42,7 +44,7 @@ describe.each(PANES)('the way round for the %s', (what) => {
   const nozzle = { tip: [1, 2, 1.6] as Vec3, way: [0.6, 0.8, 0] as Vec3 }, dabs = glueLines()[what], top = add(nozzle.tip, scale(nozzle.way, BEAD.high));
 
   it.each([0, 1, 2, 3])('has the place that comes by as high over the nozzle as the bead is, turned %s quarters', (turn) => {
-    const { at, off } = ledBy(what, nozzle, (turn * Math.PI) / 2);
+    const { at, off } = ledBy(whatOf(CAR, what), nozzle, (turn * Math.PI) / 2);
     expect(off).toHaveLength(dabs.length);
     for (let i = 0; i <= dabs.length; i++) {
       const k = i % dabs.length, there: Transform = { R: at.R, p: i ? add(at.p, off[i - 1]) : at.p };
@@ -56,7 +58,7 @@ describe.each(PANES)('the way round for the %s', (what) => {
 });
 
 it('gets more and more of its glue, none of it goes off again, and once it is all on that is done', () => {
-  const pane = newGood('windscreen');
+  const pane = newGood('car/windscreen');
   for (const share of [0.2, 0.5, 0.3]) lays(pane, share);
   expect([pane.begun, isGlued(pane)]).toEqual([{ glue: 0.5 }, false]);
   lays(pane, 1);
@@ -68,9 +70,9 @@ it('gets more and more of its glue, none of it goes off again, and once it is al
 describe('a robot with a windshield', () => {
   const FOOT = { x: 1.4, y: 1.9, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, BY = Math.PI / 3, GLUER = item('gluer-1', FOOT.x + 2.2 * Math.cos(BY), FOOT.y + 2.2 * Math.sin(BY), BY - Math.PI);
   function planned(...more: Item[]) {
-    const arm = bigArm(FOOT, 0.6, undefined, CUPS), plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', FRONT.x, FRONT.y, FRONT.yaw, { brings: 'front' }), ...more)), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0]), planner = new Planner(plant, arm);
-    const what: PanelId = 'windscreen', nozzle = nozzleBy(plant.layout, arm.base.p, planner.far), hung = new Map([[what, frameOf(out(FRONT, hungAt(what, 0)))]]);
-    const plan = new Fits({ arm, planner, berth, ways: new Ways(plant, arm, planner, berth), hung, share: [{ i: PIECES.indexOf(what), stop: 0 }], nozzle });
+    const arm = bigArm(FOOT, 0.6, undefined, CUPS), plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', FRONT.x, FRONT.y, FRONT.yaw, { brings: 'front' }), ...more)), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm);
+    const what = 'car/windscreen', nozzle = nozzleBy(plant.layout, arm.base.p, planner.far), hung = new Map([[what, frameOf(out(FRONT, hungAt(what, 0)))]]);
+    const plan = new Fits({ arm, planner, berth, ways: new Ways(plant, arm, planner, berth), hung, share: [{ i: CAR.pieces.indexOf('windscreen'), stop: 0 }], nozzle });
     for (let n = 0; !plan.isReady && n < 5000; n++) {
       plant.advance(1 / 60);
       planner.begins();
@@ -80,7 +82,7 @@ describe('a robot with a windshield', () => {
   }
 
   it('leads it past the nozzle at an even pace, out of the way of cars, and is back where it began', () => {
-    const { arm, berth, plan, nozzle } = planned(GLUER), [{ glue, fixed }] = plan.all, { leg, at, laid } = glue!, held = { good: newGood('windscreen'), hold: { turn: 0, at: [0, 0, 0] as Vec3, gap: 0, open: 0, lean: 0 }, fixed };
+    const { arm, berth, plan, nozzle } = planned(GLUER), [{ glue, fixed }] = plan.all, { leg, at, laid } = glue!, held = { good: newGood('car/windscreen'), hold: { turn: 0, at: [0, 0, 0] as Vec3, gap: 0, open: 0, lean: 0 }, fixed };
     expect([plan.fails, plan.lacks, glue!.id]).toEqual([[], undefined, 'gluer-1']);
     leg.at(0).forEach((v, k) => expect([v, leg.at(leg.time)[k]]).toEqual([expect.closeTo(at.out[0][k], 9), expect.closeTo(at.out[0][k], 1)]));
     expect([laid(0), laid(leg.time)]).toEqual([0, 1]);
@@ -101,9 +103,9 @@ describe('a robot with a windshield', () => {
 
   it('can do nothing with it where there is no nozzle, and says what is lacking', () => {
     const { plan } = planned();
-    expect([plan.gets, plan.fails, plan.lacks]).toEqual([0, [{ what: 'windscreen', why: 'glue' }], 'nozzle']);
+    expect([plan.gets, plan.fails, plan.lacks]).toEqual([0, [{ what: 'car/windscreen', why: 'glue' }], 'nozzle']);
     // One that it can't lead the pane past is there, so that is not what is lacking.
     const { plan: other } = planned({ ...GLUER, at: { x: FOOT.x, y: FOOT.y + 2.2, yaw: Math.PI / 2 } });
-    expect([other.gets, other.fails, other.lacks]).toEqual([0, [{ what: 'windscreen', why: 'glue' }], undefined]);
+    expect([other.gets, other.fails, other.lacks]).toEqual([0, [{ what: 'car/windscreen', why: 'glue' }], undefined]);
   });
 });

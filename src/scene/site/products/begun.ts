@@ -1,17 +1,17 @@
-/** What robots have begun on cars and panes and not finished yet, drawn on them as far as it has come. */
+/** What robots have begun on products and their parts and not finished yet, drawn on them as far as it has come. */
 import * as THREE from 'three';
-import type { Good } from '../../../../core/site/goods';
-import { isPane } from '../../../../core/site/products/car/joints/glue';
-import { weldSpots } from '../../../../core/site/products/car/joints/spots';
-import { BODY } from '../../../../core/site/products/car/skid';
-import { Alike } from '../../goods/alike';
+import type { Good } from '../../../core/site/goods';
+import { productIn } from '../../../core/site/products/all';
+import type { Product } from '../../../core/site/products/product';
+import { BODY } from '../../../core/site/products/ride';
+import { Alike } from '../goods/alike';
 import { Gluing } from './gluing';
 import { spots } from './joints';
 import { BURNT } from './looks';
 
-/** Where each spot is on a car that rides, with its z out of the sheet. */
-let marks: THREE.Matrix4[] | null = null;
-const placed = () => weldSpots().map(({ p: [x, y, z], n, free }) => {
+/** Where each spot is on one that rides, with its z out of the sheet. */
+const marks = new WeakMap<Product, readonly THREE.Matrix4[]>();
+const placed = (product: Product) => product.spots().map(({ p: [x, y, z], n, free }) => {
   const out = new THREE.Vector3(...n), along = new THREE.Vector3(...free);
   return new THREE.Matrix4().makeBasis(along, out.clone().cross(along), out).setPosition(x, y, z + BODY);
 });
@@ -33,11 +33,13 @@ export class Begun {
   }
 
   add(at: THREE.Matrix4, { what, begun, done }: Pick<Good, 'what' | 'begun' | 'done'>): void {
-    if (begun?.glue && isPane(what)) this.glue.add(at, what, begun.glue);
+    if (begun?.glue) this.glue.add(at, what, begun.glue);
     // Paint hides them.
     if (!begun?.spots?.length || done.includes('primed')) return;
+    const product = productIn(what), all = marks.get(product) ?? placed(product);
+    marks.set(product, all);
     this.marks ??= this.mark();
-    for (const i of begun.spots) this.marks.add(this.at.multiplyMatrices(at, (marks ??= placed())[i]));
+    for (const i of begun.spots) this.marks.add(this.at.multiplyMatrices(at, all[i]));
   }
 
   /** All of them have been told. */

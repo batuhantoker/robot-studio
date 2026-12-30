@@ -1,7 +1,6 @@
 /** Draws the glass house for painting: panes in steel frames, a roof that is all lamps with air between them, and a floor of grating. */
 import * as THREE from 'three';
-import { GLASS } from '../../../core/site/line/places/booth';
-import { WAY } from '../../../core/site/line/places/box';
+import { type BoothSet, GLASS, throughOf } from '../../../core/site/line/places/booth';
 import type { Draw } from '../drawing';
 import { PAINT, glass, once } from '../paints';
 import { block, merged } from '../shapes';
@@ -10,8 +9,8 @@ const POST = 0.1, RAIL = 0.08, WAIST = 1.1;
 
 const lamps = () => once('booth lamps', () => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f6fbff', emissiveIntensity: 1.25, roughness: 0.4 }));
 
-export const drawBooth: Draw<{ length: number; width: number; height: number }> = ({ set: { length, width, height } }) => {
-  const group = new THREE.Group(), seeThrough = new THREE.Group(), { thick, roof, more } = GLASS, high = height - roof, open = WAY.wide + 2 * more, over = WAY.high + more, frame = PAINT.frame();
+export const drawBooth: Draw<BoothSet> = ({ set }) => {
+  const group = new THREE.Group(), seeThrough = new THREE.Group(), { length, width, height } = set, { thick, roof } = GLASS, { open, over } = throughOf(set), high = height - roof, frame = PAINT.frame();
   /** A pane between posts, its middle at (x, y), along x or along y. */
   const pane = (x: number, y: number, long: number, from: number, to: number, alongX: boolean) => {
     if (long < 0.05) return;

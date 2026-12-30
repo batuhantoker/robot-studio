@@ -1,8 +1,9 @@
 /** Cars that ride through a place of their line: each stops there until all is done to it and there is room further on. */
 import { upon } from '../../frames';
 import type { Good } from '../../goods';
+import { isWhole } from '../../products/all';
 import type { Now } from '../../run/behaviour';
-import { AIR, HALF, LINE } from './size';
+import { AIR, LINE } from './size';
 
 export interface Ride {
   good: string;
@@ -32,6 +33,8 @@ export interface Run {
   long: number;
   stops: readonly number[];
   speed: number;
+  /** Half of a skid. */
+  half: number;
 }
 
 /** What sums of metres may be off. */
@@ -45,7 +48,7 @@ const isOut = ({ stops }: Run, r: Ride): boolean => r.stop >= stops.length;
 
 /** Goods that are there without a ride, as they are at the start, get one; rides without a good are over. */
 function current(now: Now<unknown, Cars>, run: Run): Map<string, Good> {
-  const { m, m: { rides } } = now, goods = new Map(now.goods().filter((g) => g.what === 'car').map((g) => [g.id, g]));
+  const { m, m: { rides } } = now, goods = new Map(now.goods().filter((g) => isWhole(g.what)).map((g) => [g.id, g]));
   for (let i = rides.length; i--;) if (!goods.has(rides[i].good)) rides.splice(i, 1);
   for (const [id, { at: { x } }] of goods) if (!rides.some((r) => r.good === id)) {
     const s = x + run.long / 2, stop = run.stops.findIndex((v) => v >= s - TINY);
@@ -67,7 +70,7 @@ export interface Says {
 
 /** Moves them on. */
 export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => true, goes = () => {} }: Says): void {
-  const { m, dt } = now, { long, stops, speed } = run, goods = current(now, run);
+  const { m, dt } = now, { long, stops, speed, half } = run, goods = current(now, run);
   [m.stands, m.full, m.ends] = [false, false, false];
   let front = Infinity, most = 0;
   for (const r of [...m.rides]) {
@@ -84,7 +87,7 @@ export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => 
         r.stop++;
       }
     }
-    const end = Math.min(isOut(run, r) ? long + now.ahead('out', good) - HALF : stops[r.stop], front), rest = end - r.s;
+    const end = Math.min(isOut(run, r) ? long + now.ahead('out', good) - half : stops[r.stop], front), rest = end - r.s;
     if (rest > TINY) {
       r.v = Math.min(r.v + LINE.starts * dt, speed, Math.sqrt(2 * LINE.starts * rest));
       const by = Math.min(r.v * dt, rest);
@@ -92,7 +95,7 @@ export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => 
       most = Math.max(most, by);
     } else if (isOut(run, r)) r.v = 0;
     good.at = at(run, r.s);
-    front = r.s - 2 * HALF - AIR;
+    front = r.s - 2 * half - AIR;
   }
   m.ran = (m.ran + most) % 1000;
   while (m.rides.length && m.rides[0].s > long) {
@@ -105,7 +108,7 @@ export function goOn(now: Now<unknown, Cars>, run: Run, { isDone, opens = () => 
 export function roomFor(now: Now<unknown, Cars>, run: Run): number {
   const last = now.m.rides.at(-1);
   if (!last) return now.goods().length ? 0 : run.long;
-  return isOut(run, last) ? last.s - HALF - AIR : 0;
+  return isOut(run, last) ? last.s - run.half - AIR : 0;
 }
 
 /** One has come in, `over` metres past the start, at full speed. */

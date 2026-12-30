@@ -6,7 +6,7 @@ import type { Draw } from '../drawing';
 import { PAINT, paint } from '../paints';
 import { bar, block, many, merged } from '../shapes';
 import { drawCarrier } from './carrier';
-import { plate } from './shell';
+import { plate } from './plate';
 
 const { r, rail } = LOOP;
 /** Of the box: its walls, its plinth and its roof; and the way through its front for each side of the loop: how wide, and from where to where up (m). */
@@ -69,7 +69,7 @@ function box(g: THREE.Group, length: number, long: number): void {
   }
   block(g, [long, wide, ROOF], panel, x, 0, top);
   block(g, [long + 0.02, wide + 0.02, 0.04], PAINT.trim(), x, 0, top - 0.02);
-  plate(g, 'Panels', COLOR, x, wide / 2);
+  plate(g, 'Panels', COLOR, { x, y: wide / 2 });
 }
 
 export const drawHangers: Draw<{ brings: string; length: number; speed: number }, Hangers> = ({ set }) => {

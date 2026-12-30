@@ -1,11 +1,12 @@
 /** The glue on a pane that a robot leads past a nozzle is drawn on that, from where it begins to where the nozzle is now. */
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { glueLines, lays } from '@/core/site/products/car/joints/glue';
+import { lays } from '@/core/site/line/crafts/glue';
+import { glueLines } from '@/core/site/products/car/joints/glue';
 import { PANELS } from '@/core/site/products/car/panels';
 import { Plant } from '@/core/site/run/plant';
 import { GoodsView } from '@/scene/site/goods/view';
-import { item, site } from '../../../../support/site/made';
+import { item, site } from '../../../support/site/made';
 
 /** Which of its glue is seen on each pane now: how many steps of it, and the corners of these on the stage. */
 function beads(view: GoodsView): { steps: number; corners: THREE.Vector3[] }[] {
@@ -21,7 +22,7 @@ function beads(view: GoodsView): { steps: number; corners: THREE.Vector3[] }[] {
 }
 
 it('grows along the edge of the pane, wherever that is, and is a part of it once it is all on', () => {
-  const plant = new Plant(site(item('bench-1', 2))), view = new GoodsView(), at = { x: 0.2, y: 0.1, z: 1, yaw: 0.5, tilt: 0.3 }, pane = plant.make('windscreen', 'bench-1', at), dabs = glueLines().windscreen;
+  const plant = new Plant(site(item('bench-1', 2))), view = new GoodsView(), at = { x: 0.2, y: 0.1, z: 1, yaw: 0.5, tilt: 0.3 }, pane = plant.make('car/windscreen', 'bench-1', at), dabs = glueLines().windscreen;
   view.pose(plant);
   expect(beads(view)).toEqual([]);
   lays(pane, 0.25);
@@ -38,7 +39,7 @@ it('grows along the edge of the pane, wherever that is, and is a part of it once
 });
 
 it('is on each of several panes as far as that has got, and gone with them', () => {
-  const plant = new Plant(site(item('bench-1', 2))), view = new GoodsView(), panes = [0.2, 0.6].map((share, i) => { const pane = plant.make('window-rear', 'bench-1', { x: i, y: 0, z: 1, yaw: 0 }); lays(pane, share); return pane; });
+  const plant = new Plant(site(item('bench-1', 2))), view = new GoodsView(), panes = [0.2, 0.6].map((share, i) => { const pane = plant.make('car/window-rear', 'bench-1', { x: i, y: 0, z: 1, yaw: 0 }); lays(pane, share); return pane; });
   view.pose(plant);
   expect(beads(view).map((b) => b.steps)).toEqual([18, 54]);
   plant.drop(panes[0]);

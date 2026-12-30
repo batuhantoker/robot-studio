@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { Good } from '@/core/site/goods';
-import { PAINT as CRAFT, strokes } from '@/core/site/line/crafts/paint';
 import type { PlaceMemory } from '@/core/site/line/places/place';
-import { colourOf } from '@/core/site/products/car/steps';
+import { CAR } from '@/core/site/products/car/car';
+import { colourOf } from '@/core/site/products/steps';
 import type { Sprayer } from '@/core/site/robots/line/seams/sprayer';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings, Site } from '@/core/site/types';
@@ -12,6 +12,7 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { PAINT } from '../../../../../support/site/holder';
 import { chain, site } from '../../../../../support/site/made';
 
+const { strokes } = CAR;
 const items = (set: Settings = {}) => chain({ x: -12, y: 0, yaw: 0 }, ['carsin-1', { what: 'primed' }], ['carline-1', { stops: '2', apart: 2, ...set }], ['carsout-1', {}]), X = items().find((i) => i.id === 'carline-1')!.at.x;
 const beside = (side: number) => ({ x: X - 0.2, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }), on = { on: 'carline-1' };
 const line = (set: Settings, ...sides: number[]): Plant => staffed(items(set), ...sides.map((side) => ({ at: beside(side), set: on, arm: { big: true, covers: PAINT, up: 0.8 } })));
@@ -110,5 +111,4 @@ it('has somebody who stands in for it take about as long', () => {
   const real = line({}, 1, -1);
   runs(real, 200);
   expect(n).toBe(real.tally.of('main').parts);
-  expect(CRAFT.does).toBe('paint');
 });

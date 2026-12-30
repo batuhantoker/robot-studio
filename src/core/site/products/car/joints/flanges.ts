@@ -22,5 +22,3 @@ export const FLANGE = {
 
 /** A pane of glass: how deep under the sheet round it, how thick, and how much narrower than its gap on every side (m). */
 export const PANE = { deep: 0.0015, thick: 0.005, gap: 0.004 };
-/** A bead of glue on it: how far in from the line the pane ends at, how wide, and how high before it is pressed on. */
-export const BEAD = { in: 0.018, wide: 0.009, high: 0.013 };

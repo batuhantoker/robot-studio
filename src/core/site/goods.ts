@@ -1,8 +1,8 @@
 /** Goods: what belts carry, machines work on, and people and robots take. */
 import type { Vec3 } from '../math/linear/vec';
-import { PANELS, type PanelId } from './products/car/panels';
-import { RIDING, weighs } from './products/car/skid';
+import { isWhole, partOf, productIn } from './products/all';
 import type { ColourId } from './products/colours';
+import { ridingOf, weighs } from './products/ride';
 import type { Pose } from './types';
 
 export interface GoodKind {
@@ -26,11 +26,11 @@ export const GOODS = {
 } satisfies Record<string, GoodKind>;
 
 export type LooseId = keyof typeof GOODS;
-/** A car on its skid and its panels go only where something is made for them. */
-export type GoodId = LooseId | 'car' | PanelId;
+/** One of those, or what is built on a line, on its skid, or a part of that: they go only where something is made for them. */
+export type GoodId = string;
 
 export const isLoose = (what: string): what is LooseId => what in GOODS;
-export const typeOf = (what: GoodId): GoodKind => (isLoose(what) ? GOODS[what] : what === 'car' ? RIDING : PANELS[what]);
+export const typeOf = (what: GoodId): GoodKind => (isLoose(what) ? GOODS[what] : isWhole(what) ? ridingOf(productIn(what)) : partOf(what));
 
 export interface Good {
   id: string;
@@ -60,13 +60,13 @@ export const lengthAlong = ({ size: [l, w] }: Good, yaw: number): number => Math
 /** What is in store has been shut before, and a car there has come so far. */
 export function inStore(good: Good, done: readonly string[] = []): Good {
   if (good.what === 'carton' || good.what === 'box') good.done.push('sealed');
-  if (good.what === 'car') becomes(good, done);
+  if (isWhole(good.what)) becomes(good, done);
   return good;
 }
 
 /** All that has been done to a car, now. */
 export function becomes(car: Good, done: readonly string[]): void {
-  [car.done, car.mass] = [[...done], weighs(done)];
+  [car.done, car.mass] = [[...done], weighs(productIn(car.what), done)];
 }
 
 /** A new good, before it has a place; also to ask whether there is room for one like it. */

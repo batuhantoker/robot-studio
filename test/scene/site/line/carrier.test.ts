@@ -8,12 +8,11 @@ import type { Vec3 } from '@/core/math/linear/vec';
 import { toolProduct } from '@/core/robot/effectors/products';
 import { HOOKS, LOOP, hungAs } from '@/core/site/line/hangers/track';
 import { WHEEL } from '@/core/site/products/car/body/surface';
-import type { PanelId } from '@/core/site/products/car/panels';
 import { graspsOf } from '@/core/site/robots/line/fit/grasps';
 import { frameOf } from '@/core/site/robots/moves/held';
 import { drawCarrier } from '@/scene/site/line/carrier';
 
-const WHEELS: PanelId[] = ['wheel-front-left', 'wheel-rear-right'];
+const WHEELS = ['car/wheel-front-left', 'car/wheel-rear-right'];
 
 function cornersOf(root: THREE.Object3D): THREE.Vector3[] {
   const all: THREE.Vector3[] = [], m = new THREE.Matrix4();
@@ -31,7 +30,7 @@ function cornersOf(root: THREE.Object3D): THREE.Vector3[] {
 }
 
 describe('the hanger for a wheel', () => {
-  const [bars, tool] = [new Map<PanelId, THREE.Vector3[]>(), { corners: [] as THREE.Vector3[], reach: 0, grip: null as never }];
+  const [bars, tool] = [new Map<string, THREE.Vector3[]>(), { corners: [] as THREE.Vector3[], reach: 0, grip: null as never }];
   beforeAll(() => {
     for (const what of WHEELS) bars.set(what, cornersOf(drawCarrier(what)));
     const rig = EFFECTOR_BUILDERS.wheel_gripper({ mats: new MaterialSet(), flange: new THREE.Vector3(), tip: new THREE.Vector3(), approach: new THREE.Vector3(0, 1, 0), size: toolProduct('wheel_gripper')!.size, payload: 0 });

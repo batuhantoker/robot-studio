@@ -1,7 +1,7 @@
 /** Counts how a site runs: what came in and went out, what left each thing, and what each did with its time. */
 import type { Good } from '../../goods';
 import type { Placed } from '../../layout';
-import { isPanel } from '../../products/car/steps';
+import { isPart } from '../../products/all';
 import { hasJob } from '../../robots/fields';
 import type { Plant } from '../plant';
 import { isEnd, takesOut } from './ends';
@@ -129,7 +129,7 @@ export class Tally {
 
   /** A good is new on the site. Panels are only parts of what goes through it. */
   made(good: Good): void {
-    if (good.on && !isPanel(good.what)) this.comes(good, good.on);
+    if (good.on && !isPart(good.what)) this.comes(good, good.on);
   }
 
   /** A part has come to what holds it while it is worked on; and is done with there. */
@@ -168,7 +168,7 @@ export class Tally {
     const { id, on } = good, by = this.way.by(id), bad = isBad(good);
     if (!on) return;
     // It lay there from the start, and may have come some of the way.
-    if (!by && !bad) return isPanel(good.what) ? this.passed(good, on) : this.comes(good, on, this.plant.layout.items.get(on)?.ports.some(({ way }) => way === 'in') ? null : undefined);
+    if (!by && !bad) return isPart(good.what) ? this.passed(good, on) : this.comes(good, on, this.plant.layout.items.get(on)?.ports.some(({ way }) => way === 'in') ? null : undefined);
     if (by !== on) this.passed(good, on);
     if (by && bad) {
       this.turned++;

@@ -1,7 +1,7 @@
 /** Draws the rollers that skids ride on: two rails on feet, wheels on their outside that turn as the cars go on, and the drives between them. */
 import * as THREE from 'three';
 import { LINE } from '../../../core/site/line/places/size';
-import { SKID } from '../../../core/site/products/car/skid';
+import { SKID } from '../../../core/site/products/ride';
 import { PAINT, paint } from '../paints';
 import { bar, block, many, merged } from '../shapes';
 

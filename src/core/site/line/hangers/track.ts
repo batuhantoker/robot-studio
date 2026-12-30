@@ -3,7 +3,7 @@ import { matMul, rodrigues } from '../../../math/linear/mat3';
 import { applyTransform } from '../../../math/linear/transform';
 import type { Vec3 } from '../../../math/linear/vec';
 import { out } from '../../frames';
-import { PANELS, type PanelId } from '../../products/car/panels';
+import { partOf } from '../../products/all';
 import type { Pose, Spot } from '../../types';
 
 /** Its sides are so far from the middle, and it turns as tightly at the front; so high are the rail and the places where a robot holds the panels (m). */
@@ -36,8 +36,8 @@ export interface Hung {
 }
 
 /** What is on a car's side hangs as it is there. What lies flat on it hangs on its edge, and all of them with their outside out of the loop. */
-function hangs(what: PanelId): Hung {
-  const { at, size: [l, w, h], hold: { p, n } } = PANELS[what], isFlat = n[2] > Math.SQRT1_2, roll = isFlat ? Math.PI / 2 : 0;
+function hangs(what: string): Hung {
+  const { at, size: [l, w, h], hold: { p, n } } = partOf(what), isFlat = n[2] > Math.SQRT1_2, roll = isFlat ? Math.PI / 2 : 0;
   const yaw = isFlat ? Math.PI / 2 : Math.abs(n[1]) > Math.abs(n[0]) ? (-Math.sign(n[1]) * Math.PI) / 2 : n[0] > 0 ? 0 : Math.PI;
   const own = { R: matMul(rodrigues([0, 0, 1], yaw), rodrigues([1, 0, 0], roll)), p: [0, 0, 0] as Vec3 }, held = applyTransform(own, [p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
   const all = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => applyTransform(own, [i & 1 ? l / 2 : -l / 2, i & 2 ? w / 2 : -w / 2, i & 4 ? h : 0])), least = (k: number) => Math.min(...all.map((v) => v[k])), most = (k: number) => Math.max(...all.map((v) => v[k]));
@@ -46,16 +46,16 @@ function hangs(what: PanelId): Hung {
   return { at: { x, y, z, yaw, ...(roll && { roll }) }, in: -(least(0) + x), out: most(0) + x, front: -(least(1) + y), back: most(1) + y, low: least(2) + z, high: most(2) + z };
 }
 
-const known = new Map<PanelId, Hung>();
+const known = new Map<string, Hung>();
 
-export function hungAs(what: PanelId): Hung {
+export function hungAs(what: string): Hung {
   const was = known.get(what) ?? hangs(what);
   known.set(what, was);
   return was;
 }
 
 /** Where a panel is whose hanger is there. */
-export const hungAt = (what: PanelId, s: number): Pose => out(onTrack(s), hungAs(what).at);
+export const hungAt = (what: string, s: number): Pose => out(onTrack(s), hungAs(what).at);
 
 /** From one hanger to the next where these come by turns (m). */
-export const pitchOf = (panels: readonly PanelId[]): number => Math.max(...panels.map((what) => hungAs(what).front + hungAs(what).back)) + GAP;
+export const pitchOf = (panels: readonly string[]): number => Math.max(...panels.map((what) => hungAs(what).front + hungAs(what).back)) + GAP;

@@ -1,7 +1,7 @@
 /** Which strokes of paint each corner of a body gets its colour from, and how far along them. */
 import * as THREE from 'three';
-import type { Vec3 } from '../../../../core/math/linear/vec';
-import { strokes } from '../../../../core/site/line/crafts/paint';
+import type { Vec3 } from '../../../core/math/linear/vec';
+import type { Product, Stroke } from '../../../core/site/products/product';
 
 /** A corner that is so much nearer to one stroke than to the next gets all its paint from that (m). */
 const EDGE = 0.1;
@@ -12,8 +12,8 @@ interface Line {
   high: Vec3;
 }
 
-let lines: readonly Line[] | null = null;
-const lined = () => strokes().map(({ way }): Line => {
+const lines = new WeakMap<Product, readonly Line[]>();
+const lined = (strokes: readonly Stroke[]) => strokes.map(({ way }): Line => {
   const points = way.map(({ p }) => p), ends = (pick: (...v: number[]) => number) => [0, 1, 2].map((k) => pick(...points.map((p) => p[k]))) as unknown as Vec3;
   return { points, low: ends(Math.min), high: ends(Math.max) };
 });
@@ -21,10 +21,11 @@ const lined = () => strokes().map(({ way }): Line => {
 const known = new WeakMap<THREE.BufferAttribute | THREE.InterleavedBufferAttribute, { near: THREE.BufferAttribute; first: THREE.BufferAttribute }>();
 
 /** For each corner the nearest stroke and how far along it that is (m), the same of the second nearest; and `first` is the share it gets from the nearest. */
-export function nearTo({ attributes: { position } }: THREE.BufferGeometry): { near: THREE.BufferAttribute; first: THREE.BufferAttribute } {
+export function nearTo(product: Product, { attributes: { position } }: THREE.BufferGeometry): { near: THREE.BufferAttribute; first: THREE.BufferAttribute } {
   const was = known.get(position);
   if (was) return was;
-  const all = (lines ??= lined()), { count } = position, near = new Float32Array(4 * count), first = new Float32Array(count);
+  const all = lines.get(product) ?? lined(product.strokes()), { count } = position, near = new Float32Array(4 * count), first = new Float32Array(count);
+  lines.set(product, all);
   for (let c = 0; c < count; c++) {
     const x = position.getX(c), y = position.getY(c), z = position.getZ(c);
     let least = Infinity, second = Infinity, at = 4 * c;

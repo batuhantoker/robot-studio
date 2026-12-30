@@ -1,13 +1,16 @@
 /** What is being done to a car shows on it as far as it has come. */
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { WELD } from '@/core/site/line/crafts/weld';
+import { craftOf } from '@/core/site/line/crafts/all';
+import { CAR } from '@/core/site/products/car/car';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
-import { BODY } from '@/core/site/products/car/skid';
-import { upTo } from '@/core/site/products/car/steps';
+import { BODY } from '@/core/site/products/ride';
+import { upTo } from '@/core/site/products/steps';
 import { Plant } from '@/core/site/run/plant';
 import { GoodsView } from '@/scene/site/goods/view';
-import { item, site } from '../../../../support/site/made';
+import { item, site } from '../../../support/site/made';
+
+const WELD = craftOf(CAR, 'weld');
 
 /** Where there are small marks now. */
 function marks(view: GoodsView): THREE.Vector3[] {
@@ -24,7 +27,7 @@ const pose = (view: GoodsView, plant: Plant) => { view.pose(plant); view.group.t
 
 it('shows each spot from when it is made, on the car where that is, until the car is welded all over', () => {
   const plant = new Plant(site(item('bench-1', 2))), view = new GoodsView(), car = plant.make('car', 'bench-1', { x: 0.5, y: 0, z: 0.35, yaw: 0 });
-  car.done = upTo('roof');
+  car.done = upTo(CAR, 'roof');
   pose(view, plant);
   expect(marks(view)).toEqual([]);
   for (const i of [30, 4]) WELD.did(car, i);

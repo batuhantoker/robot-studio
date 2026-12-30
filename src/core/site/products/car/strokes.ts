@@ -1,8 +1,8 @@
 /** The way a spray gun goes over the outside of the body: stroke beside stroke, forth and back, the front half of a side and then the rear half. */
-import type { Vec3 } from '../../../math/linear/vec';
+import { type Vec3, norm, sub } from '../../../math/linear/vec';
+import type { Place, Stroke } from '../product';
 import { outOf, through } from './body/cast';
 import { behind, flank } from './body/path';
-import type { Place } from './panels';
 
 /** How far one place is from the next at most (m); a gun goes straight between them. */
 const STEP = 0.2;
@@ -27,3 +27,15 @@ export const leftStrokes = (): Record<'front' | 'rear', readonly (readonly Place
     ...[1.12, 0.93, 0.76, 0.58].map((z) => stroke((y) => behind(y, z), 0.09, z > 1 ? 0.5 : 0.6)),
   ]),
 });
+
+const longOf = (way: readonly Place[]): number => way.slice(1).reduce((sum, { p }, i) => sum + norm(sub(p, way[i].p)), 0);
+const flip = ([x, y, z]: Vec3): Vec3 => [x, -y, z];
+const mirrored = ({ p, n }: Place): Place => ({ p: flip(p), n: flip(n) });
+
+let all: readonly Stroke[] | null = null;
+
+/** On both sides, each half of one after the other. On the right one they go the other way round, or two guns would meet over the middle of the car. */
+export const strokes = (): readonly Stroke[] => (all ??= (['left', 'right'] as const).flatMap((side) => (['front', 'rear'] as const).flatMap((half) => {
+  const some = leftStrokes()[half].map((way): Stroke => ({ seam: `${half}-${side}`, way, long: longOf(way) }));
+  return side === 'left' ? some : some.reverse().map((s) => ({ ...s, way: s.way.map(mirrored).reverse() }));
+})));

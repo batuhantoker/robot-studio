@@ -1,6 +1,6 @@
 /** Who does the job of a robot: that hangs on what it wears, and on what it works at. */
 import type { Layout } from '../layout';
-import { CRAFTS } from '../line/crafts/all';
+import { isCraft } from '../line/crafts/all';
 import type { Mate } from '../run/behaviour';
 import type { Plant } from '../run/plant';
 import { BOLTS, FITS, WELDS, type Wears } from '../surface/tools';
@@ -9,12 +9,13 @@ import type { Arm } from './arm/types';
 import { Brush } from './cover/brush';
 import { Finisher } from './cover/finisher';
 import type { JobSet } from './fields';
-import type { AtCar, Feet } from './line/at-line';
+import type { AtCar } from './line/at-line';
 import { ByCar } from './line/by-line';
 import { ByFit } from './line/fit/by-fit';
 import { Fitter } from './line/fit/fitter';
 import { Sprayer } from './line/seams/sprayer';
 import { Welder } from './line/seams/welder';
+import type { Feet } from './line/task';
 import { StandIn } from './work/stand-in';
 import { Worker } from './work/worker';
 
@@ -32,7 +33,7 @@ export const wornBy = ({ covers, welds, grip }: Arm): Wears | null => covers ?? 
 /** What somebody who wears that does to what stands still at an item; null where one has no use for the other. */
 export function doesAt({ items }: Layout, on: unknown, wears: Wears | null): Mate['does'] | null {
   const kind = items.get(String(on))?.kind;
-  if (!wears || !kind || (kind.cars ? !CRAFTS[wears.does] : !('wide' in wears))) return null;
+  if (!wears || !kind || (kind.cars ? !isCraft(wears.does) : !('wide' in wears))) return null;
   return wears.does;
 }
 
@@ -68,7 +69,7 @@ export function employed(plant: Plant, key: string, job: JobSet, arm: Arm, other
 export function standIn(plant: Plant, key: string, { at, entry }: { at: Spot; entry?: string }, job: JobSet, wears: Wears | null, feet: Feet, brushes: Brush[]): Hand {
   const does = doesAt(plant.layout, job.on, wears);
   if (does === 'fit') return new ByFit(plant, key, job, feet, wears === BOLTS);
-  if (does && plant.layout.items.get(job.on)!.kind.cars) return new ByCar(plant, key, job, CRAFTS[does]!, feet);
+  if (does && isCraft(does) && plant.layout.items.get(job.on)!.kind.cars) return new ByCar(plant, key, job, does, feet);
   if (!does || !wears || !('wide' in wears)) return new StandIn(plant, key, at, isForCars(plant.layout, job) ? { ...job, from: '' } : job, entry);
   const brush: Brush = new Brush(plant, key, at, job, wears, () => brushes.filter((b) => b !== brush));
   brushes.push(brush);

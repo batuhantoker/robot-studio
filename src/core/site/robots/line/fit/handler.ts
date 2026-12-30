@@ -2,7 +2,7 @@
 import { type Vec3, norm, sub } from '../../../../math/linear/vec';
 import type { Good } from '../../../goods';
 import { say } from '../../../people/jobs/words';
-import { PANELS, type PanelId } from '../../../products/car/panels';
+import { partOf } from '../../../products/all';
 import type { Say } from '../../../run/behaviour';
 import { pointsAt } from '../../arm/aim';
 import type { Leg, Stop } from '../../arm/types';
@@ -19,7 +19,7 @@ export const OPENS = 0.4;
 const stays = ({ out: [q] }: Stop): Leg => ({ time: 0, at: () => [...q] });
 
 /** "front left door", to read on from. */
-export const wordOf = ({ what }: { what: string }): string => PANELS[what as PanelId].label.toLowerCase();
+export const wordOf = ({ what }: { what: string }): string => partOf(what).label.toLowerCase();
 
 export abstract class Handler extends AtCar<Fits> {
   protected ways: Ways | null = null;

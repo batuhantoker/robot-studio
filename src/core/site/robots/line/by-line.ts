@@ -1,13 +1,15 @@
 /** Does the job of a robot at a car line that hasn't come yet while a stage is run ahead. Nobody sees that, so it needs no arm, only the time one takes. */
 import type { Good } from '../../goods';
+import { builtAt } from '../../line/built';
+import { type CraftId, craftOf } from '../../line/crafts/all';
 import type { Craft } from '../../line/crafts/craft';
 import { type Cars, standing } from '../../line/places/cars';
 import { say } from '../../people/jobs/words';
 import type { Mate, Say } from '../../run/behaviour';
 import type { Plant } from '../../run/plant';
 import type { JobSet } from '../fields';
-import type { Feet } from './at-line';
 import { shareOf } from './shares';
+import type { Feet } from './task';
 
 /** It looks for something to do so often, takes so long to a car and back, and is home again after the last of it (s). */
 const LOOKS = 0.5, COMES = 4, HOME = 1.5;
@@ -22,10 +24,14 @@ export class ByCar {
   /** What it is at. */
   private now: { car: Good; i: number } | null = null;
 
-  constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly craft: Craft, private readonly feet: Feet) {}
+  constructor(readonly plant: Plant, private readonly key: string, readonly set: JobSet, private readonly does: CraftId, private readonly feet: Feet) {}
+
+  private get craft(): Craft {
+    return craftOf(builtAt(this.plant.layout, this.set.on), this.does);
+  }
 
   get mate(): Mate {
-    return { does: this.craft.does, gets: true, through: this.through, clear: true };
+    return { does: this.does, gets: true, through: this.through, clear: true };
   }
 
   step(dt: number): void {

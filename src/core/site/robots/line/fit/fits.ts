@@ -1,13 +1,12 @@
 /** How a robot gets panels off their conveyor, glass past a nozzle for its glue, and all of them onto the cars that stop there: worked out once for each, bit by bit for the picture to go on meanwhile. */
 import { type Transform, compose, identityTransform } from '../../../../math/linear/transform';
 import { type Good, newGood } from '../../../goods';
-import { PIECES } from '../../../line/crafts/fit';
-import { isPane } from '../../../products/car/joints/glue';
-import { PANELS, type PanelId, isWheel } from '../../../products/car/panels';
+import { needsGlue } from '../../../line/crafts/glue';
+import { partOf, whatOf } from '../../../products/all';
 import { mostOf, paced } from '../../arm/pace';
 import type { Leg, Poses, Stop } from '../../arm/types';
 import { type Held, fixedAs } from '../../moves/held';
-import type { Task } from '../at-line';
+import type { Task } from '../task';
 import type { Ways } from '../ways';
 import { type Nozzle, type Round, roundsPast } from './glued';
 import { type Grasp, graspsOf } from './grasps';
@@ -22,7 +21,7 @@ const PAIRS = 12, SEARCHED = 4, NEAREST = 3;
 /** One panel for the cars at one stop. */
 export interface Fit {
   i: number;
-  what: PanelId;
+  what: string;
   stop: number;
   fixed: Transform;
   /** How much further than its tool each cup finds the panel (m). */
@@ -49,7 +48,7 @@ export interface Fit {
 export interface Setting extends There {
   ways: Ways;
   /** Where each panel hangs at the front of the conveyor. */
-  hung: ReadonlyMap<PanelId, Transform>;
+  hung: ReadonlyMap<string, Transform>;
   /** What falls to it, and at which stop. */
   share: readonly { i: number; stop: number }[];
   /** Where glass gets its glue. */
@@ -58,7 +57,7 @@ export interface Setting extends There {
 
 /** Why it can't do anything with one: its tool doesn't hold it, it is too heavy, it has no nozzle for its glue, or it doesn't get there. */
 export interface Fails {
-  what: PanelId;
+  what: string;
   why: 'holds' | 'heavy' | 'hanger' | 'glue' | 'car' | 'way';
 }
 
@@ -101,12 +100,18 @@ export class Fits implements Task {
   get lacks(): Task['lacks'] {
     const { fails, set: { nozzle, arm: { grip: { bolts = false } } } } = this;
     if (!nozzle && fails.some(({ why }) => why === 'glue')) return 'nozzle';
-    return fails.some(({ what }) => isWheel(what) !== bolts) ? (bolts ? 'cups' : 'bolts') : undefined;
+    return fails.some(({ what }) => (partOf(what).by === 'bolts') !== bolts) ? (bolts ? 'cups' : 'bolts') : undefined;
+  }
+
+  /** What the parts are called on the conveyor. */
+  private called(i: number): string {
+    const { product } = this.set.berth;
+    return whatOf(product, product.pieces[i]);
   }
 
   /** Before the hanger of the first of them, by the first way to hold that. */
   near(): Stop | null {
-    const { set, set: { arm, hung, share: [first] } } = this, what = first && PIECES[first.i];
+    const { set, set: { arm, hung, share: [first] } } = this, what = first && this.called(first.i);
     if (!what) return null;
     for (const grasp of graspsOf(arm.grip, what)) for (const q of standsAt(arm, hung.get(what)!, grasp)) {
       const [taken] = takes(set, hung.get(what)!, grasp, q, newGood(what));
@@ -118,24 +123,24 @@ export class Fits implements Task {
   private *goes(): Generator<undefined, void> {
     for (const { i, stop } of this.set.share) {
       const fit = yield* this.finds(i, stop);
-      if (typeof fit === 'string') this.fails.push({ what: PIECES[i], why: fit });
+      if (typeof fit === 'string') this.fails.push({ what: this.called(i), why: fit });
       else this.all.push(fit);
     }
   }
 
   private *finds(i: number, stop: number): Generator<undefined, Fit | Fails['why']> {
-    const { set, set: { arm, berth, hung, nozzle } } = this, what = PIECES[i], hangs = hung.get(what)!, place = compose(berth.cars[stop], { ...identityTransform(), p: PANELS[what].at }), good = newGood(what), all: Whole[] = [];
+    const { set, set: { arm, berth, hung, nozzle } } = this, what = this.called(i), hangs = hung.get(what)!, place = compose(berth.cars[stop], { ...identityTransform(), p: partOf(what).at }), good = newGood(what), all: Whole[] = [];
     if (arm.lifts !== null && good.mass > arm.lifts) return 'heavy';
     const grasps = graspsOf(arm.grip, what);
     if (!grasps.length) return 'holds';
-    if (isPane(what) && !nozzle) return 'glue';
+    if (needsGlue(what) && !nozzle) return 'glue';
     let fails: Fails['why'] = 'hanger';
     for (const grasp of grasps) {
       const from: Taken[] = [], to: Placed[] = [];
       yield;
       for (const q of standsAt(arm, hangs, grasp)) { from.push(...takes(set, hangs, grasp, q, good)); yield; }
       if (!from.length) continue;
-      const rounds = isPane(what) ? yield* roundsPast(set, grasp, what, nozzle!) : [null];
+      const rounds = needsGlue(what) ? yield* roundsPast(set, grasp, what, nozzle!) : [null];
       if (fails !== 'car') fails = rounds.length ? 'car' : 'glue';
       if (rounds.length) for (const q of standsAt(arm, place, grasp)) { to.push(...puts(set, place, grasp, q, good, stop)); yield; }
       for (const a of from) all.push(...this.wholes(grasp, a, rounds, to));
@@ -161,7 +166,7 @@ export class Fits implements Task {
   private made(i: number, stop: number, { grasp, a, round, b }: Whole, hangs: Transform): Fit {
     const { arm, nozzle } = this.set, last = a.lifts.length - 1, past = round && paced(arm, round.poses, [round.from, round.to], PACE.glue);
     return {
-      i, what: PIECES[i], stop, fixed: fixedAs(arm, a.q, hangs), deep: grasp.deep,
+      i, what: this.called(i), stop, fixed: fixedAs(arm, a.q, hangs), deep: grasp.deep,
       near: stopAt([a.on.at(-1)!], a.onFurther), touch: stopAt(a.on), has: stopAt(a.lifts), off: stopAt([a.lifts.at(-1)!], a.liftsFurther), before: stopAt([b.line.at(-1)!], b.further), there: stopAt(b.line),
       ...(round && { glue: { id: nozzle!.id, at: stopAt([round.poses[0]], round.further), leg: past!, laid: (t) => Math.min(Math.max((past!.passed(t) - round.from) / (round.to - round.from), 0), 1) } }),
       on: paced(arm, back(a.on), [], PACE.on), leaves: paced(arm, a.on, [], PACE.on), lifts: paced(arm, a.lifts, [a.corner], PACE.lifts), lowers: paced(arm, back(a.lifts), [last - a.corner], PACE.lifts), in: paced(arm, back(b.line), [], PACE.in), out: paced(arm, b.line, [], PACE.out),

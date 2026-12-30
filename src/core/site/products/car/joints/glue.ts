@@ -1,18 +1,12 @@
 /** The lines of glue that windscreen and rear window are fixed with: once round, on the inner face of the glass. */
 import { type Vec3, add, cross, dot, norm, normalize, scale, sub } from '../../../../math/linear/vec';
-import type { Good } from '../../../goods';
+import { BEAD } from '../../bead';
+import type { Dab } from '../../product';
 import { onto, outOf } from '../body/cast';
 import { type Path, piece } from '../body/path';
 import { ACROSS, WINDOWS } from '../lines/across';
 import { LINES } from '../lines/side';
-import { BEAD, PANE } from './flanges';
-
-/** A place on a bead, in the car's frame with the pane in its place: out of the inner face of the glass, which is where the nozzle is, and the way the bead goes. */
-export interface Dab {
-  p: Vec3;
-  n: Vec3;
-  way: Vec3;
-}
+import { PANE } from './flanges';
 
 const mirrored = (path: Path): Path => path.map((s) => (t: number): Vec3 => { const [x, y, z] = s(t); return [x, -y, z]; });
 const back = (path: Path): Path => path.map((s) => piece(s, 1, 0)).reverse();
@@ -45,15 +39,6 @@ function inside(outline: Path, far: number, deep: number, many: number): Dab[] {
 
 export type Pane = 'windscreen' | 'window-rear';
 export const isPane = (what: string): what is Pane => what === 'windscreen' || what === 'window-rear';
-
-/** So much of its glue is on a pane by now, as a share. */
-export function lays(pane: Good, share: number): void {
-  if (isGlued(pane)) return;
-  if (share < 1) pane.begun = { glue: Math.max(pane.begun?.glue ?? 0, share) };
-  else [pane.done, pane.begun] = [[...pane.done, 'glued'], undefined];
-}
-
-export const isGlued = ({ done }: Pick<Good, 'done'>): boolean => done.includes('glued');
 
 const screen = [LINES.screen], side = [WINDOWS.back.side], deep = PANE.deep + PANE.thick;
 const led = (): Record<Pane, readonly Dab[]> => ({

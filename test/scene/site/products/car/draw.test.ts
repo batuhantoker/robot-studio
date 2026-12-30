@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
+import { CAR } from '@/core/site/products/car/car';
 import { PANELS, type PanelId } from '@/core/site/products/car/panels';
-import { STEPS, isPanel, upTo } from '@/core/site/products/car/steps';
+import { STEPS } from '@/core/site/products/car/steps';
 import { COLOURS } from '@/core/site/products/colours';
-import { drawCar, drawPanel } from '@/scene/site/products/car/draw';
+import { upTo } from '@/core/site/products/steps';
+import { drawPart, drawWhole } from '@/scene/site/products/draw';
 import { Sheets } from '../../../../support/site/sheets';
 
-const IDS = Object.keys(PANELS) as PanelId[];
+const IDS = Object.keys(PANELS) as PanelId[], drawCar = (done: readonly string[]) => drawWhole(CAR, done), drawPanel = (id: PanelId, done?: readonly string[]) => drawPart(`car/${id}`, done);
 
 function shapes(drawing: THREE.Object3D): THREE.BufferGeometry[] {
   const all: THREE.BufferGeometry[] = [];
@@ -29,18 +31,18 @@ const box = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o, true);
 it('draws every step in at most 40,000 triangles and 4 meshes, and each with more on it than the last', () => {
   let before = 0;
   for (const step of STEPS) {
-    const { meshes, triangles, broken } = count(drawCar(upTo(step)));
+    const { meshes, triangles, broken } = count(drawCar(upTo(CAR, step)));
     expect([step, broken, meshes <= 4, triangles <= 40_000]).toEqual([step, 0, true, true]);
-    if (isPanel(step)) expect(triangles).toBeGreaterThan(before);
+    if (step in PANELS) expect(triangles).toBeGreaterThan(before);
     before = triangles;
   }
 });
 
 it('draws nothing for a car that has not been begun, and the same shape for all that look alike', () => {
   expect(count(drawCar([])).triangles).toBe(0);
-  const [one, other] = [shapes(drawCar(upTo('checked', 'red'))), shapes(drawCar(upTo('checked', 'red').reverse()))];
+  const [one, other] = [shapes(drawCar(upTo(CAR, 'checked', 'red'))), shapes(drawCar(upTo(CAR, 'checked', 'red').reverse()))];
   expect(one.every((g, i) => g === other[i])).toBe(true);
-  expect(shapes(drawCar(upTo('checked', 'white')))[0]).not.toBe(one[0]);
+  expect(shapes(drawCar(upTo(CAR, 'checked', 'white')))[0]).not.toBe(one[0]);
 });
 
 it('gives every sheet the paint of the moment, whatever it was in when it was first drawn', () => {
@@ -62,7 +64,7 @@ it.each(IDS)('draws %s in the box its data gives, and by itself standing on 0', 
 });
 
 it('lets no strip finer than 4 mm darken across, which from afar would leave white dots', () => {
-  for (const { index, attributes: { position, color } } of shapes(drawCar(upTo('checked')))) {
+  for (const { index, attributes: { position, color } } of shapes(drawCar(upTo(CAR, 'checked')))) {
     if (!index || !color) continue;
     const corner = (from: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) => new THREE.Vector3().fromBufferAttribute(from, index.getX(i));
     for (let i = 0; i < index.count; i += 3) {

@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { type Stretch, off, piece } from '@/core/site/products/car/body/path';
 import { WHEEL } from '@/core/site/products/car/body/surface';
+import { CAR } from '@/core/site/products/car/car';
 import { ACROSS, WINDOWS } from '@/core/site/products/car/lines/across';
 import { CORNERS, LINES, arch } from '@/core/site/products/car/lines/side';
-import { PANELS, type PanelId, isWheel } from '@/core/site/products/car/panels';
-import { drawCar } from '@/scene/site/products/car/draw';
+import { PANELS, type PanelId } from '@/core/site/products/car/panels';
 import { straight } from '@/scene/site/products/car/sheet/net';
+import { drawWhole } from '@/scene/site/products/draw';
 import { Sheets } from '../../../../support/site/sheets';
 
-const L = LINES, W = WINDOWS, SHUT = 0.008;
+const L = LINES, W = WINDOWS, SHUT = 0.008, drawCar = (done: readonly string[]) => drawWhole(CAR, done);
 const kept = new Map<PanelId, Sheets>();
 const sheets = (id: PanelId): Sheets => { if (!kept.has(id)) kept.set(id, new Sheets(drawCar([id]))); return kept.get(id)!; };
 
@@ -51,7 +52,7 @@ it('lays the roof on the sides in a channel, without a gap to look through', () 
 const JOINED = new Set(['floor side-left', 'floor side-right', 'roof side-left', 'roof side-right', 'door-front-left windows-left', 'door-front-right windows-right']);
 
 /** The five studs of a hub reach into its wheel. */
-const isStud = (a: PanelId, b: PanelId, { x, z }: THREE.Vector3) => a === 'floor' && isWheel(b) && [WHEEL.front, WHEEL.rear].some((at) => Math.hypot(x - at, z - WHEEL.z) < WHEEL.nuts + 0.01);
+const isStud = (a: PanelId, b: PanelId, { x, z }: THREE.Vector3) => a === 'floor' && b.startsWith('wheel') && [WHEEL.front, WHEEL.rear].some((at) => Math.hypot(x - at, z - WHEEL.z) < WHEEL.nuts + 0.01);
 
 it('lets no panel run through another', () => {
   const ids = Object.keys(PANELS) as PanelId[], crossed: string[] = [];

@@ -4,12 +4,13 @@ import { chainFrames } from '@/core/chain/kinematics/frames';
 import { matVec } from '@/core/math/linear/mat3';
 import { applyTransform, compose, invert } from '@/core/math/linear/transform';
 import { type Vec3, dot, norm, sub } from '@/core/math/linear/vec';
+import { CAR } from '@/core/site/products/car/car';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
 import { Berth } from '@/core/site/robots/line/berth';
 import { Spots } from '@/core/site/robots/line/seams/spots';
 import { bigArm } from '../../../../../support/site/car/big';
 
-const arm = bigArm({ x: 0, y: 2.5, yaw: -Math.PI / 2 }, 0.6), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0]), spots = new Spots(arm, berth, () => true);
+const arm = bigArm({ x: 0, y: 2.5, yaw: -Math.PI / 2 }, 0.6), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), spots = new Spots(arm, berth, () => true);
 const LEFT = weldSpots().flatMap((s, i) => (s.id.includes('left') ? [i] : [])), back = invert(berth.cars[0]);
 
 /** Where the tool is on the car: its working end, which way it points, and to which side its back is. */

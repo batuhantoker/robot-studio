@@ -5,9 +5,8 @@ import { type Vec3, add, cross, dot, normalize, scale, sub } from '../../../../m
 import { out } from '../../../frames';
 import { newGood } from '../../../goods';
 import type { Layout } from '../../../layout';
-import { BEAD } from '../../../products/car/joints/flanges';
-import { type Pane, glueLines } from '../../../products/car/joints/glue';
-import { PANELS } from '../../../products/car/panels';
+import { nameIn, partOf, productIn } from '../../../products/all';
+import { BEAD } from '../../../products/bead';
 import type { Arm, Poses } from '../../arm/types';
 import { fixedAs } from '../../moves/held';
 import type { Planner } from '../../work/planner';
@@ -51,15 +50,15 @@ export function nozzleBy({ items }: Layout, [x, y]: Vec3, far: number): Nozzle |
 const columns = (a: Vec3, b: Vec3, c: Vec3): Mat3 => [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
 
 /** The pane where its glue begins, its inner face to the nozzle and turned that far about it, and how far off that it is at each further place on its way round. */
-export function ledBy(what: Pane, { tip, way }: Pick<Nozzle, 'tip' | 'way'>, turn: number): { at: Transform; off: Vec3[] } {
-  const dabs = glueLines()[what], { at } = PANELS[what], n = normalize(dabs.reduce((sum: Vec3, d) => sub(sum, d.n), [0, 0, 0])), wide: Vec3 = [0, 1, 0], a = normalize(sub(wide, scale(n, dot(wide, n))));
+export function ledBy(what: string, { tip, way }: Pick<Nozzle, 'tip' | 'way'>, turn: number): { at: Transform; off: Vec3[] } {
+  const dabs = productIn(what).bead(nameIn(what)), { at } = partOf(what), n = normalize(dabs.reduce((sum: Vec3, d) => sub(sum, d.n), [0, 0, 0])), wide: Vec3 = Math.abs(n[1]) < Math.SQRT1_2 ? [0, 1, 0] : [1, 0, 0], a = normalize(sub(wide, scale(n, dot(wide, n))));
   const level = normalize(cross([0, 0, 1], way)), u = add(scale(level, Math.cos(turn)), scale(cross(way, level), Math.sin(turn)));
   const R = matMul(columns(u, cross(way, u), way), transpose(columns(a, cross(n, a), n))), first = sub(dabs[0].p, at);
   return { at: { R, p: sub(add(tip, scale(way, BEAD.high)), matVec(R, first)) }, off: [...dabs.slice(1), dabs[0]].map(({ p }) => matVec(R, sub(dabs[0].p, p))) };
 }
 
 /** All the ways round for a pane that is held like that. */
-export function* roundsPast({ arm, planner, berth }: { arm: Arm; planner: Planner; berth: Berth }, grasp: Grasp, what: Pane, nozzle: Nozzle): Generator<undefined, Round[]> {
+export function* roundsPast({ arm, planner, berth }: { arm: Arm; planner: Planner; berth: Berth }, grasp: Grasp, what: string, nozzle: Nozzle): Generator<undefined, Round[]> {
   const found: Round[] = [], k = Math.round(BEFORE / STEP) + 1, away = Array.from({ length: Math.round((BEFORE + FURTHER) / STEP) }, (_, i) => scale(nozzle.way, (i + 1) * STEP));
   for (let turn = 0; turn < TURNS; turn++) {
     const { at, off } = ledBy(what, nozzle, (turn * 2 * Math.PI) / TURNS);

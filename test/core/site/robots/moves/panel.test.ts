@@ -7,12 +7,11 @@ import { normalize } from '@/core/math/linear/vec';
 import { rng } from '@/core/math/random/rng';
 import type { Solid } from '@/core/site/kind';
 import { barsOf } from '@/core/site/products/bars';
-import type { PanelId } from '@/core/site/products/car/panels';
 import type { Arm, Bar } from '@/core/site/robots/arm/types';
 import { barOf, dots, isFree, offFrom } from '@/core/site/robots/moves/panel';
 
 const TURNED: Transform = { R: rodrigues(normalize([1, 2, -1]), 1.1), p: [1, -2, 1.5] };
-const IDS: PanelId[] = ['door-front-left', 'bonnet', 'tailgate', 'roof', 'side-left', 'windscreen'];
+const IDS = ['door-front-left', 'bonnet', 'tailgate', 'roof', 'side-left', 'windscreen'].map((part) => `car/${part}`);
 
 describe('the bars of a panel', () => {
   it('go with it, however it is turned', () => {
@@ -30,7 +29,7 @@ describe('the bars of a panel', () => {
   });
 
   it('are thicker on demand', () => {
-    const [thin, thick] = [0, 0.03].map((more) => barOf(TURNED, 'roof', more));
+    const [thin, thick] = [0, 0.03].map((more) => barOf(TURNED, 'car/roof', more));
     expect(thick.wide - thin.wide).toBeCloseTo(0.03, 9);
     expect(thick.fine!()[0].wide - thin.fine!()[0].wide).toBeCloseTo(0.03, 9);
   });

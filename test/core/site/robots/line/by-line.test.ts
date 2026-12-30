@@ -1,13 +1,15 @@
 /** Who stands in at a car line for robots that haven't come yet: they do the same to each car, in about the same time. */
 import { describe, expect, it } from 'vitest';
-import { WELD } from '@/core/site/line/crafts/weld';
+import { craftOf } from '@/core/site/line/crafts/all';
 import type { Cars } from '@/core/site/line/places/cars';
+import { CAR } from '@/core/site/products/car/car';
 import type { Welder } from '@/core/site/robots/line/seams/welder';
 import { Plant } from '@/core/site/run/plant';
 import type { Site } from '@/core/site/types';
 import { staffed } from '../../../../support/site/arms';
 import { chain, site } from '../../../../support/site/made';
 
+const WELD = craftOf(CAR, 'weld');
 const LINE = chain({ x: -9, y: 0, yaw: 0 }, ['carsin-1', { what: 'roof' }], ['carline-1', {}], ['carsout-1', {}]), X = LINE.find((i) => i.id === 'carline-1')!.at.x;
 const CREW = [1, -1].map((side, k) => ({ key: k ? 'r2' : 'main', at: { x: X, y: 2.5 * side, yaw: (-side * Math.PI) / 2 }, set: { on: 'carline-1' } }));
 

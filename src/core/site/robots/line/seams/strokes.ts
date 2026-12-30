@@ -3,8 +3,7 @@ import { chainFrames } from '../../../../chain/kinematics/frames';
 import { matVec } from '../../../../math/linear/mat3';
 import { applyTransform, compose, invert } from '../../../../math/linear/transform';
 import { type Vec3, add, dot, norm, normalize, scale, sub } from '../../../../math/linear/vec';
-import { strokes } from '../../../line/crafts/paint';
-import type { Place } from '../../../products/car/panels';
+import type { Place } from '../../../products/product';
 import type { Finish } from '../../../surface/finishes';
 import { aimed, led, pointsAt } from '../../arm/aim';
 import type { Arm, Poses } from '../../arm/types';
@@ -90,7 +89,7 @@ export class Strokes implements Holding {
 
   /** In the arm's own frame, with the way the gun leans back. */
   private line(i: number, stop: number, turn: number): Place[] {
-    const key = `${i} ${stop} ${turn}`, to = compose(invert(this.arm.base), this.berth.cars[stop]), line = this.known.get(key) ?? strokes()[i].way.map(({ p, n }) => this.leant(applyTransform(to, p), matVec(to.R, n), LEANS[turn]));
+    const key = `${i} ${stop} ${turn}`, to = compose(invert(this.arm.base), this.berth.cars[stop]), line = this.known.get(key) ?? this.berth.product.strokes()[i].way.map(({ p, n }) => this.leant(applyTransform(to, p), matVec(to.R, n), LEANS[turn]));
     this.known.set(key, line);
     return line;
   }

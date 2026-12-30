@@ -1,5 +1,5 @@
 /** What to say about parts that robots go all over, and about cars: nobody works on them, too much is left out, or what takes the time. */
-import { isWheel } from '../../products/car/panels';
+import { partOf } from '../../products/all';
 import type { Lack } from '../../robots/gets';
 import { broughtBy } from '../../robots/line/fit/shares';
 import { DONE } from '../../surface/finishes';
@@ -57,7 +57,7 @@ function shortOnCars(plant: Plant, id: string): Short[] {
 /** Panels for cars that no robot takes. */
 function untaken({ layout, layout: { items, site: { robots = [] } } }: Plant): Verdict | null {
   const id = [...items.keys()].find((k) => broughtBy(layout, k).length && !robots.some((r) => r.set?.from === k));
-  return id ? { words: ['Nobody takes from ', { thing: id }, `. Give a robot a ${broughtBy(layout, id).some(isWheel) ? 'wheel' : 'panel'} gripper, and set what it takes from.`] } : null;
+  return id ? { words: ['Nobody takes from ', { thing: id }, `. Give a robot a ${broughtBy(layout, id).some((what) => partOf(what).by === 'bolts') ? 'wheel' : 'panel'} gripper, and set what it takes from.`] } : null;
 }
 
 /** One where nobody works, or whose parts or cars go before they are done. */

@@ -1,6 +1,7 @@
 /** How an arm gets past a car: over it where that is simple, and else by a way that is searched for bit by bit. */
 import { describe, expect, it } from 'vitest';
 import { newGood } from '@/core/site/goods';
+import { CAR } from '@/core/site/products/car/car';
 import { PANELS } from '@/core/site/products/car/panels';
 import type { Stop } from '@/core/site/robots/arm/types';
 import { Berth } from '@/core/site/robots/line/berth';
@@ -35,8 +36,8 @@ describe('a way that is searched for', () => {
 
 describe('the ways of an arm beside a line', () => {
   const at = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, arm = bigArm(at, 0.6, undefined, CUPS), LINE = { x: 0, y: 0, yaw: 0 }, plant = new Plant(site(item('carline-1', 0, 0)));
-  const made = (free = arm) => { const berth = new Berth(free, LINE, [0]), planner = new Planner(plant, free); return { berth, planner, ways: new Ways(plant, free, planner, berth) }; };
-  const HOOD: Held = { good: newGood('bonnet'), hold: { at: [0, 0, 0], turn: 0, lean: 0, gap: 0, open: 0.12 }, fixed: { R: [0, 0, 1, 0, 1, 0, -1, 0, 0], p: [0.4, 0, 0] } };
+  const made = (free = arm) => { const berth = new Berth(free, LINE, [0], CAR), planner = new Planner(plant, free); return { berth, planner, ways: new Ways(plant, free, planner, berth) }; };
+  const HOOD: Held = { good: newGood('car/bonnet'), hold: { at: [0, 0, 0], turn: 0, lean: 0, gap: 0, open: 0.12 }, fixed: { R: [0, 0, 1, 0, 1, 0, -1, 0, 0], p: [0.4, 0, 0] } };
   /** Turned to the side, away from the line, and over the car's nose from one side to the other. */
   const turned = (turn: number) => stop([turn, ...arm.ready.slice(1)]), [aside, other] = [-1.3, 1.3].map(turned);
   const goes = ({ ways, planner }: ReturnType<typeof made>, a: Stop, b: Stop, held: Held | null = null, wanted: Wanted = {}) => { for (let n = 1; n < 3000; n++) { plant.advance(1 / 60); planner.begins(); const leg = ways.go(a, b, held, 0, wanted); if (leg !== undefined) return { leg, n }; } throw new Error('thinks for ever'); };

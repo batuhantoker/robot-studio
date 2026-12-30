@@ -9,7 +9,8 @@ import type { Arm } from './arm/types';
 import type { Brush } from './cover/brush';
 import { type JobSet, PLACE, hasJob } from './fields';
 import { type Gets, getsOf } from './gets';
-import type { AtCar, Feet } from './line/at-line';
+import type { AtCar } from './line/at-line';
+import type { Feet } from './line/task';
 import { type AtWork, type Hand, doesAt, employed, isStill, standIn, wornBy } from './roles';
 import { type Brought, StandIn } from './work/stand-in';
 

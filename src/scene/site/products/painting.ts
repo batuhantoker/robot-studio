@@ -1,9 +1,10 @@
 /** A body that is being painted: it has its colour already wherever a gun has been, and is still primed everywhere else. */
 import * as THREE from 'three';
-import { strokes } from '../../../../core/site/line/crafts/paint';
-import { paintedIn } from '../../../../core/site/products/car/steps';
-import type { ColourId } from '../../../../core/site/products/colours';
-import { Mixed, mixed } from '../../mixed';
+import { productIn } from '../../../core/site/products/all';
+import type { ColourId } from '../../../core/site/products/colours';
+import type { Product } from '../../../core/site/products/product';
+import { paintedIn } from '../../../core/site/products/steps';
+import { Mixed, mixed } from '../mixed';
 import { nearTo } from './near';
 import { drawRiding } from './skid';
 
@@ -13,10 +14,16 @@ const SOFT = 0.09;
 /** Every corner has both its paints, and is in the one or the other by how far the guns have come. */
 class Coated extends Mixed {
   /** So far along each stroke (m). */
-  readonly heads = { value: new Float32Array(strokes().length).fill(-1) };
+  readonly heads: { value: Float32Array };
 
-  constructor() {
+  constructor(strokes: number) {
     super({ vertexColors: true });
+    this.heads = { value: new Float32Array(strokes).fill(-1) };
+  }
+
+  /** The number of strokes is written into the shader. */
+  override customProgramCacheKey(): string {
+    return `${super.customProgramCacheKey()} ${this.heads.value.length}`;
   }
 
   override onBeforeCompile(shader: THREE.WebGLProgramParametersWithUniforms): void {
@@ -39,13 +46,13 @@ vColor.rgb = mix(vColor.rgb, thenColor, coated);`)
 
 const kept = new Map<string, THREE.BufferGeometry>();
 
-/** The shape of a primed car with what its corners look like once it is painted. */
-function both(key: string, now: THREE.BufferGeometry, then: THREE.BufferGeometry): THREE.BufferGeometry {
+/** The shape of a primed body with what its corners look like once it is painted. */
+function both(product: Product, key: string, now: THREE.BufferGeometry, then: THREE.BufferGeometry): THREE.BufferGeometry {
   if (!kept.has(key)) {
     const g = new THREE.BufferGeometry().setIndex(now.index);
     for (const name of ['position', 'normal', 'color', 'finish']) g.setAttribute(name, now.attributes[name]);
     g.setAttribute('thenColor', then.attributes.color).setAttribute('thenFinish', then.attributes.finish);
-    const { near, first } = nearTo(now);
+    const { near, first } = nearTo(product, now);
     kept.set(key, g.setAttribute('near', near).setAttribute('first', first));
   }
   return kept.get(key)!;
@@ -59,19 +66,21 @@ function mixedOf(root: THREE.Object3D): THREE.Mesh[] {
 }
 
 export class Painting {
-  /** The car on its skid. */
+  /** The body on its skid. */
   readonly group: THREE.Group;
-  private readonly paint = new Coated();
-  private readonly long = strokes().map((s) => s.long);
+  private readonly paint: Coated;
+  private readonly long: readonly number[];
 
-  constructor(done: readonly string[], colour: ColourId) {
-    const words = [...done, paintedIn(colour)], then = mixedOf(drawRiding(words));
-    this.group = drawRiding(done);
+  constructor(what: string, done: readonly string[], colour: ColourId) {
+    const product = productIn(what), words = [...done, paintedIn(colour)], then = mixedOf(drawRiding(what, words));
+    this.long = product.strokes().map((s) => s.long);
+    this.paint = new Coated(this.long.length);
+    this.group = drawRiding(what, done);
     mixedOf(this.group).forEach((mesh, k) => {
       const later = then[k]?.geometry;
       // The skid stays as it is.
       if (!later || later === mesh.geometry || later.attributes.position.count !== mesh.geometry.attributes.position.count) return;
-      Object.assign(mesh, { geometry: both(words.join(' '), mesh.geometry, later), material: this.paint });
+      Object.assign(mesh, { geometry: both(product, [what, ...words].join(' '), mesh.geometry, later), material: this.paint });
     });
   }
 

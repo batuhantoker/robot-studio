@@ -1,16 +1,18 @@
 /** The glass house that cars are painted in: the line goes through its ends, and the light comes from its open roof. */
 import { upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
-import { WAY } from './box';
+import { type LineSet, roomIn } from './size';
 
-interface BoothSet extends Record<string, number> {
-  length: number;
-  width: number;
-  height: number;
-}
+export type BoothSet = Pick<LineSet, 'product'> & { length: number; width: number; height: number };
 
 /** How thick its walls are, how deep the frame of its roof with the lamps, and how much more room than a door's the way through its ends has (m). */
 export const GLASS = { thick: 0.08, roof: 0.3, more: 0.2 };
+
+/** How wide and how high the way through its ends is (m). */
+export function throughOf(set: BoothSet): { open: number; over: number } {
+  const { way } = roomIn(set);
+  return { open: way.wide + 2 * GLASS.more, over: way.high + GLASS.more };
+}
 
 export const booth: Kind<BoothSet> = {
   id: 'booth',
@@ -22,8 +24,8 @@ export const booth: Kind<BoothSet> = {
     width: { type: 'number', label: 'Width', min: 5, max: 14, step: 0.1, start: 7.6, unit: 'm' },
     height: { type: 'number', label: 'Height', min: 3.4, max: 8, step: 0.1, start: 4.6, unit: 'm' },
   },
-  solids({ set: { length, width, height } }) {
-    const { thick, roof, more } = GLASS, high = height - roof, open = WAY.wide + 2 * more, over = WAY.high + more, beside = (width - open) / 2;
+  solids({ set }) {
+    const { length, width, height } = set, { thick, roof } = GLASS, { open, over } = throughOf(set), high = height - roof, beside = (width - open) / 2;
     const wall = (x: number, y: number, z: number, l: number, w: number, h: number): Solid => ({ part: 'booth wall', shape: 'box', at: upon(z, x, y), size: [l, w, h] });
     return [
       ...[1, -1].map((s) => wall(0, (s * (width - thick)) / 2, 0, length, thick, high)),

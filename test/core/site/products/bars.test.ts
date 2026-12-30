@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { between } from '@/core/math/linear/segment';
 import type { Vec3 } from '@/core/math/linear/vec';
-import { barsOf } from '@/core/site/products/bars';
+import { barsOf as barsOn } from '@/core/site/products/bars';
 import { outside } from '@/core/site/products/car/body/surface';
 import { PANELS, type PanelId } from '@/core/site/products/car/panels';
 
 const IDS = Object.keys(PANELS) as PanelId[], SHEETS = IDS.filter((id) => id !== 'floor' && !id.startsWith('wheel'));
+const barsOf = (id: PanelId) => barsOn(`car/${id}`);
 const offOf = (id: PanelId, p: Vec3): number => Math.min(...barsOf(id).all.map(({ from, to, wide }) => between(p, p, from, to) - wide));
 /** Places all over the box of a panel, in its own frame. */
 const inBox = (id: PanelId, n = 14): Vec3[] => {

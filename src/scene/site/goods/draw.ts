@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { GOODS, type Good, type LooseId, isLoose } from '../../../core/site/goods';
 import { BEGUN } from '../../../core/site/machines/cnc/tended';
-import { inOrder } from '../../../core/site/products/car/steps';
+import { isWhole, productIn } from '../../../core/site/products/all';
+import { inOrder } from '../../../core/site/products/steps';
 import { drawParcel } from '../parcels/draw';
-import { drawPanel } from '../products/car/draw';
-import { drawRiding } from '../products/car/skid';
+import { drawPart } from '../products/draw';
+import { drawRiding } from '../products/skid';
 import { block, drum, merged } from '../shapes';
 import { drawCarton } from './carton';
 import { RAW } from './metal';
@@ -38,10 +39,10 @@ const DRAWN: Record<LooseId, DrawGood> = { carton: drawCarton, box: drawCarton, 
 const kept = new Map<string, THREE.Group>();
 
 /** What it looks like now, as a key: goods with the same one look the same. */
-export const lookOf = ({ what, done, to, size }: Seen): string => [what, ...(what === 'parcel' ? [to, size?.[2]] : []), ...(what === 'car' ? inOrder(done) : done)].join(' ');
+export const lookOf = ({ what, done, to, size }: Seen): string => [what, ...(what === 'parcel' ? [to, size?.[2]] : []), ...(isWhole(what) ? inOrder(productIn(what), done) : done)].join(' ');
 
 export function drawGood({ what, done, to = '', size }: Seen): THREE.Group {
-  if (!isLoose(what)) return what === 'car' ? drawRiding(done) : drawPanel(what, done);
+  if (!isLoose(what)) return isWhole(what) ? drawRiding(what, done) : drawPart(what, done);
   const look = lookOf({ what, done, to, size });
   if (!kept.has(look)) {
     const g = merged(DRAWN[what]([...(size ?? GOODS[what].size)], done, to));

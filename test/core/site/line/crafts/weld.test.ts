@@ -1,11 +1,14 @@
 /** When a body can be welded, and when it is. */
 import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
-import { WELD } from '@/core/site/line/crafts/weld';
+import { craftOf } from '@/core/site/line/crafts/all';
+import { CAR } from '@/core/site/products/car/car';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
-import { type Step, upTo } from '@/core/site/products/car/steps';
+import type { Step } from '@/core/site/products/car/steps';
+import { upTo } from '@/core/site/products/steps';
 
-const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(step), on: 'carline-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
+const WELD = craftOf(CAR, 'weld');
+const car = (step: Step): Good => ({ id: 'g1', what: 'car', size: [4, 1.7, 1.4], mass: 200, done: upTo(CAR, step), on: 'carline-1', by: null, at: { x: 0, y: 0, z: 0, yaw: 0 } });
 const wanted = (c: Good): string[] => weldSpots().flatMap((s, i) => (WELD.wants(c, i) ? [s.id.replace(/-(left|right)-\d+$/, '')] : []));
 
 describe('welding a body', () => {
@@ -29,7 +32,7 @@ describe('welding a body', () => {
     WELD.did(one, 3);
     expect([one.begun, WELD.wants(one, 3), WELD.wants(one, 4), one.done.includes('welded')]).toEqual([{ spots: [3] }, false, true, false]);
     weldSpots().forEach((_, i) => WELD.did(one, i));
-    expect([one.begun, one.done]).toEqual([undefined, upTo('welded')]);
+    expect([one.begun, one.done]).toEqual([undefined, upTo(CAR, 'welded')]);
   });
 
   it('takes longer where it goes over to another seam', () => {
@@ -41,6 +44,6 @@ describe('welding a body', () => {
   it('says why cars want none of it', () => {
     const shut = car('roof');
     shut.done.push('door-front-left');
-    expect([car('floor'), shut, car('welded')].map((c) => WELD.lacks(c, []))).toEqual(['Cars have no roof yet', 'Cars have their doors on already', 'Cars are welded already']);
+    expect([car('floor'), shut, car('welded')].map((c) => WELD.lacks(c, []))).toEqual(['Cars have no sides yet', 'Cars have their doors on already', 'Cars are welded already']);
   });
 });

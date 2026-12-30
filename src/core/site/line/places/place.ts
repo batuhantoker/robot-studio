@@ -1,11 +1,12 @@
 /** One place of the line for cars: a car stops there, once or twice, until the robots that work on it are through and out of its way. */
 import { upon } from '../../frames';
 import type { Kind, Made } from '../../kind';
+import { productOf } from '../../products/all';
 import { COLOURS, type ColourId } from '../../products/colours';
 import type { Now, Say } from '../../run/behaviour';
 import { isToPaint } from '../crafts/paint';
 import { type Cars, type Run, comesIn, goOn, keepCars, noCars, roomFor, standing } from './cars';
-import { LINE, SPEED, bed, portOf } from './size';
+import { LINE, SPEED, bed, portOf, roomOf } from './size';
 import { BY_TURNS, NONE, carField, colourOn, doneAs } from './start';
 
 export interface PlaceSet extends Record<string, number | string> {
@@ -33,7 +34,7 @@ export const stopsOf = (set: PlaceSet): number[] => (isTwice(set) ? [-set.apart 
 
 export function runOf({ set }: Made<PlaceSet>): Run {
   const long = longOf(set);
-  return { long, stops: stopsOf(set).map((x) => x + long / 2), speed: set.speed };
+  return { long, stops: stopsOf(set).map((x) => x + long / 2), speed: set.speed, half: roomOf(productOf(set.product)).half };
 }
 
 /** A body gets its colour from the place where it is painted, as soon as it stands there. */
@@ -74,7 +75,10 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   solids: ({ set }) => [bed(longOf(set))],
   cars: ({ set }) => stopsOf(set),
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
-  stock: ({ set }, stands) => (set.car === NONE ? [] : [{ what: 'car', at: upon(LINE.high, stopsOf(set)[0]), done: doneAs(set.car, stands) }]),
+  stock({ set }, stands) {
+    const product = productOf(set.product);
+    return set.car === NONE ? [] : [{ what: product.id, at: upon(LINE.high, stopsOf(set)[0]), done: doneAs(product, set.car, stands) }];
+  },
   runs: {
     start: () => ({ ...noCars(), busy: 0, painted: 0 }),
     step(now) {

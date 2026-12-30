@@ -1,15 +1,16 @@
 /** Which panels a gripper with cups can hold, and that each cup is on the sheet then; and how jaws go round a wheel. */
 import { describe, expect, it } from 'vitest';
 import { add, cross, dot, norm, scale, sub } from '@/core/math/linear/vec';
-import { PIECES } from '@/core/site/line/crafts/fit';
 import { HOOKS } from '@/core/site/line/hangers/track';
 import { WHEEL, outside } from '@/core/site/products/car/body/surface';
-import { PANELS, type PanelId, isWheel } from '@/core/site/products/car/panels';
+import { CAR } from '@/core/site/products/car/car';
+import { PANELS, type PanelId } from '@/core/site/products/car/panels';
 import type { Grip } from '@/core/site/robots/arm/types';
-import { graspsOf } from '@/core/site/robots/line/fit/grasps';
+import { graspsOf as graspsOn } from '@/core/site/robots/line/fit/grasps';
 import { CUPS, JAWS } from '../../../../../support/site/car/big';
 
-const ONE: Grip = { min: 0, max: 0.1, takes: 'top' };
+const ONE: Grip = { min: 0, max: 0.1, takes: 'top' }, PIECES = CAR.pieces as readonly PanelId[], isWheel = (what: string) => what.startsWith('wheel');
+const graspsOf = (grip: Grip, what: PanelId) => graspsOn(grip, `car/${what}`);
 
 describe('cups on a panel', () => {
   it('hold doors, hood, tailgate, roof, sides and glass, but nothing with holes where they would be', () => {

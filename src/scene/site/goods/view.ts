@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Good } from '../../../core/site/goods';
 import type { Plant } from '../../../core/site/run/plant';
 import type { Pose } from '../../../core/site/types';
-import { Begun } from '../products/car/begun';
-import { Painting } from '../products/car/painting';
+import { Begun } from '../products/begun';
+import { Painting } from '../products/painting';
 import { release } from '../shapes';
 import { Alike } from './alike';
 import { drawGood, lookOf } from './draw';
@@ -75,7 +75,7 @@ export class GoodsView {
       if (was && was.look !== look) this.remove(good.id);
       let now = this.shown.get(good.id);
       if (!now) {
-        const painting = strokes && new Painting(good.done, colour);
+        const painting = strokes && new Painting(good.what, good.done, colour);
         this.shown.set(good.id, (now = { look, object: painting?.group ?? drawGood(good), painting }));
       }
       now.painting?.goes(strokes!);

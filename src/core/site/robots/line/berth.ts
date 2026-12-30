@@ -3,8 +3,10 @@ import { rodrigues } from '../../../math/linear/mat3';
 import { type Transform, applyTransform, compose, identityTransform, invert } from '../../../math/linear/transform';
 import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
 import { into } from '../../frames';
-import { PASSES, RIDES } from '../../line/places/size';
-import { BOX, outside } from '../../products/car/body/surface';
+import type { Layout } from '../../layout';
+import { builtAt } from '../../line/built';
+import { RIDES, roomOf } from '../../line/places/size';
+import type { Product } from '../../products/product';
 import type { Spot } from '../../types';
 import { pointsAt } from '../arm/aim';
 import type { Arm, Bar, Leg } from '../arm/types';
@@ -15,8 +17,15 @@ import { roomAt } from '../moves/room';
 const PIECE = 0.08, AIR = 0.03, EVERY = 0.05;
 /** A tool that takes sheets from both sides is in the car no further than this from where it does so (m). */
 const NEAR = 0.34;
+/** Those at other places count when no more than this is between them and what an arm reaches (m). */
+const BY = 0.2;
 
 type Check = (p: Vec3, wide: number) => boolean;
+
+/** One that stands somewhere, or may: from its own frame to the stage. */
+export interface Car extends Transform {
+  product: Product;
+}
 
 function along({ from, to, wide }: Bar, isClear: Check): boolean {
   const way = sub(to, from), n = Math.max(1, Math.ceil(norm(way) / PIECE));
@@ -28,36 +37,47 @@ function along({ from, to, wide }: Bar, isClear: Check): boolean {
 const every = (bar: Bar, isClear: Check): boolean => along(bar, isClear) || (!!bar.fine && bar.fine().every((b) => along(b, isClear)));
 
 /** Whether a bar is so far off a car that nobody has to look where that has its panels. */
-function isOff({ from, to, wide }: Bar, back: Transform): boolean {
-  const a = applyTransform(back, from), b = applyTransform(back, to), far = 2 * (wide + AIR), [lo, hi] = BOX;
+function isOff({ from, to, wide }: Bar, back: Car): boolean {
+  const a = applyTransform(back, from), b = applyTransform(back, to), far = 2 * (wide + AIR), [lo, hi] = back.product.box;
   return a.some((v, k) => Math.max(v, b[k]) < lo[k] - far || Math.min(v, b[k]) > hi[k] + far);
 }
 
-/** Takes a place on the car that stands at each stop of a line to the stage. */
-export function carsAt(at: Spot, stops: readonly number[]): Transform[] {
+/** Those that stand at each stop of a line. */
+export function carsAt(at: Spot, stops: readonly number[], product: Product): Car[] {
   const line: Transform = { R: rodrigues([0, 0, 1], at.yaw), p: [at.x, at.y, 0] };
-  return stops.map((x) => compose(line, { ...identityTransform(), p: [x, 0, RIDES] }));
+  return stops.map((x) => ({ ...compose(line, { ...identityTransform(), p: [x, 0, RIDES] }), product }));
+}
+
+/** Those that may stand at other places than this, near to one that reaches so far from there. */
+export function carsNear(layout: Layout, on: string, [x, y]: Vec3, far: number): Car[] {
+  return [...layout.items].flatMap(([id, { item: { at }, kind, it }]) => {
+    if (id === on || !kind.cars) return [];
+    const product = builtAt(layout, id), { half } = roomOf(product);
+    return carsAt(at, kind.cars(it), product).filter(({ p }) => Math.hypot(p[0] - x, p[1] - y) < far + half + BY);
+  });
 }
 
 export class Berth {
-  readonly cars: readonly Transform[];
+  readonly cars: readonly Car[];
   /** From the stage to each car, and to those that may stand at other places nearby. */
-  private readonly backs: readonly Transform[];
-  private readonly nearby: readonly Transform[];
+  private readonly backs: readonly Car[];
+  private readonly nearby: readonly Car[];
   private readonly known: readonly WeakMap<Leg, boolean>[];
   /** With an empty hand, and with something in it. */
   private readonly outs = [new WeakMap<Leg | readonly number[], number>(), new WeakMap<Leg | readonly number[], number>()];
 
   /** `at` is where the line is on the stage, and `others` are the cars at the places next to it. */
-  constructor(private readonly arm: Arm, private readonly at: Spot, readonly stops: readonly number[], others: readonly Transform[] = []) {
-    this.cars = carsAt(at, stops);
-    [this.backs, this.nearby] = [this.cars.map(invert), others.map(invert)];
+  constructor(private readonly arm: Arm, private readonly at: Spot, readonly stops: readonly number[], readonly product: Product, others: readonly Car[] = []) {
+    const back = (car: Car): Car => ({ ...invert(car), product: car.product });
+    this.cars = carsAt(at, stops, product);
+    [this.backs, this.nearby] = [this.cars.map(back), others.map(back)];
     this.known = stops.map(() => new WeakMap());
   }
 
   /** Whether all of it, and what it holds, is out of the way of cars that come and go. */
   isOut(q: readonly number[], held: Held | null = null): boolean {
-    return roomAt(this.arm, q, held).every((bar) => every(bar, ([x, y, z], wide) => Math.abs(into(this.at, { x, y, yaw: 0 }).y) - wide > PASSES.side || z - wide > PASSES.high));
+    const { side, high } = roomOf(this.product).passes;
+    return roomAt(this.arm, q, held).every((bar) => every(bar, ([x, y, z], wide) => Math.abs(into(this.at, { x, y, yaw: 0 }).y) - wide > side || z - wide > high));
   }
 
   /** Whether it touches nothing of a car that stands there, nor does what it holds; without its tool, unless `all` counts. */
@@ -65,7 +85,7 @@ export class Berth {
     const cars = [this.backs[stop], ...this.nearby];
     return roomAt(this.arm, q, held).every((bar) => {
       const near = bar.tool && !all ? [] : cars.filter((back) => !isOff(bar, back));
-      return !near.length || every(bar, (p, wide) => near.every((back) => outside(applyTransform(back, p)) > wide + AIR));
+      return !near.length || every(bar, (p, wide) => near.every((back) => back.product.outside(applyTransform(back, p)) > wide + AIR));
     });
   }
 

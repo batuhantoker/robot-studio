@@ -1,11 +1,10 @@
 /** A robot that takes panels off their conveyor and puts them on the cars that stop before it. It has the next one in its hand by the time a car comes. */
 import { out } from '../../../frames';
 import type { Good } from '../../../goods';
-import { FIT, PIECES } from '../../../line/crafts/fit';
+import { isGlued, lays, needsGlue } from '../../../line/crafts/glue';
 import type { Hangers } from '../../../line/hangers/conveyor';
 import { nameOf, say } from '../../../people/jobs/words';
-import { isGlued, isPane, lays } from '../../../products/car/joints/glue';
-import { isWheel } from '../../../products/car/panels';
+import { nameIn, partOf, whatOf } from '../../../products/all';
 import type { Stop } from '../../arm/types';
 import { frameOf, ridesAt } from '../../moves/held';
 import { lost, noWay } from '../../work/why';
@@ -21,7 +20,7 @@ const HOLDS = 3, BOLTS = 6;
 const NEEDS = { nozzle: 'Needs a glue nozzle near it', bolts: 'Needs a wheel gripper for wheels', cups: 'Needs a panel gripper for panels' };
 
 export class Fitter extends Handler {
-  readonly craft = FIT;
+  protected readonly does = 'fit';
   /** On the way to a car, and at one with a panel for it. */
   private isBringing = false;
   /** The glass it leads past a nozzle. */
@@ -68,9 +67,9 @@ export class Fitter extends Handler {
 
   /** What falls to it, in the order that it has to know about: what it holds, what the car there wants, and what its conveyor has at the front or will have next. */
   private get share(): { i: number; stop: number }[] {
-    const { plant, plant: { layout }, key, held, stands, craft, set: { on, from } } = this, panels = broughtBy(layout, from), many = panels.length, n = (plant.memory(from) as Hangers | undefined)?.n ?? 0;
+    const { plant, plant: { layout }, key, held, stands, craft, product, set: { on, from } } = this, panels = broughtBy(layout, from), many = panels.length, n = (plant.memory(from) as Hangers | undefined)?.n ?? 0;
     const after = ({ i }: { i: number }) => {
-      const what = PIECES[i], comes = (panels.indexOf(what) - (n % many) + many) % many;
+      const what = whatOf(product, product.pieces[i]), comes = (panels.indexOf(what) - (n % many) + many) % many;
       return what === held?.good.what ? -1 : stands && craft.wants(stands.car, i) ? comes : many + comes;
     };
     return isShared(layout, from, key) ? [] : piecesOf(layout, on, this.feet).sort((a, b) => after(a) - after(b));
@@ -107,7 +106,7 @@ export class Fitter extends Handler {
     const { plant, plant: { layout }, stands, craft, set: { from } } = this, front = plant.on(from).find((g) => plant.free(g)), panels = broughtBy(layout, from), comes = panels[(plant.memory(from) as Hangers).n % panels.length], fit = all.find((f) => f.what === comes);
     const isGood = !!fit && (wanted.length ? wanted.includes(fit) : this.isOfUse);
     // It may still find out how to put that one on.
-    if (!isReady && !fit && (!stands || craft.wants(stands.car, PIECES.indexOf(comes)))) return;
+    if (!isReady && !fit && (!stands || craft.wants(stands.car, this.product.pieces.indexOf(nameIn(comes))))) return;
     if (!isGood && (!fit || wanted.length)) plant.tell(from, 'next');
     if (!front || !isGood) return this.idles(wanted.length ? say('waits', `Waits for ${nameOf(layout, from)}`) : this.waiting, (fit ?? all[0]).near);
     this.says = say('works', `Takes the ${wordOf(fit)}`);
@@ -134,7 +133,7 @@ export class Fitter extends Handler {
     if (fit && wanted.length && this.hangsBack(fit, good)) return;
     // With that in its hand there is nothing it can do for this one.
     if (stands && wanted.length) this.through = stands.n;
-    const why = () => (lacks === 'nozzle' && isPane(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get the ${wordOf(good)} to ${nameOf(layout, on)}`));
+    const why = () => (lacks === 'nozzle' && needsGlue(good.what) ? say('blocked', NEEDS[lacks]) : lost(`Can’t get the ${wordOf(good)} to ${nameOf(layout, on)}`));
     this.idles(fit ? this.waiting : why(), fit?.off);
   }
 
@@ -144,7 +143,7 @@ export class Fitter extends Handler {
     // The hanger that it came from isn't needed any more, if it is still there.
     if (!plant.on(from).some((g) => plant.free(g))) plant.tell(from, 'next');
     this.sets(fit.in, fit.there, () => {
-      const bolts = isWheel(good.what);
+      const bolts = partOf(good.what).by === 'bolts';
       if (bolts) this.says = say('works', `Bolts the ${wordOf(good)} on`);
       this.waits(bolts ? BOLTS : HOLDS, () => {
         this.isOn();

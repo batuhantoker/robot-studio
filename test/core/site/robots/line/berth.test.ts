@@ -1,21 +1,21 @@
 /** What an arm beside a car line may do: keep off the car that stands there, and out of the way of those that come. */
 import { describe, expect, it } from 'vitest';
-import type { Transform } from '@/core/math/linear/transform';
 import type { Vec3 } from '@/core/math/linear/vec';
 import { rng } from '@/core/math/random/rng';
 import { RIDES } from '@/core/site/line/places/size';
 import { outside } from '@/core/site/products/car/body/surface';
+import { CAR } from '@/core/site/products/car/car';
 import type { Arm, Bar, Leg } from '@/core/site/robots/arm/types';
-import { Berth, carsAt } from '@/core/site/robots/line/berth';
+import { Berth, type Car, carsAt } from '@/core/site/robots/line/berth';
 
 const LINE = { x: 10, y: 5, yaw: Math.PI / 2 };
 
 /** An arm that is a single bar from beside the line to a place that is told by its joints, in the frame of the line. */
-function berth(bar: Partial<Bar> = {}, welds = false, others: readonly Transform[] = []): Berth {
+function berth(bar: Partial<Bar> = {}, welds = false, others: readonly Car[] = []): Berth {
   const on = ([x, y, z]: Vec3): Vec3 => [LINE.x - y, LINE.y + x, z], arm = { bars: ([x, y, z]: number[]) => [{ from: on([x, 2.4, z]), to: on([x, y, z]), wide: 0.1, ...bar }], welds };
   // The tip of the tool is where the bar ends.
   Object.assign(arm, { chain: { base: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, tip: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, joints: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis, i) => ({ name: `${i}`, type: 'slide', fixed: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }, axis, limits: [-9, 9], q0: 0 })) }, tool: { approach: [0, 0, -1], side: [1, 0, 0], beyond: 0 } });
-  return new Berth(arm as unknown as Arm, LINE, [0, 2], others);
+  return new Berth(arm as unknown as Arm, LINE, [0, 2], CAR, others);
 }
 const way = (from: Vec3, to: Vec3, time = 2): Leg => ({ time, at: (t) => from.map((v, k) => v + (t / time) * (to[k] - v)) });
 
@@ -48,7 +48,7 @@ describe('a berth', () => {
   });
 
   it('keeps off cars at the places next to it as well', () => {
-    const next = carsAt({ ...LINE, y: LINE.y + 6 }, [0]);
+    const next = carsAt({ ...LINE, y: LINE.y + 6 }, [0], CAR);
     expect([berth().isBeside([6, 0.7, 1.1], 0), berth({}, false, next).isBeside([6, 0.7, 1.1], 0), berth({}, false, next).isBeside([6, 1.2, 1.1], 0)]).toEqual([true, false, true]);
   });
 

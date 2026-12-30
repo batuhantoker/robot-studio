@@ -1,8 +1,7 @@
 /** Draws what panels hang on: a trolley with its drive on the rail, and under it a frame that has the panel by its lower edge, made to its size, or two bars that a wheel lies on. */
 import * as THREE from 'three';
 import { HOOKS, LOOP, hungAs } from '../../../core/site/line/hangers/track';
-import { WHEEL } from '../../../core/site/products/car/body/surface';
-import { type PanelId, isWheel } from '../../../core/site/products/car/panels';
+import { partOf } from '../../../core/site/products/all';
 import { PAINT, paint } from '../paints';
 import { bar, block, merged } from '../shapes';
 
@@ -10,8 +9,8 @@ import { bar, block, merged } from '../shapes';
 const TUBE = 0.045, AIR = 0.03, LIP = 0.05;
 
 /** In the frame of its place on the loop: x out of it, y back along it, and z up from the floor. */
-export function drawCarrier(what: PanelId): THREE.Mesh {
-  const g = new THREE.Group(), { in: inner, out, front, back, low, high } = hungAs(what), frame = paint('#d9822b', 0.5, 0.1), { rail } = LOOP;
+export function drawCarrier(what: string): THREE.Mesh {
+  const g = new THREE.Group(), { by, size: [across] } = partOf(what), { in: inner, out, front, back, low, high } = hungAs(what), frame = paint('#d9822b', 0.5, 0.1), { rail } = LOOP;
   const x = -inner - AIR - TUBE / 2, middle = (back - front) / 2, half = (HOOKS * (front + back)) / 2, top = high - 0.12;
   // It rides on the lower flange of the rail, with a wheel on either side of the web.
   for (const s of [1, -1]) for (const y of [0.11, -0.11]) bar(g, 0.035, PAINT.rubber(), [s * 0.018, y, rail + 0.047], [s * 0.042, y, rail + 0.047], 14);
@@ -26,13 +25,13 @@ export function drawCarrier(what: PanelId): THREE.Mesh {
   for (const s of [1, -1]) {
     const y = middle + s * half;
     block(g, [AIR + 0.012, 0.05, 0.05], PAINT.rubber(), -inner - AIR / 2, y, top - 0.025);
-    if (isWheel(what)) {
+    if (by === 'bolts') {
       // A bar with a rubber sleeve along the tread, and a ring at its end that the wheel can't roll over.
-      const a = Math.asin(HOOKS), far = WHEEL.r + TUBE / 2, [by, z] = [middle + s * far * Math.sin(a), LOOP.hold - far * Math.cos(a)];
-      block(g, [TUBE, TUBE, top - z], frame, x, by, z);
-      bar(g, TUBE / 2, frame, [x, by, z], [-inner, by, z], 12);
-      bar(g, TUBE / 2, PAINT.rubber(), [-inner, by, z], [out + 0.008, by, z], 16);
-      bar(g, TUBE, frame, [out + 0.008, by, z], [out + 0.022, by, z], 20);
+      const a = Math.asin(HOOKS), far = across / 2 + TUBE / 2, [aside, z] = [middle + s * far * Math.sin(a), LOOP.hold - far * Math.cos(a)];
+      block(g, [TUBE, TUBE, top - z], frame, x, aside, z);
+      bar(g, TUBE / 2, frame, [x, aside, z], [-inner, aside, z], 12);
+      bar(g, TUBE / 2, PAINT.rubber(), [-inner, aside, z], [out + 0.008, aside, z], 16);
+      bar(g, TUBE, frame, [out + 0.008, aside, z], [out + 0.022, aside, z], 20);
       continue;
     }
     block(g, [TUBE, TUBE, top - low + 0.05], frame, x, y, low - 0.05);

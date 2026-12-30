@@ -5,7 +5,6 @@ import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
 import { into } from '../../frames';
 import type { Solid } from '../../kind';
 import { barsOf } from '../../products/bars';
-import type { PanelId } from '../../products/car/panels';
 import type { Arm, Bar } from '../arm/types';
 import { type Held, carriedTo } from './held';
 
@@ -15,13 +14,13 @@ const PIECE = 0.12;
 const NEXT = 2, AIR = 0.02;
 
 /** All of it as one bar, and more exactly as those that lie on its sheet, each `more` wide than it is (m). */
-export function barOf(at: Transform, what: PanelId, more = 0): Bar {
+export function barOf(at: Transform, what: string, more = 0): Bar {
   const { one, all } = barsOf(what), put = ({ from, to, wide }: Bar): Bar => ({ from: applyTransform(at, from), to: applyTransform(at, to), wide: wide + more });
   return { ...put(one), fine: () => all.map(put) };
 }
 
 /** The one that an arm has, and how that is fixed to it. */
-export const heldBar = (arm: Arm, q: readonly number[], { good, more }: Held, fixed: Transform): Bar => barOf(carriedTo(arm, q, fixed), good.what as PanelId, more);
+export const heldBar = (arm: Arm, q: readonly number[], { good, more }: Held, fixed: Transform): Bar => barOf(carriedTo(arm, q, fixed), good.what, more);
 
 /** Points along a bar. */
 export function dots({ from, to }: Bar, every: number): Vec3[] {

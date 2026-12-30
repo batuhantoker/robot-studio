@@ -1,8 +1,8 @@
 /** Panels come on hangers, one after the other, to where a robot takes them; it goes on when it is told to. Behind the strips of its box new ones are hung on, so that nobody sees it. */
 import { flat, upon } from '../../frames';
 import type { Kind, Solid } from '../../kind';
-import { PANELS, type PanelId } from '../../products/car/panels';
-import { brings, setField } from './sets';
+import { partOf } from '../../products/all';
+import { broughtBy, setField } from './sets';
 import { BEND, LOOP, hungAt, pitchOf } from './track';
 
 export interface HangerSet extends Record<string, number | string> {
@@ -31,16 +31,21 @@ export const POST = { apart: 3, wide: 0.14 };
 const PASS = { low: 0.65, high: 2.35, wide: 2.4, from: 0.42 };
 
 export interface Line {
-  panels: readonly PanelId[];
+  panels: readonly string[];
   /** From one hanger to the next, how long the box is, and where along the loop panels are hung on and taken off in there (m). */
   pitch: number;
   box: number;
   end: number;
 }
 
-export function lineOf({ brings: set, length }: HangerSet): Line {
-  const panels = brings(set), pitch = pitchOf(panels);
-  return { panels, pitch, box: pitch, end: BEND + length - LOOP.r + pitch / 2 };
+const kept = new WeakMap<HangerSet, Line>();
+
+export function lineOf(set: HangerSet): Line {
+  const was = kept.get(set);
+  if (was) return was;
+  const panels = broughtBy(set), pitch = pitchOf(panels), is = { panels, pitch, box: pitch, end: BEND + set.length - LOOP.r + pitch / 2 };
+  kept.set(set, is);
+  return is;
 }
 
 /** How far past the front a hanger is, below 0 before it. */
@@ -77,8 +82,8 @@ export const hangers: Kind<HangerSet, Hangers> = {
     return [{ part: 'gap', shape: 'box', at: upon(0, -LOOP.r - long / 2), size: [long, BOX.wide + 0.1, BOX.high + 0.05] }];
   },
   grips: ({ set }) => [{ field: 'length', per: 1, at: flat(-set.length - lineOf(set).box, 0, Math.PI), across: 1 }, { field: 'length', per: 1, at: flat(KERB.out), across: 0 }],
-  nests: ({ set }, { what }) => brings(set.brings).filter((is) => is === what).map((is) => hungAt(is, 0)),
-  panels: ({ set }) => brings(set.brings).map((what) => ({ what, at: hungAt(what, 0) })),
+  nests: ({ set }, { what }) => lineOf(set).panels.filter((is) => is === what).map((is) => hungAt(is, 0)),
+  panels: ({ set }) => lineOf(set).panels.map((what) => ({ what, at: hungAt(what, 0) })),
   stock({ set }) {
     const { panels, pitch, end } = lineOf(set);
     return Array.from({ length: Math.floor(end / pitch) + 1 }, (_, k) => ({ what: panels[k % panels.length], at: hungAt(panels[k % panels.length], -k * pitch) }));
@@ -96,7 +101,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
       for (const good of goods) {
         const s = placeOf(m, m.on[good.id], pitch);
         if (s > end) now.drop(good);
-        else good.at = hungAt(good.what as PanelId, s);
+        else good.at = hungAt(good.what, s);
       }
       for (; placeOf(m, m.next, pitch) >= -end; m.next++) {
         const what = panels[m.next % panels.length];
@@ -104,7 +109,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
       }
     },
     says({ n, rest, on }, { set }) {
-      const { panels } = lineOf(set), { label } = PANELS[panels[n % panels.length]];
+      const { panels } = lineOf(set), { label } = partOf(panels[n % panels.length]);
       if (rest) return { state: 'works', text: `${label} is coming` };
       return { state: 'waits', text: Object.values(on).includes(n) ? `${label} is ready` : 'Waits to go on' };
     },
@@ -115,7 +120,7 @@ export const hangers: Kind<HangerSet, Hangers> = {
       return m.rest || now.goods().some((g) => m.on[g.id] === m.n) || panels[m.n % panels.length] !== what ? null : hungAt(what, 0);
     },
     laid({ m, it: { set } }, good) {
-      const { pitch } = lineOf(set), isAt = (k: number) => { const { x, y } = hungAt(good.what as PanelId, placeOf(m, k, pitch)); return Math.hypot(x - good.at.x, y - good.at.y) < TINY; };
+      const { pitch } = lineOf(set), isAt = (k: number) => { const { x, y } = hungAt(good.what, placeOf(m, k, pitch)); return Math.hypot(x - good.at.x, y - good.at.y) < TINY; };
       let k = m.n;
       while (k < m.next && !isAt(k)) k++;
       m.on[good.id] = k;

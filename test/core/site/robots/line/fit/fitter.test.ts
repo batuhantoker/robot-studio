@@ -44,7 +44,7 @@ describe('a robot that puts panels on', () => {
     until(plant, () => plant.tally.of('main').parts === 1);
     until(plant, () => !place(plant).stands);
     until(plant, () => !!place(plant).stands);
-    expect(robot(plant).held?.good.what).toBe('door-front-left');
+    expect(robot(plant).held?.good.what).toBe('car/door-front-left');
   });
 
   it('holds each in its place until it is fixed, and has the conveyor go on meanwhile', () => {
@@ -56,7 +56,7 @@ describe('a robot that puts panels on', () => {
     expect(robot(plant).held).toBeNull();
     until(plant, () => robot(plant).gap === robot(plant).arm.grip.max);
     until(plant, () => !!robot(plant).held);
-    expect(robot(plant).held!.good.what).toBe('door-rear-left');
+    expect(robot(plant).held!.good.what).toBe('car/door-rear-left');
   });
 
   it('tells its cups how deep the panel is under each while it is at one, and nothing before', () => {

@@ -1,8 +1,8 @@
-/** What the car is made of at each step: bare steel, primer or its colour, and what stays black. */
+/** What products are made of at each step: bare steel, primer or their colour, and what stays black. */
 import * as THREE from 'three';
-import { colourOf } from '../../../../core/site/products/car/steps';
-import { COLOURS } from '../../../../core/site/products/colours';
-import { once, paint, plainly } from '../../paints';
+import { COLOURS } from '../../../core/site/products/colours';
+import { colourOf } from '../../../core/site/products/steps';
+import { once, paint, plainly } from '../paints';
 
 /** Of its sheets: the colour, once it has one. */
 export function skinOf(done: readonly string[]): THREE.MeshStandardMaterial {

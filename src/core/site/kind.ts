@@ -1,7 +1,6 @@
 /** What every kind of item says about itself: its settings, its shape, where goods cross it, and how it runs. */
 import type { Vec3 } from '../math/linear/vec';
 import type { Good, GoodId, Like } from './goods';
-import type { PanelId } from './products/car/panels';
 import type { Asks, Behaviour } from './run/behaviour';
 import type { Patch } from './surface/patch';
 import type { Path, Pose, Settings, Spot } from './types';
@@ -163,7 +162,7 @@ export interface Kind<S extends Settings = any, M = any> {
   /** Where cars stop on it for robots to work on them, each as far along its x as the middle of a car is then; what it remembers are `Cars`. */
   cars?(it: Made<S>): readonly number[];
   /** Panels that it holds out by turns for robots that put them on cars, each as it hangs there then; it goes on when it is told 'next'. */
-  panels?(it: Made<S>): readonly { what: PanelId; at: Pose }[];
+  panels?(it: Made<S>): readonly { what: GoodId; at: Pose }[];
   /** Where glue comes out of it, straight ahead, for robots that lead panes of glass past it. */
   glues?(it: Made<S>): Vec3;
   /** Which ports parcels leave it by, each with the letter of those that do. */

@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { add, scale } from '@/core/math/linear/vec';
-import { BEAD, PANE } from '@/core/site/products/car/joints/flanges';
+import { BEAD } from '@/core/site/products/bead';
+import { CAR } from '@/core/site/products/car/car';
+import { PANE } from '@/core/site/products/car/joints/flanges';
 import { glueLines } from '@/core/site/products/car/joints/glue';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
 import type { PanelId } from '@/core/site/products/car/panels';
-import { upTo } from '@/core/site/products/car/steps';
-import { drawCar, drawPanel } from '@/scene/site/products/car/draw';
-import { Sheets } from '../../../../support/site/sheets';
+import { upTo } from '@/core/site/products/steps';
+import { drawPart, drawWhole } from '@/scene/site/products/draw';
+import { Sheets } from '../../../support/site/sheets';
 
+const drawCar = (done: readonly string[]) => drawWhole(CAR, done), drawPanel = (id: PanelId, done?: readonly string[]) => drawPart(`car/${id}`, done);
 const triangles = (o: THREE.Object3D): number => new Sheets(o).tris.length;
 
 it('has every weld spot on both sheets it joins', () => {
@@ -29,7 +32,7 @@ it.each(PANES)('lays the glue on the inner face of the %s, over the flange it is
 });
 
 it('shows the spots on bare steel only, and the glue only on a pane that has it', () => {
-  const bare = triangles(drawCar(upTo('welded'))), before = triangles(drawCar(upTo('roof')));
+  const bare = triangles(drawCar(upTo(CAR, 'welded'))), before = triangles(drawCar(upTo(CAR, 'roof')));
   expect(bare - before).toBe(6 * weldSpots().length);
   expect(triangles(drawCar(['floor', 'welded', 'painted']))).toBe(triangles(drawCar(['floor'])));
   expect(triangles(drawPanel('windscreen', ['glued'])) - triangles(drawPanel('windscreen'))).toBe(4 * glueLines().windscreen.length);

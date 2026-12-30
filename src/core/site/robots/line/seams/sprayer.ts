@@ -1,6 +1,6 @@
 /** A robot that paints cars: it goes over the body stroke by stroke, and the colour grows behind its gun. */
 import type { Good } from '../../../goods';
-import { PAINT, sprayed } from '../../../line/crafts/paint';
+import { sprayed } from '../../../line/crafts/paint';
 import { COLOURS } from '../../../products/colours';
 import { type Finish, finishOf } from '../../../surface/finishes';
 import type { Berth } from '../berth';
@@ -12,7 +12,7 @@ import { Strokes } from './strokes';
 const ALMOST = 0.999;
 
 export class Sprayer extends Seamer {
-  readonly craft = PAINT;
+  protected readonly does = 'paint';
   protected readonly doing = 'Paints the body';
   /** Whether its gun is on. */
   runs = false;

@@ -1,19 +1,19 @@
 /** Which robot puts which panel on, and at which stop. */
 import { expect, it } from 'vitest';
 import { layout } from '@/core/site/layout';
-import { PIECES } from '@/core/site/line/crafts/fit';
-import type { Feet } from '@/core/site/robots/line/at-line';
+import { CAR } from '@/core/site/products/car/car';
 import { broughtBy, isShared, piecesOf } from '@/core/site/robots/line/fit/shares';
+import type { Feet } from '@/core/site/robots/line/task';
 import type { Site, Spot } from '@/core/site/types';
 import { item, site } from '../../../../../support/site/made';
 
 const THINGS = [item('carline-1', 0, 0), item('carline-2', 12, 0, 0, { stops: '2', apart: 2 }), item('hangers-1', 0, 5, 0, { brings: 'left' }), item('hangers-2', 5, 5, 0, { brings: 'doors-left' }), item('hangers-3', 9, 5, 0, { brings: 'right' }), item('bench-1', 0, 9)];
 const at = layout(site(...THINGS)), beside = (x: number): Spot => ({ x, y: 2, yaw: 0 });
 const feet = (me: number, ...all: [x: number, from: string][]): Feet => () => ({ all: all.map(([x]) => beside(x)), from: all.map(([, from]) => from), me });
-const named = (on: string, f: Feet) => piecesOf(at, on, f).map(({ i, stop }) => `${PIECES[i]} ${stop}`);
+const named = (on: string, f: Feet) => piecesOf(at, on, f).map(({ i, stop }) => `${CAR.pieces[i]} ${stop}`);
 
 it('has brought what its conveyor has, and nothing by other things', () => {
-  expect(broughtBy(at, 'hangers-1')).toEqual(['door-front-left', 'door-rear-left', 'bonnet']);
+  expect(broughtBy(at, 'hangers-1')).toEqual(['car/door-front-left', 'car/door-rear-left', 'car/bonnet']);
   expect([broughtBy(at, 'bench-1'), broughtBy(at, 'gone'), broughtBy(at, '')]).toEqual([[], [], []]);
 });
 

@@ -2,16 +2,18 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Good } from '@/core/site/goods';
-import { sprayed, strokes } from '@/core/site/line/crafts/paint';
+import { sprayed } from '@/core/site/line/crafts/paint';
 import { outside } from '@/core/site/products/car/body/surface';
-import { upTo } from '@/core/site/products/car/steps';
+import { CAR } from '@/core/site/products/car/car';
+import { upTo } from '@/core/site/products/steps';
 import { Plant } from '@/core/site/run/plant';
 import { GoodsView } from '@/scene/site/goods/view';
-import { nearTo } from '@/scene/site/products/car/near';
-import { Painting } from '@/scene/site/products/car/painting';
-import { item, site } from '../../../../support/site/made';
+import { nearTo } from '@/scene/site/products/near';
+import { Painting } from '@/scene/site/products/painting';
+import { item, site } from '../../../support/site/made';
 
-const PRIMED = upTo('primed'), DOOR = strokes().findIndex(({ way: [{ p }] }) => Math.abs(p[2] - 0.52) < 0.02 && p[1] > 0);
+const { strokes } = CAR;
+const PRIMED = upTo(CAR, 'primed'), DOOR = strokes().findIndex(({ way: [{ p }] }) => Math.abs(p[2] - 0.52) < 0.02 && p[1] > 0);
 type Coat = THREE.Material & { heads: { value: Float32Array } };
 const coatOf = (root: THREE.Object3D): THREE.Mesh => { let is: THREE.Mesh | null = null; root.traverse((o) => { if (((o as THREE.Mesh).material as Coat)?.heads) is = o as THREE.Mesh; }); return is!; };
 const so = (i: number, share: number) => strokes().map((_, k) => (k === i ? share : 0));
@@ -25,7 +27,7 @@ const corners = (mesh: THREE.Mesh) => Array.from({ length: mesh.geometry.attribu
 
 describe('a body that is being painted', () => {
   it('is primed at first, and has its colour all over at the end', () => {
-    const paint = new Painting(PRIMED, 'red'), mesh = coatOf(paint.group), next = coatOf(new Painting(PRIMED, 'red').group);
+    const paint = new Painting('car', PRIMED, 'red'), mesh = coatOf(paint.group), next = coatOf(new Painting('car', PRIMED, 'red').group);
     paint.goes(strokes().map(() => 0));
     expect(corners(mesh).every((k) => k.is === 0)).toBe(true);
     paint.goes(strokes().map(() => 1));
@@ -35,7 +37,7 @@ describe('a body that is being painted', () => {
   });
 
   it('gets it where the gun has been, and nowhere else', () => {
-    const paint = new Painting(PRIMED, 'blue'), mesh = coatOf(paint.group), { way } = strokes()[DOOR], [from, to] = [way[0].p[0], way.at(-1)!.p[0]], half = (from + to) / 2;
+    const paint = new Painting('car', PRIMED, 'blue'), mesh = coatOf(paint.group), { way } = strokes()[DOOR], [from, to] = [way[0].p[0], way.at(-1)!.p[0]], half = (from + to) / 2;
     paint.goes(so(DOOR, 0.5));
     const all = corners(mesh).filter(({ p }) => p.y > 0.6 && Math.abs(p.z - way[0].p[2]) < 0.02 && outside([p.x, p.y, p.z]) > -0.01);
     const [behind, ahead] = [1, -1].map((s) => all.filter(({ p }) => s * (p.x - half) * Math.sign(from - to) > 0.15 && Math.abs(p.x - half) < 0.7).map((k) => k.is));
@@ -46,10 +48,10 @@ describe('a body that is being painted', () => {
   });
 
   it('keeps the shape of a primed one, and both its looks', () => {
-    const { geometry: { attributes: a } } = coatOf(new Painting(PRIMED, 'red').group), n = a.position.count;
+    const { geometry: { attributes: a } } = coatOf(new Painting('car', PRIMED, 'red').group), n = a.position.count;
     for (const name of ['normal', 'color', 'finish', 'thenColor', 'thenFinish', 'near', 'first']) expect(a[name].count, name).toBe(n);
     expect(Array.from(a.color.array).join()).not.toBe(Array.from(a.thenColor.array).join());
-    expect(nearTo({ attributes: a } as unknown as THREE.BufferGeometry).near).toBe(a.near);
+    expect(nearTo(CAR, { attributes: a } as unknown as THREE.BufferGeometry).near).toBe(a.near);
     for (let c = 0; c < n; c += 97) expect([a.near.getX(c) < strokes().length, a.first.getX(c) >= 0.5, a.first.getX(c) <= 1]).toEqual([true, true, true]);
   });
 });

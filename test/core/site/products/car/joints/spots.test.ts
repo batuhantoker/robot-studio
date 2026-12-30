@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { dot, norm, sub } from '@/core/math/linear/vec';
+import { CAR } from '@/core/site/products/car/car';
 import { weldSpots } from '@/core/site/products/car/joints/spots';
-import { STEPS } from '@/core/site/products/car/steps';
 
 it('has forty spots a side, each with a name of its own and on two panels that are there before the welding', () => {
   expect(weldSpots().length).toBe(80);
   expect(new Set(weldSpots().map((s) => s.id)).size).toBe(80);
-  for (const { joins: [a, b] } of weldSpots()) expect([a !== b, STEPS.indexOf(a) < STEPS.indexOf('welded'), STEPS.indexOf(b) < STEPS.indexOf('welded')]).toEqual([true, true, true]);
+  for (const { joins: [a, b] } of weldSpots()) expect([a !== b, CAR.steps.indexOf(a) < CAR.steps.indexOf('welded'), CAR.steps.indexOf(b) < CAR.steps.indexOf('welded')]).toEqual([true, true, true]);
 });
 
 it('gives a gun the way out of the sheet and the way to its edge, square to each other', () => {

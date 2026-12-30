@@ -1,12 +1,12 @@
 /** What a robot works out for each panel: how it holds it, takes it off its hanger, brings it over and puts it on, or why it can't. */
 import { describe, expect, it } from 'vitest';
 import { type Transform, applyTransform, compose } from '@/core/math/linear/transform';
-import { type Vec3, norm, sub } from '@/core/math/linear/vec';
+import { norm, sub } from '@/core/math/linear/vec';
 import { out } from '@/core/site/frames';
 import { newGood } from '@/core/site/goods';
-import { PIECES } from '@/core/site/line/crafts/fit';
 import { hungAt } from '@/core/site/line/hangers/track';
-import { PANELS, type PanelId } from '@/core/site/products/car/panels';
+import { partOf, whatOf } from '@/core/site/products/all';
+import { CAR } from '@/core/site/products/car/car';
 import type { Arm } from '@/core/site/robots/arm/types';
 import { Berth } from '@/core/site/robots/line/berth';
 import { Fits, type Setting } from '@/core/site/robots/line/fit/fits';
@@ -18,11 +18,11 @@ import { Plant } from '@/core/site/run/plant';
 import { CUPS, JAWS, bigArm } from '../../../../../support/site/car/big';
 import { item, site } from '../../../../../support/site/made';
 
-const FOOT = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, LEFT: PanelId[] = ['door-front-left', 'door-rear-left', 'bonnet'];
+const FOOT = { x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, FRONT = { x: FOOT.x - 2.2, y: FOOT.y + 1.8, yaw: -Math.PI / 2 }, own = (part: string) => whatOf(CAR, part), LEFT = ['door-front-left', 'door-rear-left', 'bonnet'];
 /** The plan of an arm for these panels, with the front of their conveyor there. */
-function fits(some: readonly PanelId[] = LEFT, { arm = bigArm(FOOT, 0.6, undefined, CUPS), front = FRONT, ...more }: { arm?: Arm; front?: typeof FRONT } & Partial<Setting> = {}) {
-  const plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', front.x, front.y, front.yaw, { brings: 'left' }))), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0]), planner = new Planner(plant, arm), ways = new Ways(plant, arm, planner, berth);
-  const hung = new Map(some.map((what): [PanelId, Transform] => [what, frameOf(out(front, hungAt(what, 0)))])), plan = new Fits({ arm, planner, berth, ways, hung, share: some.map((what) => ({ i: PIECES.indexOf(what), stop: 0 })), ...more });
+function fits(some: readonly string[] = LEFT, { arm = bigArm(FOOT, 0.6, undefined, CUPS), front = FRONT, ...more }: { arm?: Arm; front?: typeof FRONT } & Partial<Setting> = {}) {
+  const plant = new Plant(site(item('carline-1', 0, 0), item('hangers-1', front.x, front.y, front.yaw, { brings: 'left' }))), berth = new Berth(arm, { x: 0, y: 0, yaw: 0 }, [0], CAR), planner = new Planner(plant, arm), ways = new Ways(plant, arm, planner, berth);
+  const hung = new Map(some.map(own).map((what): [string, Transform] => [what, frameOf(out(front, hungAt(what, 0)))])), plan = new Fits({ arm, planner, berth, ways, hung, share: some.map((what) => ({ i: CAR.pieces.indexOf(what), stop: 0 })), ...more });
   let n = 0;
   for (; !plan.isReady && n < 5000; n++) {
     plant.advance(1 / 60);
@@ -38,7 +38,7 @@ describe('a plan for panels', () => {
 
   it('has a way for each of them, worked out bit by bit', () => {
     expect([plan.share, plan.gets, plan.fails]).toEqual([3, 3, []]);
-    expect(plan.all.map(({ what }) => what)).toEqual(LEFT);
+    expect(plan.all.map(({ what }) => what)).toEqual(LEFT.map(own));
     expect(n).toBeGreaterThan(20);
   });
 
@@ -47,9 +47,9 @@ describe('a plan for panels', () => {
       const hangs = hung.get(what)!, [{ R, p }] = berth.cars, at = (q: readonly number[]) => carriedTo(arm, q, fixed);
       expect(touch.out[0]).toEqual(has.out[0]);
       nearly(at(touch.out[0]), hangs);
-      nearly(at(there.out[0]), compose({ R, p }, { R: berth.cars[0].R, p: PANELS[what].at }));
+      nearly(at(there.out[0]), compose({ R, p }, { R: berth.cars[0].R, p: partOf(what).at }));
       // Up off its hooks first, and then away from the conveyor: a door leans, so that is down a little.
-      const lifted = at(off.out[0]).p, away = applyTransform({ R: hangs.R, p: [0, 0, 0] }, PANELS[what].hold.n as Vec3);
+      const lifted = at(off.out[0]).p, away = applyTransform({ R: hangs.R, p: [0, 0, 0] }, partOf(what).hold.n);
       expect(at(has.out[1]).p[2] - hangs.p[2]).toBeCloseTo(0.03, 3);
       expect(lifted[2] - hangs.p[2]).toBeGreaterThan(0.03);
       expect(sub(lifted, hangs.p).reduce((sum, v, k) => sum + v * away[k], 0)).toBeGreaterThan(0.4);
@@ -73,17 +73,17 @@ describe('a plan for panels', () => {
 });
 
 describe('a panel that it can’t put on', () => {
-  it.each<[string, PanelId, Parameters<typeof fits>[1]]>([
+  it.each<[string, string, Parameters<typeof fits>[1]]>([
     ['holds', 'wheel-front-left', {}], ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, { ...CUPS, gives: 1e-4 }) }],
     ['heavy', 'door-front-left', { arm: { ...bigArm(FOOT, 0.6, undefined, CUPS), lifts: 16 } }],
     ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, JAWS) }], ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['car', 'door-rear-right', {}],
   ])('is told by why: %s (%s)', (why, what, set) => {
     const { plan } = fits([what], set);
-    expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what, why }]]);
+    expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what: own(what), why }]]);
   });
 
   it('is told by what it lacks where that is another tool', () => {
-    const jaws = { arm: bigArm(FOOT, 0.6, undefined, JAWS) }, lacks = (what: PanelId, set = {}) => fits([what], set).plan.lacks;
+    const jaws = { arm: bigArm(FOOT, 0.6, undefined, JAWS) }, lacks = (what: string, set = {}) => fits([what], set).plan.lacks;
     expect([lacks('wheel-front-left'), lacks('door-front-left', jaws), lacks('windscreen'), lacks('door-rear-right')]).toEqual(['bolts', 'cups', 'nozzle', undefined]);
   });
 });

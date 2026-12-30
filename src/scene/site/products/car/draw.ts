@@ -1,11 +1,8 @@
-/** Draws the car at any step, from bare sheets to the finished one, and its panels one by one. */
+/** Draws the panels of the car, each where it goes, at any step from bare sheets on. */
 import * as THREE from 'three';
 import { WHEEL } from '../../../../core/site/products/car/body/surface';
-import { PANELS, type PanelId } from '../../../../core/site/products/car/panels';
-import { inOrder, panelsOn } from '../../../../core/site/products/car/steps';
-import { merged } from '../../shapes';
-import { bead, spots } from './joints';
-import { BLACK, BURNT, GLOSS, GLUEY, HUB, RIM, TYRE, belowOf, glazing, light, skinOf } from './looks';
+import type { PanelId } from '../../../../core/site/products/car/panels';
+import { BLACK, GLOSS, HUB, RIM, TYRE, belowOf, glazing, light, skinOf } from '../looks';
 import { doorFront, doorRear } from './panels/doors';
 import { floor } from './panels/floor';
 import { windowRear, windows, windscreen } from './panels/glass';
@@ -93,38 +90,5 @@ const DRAWN: Record<PanelId, Draw> = {
   'wheel-rear-right': flipped(LEFT['wheel-rear']),
 };
 
-const kept = new Map<string, THREE.Group>();
-
-/** One shape for all that look alike; so nobody may throw it away with a single one. */
-function once(look: string, draw: () => THREE.Group): THREE.Group {
-  if (!kept.has(look)) {
-    const g = merged(draw());
-    g.traverse((o) => (o.userData.shared = true));
-    kept.set(look, g);
-  }
-  return kept.get(look)!.clone();
-}
-
-/** The car with all that has been done to it, in its own frame: x forward, 0 under the middle of the body, which the wheels hang below. */
-export function drawCar(done: readonly string[]): THREE.Group {
-  const words = inOrder(done);
-  return once(words.join(' '), () => {
-    const g = new THREE.Group();
-    for (const id of panelsOn(words)) g.add(...DRAWN[id](words));
-    // Paint hides them.
-    if (words.includes('welded') && skinOf(words) === skinOf([])) g.add(...spots(BURNT()));
-    return g;
-  });
-}
-
-/** One panel by itself, with its box standing on 0; `done` for one that is 'primed' or painted already, or a pane that is 'glued'. */
-export function drawPanel(id: PanelId, done: readonly string[] = []): THREE.Group {
-  return once([id, 'alone', ...done].join(' '), () => {
-    const g = new THREE.Group(), own = new THREE.Group(), [x, y, z] = PANELS[id].at;
-    own.position.set(-x, -y, -z);
-    own.add(...DRAWN[id](done));
-    if (done.includes('glued') && (id === 'windscreen' || id === 'window-rear')) own.add(...bead(id, GLUEY()));
-    g.add(own);
-    return g;
-  });
-}
+/** In the car's frame: x forward, 0 under the middle of the body, which the wheels hang below. */
+export const drawPanel = (part: string, done: readonly string[]): THREE.Object3D[] => DRAWN[part as PanelId](done);

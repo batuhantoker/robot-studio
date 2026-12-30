@@ -2,7 +2,8 @@
 import type { Mate } from '../run/behaviour';
 import { ORDER } from '../surface/finishes';
 import { Finisher } from './cover/finisher';
-import { AtCar, type Task } from './line/at-line';
+import { AtCar } from './line/at-line';
+import type { Task } from './line/task';
 import type { AtWork } from './roles';
 
 export type Lack = NonNullable<Task['lacks']>;

@@ -1,7 +1,6 @@
 /** A robot with a spot welding gun: it joins the panels of a body, spot by spot. */
 import { SPOT } from '../../../../robot/effectors/spot';
 import type { Good } from '../../../goods';
-import { WELD } from '../../../line/crafts/weld';
 import type { Berth } from '../berth';
 import type { Deed } from './chain';
 import type { Holding } from './holding';
@@ -9,7 +8,7 @@ import { Seamer } from './seamer';
 import { Spots } from './spots';
 
 export class Welder extends Seamer {
-  readonly craft = WELD;
+  protected readonly does = 'weld';
   protected readonly doing = 'Welds the body';
   /** Where the arm was at its last spot, and since when the current has been on there. */
   flash: { q: readonly number[]; since: number } | null = null;

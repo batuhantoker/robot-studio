@@ -1,17 +1,8 @@
 /** The spots the body is welded at, one after the other as a gun gets round each side: along the sill, the rear arch, the roof, the rail beside the bonnet and down the front pillar. */
 import type { Vec3 } from '../../../../math/linear/vec';
+import type { Spot } from '../../product';
 import type { PanelId } from '../panels';
 import { SEAMS, type Seam } from './seams';
-
-export interface Spot {
-  id: string;
-  /** The two panels it joins, the one whose sheet is outside first. */
-  joins: readonly [PanelId, PanelId];
-  /** In the car's frame: its middle on the outer sheet, the way out of it, and the way along the sheet to its free edge, where the arms of a gun come in. */
-  p: Vec3;
-  n: Vec3;
-  free: Vec3;
-}
 
 /** Those a gun follows from the far end back. */
 const BACKWARDS = ['roof', 'pillar'], ORDER = ['sill', 'arch', 'roof', 'rail', 'pillar'];

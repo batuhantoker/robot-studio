@@ -1,13 +1,13 @@
 /** Cars on their line, from the box they come out of to the one they leave by. */
 import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
-import { WAY } from '@/core/site/line/places/box';
 import type { Cars } from '@/core/site/line/places/cars';
 import type { PlaceMemory } from '@/core/site/line/places/place';
-import { LINE } from '@/core/site/line/places/size';
+import { LINE, roomOf } from '@/core/site/line/places/size';
 import type { TunnelMemory } from '@/core/site/line/places/tunnel';
-import { SKID } from '@/core/site/products/car/skid';
-import { upTo } from '@/core/site/products/car/steps';
+import { CAR } from '@/core/site/products/car/car';
+import { skidOf } from '@/core/site/products/ride';
+import { upTo } from '@/core/site/products/steps';
 import { Plant } from '@/core/site/run/plant';
 import type { Settings } from '@/core/site/types';
 import { chain, item, site } from '../../../../support/site/made';
@@ -36,7 +36,7 @@ describe('a line for cars', () => {
       for (const [id, x] of now) if (was.has(id)) quick = Math.max(quick, Math.abs(x - was.get(id)!) * 30);
       was = now;
     });
-    expect(near).toBeGreaterThan(SKID.long + 0.29);
+    expect(near).toBeGreaterThan(skidOf(CAR).long + 0.29);
     expect(quick).toBeLessThan(0.6 + 1e-6);
     expect(plant.tally.went).toBeGreaterThan(10);
     expect(plant.tally.came - plant.tally.went).toBeLessThanOrEqual(6);
@@ -73,11 +73,11 @@ describe('a line for cars', () => {
     runs(plant, 400, () => {
       const m = memory<TunnelMemory>(plant, 'cartunnel-1');
       for (const { s } of m.rides) for (const [end, up] of [[-1, m.in], [1, m.out]] as const) {
-        const isUnder = Math.abs(s - LINE.pitch / 2 - end * 2.6) < SKID.long / 2;
+        const isUnder = Math.abs(s - LINE.pitch / 2 - end * 2.6) < skidOf(CAR).long / 2;
         if (isUnder && up < 1.95) seen.add('a door on a car');
       }
       if (m.stands && m.t > 4 && m.t < 19 && (m.in || m.out)) seen.add(`open while at work ${m.in} ${m.out}`);
-      if (m.in === WAY.high && !m.rides.length) seen.add('waits open');
+      if (m.in === roomOf(CAR).way.high && !m.rides.length) seen.add('waits open');
     });
     expect([...seen]).toEqual(['waits open']);
   });
@@ -98,9 +98,9 @@ describe('a line for cars', () => {
   it('does to a car what each tunnel is for', () => {
     const plant = new Plant(line(['cartunnel-1', { type: 'primer', time: 5 }], ['carline-1', { wait: 5 }], ['cartunnel-2', { type: 'light', time: 5 }], ['carline-2', { wait: 5 }])), done: Record<string, Good['done']> = {};
     runs(plant, 120, () => { for (const g of plant.goods.values()) done[g.on!] = [...g.done]; });
-    expect(done['carsin-1']).toEqual(upTo('roof'));
-    expect(done['carline-1']).toEqual([...upTo('roof'), 'primed']);
-    expect(done['carsout-1']).toEqual([...upTo('roof'), 'primed', 'checked']);
+    expect(done['carsin-1']).toEqual(upTo(CAR, 'roof'));
+    expect(done['carline-1']).toEqual([...upTo(CAR, 'roof'), 'primed']);
+    expect(done['carsout-1']).toEqual([...upTo(CAR, 'roof'), 'primed', 'checked']);
   });
 
   it('starts full where cars are set to be there', () => {

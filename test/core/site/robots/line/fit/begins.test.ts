@@ -59,7 +59,7 @@ describe('a robot that has only just come', () => {
   it('begins with the first panel that it knows how to put on, and thinks about the others on its way', () => {
     const plant = late(), learnt = new Set<number>();
     until(plant, () => says(plant).startsWith('Takes'), 2);
-    expect([known(plant), robot(plant).gets]).toEqual([['door-front-left'], null]);
+    expect([known(plant), robot(plant).gets]).toEqual([['car/door-front-left'], null]);
     let was = robot(plant).q;
     until(plant, () => { const { q, gets } = robot(plant); if (q.some((v, k) => v !== was[k])) learnt.add(known(plant).length); was = q; return !!gets; }, 10);
     expect([...learnt]).toContain(2);
@@ -72,7 +72,7 @@ it('keeps the car, and has its conveyor wait, for as long as it doesn’t know a
   slowly(plant, (goesOn) => {
     until(plant, () => has().length > 0);
     runs(plant, 15);
-    expect([known(plant), n(plant), robot(plant).held, place(plant).stands, place(plant).rides.at(-1)!.good]).toEqual([['door-front-left'], 1, null, true, good]);
+    expect([known(plant), n(plant), robot(plant).held, place(plant).stands, place(plant).rides.at(-1)!.good]).toEqual([['car/door-front-left'], 1, null, true, good]);
     goesOn();
     until(plant, () => has().length === 3);
     expect([has(), n(plant)]).toEqual([['door-front-left', 'door-rear-left', 'bonnet'], 3]);
@@ -84,7 +84,7 @@ describe('what it thinks about first', () => {
     const plant = late('door-front-left', 'door-rear-left');
     slowly(plant, () => {
       until(plant, () => says(plant).startsWith('Puts the hood on'));
-      expect([known(plant), n(plant), place(plant).stands]).toEqual([['bonnet'], 3, true]);
+      expect([known(plant), n(plant), place(plant).stands]).toEqual([['car/bonnet'], 3, true]);
     });
   });
 
@@ -93,6 +93,6 @@ describe('what it thinks about first', () => {
     until(plant, () => says(plant).startsWith('Puts the front left door on'));
     plant.refit(moved(plant.layout.site, { 'hangers-1': { ...HANGERS.at, y: HANGERS.at.y + 0.01 } }));
     until(plant, () => known(plant).length > 0);
-    expect([known(plant), n(plant), !!robot(plant).held]).toEqual([['door-front-left'], 1, true]);
+    expect([known(plant), n(plant), !!robot(plant).held]).toEqual([['car/door-front-left'], 1, true]);
   });
 });
