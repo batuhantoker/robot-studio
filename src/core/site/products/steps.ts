@@ -14,6 +14,9 @@ export function colourOf(done: readonly string[]): ColourId | null {
   return colour in COLOURS ? (colour as ColourId) : 'blue';
 }
 
+/** Whether a unit has that behind it, painted in whatever colour. */
+export const hasHad = (done: readonly string[], step: string): boolean => (step === 'painted' ? !!colourOf(done) : done.includes(step));
+
 /** The same words in the order of the line and each only once: those that look alike have the same ones. */
 export function inOrder({ steps }: Product, done: readonly string[]): string[] {
   const colour = colourOf(done), words = new Set(done);

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Good } from '@/core/site/goods';
 import { craftOf } from '@/core/site/line/crafts/all';
 import type { Fitting } from '@/core/site/line/crafts/fit';
+import { productOf } from '@/core/site/products/all';
 import { CAR } from '@/core/site/products/car/car';
 import { PANELS, type PanelId } from '@/core/site/products/car/panels';
 import type { Step } from '@/core/site/products/car/steps';
@@ -33,6 +34,13 @@ describe('putting panels on', () => {
   it('comes to windows once the doors are on that hold them', () => {
     const left = (...more: string[]) => wanted('floor', 'side-left', 'side-right', 'roof', 'welded', ...more).includes('windows-left');
     expect([left(), left('door-front-left'), left('door-front-left', 'door-rear-left')]).toEqual([false, false, true]);
+  });
+
+  it('goes on after the paint in whatever color, where a piece waits for that', () => {
+    const cabinet = productOf('cabinet'), craft = craftOf(cabinet, 'fit'), door = cabinet.pieces.indexOf('door');
+    const all = [upTo(cabinet, 'primed'), upTo(cabinet, 'painted'), upTo(cabinet, 'painted', 'gray')].map((done): Good => ({ ...car(done), what: 'cabinet' }));
+    expect(all.map((unit) => craft.wants(unit, door))).toEqual([false, true, true]);
+    expect([craft.lacks(all[0], [door]), craft.lacks(all[2], [cabinet.pieces.indexOf('back')])]).toEqual(['Cabinets aren’t painted yet', 'Cabinets have no mounting plate yet']);
   });
 
   it('gives the car that panel, right where it is held', () => {

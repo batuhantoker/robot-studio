@@ -2,7 +2,7 @@
 import { type Vec3, norm, sub } from '../../../math/linear/vec';
 import { type Good, becomes } from '../../goods';
 import type { Product } from '../../products/product';
-import { colourOf } from '../../products/steps';
+import { colourOf, hasHad } from '../../products/steps';
 import { capital } from '../../products/words';
 import { type Craft, noneYet } from './craft';
 
@@ -28,12 +28,12 @@ export function fit(product: Product): Fitting {
     does: 'fit', product,
     at: own.map((part): Vec3 => part.hold.p),
     seam: (i) => pieces[i],
-    wants: (unit, i) => !unit.done.includes(pieces[i]) && own[i].after.every((word) => unit.done.includes(word)) && !isLate(unit, i),
+    wants: (unit, i) => !unit.done.includes(pieces[i]) && own[i].after.every((step) => hasHad(unit.done, step)) && !isLate(unit, i),
     did(unit, i) {
       if (!unit.done.includes(pieces[i])) becomes(unit, [...unit.done, pieces[i]]);
     },
     lacks(unit, some) {
-      const { done } = unit, left = some.filter((i) => !done.includes(pieces[i])), first = left.flatMap((i) => own[i].after).find((word) => !done.includes(word));
+      const { done } = unit, left = some.filter((i) => !done.includes(pieces[i])), first = left.flatMap((i) => own[i].after).find((step) => !hasHad(done, step));
       const called = new Set(some.map((i) => own[i].called ?? own[i].label.toLowerCase()));
       if (!left.length) return `${capital(many)} have ${called.size > 1 ? 'these pieces' : `their ${[...called][0]}`} already`;
       if (first && !left.every((i) => isLate(unit, i))) return noneYet(product, first);

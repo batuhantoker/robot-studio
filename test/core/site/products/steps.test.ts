@@ -4,13 +4,18 @@ import { productOf } from '@/core/site/products/all';
 import { CAR } from '@/core/site/products/car/car';
 import { made } from '@/core/site/products/made/make';
 import type { Product } from '@/core/site/products/product';
-import { comesAs, doneAs, stateAs, upTo } from '@/core/site/products/steps';
+import { comesAs, doneAs, hasHad, stateAs, upTo } from '@/core/site/products/steps';
 
 const CABINET = productOf('cabinet'), mass = 1;
 const PACK = made('pack', { name: 'Pack', parts: { tray: { size: [1, 1, 0.1], at: [0, 0, 0], mass }, lid: { size: [1, 1, 0.1], at: [0, 0, 0.1], mass } } });
 
 it('comes onto its line with all that is welded first, or with its first part', () => {
   expect([CAR, CABINET, PACK].map(comesAs)).toEqual(['roof', 'wall-right', 'tray']);
+});
+
+it('has had its paint in whatever color, and nothing that isn’t written down', () => {
+  expect([['painted-gray'], ['painted'], ['primed'], []].map((done) => hasHad(done, 'painted'))).toEqual([true, true, false, false]);
+  expect([hasHad(['door'], 'door'), hasHad(['painted-gray'], 'door')]).toEqual([true, false]);
 });
 
 describe('another product in its place', () => {
