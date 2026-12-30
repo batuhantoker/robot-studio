@@ -1,5 +1,5 @@
 /** A pane of glass on its way round past a nozzle: every place of its edge comes by there, its inner face to it, and the glue is on once it has gone round. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Transform, applyTransform } from '@/core/math/linear/transform';
 import { type Vec3, add, dot, norm, scale, sub } from '@/core/math/linear/vec';
 import { out } from '@/core/site/frames';
@@ -11,6 +11,7 @@ import { BEAD } from '@/core/site/products/bead';
 import { CAR } from '@/core/site/products/car/car';
 import { type Pane, glueLines } from '@/core/site/products/car/joints/glue';
 import { PANELS } from '@/core/site/products/car/panels';
+import type { Leg, Stop } from '@/core/site/robots/arm/types';
 import { Berth } from '@/core/site/robots/line/berth';
 import { Fits } from '@/core/site/robots/line/fit/fits';
 import { ledBy, nozzleBy } from '@/core/site/robots/line/fit/glued';
@@ -99,6 +100,21 @@ describe('a robot with a windshield', () => {
     // 3.8 m of glue at 0.25 m/s.
     expect(since).toBeGreaterThan(14);
     expect(since).toBeLessThan(18);
+  });
+
+  it('takes a way round that it gets to out of the way of cars before a quicker one that it would have to wait with', () => {
+    const LEG: Leg = { time: 1, at: () => [] };
+    let quickest: Stop | undefined;
+    const ways = vi.spyOn(Ways.prototype, 'go').mockImplementation((_from, to, _held, _stop, wanted) => {
+      if (wanted?.out) quickest ??= to;
+      return wanted?.out && to === quickest ? null : LEG;
+    });
+    try {
+      const { plan: { all: [{ glue }] } } = planned(GLUER);
+      expect([!!quickest, !!glue, glue!.at === quickest]).toEqual([true, true, false]);
+    } finally {
+      ways.mockRestore();
+    }
   });
 
   it('can do nothing with it where there is no nozzle, and says what is lacking', () => {

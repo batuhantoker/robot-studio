@@ -6,9 +6,9 @@ import { type Vec3, dot, norm, sub } from '@/core/math/linear/vec';
 import { CAR } from '@/core/site/products/car/car';
 import { PANELS } from '@/core/site/products/car/panels';
 import { pointsAt } from '@/core/site/robots/arm/aim';
-import { unitsAt } from '@/core/site/robots/line/units';
 import { graspsOf } from '@/core/site/robots/line/fit/grasps';
 import { leads, standsAt, unwound } from '@/core/site/robots/line/fit/stands';
+import { unitsAt } from '@/core/site/robots/line/units';
 import { CUPS, bigArm } from '../../../../../support/site/car/big';
 
 const arm = bigArm({ x: 1.8, y: 2.2, yaw: -Math.PI / 2 }, 0.6, undefined, CUPS), [car] = unitsAt({ x: 0, y: 0, yaw: 0 }, [0], CAR);
