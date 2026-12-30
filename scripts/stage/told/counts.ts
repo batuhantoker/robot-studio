@@ -27,10 +27,10 @@ export function wrapped(text: string, first = '', others = ''): string[] {
   return lines;
 }
 
-/** What went wrong while it ran, each in a line, besides what the verdict says already. */
+/** What went wrong while it ran, each in a line, besides what the verdict begins with. */
 export const troubles = ({ touches, problems, verdict }: Result): string[] => [
   ...touches.map((t) => `${t.robot} touches ${t.touches} with its ${t.part}, ${t.at < 1 ? 'from the start' : `first after ${clock(t.at)}`}.`),
-  ...problems.map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).filter((p) => p !== verdict),
+  ...problems.map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).filter((p) => !verdict.startsWith(p)),
 ];
 
 /** Each with the shares of its time, and with what it counts where that isn't what goes out. */
@@ -55,6 +55,7 @@ export function told(r: Result): string {
     ...(all.length ? [shares(all, r.unit), ''] : []),
     ...(last.length ? [...last, ''] : []),
     ...(wrong.length ? wrong : robots.length && !r.problems.length ? [`${robots.length > 1 ? 'The robots touch' : 'The robot touches'} nothing.`] : []),
+    ...(r.eases ? ['Run it with --places to look for better places for them.'] : []),
   ].join('\n').trimEnd();
 }
 

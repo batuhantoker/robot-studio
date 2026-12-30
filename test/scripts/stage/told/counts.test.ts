@@ -11,7 +11,7 @@ const CARS = { one: 'car', many: 'cars' }, PIECES = { one: 'piece', many: 'piece
 const did = (name: string, parts: number, works: number, more: Partial<Did> = {}): Did => ({ id: name, name, parts, unit: PART, works, waits: 1 - works, blocked: 0, off: 0, says: '', ...more });
 const result = (more: Partial<Result> = {}): Result => ({
   name: 'Line', minutes: 10, unit: PART, rate: 119.6, came: 21, went: 20, turned: 0, onTheWay: 3, takes: 75, verdict: 'Mill sets the pace: 30 s a part.',
-  robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], ...more,
+  robots: [did('UR10e', 40, 0.424)], people: [did('Operator', 7, 0.5)], things: [did('Mill', 20, 1)], touches: [], problems: [], eases: false, ...more,
 });
 
 describe('one stage', () => {
@@ -44,6 +44,11 @@ describe('one stage', () => {
     expect(text.split('\n').slice(-3)).toEqual(['UR10e touches Fence with its forearm, first after 1:15 min.', 'UR10e touches Rack with its base, from the start.', 'Operator waits.']);
     expect(told(result({ verdict, problems: [verdict] })).endsWith('0%')).toBe(true);
     expect(told(result({ robots: [], people: [], things: [] })).endsWith('a part.')).toBe(true);
+  });
+
+  it('says what robots at a line leave out, what that comes down to first, and what helps', () => {
+    const [weld, doors] = ['Only 83% of a car on Welding gets welded.', 'Only 2 of 3 pieces get onto a car on Doors.'], text = told(result({ verdict: `${weld} Another place or a larger arm may get to more.`, problems: [weld, doors], eases: true }));
+    expect(text.split('\n').slice(-2)).toEqual([doors, 'Run it with --places to look for better places for them.']);
   });
 });
 

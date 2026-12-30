@@ -6,6 +6,7 @@ import { over, siteFrom } from '@/core/site/file/read';
 import { type SiteFile, fileOf } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
+import { both, line as car } from '../../../support/site/car/line';
 import { chain, item, site } from '../../../support/site/made';
 
 /** A box every 5 s, along a belt and out. */
@@ -62,6 +63,14 @@ describe.skipIf(!pack)('a stage with robots', () => {
     expect([r.rate, r.went, arm.parts, arm.blocked, r.verdict]).toEqual([0, 0, 0, 1, 'Universal Robots UR5e, manufacturer model: A carton is too heavy for it.']);
     expect(r.problems[0]).toBe(r.verdict);
     expect(r.problems.length).toBeGreaterThan(1);
+  });
+
+  it('tells what a robot leaves out at a line, which other places may help with', async () => {
+    fetchFromPack();
+    // On its own it gets to one side of a car.
+    const { x: _, ...alone } = car('roof', {}, both('armor-fanuc-r2000ic-165f', [0, 2.5], { tool: 'weld_gun', stand: 0.6 }).slice(0, 1)), r = await trial(alone, catalog, { minutes: 10 });
+    expect([r.eases, r.problems]).toEqual([true, [expect.stringMatching(/^Only \d\d% of a car on Station gets welded\.$/)]]);
+    expect(r.verdict.startsWith(r.problems[0])).toBe(true);
   });
 
   it('tells what a robot stands in, and since when', async () => {

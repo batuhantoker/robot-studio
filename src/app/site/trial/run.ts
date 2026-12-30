@@ -1,5 +1,6 @@
 /** Runs a stage without showing it, and counts what gets done as the app does. */
 import { problems } from '../../../core/site/check/all';
+import { left } from '../../../core/site/check/left';
 import { type Problem, type Words, about } from '../../../core/site/check/problem';
 import { stuck } from '../../../core/site/check/stuck';
 import { lastOn } from '../../../core/site/run/counts/covered';
@@ -21,6 +22,8 @@ export interface Result extends Counted {
   verdict: string;
   touches: Touch[];
   problems: string[];
+  /** Whether robots at a line leave something out that they may get to from other places. */
+  eases: boolean;
 }
 
 export interface Run {
@@ -49,11 +52,11 @@ export async function trial(site: Site, shelf: Shelf | null, { minutes: least, u
   touches.dispose();
   dispose();
   // What stops a robot soon stops everyone before it, so that is what it comes down to.
-  const all = [...problems(plant.layout, new Map()), ...stuck(plant)], isRobot = (p: Problem) => names.has(about(p)[0]), cause = all.find(isRobot);
+  const short = left(plant), all = [...problems(plant.layout, new Map()), ...stuck(plant), ...short], isRobot = (p: Problem) => names.has(about(p)[0]), cause = all.find(isRobot);
   const said = (words: Words | readonly Word[]) => words.map((w) => (typeof w === 'string' ? w : 'name' in w ? w.name : nameOf('id' in w ? w.id : w.thing))).join('');
   return {
     name: site.name, minutes, ...counts.end(), verdict: said(cause?.words ?? verdict(plant).words),
     touches: touches.all.map((t) => ({ ...t, robot: nameOf(t.robot), touches: nameOf(t.touches), at: t.at - began })),
-    problems: [...all.filter(isRobot), ...all.filter((p) => !isRobot(p))].map((p) => said(p.words)),
+    problems: [...all.filter(isRobot), ...all.filter((p) => !isRobot(p))].map((p) => said(p.words)), eases: short.length > 0,
   };
 }
