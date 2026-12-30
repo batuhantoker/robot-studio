@@ -4,6 +4,7 @@ import { misshapen, over, siteFrom } from '@/core/site/file/read';
 import type { SiteFile } from '@/core/site/file/write';
 import type { OwnData } from '@/core/site/products/own/data';
 import { idOf } from '@/core/site/products/own/id';
+import { buildable } from '../../../support/site/made';
 
 const here = { place: [0, 0] as const }, belt = (its: object) => ({ things: { 'belt-1': { ...here, ...its } } });
 
@@ -100,11 +101,11 @@ describe('products that somebody wrote', () => {
     ['one is called like a ready-made one', { products: { car: suv } }, ['products: car is there already. Give yours another name.']],
     ['one has a name that can’t be', { products: { 'My SUV': suv } }, ['products: “My SUV” can’t be the name of one. It is small letters, numbers and dashes, as in big-fridge.']],
     ['there are too many', { products: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`car-${i}`, suv])) }, ['A stage holds up to 12 products, not 13.']],
-    ['nobody knows what is built', { builds: 'bike' }, ['builds is car or cabinet, not “bike”.']],
-    ['a thing builds what isn’t there', { products: { suv }, things: { 'station-1': { ...here, product: 'van' } } }, ['station-1: product is car, cabinet or suv, not “van”.']],
+    ['nobody knows what is built', { builds: 'bike' }, [`builds is ${buildable()}, not “bike”.`]],
+    ['a thing builds what isn’t there', { products: { suv }, things: { 'station-1': { ...here, product: 'van' } } }, [`station-1: product is ${buildable('suv')}, not “van”.`]],
     ['a thing that builds nothing is told what', { things: { 'belt-1': { ...here, product: 'car' } } }, ['belt-1 has no setting “product”. It has place, name, length, width, height, speed and hold.']],
     // Only the mistake itself is told, and not everything that hangs on it.
-    ['one of them is wrong', { products: { suv: { ...suv, like: 'bike' } }, builds: 'suv', things: { 'station-1': { ...here, product: 'suv' } } }, ['suv: like is car or cabinet, not “bike”.']],
+    ['one of them is wrong', { products: { suv: { ...suv, like: 'bike' } }, builds: 'suv', things: { 'station-1': { ...here, product: 'suv' } } }, [`suv: like is ${buildable()}, not “bike”.`]],
   ])('are told when %s', (_, raw, wrong) => {
     expect(siteFrom(raw).wrong).toEqual(wrong);
   });

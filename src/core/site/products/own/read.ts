@@ -15,7 +15,7 @@ type Check = (v: unknown) => string | false;
 type Checks = Readonly<Record<string, Check>>;
 
 /** The most of each that one product can have. */
-export const MOST = { parts: 40, shapes: 400, welds: 60 } as const;
+export const MOST = { parts: 40, shapes: 400, welds: 60, sets: 20 } as const;
 /** No measure is larger than that, whatever comes of all of them (m). */
 const FAR = 100;
 /** So far a shape can stick out of its part (m). */
@@ -54,12 +54,15 @@ function read<T>(raw: Record<string, unknown>, checks: Checks, needs: readonly s
   })) as T;
 }
 
+const misnamed = (name: string, who: string, what: string, like: string): string[] =>
+  /^[a-z][a-z0-9-]{0,29}$/.test(name) && !TAKEN.test(name) ? [] : [`${who}: ${quoted(name)} can’t be the name of ${what}. It is small letters, numbers and dashes, as in ${like}${TAKEN.test(name) ? ', and this one has a meaning of its own' : ''}.`];
+
 function partsFrom(raw: unknown, who: string, wrong: string[]): Record<string, PartData> {
   const all = Object.entries(isObject(raw) ? raw : {}), parts: Record<string, PartData> = {};
   if (!all.length || all.length > MOST.parts) wrong.push(`${who}: parts is 1 to ${MOST.parts} of them by name, as in { "door": { "size": [0.6, 0.05, 1.7], "at": [0, 0.3, 0], "mass": 12 } }.`);
   for (const [name, its] of all.slice(0, MOST.parts)) {
     const part = `${who}: ${name}`;
-    if (!/^[a-z][a-z0-9-]{0,29}$/.test(name) || TAKEN.test(name)) wrong.push(`${who}: ${quoted(name)} can’t be the name of a part. It is small letters, numbers and dashes, as in side-wall${TAKEN.test(name) ? ', and this one has a meaning of its own' : ''}.`);
+    wrong.push(...misnamed(name, who, 'a part', 'side-wall'));
     if (!isObject(its)) wrong.push(`${part} is written down as { "size": [0.6, 0.05, 1.7], "at": [0, 0.3, 0], "mass": 12 }.`);
     if (!isObject(its)) continue;
     const { shapes, ...rest } = read<PartData>(its, PART, ['size', 'at', 'mass'], part, wrong);
@@ -91,6 +94,19 @@ function outOfOrder({ parts, welds = [], ...data }: ProductData, who: string): s
   ];
 }
 
+/** Each has only parts that can be brought: the first one is there from the start. */
+function wrongSets({ parts, sets = {}, ...data }: ProductData, who: string): string[] {
+  const names = Object.keys(parts), [first] = orderOf({ parts, ...data });
+  return Object.entries(sets).flatMap(([name, its]) => [
+    ...misnamed(name, who, 'a set', 'front-modules'),
+    ...(names.includes(name) ? [`${who}: a set can’t be called ${name}, as one of its parts is.`] : []),
+    ...its.flatMap((part, i) => [
+      ...(names.includes(part) ? [] : [`${who}: ${name} names ${quoted(part)}, which isn’t one of its parts.`]), ...(its.indexOf(part) < i ? [`${who}: ${name} has ${part} more than once.`] : []),
+      ...(part === first ? [`${who}: ${name} has ${part}, which is there from the start.`] : []),
+    ]),
+  ]);
+}
+
 /** Robots go by how large a part is said to be, so all of it has to be in there. */
 const stickingOut = ({ parts }: ProductData, who: string): string[] => Object.entries(parts).flatMap(([name, part]) => {
   const box = boxed(part.at, part.size), all = around(bodiesIn(part)), out = Math.max(...[0, 1, 2].flatMap((k) => [box.lo[k] - all.lo[k], all.hi[k] - box.hi[k]]));
@@ -99,10 +115,11 @@ const stickingOut = ({ parts }: ProductData, who: string): string[] => Object.en
 
 function madeFrom(raw: Record<string, unknown>, who: string, wrong: string[]): ProductData {
   const LIST: Check = (v) => !(Array.isArray(v) && v.length <= MOST.welds && v.every(isObject)) && 'is a list of rows, as in [{ "part": "door", "to": "frame", "edges": ["left"] }]';
-  const checks: Checks = { ...NAMES, size: SIZE, parts: () => false, welds: LIST, steps: several(text(30), MOST.parts + 4, 'steps by their names'), colors: COLORS };
+  const some = several(text(30), MOST.parts, 'parts'), SETS: Check = (v) => !(isObject(v) && Object.keys(v).length <= MOST.sets && Object.values(v).every((o) => !some(o))) && `is up to ${MOST.sets} lists of parts by a name, as in { "front-modules": ["module-1", "module-2"] }`;
+  const checks: Checks = { ...NAMES, size: SIZE, parts: () => false, welds: LIST, steps: several(text(30), MOST.parts + 4, 'steps by their names'), sets: SETS, colors: COLORS };
   const { parts, welds, ...rest } = read<ProductData & { size?: never }>(raw, checks, ['name'], who, wrong);
   const data = { ...rest, parts: partsFrom(parts, who, wrong), ...(Array.isArray(welds) && welds.length && { welds: welds.filter(isObject).map((w, i) => read<WeldData>(w as unknown as Record<string, unknown>, WELD, ['part', 'to', 'edges'], `${who}: weld ${i + 1}`, wrong)) }) };
-  if (!wrong.length) wrong.push(...outOfOrder(data, who));
+  if (!wrong.length) wrong.push(...outOfOrder(data, who), ...wrongSets(data, who));
   if (!wrong.length) wrong.push(...stickingOut(data, who));
   const { size } = wrong.length ? {} : wholeOf(data.parts);
   if (size?.some((v, k) => v > LARGEST[k])) wrong.push(`${who} is ${across(size)}. It can be up to ${across(LARGEST)}.`);

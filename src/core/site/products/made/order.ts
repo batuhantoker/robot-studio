@@ -11,7 +11,7 @@ const WHOLE: Readonly<Record<string, string>> = { welded: 'Welded', primed: 'Pri
 export const isWork = (step: string): boolean => step in WHOLE;
 
 /** "Side wall" for 'side-wall'. */
-export const labelOf = (name: string, { label }: PartData): string => label ?? capital(name.replaceAll('-', ' '));
+export const labelOf = (name: string, { label }: Pick<PartData, 'label'> = {}): string => label ?? capital(name.replaceAll('-', ' '));
 
 /** Tells which parts another one shuts in once it is on. */
 export function shutBy(parts: ProductData['parts']): (by: string) => string[] {
@@ -48,9 +48,10 @@ export function statesOf({ parts }: Pick<ProductData, 'parts'>, order: readonly 
 /** What sits this near to the middle of the line can be put on from either side (m). */
 const ASIDE = 0.05;
 
-/** All that goes on after the body has been welded, by the side that a robot has to stand on; and each part by itself. The first one is there from the start. */
-export function setsOf({ parts }: Pick<ProductData, 'parts'>, order: readonly string[], aside: (part: string) => number): Record<string, PartSet> {
+/** Those that are written down; all that goes on after the body has been welded, by the side that a robot has to stand on; and each part by itself. The first one is there from the start. */
+export function setsOf({ parts, sets: own = {} }: Pick<ProductData, 'parts' | 'sets'>, order: readonly string[], aside: (part: string) => number): Record<string, PartSet> {
   const later = order.slice(Math.max(1, order.indexOf('welded') + 1)).filter((step) => !isWork(step)), sets: Record<string, PartSet> = {};
+  for (const [name, its] of Object.entries(own)) sets[name] = { label: labelOf(name), parts: its };
   const [left, right] = [later.filter((name) => aside(name) > -ASIDE), later.filter((name) => aside(name) < ASIDE)];
   if (left.length > 1) sets.left = { label: 'All on the left', called: 'Left pieces', parts: left };
   if (right.length > 1 && right.some((name, i) => name !== left[i])) sets.right = { label: 'All on the right', called: 'Right pieces', parts: right };

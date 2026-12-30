@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Catalog, CatalogRobot } from '@/app/library/catalog';
 import { packed } from '@/app/site/link/text';
+import { listed } from '@/core/site/file/words';
 import type { SiteFile } from '@/core/site/file/write';
 import { READY, siteOf } from '@/core/site/ready/all';
 import { stageFor } from '../../../../scripts/stage/asked/source';
@@ -55,7 +56,7 @@ describe('the stage somebody asks for', () => {
     write('broken.json', '{ "things": ');
     expect(await wrong('a.json')).toEqual(['a.json starts from itself.']);
     expect(await wrong('broken.json')).toEqual([expect.stringMatching(/^broken\.json can’t be read as JSON: .+\.$/)]);
-    expect(await wrong('packng')).toEqual(['There is no stage or file called “packng”. The ready-made stages are cars, parcels, machining, packing, finishing, sorting, workshop, storage and empty.']);
+    expect(await wrong('packng')).toEqual([`There is no stage or file called “packng”. The ready-made stages are ${listed(READY.map((r) => r.id))}.`]);
     expect(await wrong('packing', 5)).toEqual(['A stage runs for 10 minutes or more, not 5.']);
     write('null.json', 'null');
     write('on.json', { stage: 'odd.json' });

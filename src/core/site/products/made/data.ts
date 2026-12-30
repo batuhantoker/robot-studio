@@ -62,6 +62,8 @@ export interface ProductData {
   welds?: readonly WeldData[];
   /** The order of the line: parts by their names, and 'welded', 'primed', 'painted' and 'checked' for what is done to the whole. */
   steps?: readonly string[];
+  /** Parts that one conveyor brings by turns, by a name for them; beside all that goes on from one side and each part alone, which it can bring anyway. */
+  sets?: Readonly<Record<string, readonly string[]>>;
   /** What it is painted in, by turns. */
   colors?: readonly ColourId[];
 }

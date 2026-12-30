@@ -60,6 +60,8 @@ describe('a product as plain data', () => {
     ]);
     const { pot, ...others } = BENCH.parts, { left, right } = made('x', { ...BENCH, parts: { ...others, pot: { ...pot, at: [0.2, -0.1, 0.83] }, box: { ...pot, at: [0.2, 0.1, 0.83] } } }).sets;
     expect([left.parts, right.parts]).toEqual([['lid', 'box'], ['lid', 'pot']]);
+    // What somebody has written down comes first.
+    expect(Object.entries(made('x', { ...BENCH, sets: { 'top-parts': ['lid', 'pot'] } }).sets).slice(0, 2).map(([id, { label, parts }]) => [id, label, parts])).toEqual([['top-parts', 'Top parts', ['lid', 'pot']], ['left', 'All on the left', ['lid', 'pot']]]);
   });
 
   it('is held in the middle of the outside of each part, or where it is said', () => {

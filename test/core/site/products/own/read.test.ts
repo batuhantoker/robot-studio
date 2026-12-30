@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { products } from '@/core/site/products/all';
 import { idOf, isOwn, slugOf } from '@/core/site/products/own/id';
 import { MOST, ownFrom } from '@/core/site/products/own/read';
+import { buildable } from '../../../../support/site/made';
 
 const read = (raw: unknown) => ownFrom(raw, products(), 'box'), body = { size: [1, 1, 1], at: [0, 0, 0], mass: 9 }, door = { size: [0.02, 1, 1], at: [0.51, 0, 0], mass: 3 };
 const made = (more: object = {}, parts: object = { body, door }) => ({ name: 'Box', parts, ...more }), part = (its: object) => made({}, { body: { ...body, ...its } });
@@ -11,7 +12,7 @@ describe('a product that somebody wrote', () => {
   it.each<[string, unknown, string]>([
     ['is a number', 3, 'box is written down as { "like": "car", "size": [4.4, 1.9, 1.6] }, or as { "name": …, "parts": { … } }.'],
     ['says nothing of itself', {}, 'box is written down as { "like": "car", "size": [4.4, 1.9, 1.6] }, or as { "name": …, "parts": { … } }.'],
-    ['is like nothing there is', { like: 'bike' }, 'box: like is car or cabinet, not “bike”.'],
+    ['is like nothing there is', { like: 'bike' }, `box: like is ${buildable()}, not “bike”.`],
     ['is too long', { like: 'car', size: [9, 1.9, 1.6] }, 'box can’t be 9 × 1.9 × 1.6 m. One like car goes from 3.05 × 1.3 × 1 m to 5.9 × 2.4 × 1.95 m.'],
     ['has half a size', { like: 'car', size: [4, 2] }, 'box: size is three numbers in metres above 0, as in [0.6, 0.05, 1.7], not [4,2].'],
     ['has a color nobody has', { like: 'car', colors: ['pink'] }, 'box: colors is a list of blue, red, white, green, yellow, graphite or gray, not ["pink"].'],
@@ -34,6 +35,12 @@ describe('a product that somebody wrote', () => {
     ['is welded too early', made({ welds: [{ part: 'door', to: 'body', edges: ['left'] }], steps: ['body', 'welded', 'door'] }), 'box: steps has welded before door, which is to be welded.'],
     ['has a step before what that shuts in', made({ steps: ['body', 'lid', 'door'] }, { body, lid: { size: [0.02, 1, 1], at: [0.54, 0, 0], mass: 1 }, door }), 'box: steps has lid before door, which it shuts in.'],
     ['waits for what comes later', made({ steps: ['body', 'door'] }, { body: { ...body, after: ['door'] }, door }), 'box: body goes on after door, which comes later.'],
+    ['has sets that are no lists', made({ sets: { doors: 'door' } }), 'box: sets is up to 20 lists of parts by a name, as in { "front-modules": ["module-1", "module-2"] }, not {"doors":"door"}.'],
+    ['calls a set like a part', made({ sets: { door: ['door'] } }), 'box: a set can’t be called door, as one of its parts is.'],
+    ['calls a set like all on one side', made({ sets: { left: ['door'] } }), 'box: “left” can’t be the name of a set. It is small letters, numbers and dashes, as in front-modules, and this one has a meaning of its own.'],
+    ['has a set with a part nobody knows', made({ sets: { doors: ['door', 'door-2'] } }), 'box: doors names “door-2”, which isn’t one of its parts.'],
+    ['has a part twice in a set', made({ sets: { doors: ['door', 'door'] } }), 'box: doors has door more than once.'],
+    ['has the first part in a set', made({ sets: { all: ['body', 'door'] } }), 'box: all has body, which is there from the start.'],
   ])('is told when it %s', (_, raw, wrong) => {
     expect(read(raw)).toEqual({ data: null, wrong: [wrong] });
   });
@@ -42,6 +49,8 @@ describe('a product that somebody wrote', () => {
     expect(read({ like: 'car', name: '', one: 5, size: 3 }).wrong).toHaveLength(3);
     const parts = Object.fromEntries(Array.from({ length: MOST.parts + 1 }, (_, i) => [`p${i}`, body]));
     expect(read(made({}, parts)).wrong).toHaveLength(1);
+    const sets = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`set-${i}`, ['door']]));
+    expect([MOST.sets, MOST.sets + 1].map((n) => read(made({ sets: sets(n) })).wrong.length)).toEqual([0, 1]);
   });
 
   it('is written down the same way, in whatever order somebody wrote it', () => {

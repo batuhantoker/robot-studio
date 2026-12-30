@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { unpacked } from '@/app/site/link/text';
+import { listed } from '@/core/site/file/words';
 import { type SiteFile, fileOf, textOf } from '@/core/site/file/write';
+import { products } from '@/core/site/products/all';
 import { pack } from '../../support/pack';
 import { both, line as lineOf } from '../../support/site/car/line';
 
@@ -60,7 +62,7 @@ describe('npm run stage', () => {
     expect(JSON.parse(one.out)).toMatchObject({ stage: 'cars', products: { 'own-car': { like: 'car', size: [4, 1.8, 1.3] } }, builds: 'own-car' });
     expect(saved.out).toBe('Own cabinet plant is in own.json now. Run it with: npm run stage -- own.json\n');
     expect(Object.keys(read('own.json').products['own-cabinet'].parts)).toContain('door');
-    expect(unknown.err).toBe('There is no product called “bus”. There are car and cabinet.\n');
+    expect(unknown.err).toBe(`There is no product called “bus”. There are ${listed(products().map((p) => p.id))}.\n`);
   });
 
   it('explains itself', async () => {

@@ -26,4 +26,4 @@ export const SPEED: NumberField = { type: 'number', label: 'Speed', min: 0.1, ma
 export const FIRST = by({ label: 'There at the start' }, ({ states }) => ({ options: [['none', 'None'], ...states], start: 'none' }));
 export const COMES = by({ label: 'What comes' }, (its) => ({ options: its.states, start: comesAs(its) }));
 /** What a conveyor brings: the parts one robot puts on, by turns. */
-export const BRINGS = by({ label: 'What it brings' }, ({ sets }) => ({ options: Object.entries(sets).map(([id, { label }]) => [id, label] as const), start: 'left' in sets ? 'left' : Object.keys(sets)[0] }));
+export const BRINGS = by({ label: 'What it brings' }, ({ sets }) => ({ options: Object.entries(sets).map(([id, { label }]) => [id, label] as const), start: Object.keys(sets)[0] }));

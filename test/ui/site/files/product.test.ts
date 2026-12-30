@@ -7,7 +7,7 @@ import { idOf } from '@/core/site/products/own/id';
 import { productFiles } from '@/ui/site/files/product';
 import { type Element, stubPage } from '../../../support/page/elements';
 import { deskOf, thing } from '../../../support/site/desk';
-import { chain } from '../../../support/site/made';
+import { buildable, chain } from '../../../support/site/made';
 
 const saved = vi.hoisted((): [string, string][] => []);
 vi.mock('@/ui/dom/download', () => ({ download: (name: string, text: string) => void saved.push([name, text]) }));
@@ -57,7 +57,7 @@ it('is saved as it is built there, and what comes back is the same', async () =>
 it('stays as it is when something is wrong with the file, or its place is gone by then', async () => {
   const { open, says, now, site } = it_;
   await open('{ "builds": "bike" }', 'bike.json');
-  expect([says(), now()]).toEqual([['bike.json can’t be opened', 'builds is car or cabinet, not “bike”.'], 'car']);
+  expect([says(), now()]).toEqual([['bike.json can’t be opened', `builds is ${buildable()}, not “bike”.`], 'car']);
   site.remove('station-1');
   await open(textOf({ products: { pack: PACK } }));
   expect([says(), site.plant.layout.site.products]).toEqual([null, undefined]);
