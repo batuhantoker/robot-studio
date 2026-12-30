@@ -75,7 +75,9 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   stops: ({ set }) => stopsOf(set),
   eases({ set }) {
     const { min, max, step } = APART, long = productOf(set.product).box.map(([x]) => x), apart = (share: number) => +Math.min(Math.max(Math.round((share * (long[1] - long[0])) / step) * step, min), max).toFixed(2);
-    return [...LONGER.map((by) => ({ length: set.length + by })).filter(({ length }) => length <= LENGTH.max), ...(isTwice(set) ? [] : [...new Set(HALVES.map(apart))].map((apart) => ({ stops: '2', apart })))];
+    const longer = LONGER.map((by) => ({ length: set.length + by })).filter(({ length }) => length <= LENGTH.max), twice = [...new Set(HALVES.map(apart))].filter((by) => !isTwice(set) || by !== set.apart).map((by) => ({ stops: '2', apart: by }));
+    // Another distance costs no time, a second stop does.
+    return isTwice(set) ? [...twice, ...longer] : [...longer, ...twice];
   },
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
   grips: ({ set }) => longer(longOf(set)),

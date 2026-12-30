@@ -11,10 +11,13 @@ describe('a place of a line', () => {
     expect(eases()).toEqual([{ length: 7 }, { length: 8 }, { stops: '2', apart: 2 }, { stops: '2', apart: 1.4 }, { stops: '2', apart: 0.8 }]);
   });
 
-  it('is never longer than there are places, nor do units stop three times', () => {
+  it('is never longer than there are places', () => {
     expect(eases({ length: 13 })).toEqual([{ length: 14 }, ...eases().slice(2)]);
-    expect(eases({ length: 14, stops: '2' })).toEqual([]);
-    expect(eases({ stops: '2', apart: 1 })).toEqual([{ length: 7 }, { length: 8 }]);
+  });
+
+  it('has its two stops elsewhere before it gets longer, as that takes no time, and never a third one', () => {
+    expect(eases({ stops: '2', apart: 1 })).toEqual([...eases().slice(2), { length: 7 }, { length: 8 }]);
+    expect(eases({ length: 14, stops: '2', apart: 1.4 })).toEqual([{ stops: '2', apart: 2 }, { stops: '2', apart: 0.8 }]);
   });
 
   it('goes by how long what is built there is, and stops for a small one no nearer than it can', () => {
