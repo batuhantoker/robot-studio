@@ -45,6 +45,14 @@ describe('the parts that count as drawn on a body', () => {
     expect(part.mesh().vertices).toBe(vertices);
   });
 
+  it('are as short as they get where they give way, wherever they were when it was built', () => {
+    const cups = new THREE.Group().add(box(1).translateY(0.5)), stiff = new THREE.Group().add(box(1).translateY(0.5));
+    cups.userData.gives = true;
+    for (const g of [cups, stiff]) { g.position.y = 2; g.scale.y = 1.4; }
+    const [own, other] = [cups, stiff].map((g) => extent(bodyShapes(only(g), (m) => m)));
+    expect([own.min.y, own.max.y, other.max.y].map((v) => Math.round(v * 1e3) / 1e3)).toEqual([2, 3, 3.4]);
+  });
+
   it('go along with a jaw, each on its own', () => {
     const jaws = [0, 1].map(() => new THREE.Group().add(box(0.01), box(0.02)));
     jaws.forEach((j) => (j.userData.moves = true));

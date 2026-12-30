@@ -54,14 +54,16 @@ function copies(mesh: THREE.Mesh, at: THREE.Matrix4): number[][] {
 const meshesOf = (parts: DrawnPart[]): PlacedMesh[] => parts.map(({ mesh, places }) => ({ mesh: mesh(), places }));
 const surfaceOf = (parts: DrawnPart[]): Surface => join(meshesOf(parts));
 
-/** All solids in these groups. `sources` holds leaner copies of some geometries, to be read in their stead. */
+const UNSTRETCHED = new THREE.Vector3(1, 1, 1);
+
+/** All solids in these groups; what `gives` way counts as it is when it isn't stretched. `sources` holds leaner copies of some geometries, to be read in their stead. */
 export function drawnParts(carriers: Carrier[], sources = new Map<THREE.BufferGeometry, () => MeshData>()): DrawnPart[] {
   return carriers.flatMap(({ group, body, place = new THREE.Matrix4() }) => {
     const parts: DrawnPart[] = [];
     const visit = (o: THREE.Object3D, from: THREE.Matrix4, on?: BodyShape['on']): void => {
       if (!o.visible) return;
       o.updateMatrix();
-      const { moves, spin } = o.userData, at = moves ? new THREE.Matrix4() : from.clone().multiply(o.matrix);
+      const { moves, spin, gives } = o.userData, at = moves ? new THREE.Matrix4() : from.clone().multiply(gives ? new THREE.Matrix4().compose(o.position, o.quaternion, UNSTRETCHED) : o.matrix);
       if (moves) on = () => (o.updateMatrix(), transformOf(from.clone().multiply(o.matrix)));
       const add = (places: number[][], mesh: () => MeshData, wheel = false) => parts.push({ body, on, module: moduleOf(o) ?? '', wheel, places, mesh });
       if (spin) {

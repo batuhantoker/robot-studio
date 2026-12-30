@@ -37,6 +37,8 @@ export const vacuumPad: EffectorBuilder = (o) => {
   const cups = copiesAt(turned(bellowsCup(s, (DEEP - 1.42) * s), 40), mats, 'rubber', spots, { label: 'Bellows cup', layer: 'structure', explode: at(cupOpen) });
   cups.material = mats.finish('rubber', SILICONE);
   const tips = new THREE.Group();
+  // Cups beside what it holds come to rest on its neighbours.
+  tips.userData.gives = true;
   tips.position.y = neck * s;
   tips.add(cups);
   const lamp = statusLight(mats, s, new THREE.Vector3(0.8, 0.62 + down, 1.45), 0.5, at(hoodOpen));

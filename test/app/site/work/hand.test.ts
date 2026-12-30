@@ -58,3 +58,9 @@ it.skipIf(!pack)('has its cups touch nothing where a panel has pushed them in, a
   const plate: Solid = { part: 'plate', shape: 'box', at: { x: at.p[0] - y, y: at.p[1] + x, z: at.p[2] + z + 0.01, yaw: 0 }, size: [1.2, 1.2, 0.01] }, hits = (deep?: readonly number[]) => arm.touches(arm.ready, [plate], 0, undefined, undefined, deep);
   expect([hits(), hits(flat(-0.04)), hits(flat(0)), hits()]).toEqual([true, false, true, true]);
 });
+
+it.skipIf(!pack)('rests its cups on goods beside the one it holds that are as high, and on none that are higher', async () => {
+  const { arm } = handOf(await fromLibrary('armor-kuka-kr16', 'vacuum_pad'), at) as Hand, [x, y, z] = endOf(arm, arm.ready).p;
+  const beside = (above: number): Solid => ({ ...box(at.p[0] - y, at.p[1] + x, at.p[2] + z - 0.2 + above) }), hits = (above: number, gap: number) => arm.touches(arm.ready, [beside(above)], gap);
+  expect([hits(0, arm.grip.max), hits(0, 0), hits(0.006, 0)]).toEqual([false, false, true]);
+});
