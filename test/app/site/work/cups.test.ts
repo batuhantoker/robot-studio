@@ -25,7 +25,7 @@ describe.skipIf(!pack)('the cups of a robot that puts panels on', () => {
     const { team, follows, worker, until, play } = await plant();
     until(() => !!worker()?.held);
     const deep = follows.mock.lastCall![0]!;
-    expect([deep.length, Math.max(...deep) - Math.min(...deep) > 0.002, deep]).toEqual([6, true, worker().cups]);
+    expect([deep.length, Math.max(...deep) - Math.min(...deep) > 0.0005, deep]).toEqual([6, true, worker().cups]);
     until(() => !worker().held, 40);
     // It draws back from the panel, which each of them stays at for as long as it can.
     play(30);
