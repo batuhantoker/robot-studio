@@ -6,6 +6,8 @@ export class Element {
   readonly style = {};
   readonly dataset = {};
   readonly classList = { toggle() {} };
+  /** Of a list, whose entries nobody chooses here. */
+  readonly selectedOptions: { text: string }[] = [];
   parentElement: Element | null = null;
   className = '';
   title = '';

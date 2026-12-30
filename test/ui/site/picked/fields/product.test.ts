@@ -32,7 +32,6 @@ function open() {
   const shows = () => { const { it: { set } } = site.plant.layout.items.get('station-1')!; row.update(set.product, set); };
   const row = productRow(kindOf('station')!.fields.product as ChoiceField, subject(desk, puller(all, shows), 'station-1', 'product')), el = row.el as unknown as Element;
   const [list] = each(el, 'select'), [long, wide, high, name] = each(el, 'input');
-  Object.assign(list, { selectedOptions: [] });
   shows();
   const now = () => String(thing(store.state.site, 'station-1').set.product ?? 'car');
   return {

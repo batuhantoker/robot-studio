@@ -10,6 +10,7 @@ import type { Pointing } from '../choosing';
 import type { Part, Picked } from '../picked';
 import type { Pull } from '../pull';
 import { choiceRow, switchRow } from './choice';
+import { goodsRow } from './goods';
 import { itemRow } from './item';
 import { lookRow } from './look';
 import { numberRow } from './number';
@@ -19,7 +20,7 @@ import { type Row, type Subject, subject } from './row';
 function rowFor(key: string, f: Field, to: Subject): Row {
   switch (f.type) {
     case 'number': return key === 'look' ? lookRow(f, to) : numberRow(f, to);
-    case 'choice': return key === 'product' ? productRow(f, to) : choiceRow(f, to);
+    case 'choice': return key === 'product' ? productRow(f, to) : f.goods ? goodsRow(key, f, to, key === 'sends') : choiceRow(f, to);
     case 'switch': return switchRow(f, to);
     case 'item': return itemRow(f, to);
   }

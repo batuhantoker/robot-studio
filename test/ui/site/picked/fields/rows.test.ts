@@ -23,12 +23,12 @@ vi.mock('@/ui/site/picked/fields/choice', plain);
 vi.mock('@/ui/site/picked/fields/number', plain);
 vi.mock('@/ui/site/picked/fields/look', plain);
 
-function open(set: Settings) {
-  const all = deskOf([item('bench-1', 2, 1), item('passer-1', 0, 0, 0, set)]), see = vi.fn(), desk = { ...all, see } as unknown as Desk & Pointing, pull = puller(all, () => {}), rows = fieldRows(desk, pull), el = rows.el as unknown as Element;
-  all.site.pick('passer-1');
+function open(set: Settings, id = 'passer-1') {
+  const all = deskOf([item('bench-1', 2, 1), item(id, 0, 0, 0, set)]), see = vi.fn(), desk = { ...all, see } as unknown as Desk & Pointing, pull = puller(all, () => {}), rows = fieldRows(desk, pull), el = rows.el as unknown as Element;
+  all.site.pick(id);
   return {
-    see, one: () => thing(all.store.state.site, 'passer-1'),
-    set: (key: string, v: string) => subject(desk, pull, 'passer-1', key).set(v),
+    see, one: () => thing(all.store.state.site, id),
+    set: (key: string, v: string) => subject(desk, pull, id, key).set(v),
     shown() {
       rows.update(pickedOn(all));
       return [...el.all('site-row'), ...el.all('site-hint')].map((r) => r.textContent);
@@ -39,6 +39,10 @@ function open(set: Settings) {
 it('shows only what is of use to it as it is set, and says how corners are moved where there are some', () => {
   expect(open({ walks: 'about' }).shown()).toEqual(['Walks', 'Looks at things for', 'Pace', 'Looks']);
   expect(open({ walks: 'round' }).shown()).toEqual(['Walks', 'Stops at corners for', 'Pace', 'Looks', 'Drag a dot to move a corner, a faint dot to add one.']);
+});
+
+it('tells what goods are like where they come from there, but not where they are only named', () => {
+  expect([open({}, 'infeed-1'), open({ sends: 'tote' }, 'split-1')].map((it) => it.shown().slice(0, 2))).toEqual([[expect.stringMatching(/^What comes/), expect.stringMatching(/^What it is0\.5 × 0\.4 × 0\.3 m, 6 kg/)], [expect.stringMatching(/^Sends aside/), expect.not.stringMatching(/^What it is/)]]);
 });
 
 it('shows a round on the stage once it is laid out, and only then', () => {
