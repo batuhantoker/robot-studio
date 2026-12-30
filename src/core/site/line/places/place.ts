@@ -1,6 +1,6 @@
 /** One place of a line that something is built on: each unit stops there, once or twice, until the robots that work on it are through and out of its way. */
 import { upon } from '../../frames';
-import type { Kind, Made } from '../../kind';
+import type { Kind, Made, NumberField } from '../../kind';
 import { productOf } from '../../products/all';
 import { COLOURS, type ColourId } from '../../products/colours';
 import { aOf, capital } from '../../products/words';
@@ -19,6 +19,10 @@ export interface PlaceMemory extends Rides {
   /** So many units have been given their colour here. */
   painted: number;
 }
+
+const APART: NumberField = { type: 'number', label: 'Between the stops', min: 0.5, max: 3, step: 0.05, start: 2, unit: 'm', when: ['stops', '2'] };
+/** Robots that find no room at the ends of a unit have some if the place is so much longer (m); and those that don't get to all of it may from two stops, best so far apart that either shows them one half of it. */
+const LONGER = [1, 2], HALVES = [0.5, 0.35, 0.2];
 
 export const isTwice = ({ stops }: PlaceSet): boolean => stops === '2';
 /** A place where units stop twice is that much longer, so that they have as much room as ever. */
@@ -60,7 +64,7 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   fields: {
     product: PRODUCT,
     stops: { type: 'choice', label: 'Each one stops', hint: 'Twice where robots can’t get to all of it at once', options: [['1', 'Once'], ['2', 'Twice']], start: '1' },
-    apart: { type: 'number', label: 'Between the stops', min: 0.5, max: 3, step: 0.05, start: 2, unit: 'm', when: ['stops', '2'] },
+    apart: APART,
     wait: { type: 'number', label: 'Stands for at least', min: 0, max: 600, step: 5, start: 0, unit: 's' },
     colour: { type: 'choice', label: 'Paint', hint: 'Where robots paint it', options: [[BY_TURNS, 'All colors by turns'], ...Object.entries(COLOURS).map(([id, { label }]) => [id, label] as const)], start: BY_TURNS },
     first: FIRST,
@@ -69,6 +73,10 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
   },
   solids: ({ set }) => [bed(longOf(set))],
   stops: ({ set }) => stopsOf(set),
+  eases({ set }) {
+    const { min, max, step } = APART, long = productOf(set.product).box.map(([x]) => x), apart = (share: number) => +Math.min(Math.max(Math.round((share * (long[1] - long[0])) / step) * step, min), max).toFixed(2);
+    return [...LONGER.map((by) => ({ length: set.length + by })).filter(({ length }) => length <= LENGTH.max), ...(isTwice(set) ? [] : [...new Set(HALVES.map(apart))].map((apart) => ({ stops: '2', apart })))];
+  },
   ports: ({ set }) => { const half = longOf(set) / 2; return [portOf('in', -half), portOf('out', half)]; },
   grips: ({ set }) => longer(longOf(set)),
   stock({ set }, stands) {

@@ -10,7 +10,8 @@ import type { AtLine } from '@/core/site/robots/line/at-line';
 import { carriedTo } from '@/core/site/robots/moves/held';
 import type { Plant } from '@/core/site/run/plant';
 import { fetchFromPack, pack } from '../../../support/pack';
-import { type Foot, both, line, watched } from '../../../support/site/car/watched';
+import { type Foot, both, line } from '../../../support/site/car/line';
+import { watched } from '../../../support/site/car/watched';
 
 describe.skipIf(!pack)('two robots at a car', () => {
   beforeAll(fetchFromPack);

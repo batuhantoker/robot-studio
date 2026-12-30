@@ -39,7 +39,7 @@ export function bigArm({ x, y, yaw }: Spot, up = 0, covers?: Covers, grip?: Grip
   const arm: Arm = {
     chain: BIG, tool, grip: grip ?? { min: 0, max: covers ? 0 : OPEN }, ...(covers ? { covers } : !grip && { welds: true }), lifts: null, base, ready: [], fast: FAST.map((v) => v * DEG),
     touches: (q, solids) => joints(q).some(([px, py, pz]) => pz < WIDE || solids.some((s) => overlap(s, { part: 'arm', shape: 'box', at: { x: px, y: py, z: pz - WIDE, yaw: 0 }, size: [2 * WIDE, 2 * WIDE, 2 * WIDE] }) > 0)),
-    bars: (q) => joints(q).map((to, i, all) => ({ from: i ? all[i - 1] : [x, y, up], to, wide: WIDE, tool: i === all.length - 1 || undefined })),
+    bars: (q) => joints(q).map((to, i, all) => ({ from: i ? all[i - 1] : arm.base.p, to, wide: WIDE, tool: i === all.length - 1 || undefined })),
   };
   arm.ready = readied(arm, [0, 0, 0, 0, 0, 0], () => true)!;
   arm.others = othersOf(arm, arm.ready, () => true);

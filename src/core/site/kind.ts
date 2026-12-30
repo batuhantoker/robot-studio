@@ -166,6 +166,8 @@ export interface Kind<S extends Settings = any, M = any> {
   surface?(it: Made<S>): Patch;
   /** Where units stop on it for robots to work on them, each as far along its x as the middle of a unit is then; what it remembers are `Rides`. */
   stops?(it: Made<S>): readonly number[];
+  /** How that can be set otherwise where robots don't get to all of a unit, the smallest change first. */
+  eases?(it: Made<S>): readonly Settings[];
   /** Panels that it holds out by turns for robots that put them on units, each as it hangs there then; it goes on when it is told 'next'. */
   brings?(it: Made<S>): readonly { what: GoodId; at: Pose }[];
   /** Where glue comes out of it, straight ahead, for robots that lead panes of glass past it. */
