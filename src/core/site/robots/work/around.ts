@@ -3,6 +3,7 @@ import { into } from '../../frames';
 import type { Good } from '../../goods';
 import type { Solid } from '../../kind';
 import type { Layout, Placed } from '../../layout';
+import { isWhole } from '../../products/all';
 import { boxOf } from '../../run/lay';
 import type { Plant } from '../../run/plant';
 import { solidsNow } from '../../run/shape';
@@ -46,8 +47,8 @@ export class Around {
     if (when !== this.when) {
       this.when = when;
       this.things = [...[...layout.items].flatMap(([id, p]) => (this.counts(p) ? solidsNow(plant, id).filter((s) => !s.mark) : [])), ...plant.robots.flatMap((r) => r.solids ?? [])].filter(this.isNear);
-      // What is on a belt moves on, and people get out of the way with what they have.
-      const lie = [...plant.goods.values()].filter((g) => !g.by && !['belts', 'people'].includes(layout.items.get(g.on ?? '')?.kind.group ?? ''));
+      // What is on a belt or built on a line moves on, and people get out of the way with what they have.
+      const lie = [...plant.goods.values()].filter((g) => !g.by && !isWhole(g.what) && !['belts', 'people'].includes(layout.items.get(g.on ?? '')?.kind.group ?? ''));
       this.goods = new Map(lie.map((g) => [g, boxOf(g, plant.poseOf(g))] as const).filter(([, s]) => this.isNear(s)));
     }
     return [...this.things, ...[...this.goods].flatMap(([g, s]) => (goods.includes(g) ? [] : [s]))];
