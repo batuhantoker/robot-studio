@@ -46,8 +46,8 @@ export class Fits implements Task {
     return this.isReady && !this.set.ways.isOpen;
   }
 
-  get share(): number {
-    return this.set.share.length;
+  get own(): number[] {
+    return this.set.share.map(({ i }) => i);
   }
 
   get gets(): number {

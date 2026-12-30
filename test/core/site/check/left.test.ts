@@ -16,7 +16,7 @@ it('is told once it is known, with the place where robots may get to more', () =
 });
 
 it('is told of what is left out the most, where several do different things', () => {
-  const items = [...LINE.map((i) => (i.id === 'linestart-1' ? { ...i, set: { what: 'welded' } } : i)), item('hangers-1', x - 0.4, 4.6, -Math.PI / 2, { brings: 'left' })], fitter: Worker = { at: { x: x + 1.8, y: 2.8, yaw: -Math.PI / 2 }, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } }, plant = staffed(items, welder(-1, 3), fitter);
+  const items = [...LINE, item('hangers-1', x - 0.4, 4.6, -Math.PI / 2, { brings: 'left' })], fitter: Worker = { at: { x: x + 1.8, y: 2.8, yaw: -Math.PI / 2 }, set: { on: 'station-1', from: 'hangers-1' }, arm: { big: 'cups', up: 0.6 } }, plant = staffed(items, welder(-1, 3), fitter);
   runs(plant, 40);
   const gets = plant.team.gets('station-1'), [worst, other] = [...gets].sort((a, b) => a.share - b.share);
   expect([gets.length, worst.does, worst.share < other.share, other.share < 1]).toEqual([2, 'fit', true, true]);

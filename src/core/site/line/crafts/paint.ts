@@ -39,15 +39,16 @@ export function isToPaint({ what, done }: Pick<Good, 'what' | 'done'>): boolean 
 
 export function paint(product: Product): Craft {
   const { strokes, steps, many } = product;
+  const has = ({ done, begun }: Good, i: number): boolean => !!colourOf(done) || begun?.strokes?.[i] === 1;
   let at: readonly Vec3[] | null = null;
   return {
-    does: 'paint', product,
+    does: 'paint', product, has,
     get at() {
       return (at ??= strokes().map(({ way }) => way[way.length >> 1].p));
     },
     seam: (i) => strokes()[i].seam,
     none: steps.includes('painted') ? undefined : `${capital(many)} get no paint`,
-    wants: (unit, i) => isToPaint(unit) && (unit.begun?.strokes?.[i] ?? 0) < 1,
+    wants: (unit, i) => isToPaint(unit) && !has(unit, i),
     did: (unit, i) => sprayed(unit, i, 1),
     lacks({ done }) {
       const word = missing(product, done);

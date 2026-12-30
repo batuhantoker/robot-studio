@@ -1,13 +1,17 @@
 /** When a robot at a line has something to work on, and which ways it may go while it has not. */
 import { describe, expect, it } from 'vitest';
+import { stuck } from '@/core/site/check/stuck';
+import { adjusted } from '@/core/site/edit/lines/adjust';
 import type { Rides } from '@/core/site/line/places/rides';
 import type { Leg, Stop } from '@/core/site/robots/arm/types';
 import type { AtLine } from '@/core/site/robots/line/at-line';
 import type { Berth } from '@/core/site/robots/line/berth';
+import type { Plan } from '@/core/site/robots/line/seams/plan';
 import type { Stands } from '@/core/site/robots/line/task';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
-import { staffed } from '../../../../support/site/arms';
+import { type Worker, staffed } from '../../../../support/site/arms';
+import { PAINT } from '../../../../support/site/holder';
 import { chain, item } from '../../../../support/site/made';
 
 /** What it keeps to itself. */
@@ -98,5 +102,55 @@ describe('a robot at a line', () => {
       return [isOut, me.here === home];
     });
     expect(seen).toEqual(seen.map(() => [true, true]));
+  });
+});
+
+describe('a robot at a line whose work', () => {
+  /** After three cars that come like that, `far` from the middle of the place. */
+  function after(what: string, { arm, from }: Pick<Worker, 'arm'> & { from?: string }, { far = 0, every = 0, each = (_: Plant) => {} } = {}): Plant {
+    const line = chain(FROM, ['linestart-1', { what, every }], ['station-1', {}], ['lineend-1', {}]), at = { x: line.find((i) => i.id === 'station-1')!.at.x + far, y: 2.5, yaw: YAW };
+    const plant = staffed([...line, ...(from ? [item(from, at.x - 2.2, at.y + 1.8, YAW, { brings: 'left' })] : [])], { at, set: { on: 'station-1', ...(from && { from }) }, arm });
+    until(plant, () => (each(plant), (plant.memory('station-1') as Rides & { n: number }).n > 3));
+    return plant;
+  }
+  /** What it says and gets, and whether that is told as something wrong. */
+  const told = (plant: Plant) => [plant.team.says('main'), plant.team.gets('station-1').map(({ share }) => share < 1), stuck(plant).length];
+  const welder = { arm: { big: true, up: 0.6 } } as const, painter = { arm: { big: true, covers: PAINT, up: 0.8 } } as const, fitter = { arm: { big: 'cups', up: 0.6 }, from: 'hangers-1' } as const, bolter = { arm: { big: 'jaws', up: 0.6 }, from: 'hangers-1' } as const;
+
+  it.each([
+    ['welds', welder, 'welded', 'Cars are welded already'], ['paints', painter, 'painted', 'Cars are painted already'], ['puts pieces on', fitter, 'tailgate', 'Cars have these pieces already'],
+    ['couldn’t put them on', bolter, 'tailgate', 'Cars have these pieces already'],
+  ] as const)('is done before cars come to it has nothing to do, and nothing is wrong: one that %s', (_, robot, what, text) => {
+    expect(told(after(what, robot))).toEqual([{ state: 'waits', text }, [], 0]);
+  });
+
+  it('is done before but for what it doesn’t get to is still told of that', () => {
+    const plant = after('roof', welder, { far: 1.9, each: (plant) => {
+      const { task } = plant.team.worker('main') as unknown as { task: Plan | null };
+      for (const car of plant.on('station-1')) if (task?.isReady) car.begun = { spots: task.deeds.flat().map(({ i }) => i) };
+    } });
+    expect(told(plant)).toEqual([{ state: 'waits', text: 'Waits for the next car' }, [true], 0]);
+  });
+
+  it('is done before sees that on cars that don’t stop for it, too', () => {
+    const plant = after('welded', bolter, { every: 25 }), { n } = plant.memory('station-1') as Rides & { n: number };
+    expect(told(plant)[0]).toMatchObject({ state: 'blocked' });
+    plant.refit(adjusted(plant.layout, 'linestart-1', { what: 'tailgate' }));
+    until(plant, () => (plant.memory('station-1') as Rides & { n: number }).n > n + 3);
+    expect(told(plant)).toEqual([{ state: 'waits', text: 'Cars have these pieces already' }, [], 0]);
+  });
+
+  it('is done before finds out anew what it gets to once other pieces come', () => {
+    const plant = after('tailgate', fitter), me = plant.team.worker('main') as AtLine;
+    expect(me.gets).toEqual({ all: 0, some: 0 });
+    plant.refit(adjusted(plant.layout, 'hangers-1', { brings: 'bonnet' }));
+    until(plant, () => me.gets?.all !== 0 && me.gets);
+    expect(me.gets!.all).toBe(1);
+  });
+
+  it.each([
+    ['puts pieces on', fitter, 'roof', 'Cars aren’t welded yet'], ['couldn’t put them on', bolter, 'welded', 'Needs a panel gripper for these pieces'],
+  ] as const)('can’t be done to cars as they come is held up: one that %s', (_, robot, what, text) => {
+    expect(told(after(what, robot))).toEqual([{ state: 'blocked', text }, [true], 1]);
   });
 });

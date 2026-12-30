@@ -43,6 +43,7 @@ describe('painting a body', () => {
     expect([one.begun!.strokes![2], one.begun!.strokes![3], PAINT.wants(one, 2)]).toEqual([0.4, 0, true]);
     PAINT.did(one, 2);
     expect([one.begun!.strokes![2], PAINT.wants(one, 2), PAINT.wants(one, 3)]).toEqual([1, false, true]);
+    expect([PAINT.has(one, 2), PAINT.has(one, 3), PAINT.has(car('painted'), 3)]).toEqual([true, false, true]);
   });
 
   it('is done with the last stroke, in the colour it was begun in', () => {

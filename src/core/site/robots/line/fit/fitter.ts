@@ -97,19 +97,24 @@ export class Fitter extends Handler {
   }
 
   protected thinks(): void {
-    const { plant: { layout }, key, held, craft, set: { on, from } } = this, fits = this.plans();
+    const { plant, plant: { layout }, key, held, craft, set: { on, from } } = this, fits = this.plans();
     [this.isBringing, this.glues, this.onto] = [false, null, null];
     if (!fits) return this.idles(say('blocked', 'Has no line to put pieces on'));
     if (!fits.canBegin || this.getsOut(fits)) return;
     if (!broughtBy(layout, from).length) return this.idles(say('blocked', 'Needs an overhead conveyor to take from'));
     if (isShared(layout, from, key)) return this.idles(say('blocked', `Another robot takes from ${nameOf(layout, from)}`));
-    if (!fits.share) return this.idles(say('waits', 'Others do all of it'));
-    if (!fits.all.length) return this.idles(fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get pieces to ${nameOf(layout, on)}`));
+    if (!fits.own.length) return this.idles(say('waits', 'Others do all of it'));
+    if (!fits.all.length) {
+      // None stops for it, so it looks at those that come by.
+      const [unit] = plant.on(on);
+      if (unit) this.sees(unit);
+      return this.idles(this.isSpare ? this.waiting : fits.lacks ? say('blocked', NEEDS[fits.lacks]) : lost(`Can’t get pieces to ${nameOf(layout, on)}`));
+    }
     const { stands } = this;
     if (stands && this.n !== stands.n) this.misses.clear();
     this.n = stands?.n ?? this.n;
     const wanted = stands && this.through !== stands.n ? fits.all.filter((f) => f.stop === stands.stop && !this.misses.has(f.i) && craft.wants(stands.unit, f.i)) : [];
-    if (fits.isReady && stands && this.through !== stands.n && !wanted.length) this.finishes(stands, !fits.all.some((f) => f.stop > stands.stop), fits.all);
+    if (fits.isReady && stands && this.through !== stands.n && !wanted.length) this.finishes(stands, !fits.all.some((f) => f.stop > stands.stop));
     this.isOfUse ||= wanted.length > 0;
     if (held) this.brings(held.good, fits, wanted);
     else this.fetches(fits, wanted);

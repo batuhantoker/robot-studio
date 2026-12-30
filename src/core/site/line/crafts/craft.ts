@@ -13,6 +13,8 @@ export interface Craft {
   readonly at: readonly Vec3[];
   /** Those of one seam are done one right after the other. */
   seam(i: number): string;
+  /** Whether it has been done to a unit. */
+  has(unit: Good, i: number): boolean;
   /** Whether it can be done to a unit as that is now, and hasn't been yet. */
   wants(unit: Good, i: number): boolean;
   did(unit: Good, i: number): void;

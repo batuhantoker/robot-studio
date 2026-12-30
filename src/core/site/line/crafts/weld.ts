@@ -12,17 +12,17 @@ const ON = 0.49, OVER = 4.3;
 export function weld(product: Product): Craft {
   const { spots, steps, parts, pieces, many } = product, later = steps.slice(steps.indexOf('welded') + 1).filter((word) => word in parts);
   const seam = (i: number): string => spots()[i].id.slice(0, spots()[i].id.lastIndexOf('-'));
-  const isBegun = (unit: Good, i: number): boolean => unit.done.includes('welded') || !!unit.begun?.spots?.includes(i);
+  const has = (unit: Good, i: number): boolean => unit.done.includes('welded') || !!unit.begun?.spots?.includes(i);
   let at: readonly Vec3[] | null = null;
   return {
-    does: 'weld', product, seam,
+    does: 'weld', product, seam, has,
     get at() {
       return (at ??= spots().map(({ p }) => p));
     },
     get none() {
       return spots().length ? undefined : `${capital(many)} have nothing to weld`;
     },
-    wants: (unit, i) => !isBegun(unit, i) && spots()[i].joins.every((id) => unit.done.includes(id)) && !later.some((id) => unit.done.includes(id)),
+    wants: (unit, i) => !has(unit, i) && spots()[i].joins.every((id) => unit.done.includes(id)) && !later.some((id) => unit.done.includes(id)),
     did(unit, i) {
       const some = ((unit.begun ??= {}).spots ??= []);
       if (!some.includes(i)) some.push(i);

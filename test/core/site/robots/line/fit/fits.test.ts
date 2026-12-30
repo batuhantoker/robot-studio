@@ -40,7 +40,7 @@ describe('a plan for panels', () => {
   const { arm, plan, berth, hung, n } = fits();
 
   it('has a way for each of them, worked out bit by bit', () => {
-    expect([plan.share, plan.gets, plan.fails]).toEqual([3, 3, []]);
+    expect([plan.own.length, plan.gets, plan.fails]).toEqual([3, 3, []]);
     expect(plan.all.map(({ what }) => what)).toEqual(LEFT.map(own));
     expect(n).toBeGreaterThan(20);
   });
@@ -102,7 +102,7 @@ describe('a panel that it can’t put on', () => {
     ['holds', 'door-front-left', { arm: bigArm(FOOT, 0.6, undefined, JAWS) }], ['hanger', 'door-front-left', { front: { ...FRONT, y: FRONT.y + 3 } }], ['unit', 'door-rear-right', {}],
   ])('is told by why: %s (%s)', (why, what, set) => {
     const { plan } = fits([what], set);
-    expect([plan.isReady, plan.share, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what: own(what), why }]]);
+    expect([plan.isReady, plan.own.length, plan.gets, plan.fails]).toEqual([true, 1, 0, [{ what: own(what), why }]]);
   });
 
   it('is told by what it lacks where another place doesn’t help', () => {

@@ -1,4 +1,5 @@
 /** A robot at a line that units stop at: what falls to it there is worked out bit by bit, done to one unit after the other, and it is out of their way before the line goes on. */
+import type { Good } from '../../goods';
 import { builtAt } from '../../line/built';
 import { type CraftId, craftOf } from '../../line/crafts/all';
 import type { Craft } from '../../line/crafts/craft';
@@ -30,6 +31,8 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   protected worked = '';
   private idle = 0;
   private why = '';
+  /** Whether that had all of its work done before. */
+  protected isSpare = false;
   protected task: T | null = null;
   private line: Berth | null = null;
   /** What that was made for. */
@@ -55,10 +58,11 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
     return { does, gets: !task?.isReady || task.gets > 0, through, clear: this.isOut && !this.isLed && !this.isUp };
   }
 
-  /** How much of what falls to it it gets to; null until that is known. */
+  /** How much of what falls to it it gets to, which is nothing at all while units come with that done; null until that is known. */
   get gets(): { all: number; some: number; lacks?: Task['lacks'] } | null {
-    const { task } = this;
-    return task?.isReady ? { all: task.share, some: task.gets, ...(task.lacks && { lacks: task.lacks }) } : null;
+    const { task, isSpare } = this;
+    if (!task?.isReady) return null;
+    return isSpare ? { all: 0, some: 0 } : { all: task.own.length, some: task.gets, ...(task.lacks && { lacks: task.lacks }) };
   }
 
   override moved(arm: Arm, isNew?: boolean): void {
@@ -114,18 +118,24 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
     return !this.stands && !!this.berth?.isOut(this.q, this.held);
   }
 
-  /** It is through with a unit, which counts where it did something to it, and won't again at a later stop. `own` is all that it gets to. */
-  protected finishes({ unit, n }: Stands, isLast: boolean, own: readonly { i: number }[]): void {
-    const { craft } = this, isDone = this.worked === unit.id, isIdle = !isDone && !own.some(({ i }) => craft.wants(unit, i));
+  /** It is through with a unit, which counts where it did something to it, and won't again at a later stop. */
+  protected finishes({ unit, n }: Stands, isLast: boolean): void {
     this.through = n;
     if (!isLast) return;
-    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(unit, own.map(({ i }) => i))] : [0, ''];
-    if (isDone) this.plant.tally.did(this.key);
+    this.sees(unit);
+    if (this.worked === unit.id) this.plant.tally.did(this.key);
   }
 
-  /** What it says until the next unit comes. One that wants nothing may be there for all sorts of reasons, but not two. */
+  /** Whether a unit wants any of what falls to it, and else why not. */
+  protected sees(unit: Good): void {
+    const { craft, task } = this, own = task?.own ?? [], isIdle = this.worked !== unit.id && !own.some((i) => craft.wants(unit, i));
+    [this.idle, this.why] = isIdle ? [this.idle + 1, craft.lacks(unit, own)] : [0, ''];
+    this.isSpare = isIdle && own.every((i) => craft.has(unit, i));
+  }
+
+  /** What it says until the next unit comes. One that wants nothing may be there for all sorts of reasons, but not two. Where its work is done before, nothing holds it up. */
   protected get waiting(): Say {
-    return this.idle > 1 ? say('blocked', this.why) : nextOf(this.product);
+    return this.idle > 1 ? say(this.isSpare ? 'waits' : 'blocked', this.why) : nextOf(this.product);
   }
 
   /** Whether it is about to do something to the unit there. */
@@ -173,7 +183,7 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   }
 
   private forgets(): void {
-    [this.task, this.line, this.free, this.made, this.idle] = [null, null, null, '', 0];
+    [this.task, this.line, this.free, this.made, this.idle, this.isSpare] = [null, null, null, '', 0, false];
   }
 
   /** The line as it sees it; null where there is none. */

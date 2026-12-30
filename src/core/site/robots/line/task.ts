@@ -16,8 +16,8 @@ export interface Task {
   readonly isDone: boolean;
   /** Another moment to think. */
   goesOn(): void;
-  /** So many of the things that fall to it, and so many it gets to. */
-  readonly share: number;
+  /** Whatever falls to it of a unit, and so much of that it gets to. */
+  readonly own: readonly number[];
   readonly gets: number;
   /** What it would take to get to more, unless that is another place or a larger arm: a tool, or that all else could be held or lifted. */
   readonly lacks?: 'nozzle' | 'bolts' | 'cups' | 'hold' | 'strength';

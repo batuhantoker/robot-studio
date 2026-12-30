@@ -8,10 +8,10 @@ import { runs, staffed } from '../../../../../support/site/arms';
 import { chain, item } from '../../../../../support/site/made';
 import { said } from '../../../../../support/site/stages/shops';
 
-const YAW = -Math.PI / 2, LINE = chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what: 'bumper-rear' }], ['station-1', {}], ['lineend-1', {}]), X = LINE.find((i) => i.id === 'station-1')!.at.x;
+const YAW = -Math.PI / 2, line = (what: string) => chain({ x: -9, y: 0, yaw: 0 }, ['linestart-1', { what }], ['station-1', {}], ['lineend-1', {}]), X = line('bumper-rear').find((i) => i.id === 'station-1')!.at.x;
 const FOOT = { x: X - 0.05, y: 2.6, yaw: YAW }, WHEELS = ['wheel-rear-left', 'wheel-front-left'];
 const one = (brings = 'wheels-left', big: 'jaws' | 'cups' = 'jaws', lifts: number | null = null): Plant =>
-  staffed([...LINE, item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings })], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big, up: 0.4, lifts } });
+  staffed([...line(brings === 'left' ? 'welded' : 'bumper-rear'), item('hangers-1', FOOT.x - 2.2, FOOT.y + 1.8, YAW, { brings })], { at: FOOT, set: { on: 'station-1', from: 'hangers-1' }, arm: { big, up: 0.4, lifts } });
 
 const robot = (plant: Plant) => plant.team.worker('main') as Fitter;
 const place = (plant: Plant) => plant.memory('station-1') as PlaceMemory;

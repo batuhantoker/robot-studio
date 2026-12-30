@@ -55,9 +55,8 @@ export class Plan {
     return this.isReady;
   }
 
-  /** So many of the things that fall to it, and so many it gets to. */
-  get share(): number {
-    return this.set.share.flat(2).length;
+  get own(): number[] {
+    return this.set.share.flat(2);
   }
 
   get gets(): number {
