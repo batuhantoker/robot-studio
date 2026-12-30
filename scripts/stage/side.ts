@@ -2,8 +2,10 @@
 import { fork } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import type { Gives } from '@/app/site/compare/freed';
 import type { Attempt, Tried } from '@/app/site/compare/tried';
 import type { Result } from '@/app/site/trial/run';
+import type { Stuck } from '@/app/site/trial/spots';
 import type { Found } from '@/core/site/robots/spot/line/station';
 import type { Site } from '@/core/site/types';
 import type { Stage } from './asked/source';
@@ -15,8 +17,8 @@ export interface AtLine {
 }
 
 /** What such a process works out, and what comes of it. */
-export type Job = Stage | Attempt | AtLine;
-type Of<J extends Job> = J extends Attempt ? Tried : J extends AtLine ? Found | null : Result;
+export type Job = Stage | Attempt | AtLine | Stuck;
+type Of<J extends Job> = J extends Attempt ? Tried : J extends AtLine ? Found | null : J extends Stuck ? Gives : Result;
 export type Runs = (job: Job) => Promise<Of<Job>>;
 
 /** Tells the command that it is one of these. */

@@ -49,6 +49,7 @@ describe('one stage', () => {
   it('says what robots at a line leave out, what that comes down to first, and what helps', () => {
     const [weld, doors] = ['Only 83% of a car on Welding gets welded.', 'Only 2 of 3 pieces get onto a car on Doors.'], text = told(result({ verdict: `${weld} Another place or a larger arm may get to more.`, problems: [weld, doors], eases: true }));
     expect(text.split('\n').slice(-2)).toEqual([doors, 'Run it with --places to look for better places for them.']);
+    expect(told(result({ seeks: ['main'] })).split('\n').slice(-2)).toEqual(['The robot touches nothing.', 'Run it with --places to look for better places for them.']);
   });
 });
 

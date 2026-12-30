@@ -11,6 +11,7 @@ import { MARK, packed } from '@/app/site/link/text';
 import { STRETCH } from '@/app/site/trial/counts';
 import { betterOn } from '@/app/site/trial/line';
 import { type Result, trial } from '@/app/site/trial/run';
+import { spotsFor } from '@/app/site/trial/spots';
 import { listed } from '@/core/site/file/words';
 import { fileOf, textOf } from '@/core/site/file/write';
 import { kindOf } from '@/core/site/kinds';
@@ -124,7 +125,7 @@ async function answer(asked: Asked, root: string, library: Library, run: (stage:
 
 export async function main(args: string[], place: Place): Promise<number> {
   const library = libraryAt(place), run = async ({ site, minutes }: Stage) => trial(site, site.robots?.length ? await library() : null, { minutes });
-  if (args[0] === SIDE) return besides(async (job) => ('arm' in job ? tried(job, await library()) : 'on' in job ? betterOn(job.site, job.on, await library()) : run(job)));
+  if (args[0] === SIDE) return besides(async (job) => ('arm' in job ? tried(job, await library()) : 'on' in job ? betterOn(job.site, job.on, await library()) : 'keys' in job ? spotsFor(job, await library()) : run(job)));
   try {
     const said = await answer(readArgs(args), place.root, library, run);
     if (said) console.log(said);

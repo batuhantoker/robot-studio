@@ -55,7 +55,7 @@ export function told(r: Result): string {
     ...(all.length ? [shares(all, r.unit), ''] : []),
     ...(last.length ? [...last, ''] : []),
     ...(wrong.length ? wrong : robots.length && !r.problems.length ? [`${robots.length > 1 ? 'The robots touch' : 'The robot touches'} nothing.`] : []),
-    ...(r.eases ? ['Run it with --places to look for better places for them.'] : []),
+    ...(r.eases || r.seeks.length ? ['Run it with --places to look for better places for them.'] : []),
   ].join('\n').trimEnd();
 }
 

@@ -14,8 +14,9 @@ a file, or a link from the studio in quotes. Several run side by side.
   --minutes <n>    how long each one runs, 10 or more
   --results <file> also writes everything that was counted into a file
 
-  --places         first puts the robots at a line where they get to the most of what is built there,
-                   which may take a longer place or a second stop
+  --places         first puts robots that can’t get to everything where they can, and those at a line
+                   where they get to the most of what is built there, which may take a longer place
+                   or a second stop
 
   --compare        which arm does the job of the stage’s robot best, and what each one costs:
                    tries those that are named, or all there are, each at its best place

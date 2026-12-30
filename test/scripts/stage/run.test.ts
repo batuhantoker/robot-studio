@@ -19,6 +19,8 @@ const stage = (...args: string[]) => new Promise<{ code: number; out: string; er
 });
 const read = (name: string) => JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
 
+/** Metal blocks go from one belt to another. */
+const LOW = { width: 0.3, height: 0.65 }, blocks: SiteFile['things'] = { 'infeed-1': { place: [-2.05, 0.5], what: 'blank', every: 8, ...LOW }, 'belt-1': { place: [-1, 0.5], length: 1.2, ...LOW }, 'belt-2': { place: [1.1, 0.5], length: 1, ...LOW }, 'outfeed-1': { place: [2.05, 0.5], ...LOW } };
 const line: SiteFile = { name: 'By hand', things: { 'infeed-1': { place: [-3, 0], what: 'box', every: 5 }, 'belt-1': { place: [-1.55, 0], length: 2 }, 'outfeed-1': { place: [-0.1, 0] } } };
 writeFileSync(path.join(dir, 'line.json'), JSON.stringify(line));
 writeFileSync(path.join(dir, 'slow.json'), JSON.stringify({ stage: 'line.json', things: { 'infeed-1': { every: 10 } } }));
@@ -75,8 +77,7 @@ describe('npm run stage', () => {
   });
 
   it.skipIf(!pack)('tries other arms in the place of a robot, and writes down the stage with the best one', async () => {
-    const LOW = { width: 0.3, height: 0.65 }, things = { 'infeed-1': { place: [-2.05, 0.5], what: 'blank', every: 8, ...LOW }, 'belt-1': { place: [-1, 0.5], length: 1.2, ...LOW }, 'belt-2': { place: [1.1, 0.5], length: 1, ...LOW }, 'outfeed-1': { place: [2.05, 0.5], ...LOW } };
-    writeFileSync(path.join(dir, 'arm.json'), JSON.stringify({ name: 'By arm', things, robots: { main: { robot: 'armor-ur10e', tool: 'parallel', place: [0, -3], from: 'belt-1', to: 'belt-2' } } }));
+    writeFileSync(path.join(dir, 'arm.json'), JSON.stringify({ name: 'By arm', things: blocks, robots: { main: { robot: 'armor-ur10e', tool: 'parallel', place: [0, -3], from: 'belt-1', to: 'belt-2' } } }));
     const { code, out, err } = await stage('arm.json', '--compare', 'm1013', 'irb-120', '--save', 'best.json', '--results', 'arms.json');
     expect([code, err]).toEqual([0, '']);
     expect(out).toMatch(/^By arm: from Belt to Belt 2, 10 min each\n\n +an hour[^\n]+\nDoosan Robotics M1013 +4\d\d [^]+\nOnly the Doosan Robotics M1013 can do it\.\nWith it: Everything keeps up\.[^]+\n1 can’t do it:\n {2}[^\n]+: ABB IRB 120\.\n\nBy arm is in best\.json now\. Run it with: npm run stage -- best\.json\n$/);
@@ -96,9 +97,23 @@ describe('npm run stage', () => {
     expect(out).toMatch(/^All of an SUV gets done on Station now\.[^\n]*\n\n +before +now\nStation +\d\d% +100%\n\nWelds is in better\.json now\./);
     const [was, is] = ['welds.json', 'better.json'].map((name) => read(name).robots.main);
     expect([is.robot, is.on, JSON.stringify(is.place) !== JSON.stringify(was.place)]).toEqual([was.robot, was.on, true]);
-    // It is asked for once a file can be written, where somebody works at a line, and not beside a comparison.
+    // It is asked for once a file can be written, where a robot has something to do, and not beside a comparison.
     const no = await Promise.all([stage('welds.json', '--places', '--save', 'better.json'), stage('line.json', '--places'), stage('welds.json', '--places', '--compare')]);
-    expect(no.map(({ code, err }) => [code, err.split('\n')[0]])).toEqual([[1, 'better.json is there already. Take another name, or delete it first.'], [1, 'No robot works at a line on this stage, so there are no better places to look for.'], [1, '--places and --compare don’t go together. Take --places with --save, and then compare with that file.']]);
+    expect(no.map(({ code, err }) => [code, err.split('\n')[0]])).toEqual([[1, 'better.json is there already. Take another name, or delete it first.'], [1, 'No robot brings things or works at a line on this stage, so there are no better places to look for.'], [1, '--places and --compare don’t go together. Take --places with --save, and then compare with that file.']]);
+  });
+
+  it.skipIf(!pack)('puts robots that don’t get to everything where they do, and only those', async () => {
+    const job = { robot: 'armor-ur10e', tool: 'parallel' }, over = { from: 'belt-1', to: 'belt-2' }, more = Object.fromEntries(Object.entries(blocks!).map(([id, thing]) => [id.replace(/\d/, (n) => `${Number(n) + 2}`), { ...thing, place: [thing!.place![0], 6.5] }]));
+    writeFileSync(path.join(dir, 'far.json'), JSON.stringify({ name: 'Far', things: { ...blocks, ...more }, robots: { main: { ...job, ...over, place: [0, -3] }, r2: { ...job, from: 'belt-3', to: 'belt-4', place: [0, 6.2, 90], stand: 0.6 } } }));
+    const { code, out, err } = await stage('far.json', '--places', '--save', 'near.json'), [was, is] = ['far.json', 'near.json'].map((name) => read(name).robots);
+    expect([code, err, is.r2]).toEqual([0, '', was.r2]);
+    expect(out).toMatch(/^Universal Robots UR10e gets to everything from its new place\.\n\n +place +stand\n[^\n]+\[[^\]]+\] [^\n]*\n\nFar is in near\.json now\./);
+    expect(out).toContain(` ${JSON.stringify(is.main.place).replaceAll(',', ', ')} `);
+    expect({ ...is.main, place: was.main.place, stand: undefined }).toEqual({ ...was.main, stand: undefined });
+    // From there on nobody has to move, and before it the command says what helps.
+    const [now, before] = await Promise.all([stage('near.json', '--places'), stage('far.json')]);
+    expect(now.out).toMatch(/^Robots that bring things get to everything from where they stand\.\n\nFar, 10 min\n\n9\d\d parts an hour\n/);
+    expect(before.out).toMatch(/ can’t reach Belt\.\n[^]*Run it with --places to look for better places for them\.\n$/);
   });
 
   it.skipIf(!pack)('runs one with a robot of the library', async () => {
