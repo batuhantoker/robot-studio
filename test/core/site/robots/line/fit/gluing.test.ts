@@ -1,8 +1,9 @@
 /** A robot that puts glass on cars: it leads each pane past a nozzle first, and says so where there is none. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Good } from '@/core/site/goods';
 import type { PlaceMemory } from '@/core/site/line/places/place';
 import type { Fitter } from '@/core/site/robots/line/fit/fitter';
+import { Ways } from '@/core/site/robots/line/ways';
 import type { Plant } from '@/core/site/run/plant';
 import type { Item } from '@/core/site/types';
 import { runs, staffed } from '../../../../../support/site/arms';
@@ -47,6 +48,22 @@ describe('a robot that is brought glass', () => {
     const good = pane(plant)!;
     until(plant, () => says(plant).startsWith('Puts glue'), 15);
     expect([pane(plant) ?? good, good.done, good.begun]).toEqual([good, ['glued'], undefined]);
+  });
+
+  it('does all of it while a car stands there where every other way leads through where they come and go, and never says that there is none', () => {
+    const { go } = Ways.prototype, plant = one('front', GLUER), heard = new Set<string>(), onItsOwn = new Set<string>();
+    const shut = vi.spyOn(Ways.prototype, 'go').mockImplementation(function (this: Ways, from, to, held, stop, wanted = {}) { return wanted.out ? null : go.call(this, from, to, held, stop, wanted); });
+    try {
+      until(plant, () => {
+        heard.add(says(plant));
+        if (!place(plant).stands) onItsOwn.add(says(plant));
+        // It has the glass for the second one in its hand before that comes.
+        return place(plant).n === 2 && !!car(plant)?.done.includes('windscreen');
+      }, 200);
+    } finally {
+      shut.mockRestore();
+    }
+    expect([car(plant)!.done.includes('windscreen'), heard.has('Puts glue on the windshield'), [...heard].filter((text) => text.startsWith('Finds')), onItsOwn.has('Puts glue on the windshield')]).toEqual([true, true, [], false]);
   });
 
   it('begins anew after somebody has steered it away from the nozzle, and what is on stays on', () => {

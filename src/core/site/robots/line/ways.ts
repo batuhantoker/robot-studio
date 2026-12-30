@@ -33,12 +33,15 @@ interface Pair {
   to: Stop;
   held: Held | null;
   stop: number;
+  out: boolean;
 }
 
 export interface Wanted {
   fits?: NonNullable<Asked['fits']>;
   /** Whether it may search, which takes it a while. */
   searches?: boolean;
+  /** All along out of the way of units that come and go, not only past one that stands there. */
+  out?: boolean;
 }
 
 /** Always with a pose in between, or it couldn't get going from one corner to the next. */
@@ -58,26 +61,27 @@ export function* searched({ chain: { joints } }: Pick<Arm, 'chain'>, a: readonly
 }
 
 export class Ways {
-  private readonly found = new WeakMap<Stop, WeakMap<Stop, Way & { since: number }>>();
+  /** Past a unit that stands there, and out of the way of all. */
+  private readonly found = [0, 1].map(() => new WeakMap<Stop, WeakMap<Stop, Way & { since: number }>>());
   /** Those that have found nothing yet: one for what it plans to do, and one for where it wants to go now. */
-  private readonly searches = new WeakMap<Stop, WeakMap<Stop, Search>>();
+  private readonly searches = [0, 1].map(() => new WeakMap<Stop, WeakMap<Stop, Search>>());
   /** Those that have found a way, and may find a quicker one. */
   private readonly open: { pair: Pair; search: Search }[] = [];
 
   constructor(private readonly plant: Pick<Plant, 'time'>, private readonly arm: Arm, private readonly planner: Planner, private readonly berth: Berth) {}
 
   /** From one stop to another past the unit at that one. Null where there is no way, undefined while that isn't known yet. */
-  go(from: Stop, to: Stop, held: Held | null, stop: number, { fits = () => true, searches = true }: Wanted = {}): Leg | null | undefined {
-    const { plant: { time }, planner, berth } = this, pair = { from, to, held, stop }, known = this.found.get(from)?.get(to);
-    const isFit = (leg: Leg) => berth.passes(leg, stop, held) && fits(leg);
+  go(from: Stop, to: Stop, held: Held | null, stop: number, { fits = () => true, searches = true, out = false }: Wanted = {}): Leg | null | undefined {
+    const { plant: { time }, planner } = this, pair = { from, to, held, stop, out }, known = this.found[Number(out)].get(from)?.get(to), all = this.searches[Number(out)];
+    const isFit = (leg: Leg) => this.isPast(leg, pair) && fits(leg);
     if (known?.leg && isFit(known.leg) && (time - known.since < SURE || planner.isClear(known.poses, this.load(held), true))) {
       if (time - known.since >= SURE) known.since = time;
       return known.leg;
     }
     const leg = planner.trip(from, to, this.load(held), { swings: true, long: true, fits: isFit });
     if (leg !== null || !searches || (known && (known.leg || time - known.since < AGAIN))) return leg;
-    const mine = this.searches.get(from) ?? new WeakMap<Stop, Search>(), search = mine.get(to) ?? this.quickest(pair);
-    this.searches.set(from, mine.set(to, search));
+    const mine = all.get(from) ?? new WeakMap<Stop, Search>(), search = mine.get(to) ?? this.quickest(pair);
+    all.set(from, mine.set(to, search));
     for (let n = 0; n < ONCE; n++) {
       const { done, value } = search.next();
       if (!value) continue;
@@ -103,8 +107,13 @@ export class Ways {
     }
   }
 
-  private finds({ from, to }: Pair, way: Way): void {
-    this.found.set(from, (this.found.get(from) ?? new WeakMap()).set(to, { ...way, since: this.plant.time }));
+  private finds({ from, to, out }: Pair, way: Way): void {
+    const all = this.found[Number(out)];
+    all.set(from, (all.get(from) ?? new WeakMap()).set(to, { ...way, since: this.plant.time }));
+  }
+
+  private isPast(leg: Leg, { held, stop, out }: Pick<Pair, 'held' | 'stop' | 'out'>): boolean {
+    return out ? this.berth.staysOut(leg, held) : this.berth.passes(leg, stop, held);
   }
 
   private load(held: Held | null): Load {
@@ -112,16 +121,16 @@ export class Ways {
     return held ? { held, gap: min } : { gap: max };
   }
 
-  private *quickest({ from, to, held, stop }: Pair): Search {
-    const { arm, planner, berth } = this, [a, b] = [from, to].map(({ out }) => out.at(-1)!);
+  private *quickest(pair: Pair): Search {
+    const { from, to, held, stop, out } = pair, { arm, planner, berth } = this, [a, b] = [from, to].map(({ out }) => out.at(-1)!);
     let best: Way = { poses: [], leg: null };
     for (const more of held ? MORE : [0]) {
       const big = held && { ...held, more }, load = this.load(big);
       for (let seed = 1; seed <= WAYS; seed++) {
-        const corners = yield* searched(arm, a, b, (q) => berth.isBeside(q, stop, true, big) && planner.isClear([q], load), seed);
+        const corners = yield* searched(arm, a, b, (q) => (out ? berth.isOut(q, big) : berth.isBeside(q, stop, true, big)) && planner.isClear([q], load), seed);
         if (!corners) break;
         for (const by of [...SOFT, 0]) {
-          const one = this.drawn(from, corners, to, by), isGood = one.leg!.time < (best.leg?.time ?? Infinity) && berth.passes(one.leg!, stop, held) && planner.isClear(one.poses, this.load(held), true);
+          const one = this.drawn(from, corners, to, by), isGood = one.leg!.time < (best.leg?.time ?? Infinity) && this.isPast(one.leg!, pair) && planner.isClear(one.poses, this.load(held), true);
           yield isGood ? (best = one) : undefined;
           if (isGood) break;
         }

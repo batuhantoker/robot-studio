@@ -19,10 +19,6 @@ export abstract class Seamer extends AtLine<Plan> {
   /** It is where that begins, and does it. */
   protected abstract works(deed: Deed, unit: Good, stop: number, then: () => void): void;
 
-  protected get isOut(): boolean {
-    return this.here === this.rest && !this.leg;
-  }
-
   protected override get start(): Stop | null {
     return this.task?.rest ?? null;
   }
@@ -77,7 +73,7 @@ export abstract class Seamer extends AtLine<Plan> {
     this.says = why;
     if (!asks) this.rests();
     if (here === rest || (!asks && this.isAside)) return this.waits(why.state === 'blocked' ? STUCK : LOOKS);
-    const leg = task ? task.way(here, rest, this.stands?.stop ?? 0) : this.planner.trip(here, rest, this.load, { swings: true, long: true });
+    const leg = task ? task.way(here, rest, this.stands?.stop ?? 0, (l) => this.mayGo(l)) : this.planner.trip(here, rest, this.load, { swings: true, long: true });
     if (leg === undefined) return;
     if (leg ? !this.starting(leg, rest, () => this.thinks(), { asks }) : !this.backs(() => this.thinks())) this.waits(LOOKS);
   }

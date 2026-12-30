@@ -1,12 +1,12 @@
 import { openStudio } from '../../../support/studio';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jog } from '@/app/collision/jog';
 import { Touching } from '@/app/site/problems/touching';
 import { Wrong } from '@/app/site/problems/wrong';
 import { moved } from '@/core/site/edit/change';
 import type { Item } from '@/core/site/types';
 import { told } from '../../../support/site/checks';
-import { item, site } from '../../../support/site/made';
+import { chain, item, site } from '../../../support/site/made';
 
 /** Bent over a bench 65 cm high that stands before it, and reaching down into its top. */
 const OVER = [0, 0, 0, -1.2, 0, 1.4, 0], INTO = [0, 0.6, 0, -1.2, 0, 1.4, 0];
@@ -70,6 +70,19 @@ it('says what it runs into on its way for as long as it goes on, and no longer o
   studio.site.change(moved(store.state.site, { 'bench-1': { x: 0.75, y: 4, yaw: 0 } }));
   play(2);
   expect(said()).toEqual([]);
+});
+
+it('says when a robot is in a car that goes by, until it has been out of it for a while', async () => {
+  const { studio: { site: { plant } }, said } = await at(OVER, ...chain({ x: 4, y: 0, yaw: 0 }, ['station-1', { first: 'welded', wait: 600 }], ['lineend-1', {}])), HIGH = 1.2;
+  // The car stands at x 7.
+  const { layout } = plant, reaches = (x: number) => ({ q: [], held: null, set: { on: '' }, arm: { bars: () => [{ from: [x, 2.4, HIGH], to: [x, 0.5, HIGH], wide: 0.1 }] } }), worker = vi.spyOn(plant.team, 'worker'), go = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) plant.advance(1 / 30); };
+  const seen = [0, 7, 0].map((x) => { worker.mockReturnValue(reaches(x) as never); return said(); });
+  expect([layout.items.has('station-1'), seen]).toEqual([true, [[], ['main touches a car.'], ['main touches a car.']]]);
+  go(5);
+  expect(said()).toEqual(['main touches a car.']);
+  go(5);
+  expect(said()).toEqual([]);
+  worker.mockRestore();
 });
 
 it('stops at a thing when its joints are moved by hand, and may leave it by any way', async () => {

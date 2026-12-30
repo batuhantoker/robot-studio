@@ -6,6 +6,9 @@ import type { Robots } from '../../../core/site/edit/place';
 import { out } from '../../../core/site/frames';
 import type { Solid } from '../../../core/site/kind';
 import type { Layout } from '../../../core/site/layout';
+import { productOf } from '../../../core/site/products/all';
+import { aOf } from '../../../core/site/products/words';
+import { struckBy } from '../../../core/site/robots/line/units';
 import type { Spot } from '../../../core/site/types';
 import { type Scrape, roomOf, scrapes } from '../../collision/scenery';
 import type { Placed } from '../../collision/stage';
@@ -45,6 +48,8 @@ export function roomy(standings: Robots, rooms: Iterable<readonly [key: string, 
 
 export class Touching {
   private readonly met = new Map<string, Touch>();
+  /** What goes by on a line that a robot was in last, and when. */
+  private readonly struck = new Map<string, { what: string; seen: number }>();
 
   constructor(private readonly studio: Studio) {}
 
@@ -63,7 +68,12 @@ export class Touching {
     }
     const goes = ({ robot, id }: Scrape) => robots.some((r) => r.key === robot && r.running) || !!all.find((t) => t.id === id)?.solids.some((s) => s.moves);
     for (const [id, t] of this.met) if (!now.has(id) && (!goes(t) || t.where !== where(t) || time < t.seen || time - t.seen > KEPT)) this.met.delete(id);
-    return [...this.met].map(([id, t]) => this.problem(id, t, layout, last));
+    for (const { key } of state.scene) {
+      const worker = plant.team.worker(key), unit = worker && struckBy(plant, worker), was = this.struck.get(key);
+      if (unit) this.struck.set(key, { what: aOf(productOf(unit.what)), seen: time });
+      else if (was && !(worker && time >= was.seen && time - was.seen <= KEPT)) this.struck.delete(key);
+    }
+    return [...[...this.met].map(([id, t]) => this.problem(id, t, layout, last)), ...[...this.struck].map(([key, { what }]): Problem => ({ id: `touch:${key}`, level: 'wrong', words: [{ id: key }, ` touches ${what}.`] }))];
   }
 
   private problem(id: string, { robot, id: thing, room }: Touch, layout: Layout, last: readonly string[]): Problem {

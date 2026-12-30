@@ -7,6 +7,7 @@ import { opened } from '@/app/site/trial/open';
 import { problems } from '@/core/site/check/all';
 import { stuck } from '@/core/site/check/stuck';
 import { READY, siteOf } from '@/core/site/ready/all';
+import { struckBy } from '@/core/site/robots/line/units';
 import { Things } from '@/core/site/run/things';
 import { fetchFromPack, pack, robots } from '../../../support/pack';
 
@@ -32,6 +33,8 @@ describe.skipIf(!pack)('the robots of a ready-made stage', () => {
         // Its own stand is a part of it.
         const near = things.all().filter((t) => t.id !== key && t.good?.id !== held?.good.id);
         for (const s of scrapes([{ key, session, q: whole(q), at: arm.base, body: null, running: false }], near)) hits.add(`${key}: ${s.part} in ${s.id.replace(/^g\d+$/, 'a good')}`);
+        const unit = struckBy(plant, plant.team.worker(key)!);
+        if (unit) hits.add(`${key} in a ${unit.what}: ${plant.team.says(key)!.text}`);
       }
       const stands = all.map(({ key, session, hand, worker }) => ({ key, session, q: hand.whole(worker.q), body: null, running: true }));
       for (const { contact: { a, b } } of all.length > 1 ? check.meetings(check.placed(stands)) : []) hits.add(`${a} touches ${b}`);

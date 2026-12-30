@@ -5,7 +5,8 @@ import { rng } from '@/core/math/random/rng';
 import { RIDES } from '@/core/site/line/places/size';
 import { CAR } from '@/core/site/products/car/car';
 import type { Arm, Bar, Leg } from '@/core/site/robots/arm/types';
-import { Berth, type Unit, unitsAt } from '@/core/site/robots/line/berth';
+import { Berth } from '@/core/site/robots/line/berth';
+import { type Unit, unitsAt } from '@/core/site/robots/line/units';
 
 const LINE = { x: 10, y: 5, yaw: Math.PI / 2 };
 
@@ -68,6 +69,7 @@ describe('a berth', () => {
     expect(berth().outFrom(out, null)).toBeCloseTo(1.1, 1);
     expect(berth().outFrom(back, null)).toBe(Infinity);
     expect(berth().outFrom(way([-1, 1.6, 1], [1, 1.6, 1]), null)).toBe(0);
+    expect([out, back, way([-1, 1.6, 1], [1, 1.6, 1])].map((leg) => berth().staysOut(leg, null))).toEqual([false, false, true]);
     expect([berth().outFrom([0, 1.6, 1], null), berth().outFrom([0, 0.6, 1], null)]).toEqual([0, Infinity]);
   });
 });

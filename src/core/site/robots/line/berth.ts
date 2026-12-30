@@ -1,61 +1,19 @@
 /** A place where units stop, as an arm beside it sees it: where they stand, and what of the arm would be in their way. */
-import { rodrigues } from '../../../math/linear/mat3';
-import { type Transform, applyTransform, compose, identityTransform, invert } from '../../../math/linear/transform';
-import { type Vec3, add, norm, scale, sub } from '../../../math/linear/vec';
+import { norm, sub } from '../../../math/linear/vec';
 import { into } from '../../frames';
-import type { Layout } from '../../layout';
-import { builtAt } from '../../line/built';
-import { RIDES, roomOf } from '../../line/places/size';
+import { roomOf } from '../../line/places/size';
 import type { Product } from '../../products/product';
 import type { Spot } from '../../types';
 import { pointsAt } from '../arm/aim';
-import type { Arm, Bar, Leg } from '../arm/types';
+import type { Arm, Leg } from '../arm/types';
 import type { Held } from '../moves/held';
 import { roomAt } from '../moves/room';
+import { type Unit, backOf, every, keepsOff, unitsAt } from './units';
 
-/** A bar is looked at every so far along it, and an arm keeps so far off a unit (m); a way is looked at every so often (s). */
-const PIECE = 0.08, AIR = 0.03, EVERY = 0.05;
+/** An arm keeps so far off a unit (m); a way is looked at every so often (s). */
+const AIR = 0.03, EVERY = 0.05;
 /** A tool that takes sheets from both sides is in the unit no further than this from where it does so (m). */
 const NEAR = 0.34;
-/** Those at other places count when no more than this is between them and what an arm reaches (m). */
-const BY = 0.2;
-
-type Check = (p: Vec3, wide: number) => boolean;
-
-/** One that stands somewhere, or may: from its own frame to the stage. */
-export interface Unit extends Transform {
-  product: Product;
-}
-
-function along({ from, to, wide }: Bar, isClear: Check): boolean {
-  const way = sub(to, from), n = Math.max(1, Math.ceil(norm(way) / PIECE));
-  for (let i = 0; i <= n; i++) if (!isClear(add(from, scale(way, i / n)), wide)) return false;
-  return true;
-}
-
-/** First as one bar, and more closely only where that isn't clear. */
-const every = (bar: Bar, isClear: Check): boolean => along(bar, isClear) || (!!bar.fine && bar.fine().every((b) => along(b, isClear)));
-
-/** Whether a bar is so far off a unit that nobody has to look where that has its panels. */
-function isOff({ from, to, wide }: Bar, back: Unit): boolean {
-  const a = applyTransform(back, from), b = applyTransform(back, to), far = wide + AIR, [lo, hi] = back.product.box;
-  return a.some((v, k) => Math.max(v, b[k]) < lo[k] - far || Math.min(v, b[k]) > hi[k] + far);
-}
-
-/** Those that stand at each stop of a line. */
-export function unitsAt(at: Spot, stops: readonly number[], product: Product): Unit[] {
-  const line: Transform = { R: rodrigues([0, 0, 1], at.yaw), p: [at.x, at.y, 0] };
-  return stops.map((x) => ({ ...compose(line, { ...identityTransform(), p: [x, 0, RIDES] }), product }));
-}
-
-/** Those that may stand at other places than this, near to one that reaches so far from there. */
-export function unitsNear(layout: Layout, on: string, [x, y]: Vec3, far: number): Unit[] {
-  return [...layout.items].flatMap(([id, { item: { at }, kind, it }]) => {
-    if (id === on || !kind.stops) return [];
-    const product = builtAt(layout, id), { half } = roomOf(product);
-    return unitsAt(at, kind.stops(it), product).filter(({ p }) => Math.hypot(p[0] - x, p[1] - y) < far + half + BY);
-  });
-}
 
 export class Berth {
   readonly units: readonly Unit[];
@@ -68,9 +26,8 @@ export class Berth {
 
   /** `at` is where the line is on the stage, and `others` are the units at the places next to it. */
   constructor(private readonly arm: Arm, private readonly at: Spot, readonly stops: readonly number[], readonly product: Product, others: readonly Unit[] = []) {
-    const back = (unit: Unit): Unit => ({ ...invert(unit), product: unit.product });
     this.units = unitsAt(at, stops, product);
-    [this.backs, this.nearby] = [this.units.map(back), others.map(back)];
+    [this.backs, this.nearby] = [this.units.map(backOf), others.map(backOf)];
     this.known = stops.map(() => new WeakMap());
   }
 
@@ -82,11 +39,8 @@ export class Berth {
 
   /** Whether it touches nothing of a unit that stands there, nor does what it holds; without its tool, unless `all` counts. */
   isBeside(q: readonly number[], stop: number, all = false, held: Held | null = null): boolean {
-    const units = [this.backs[stop], ...this.nearby];
-    return roomAt(this.arm, q, held).every((bar) => {
-      const near = bar.tool && !all ? [] : units.filter((back) => !isOff(bar, back));
-      return !near.length || every(bar, (p, wide) => near.every((back) => back.product.off(applyTransform(back, p)) > wide + AIR));
-    });
+    const room = roomAt(this.arm, q, held);
+    return keepsOff(all ? room : room.filter((bar) => !bar.tool), [this.backs[stop], ...this.nearby], AIR);
   }
 
   /** Whether that is so all the way, but for what reaches round a sheet where the way begins and ends. */
@@ -94,6 +48,11 @@ export class Berth {
     const is = this.known[stop].get(leg) ?? this.isClear(leg, stop, held);
     this.known[stop].set(leg, is);
     return is;
+  }
+
+  /** Whether that is so all the way. */
+  staysOut(leg: Leg, held: Held | null): boolean {
+    return this.outFrom(leg, held) === 0;
   }
 
   /** From when on it stays out of the way of units that come and go (s): on a way, or as it stands; Infinity where it ends in it. */

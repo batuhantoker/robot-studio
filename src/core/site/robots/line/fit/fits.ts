@@ -6,6 +6,7 @@ import { partOf, whatOf } from '../../../products/all';
 import type { Leg, Stop } from '../../arm/types';
 import type { Held } from '../../moves/held';
 import type { Task } from '../task';
+import type { Wanted } from '../ways';
 import { roundsPast } from './glued';
 import { type Grasp, elsewhereOf, graspsOf } from './grasps';
 import { holdOf, standsAt } from './stands';
@@ -118,21 +119,22 @@ export class Fits implements Task {
       for (const a of from) all.push(...wholes(set, grasp, a, rounds, to, this.all[0]?.touch.out[0]));
     }
     const fits = all.sort((x, y) => x.time - y.time).slice(0, PAIRS).map((w) => made(set, { i, what, stop }, w, hangs));
-    for (const fit of fits) if (yield* this.goesAll(fit, good, false)) return fit;
-    for (const fit of fits.slice(0, SEARCHED)) if (yield* this.goesAll(fit, good, true)) return fit;
+    // Best it can go and get its glue while units come and go.
+    for (const out of needsGlue(what) ? [true, false] : [false]) for (const fit of fits) if (yield* this.goesAll(fit, good, { searches: false, out })) return fit;
+    for (const fit of fits.slice(0, SEARCHED)) if (yield* this.goesAll(fit, good, { searches: true })) return fit;
     return all.length ? 'way' : fails;
   }
 
   /** Whether there is a way to the unit with it, past the nozzle where it has to go there, and one back. */
-  private *goesAll({ off, glue, before, near, stop, fixed, deep }: Fit, good: Good, searches: boolean): Generator<undefined, boolean> {
-    const held = { good, hold: holdOf(this.set.arm), fixed, deep }, stops = glue ? [off, glue.at, before] : [off, before];
-    for (let k = 1; k < stops.length; k++) if (!(yield* this.sure(stops[k - 1], stops[k], held, stop, searches))) return false;
-    return !!(yield* this.sure(before, near, null, stop, searches));
+  private *goesAll({ off, glue, before, near, stop, fixed, deep }: Fit, good: Good, { searches, out = false }: Wanted): Generator<undefined, boolean> {
+    const held = { good, hold: holdOf(this.set.arm), fixed, deep };
+    if (glue && !(yield* this.sure(off, glue.at, held, stop, { searches, out }))) return false;
+    return !!(yield* this.sure(glue?.at ?? off, before, held, stop, { searches })) && !!(yield* this.sure(before, near, null, stop, { searches }));
   }
 
-  private *sure(from: Stop, to: Stop, held: Held | null, stop: number, searches: boolean): Generator<undefined, Leg | null> {
+  private *sure(from: Stop, to: Stop, held: Held | null, stop: number, wanted: Wanted): Generator<undefined, Leg | null> {
     for (;;) {
-      const leg = this.set.ways.go(from, to, held, stop, { searches });
+      const leg = this.set.ways.go(from, to, held, stop, wanted);
       if (leg !== undefined) return leg;
       yield;
     }

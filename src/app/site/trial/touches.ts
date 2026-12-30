@@ -1,5 +1,8 @@
-/** What robots run into on a stage that isn't shown: each other, and all that stands and lies there. */
+/** What robots run into on a stage that isn't shown: each other, all that stands and lies there, and what goes by on a line. */
 import { typeOf } from '../../../core/site/goods';
+import { productOf } from '../../../core/site/products/all';
+import { aOf } from '../../../core/site/products/words';
+import { struckBy } from '../../../core/site/robots/line/units';
 import type { Plant } from '../../../core/site/run/plant';
 import { Things } from '../../../core/site/run/things';
 import { scrapes } from '../../collision/scenery';
@@ -41,6 +44,10 @@ export class Touches {
     }));
     for (const robot of stands) for (const { part, id } of this.scraped(robot, things)) this.meets(robot.key, part, id, time);
     for (const { a, b, contact } of check.meetings(stands)) this.meets(a, contact.a, b, time);
+    for (const { key } of crew) {
+      const worker = team.worker(key), unit = worker && struckBy(plant, worker);
+      if (unit) this.meets(key, 'arm', aOf(productOf(unit.what)), time);
+    }
   }
 
   dispose(): void {

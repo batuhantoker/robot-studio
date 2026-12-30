@@ -74,8 +74,8 @@ export abstract class Passer extends Neighbour {
     return !!this.turn && this.turn < (other.turn || Infinity);
   }
 
-  /** Whether there is no point any more in what it is waiting to do. */
-  protected abstract isLate(): boolean;
+  /** Whether there is no point any more in what it is waiting to do, and the way it would go for that. */
+  protected abstract isLate(leg: Leg): boolean;
   /** It lets go again of what it has only just taken; false when it hasn't. */
   protected abstract putsBack(): boolean;
 
@@ -112,7 +112,7 @@ export abstract class Passer extends Neighbour {
 
   protected override goesOn(): void {
     const { wish } = this, isTired = !!wish?.gives && this.plant.time - wish.still > TIRED;
-    if (wish && !isTired && !this.isLate()) return void this.tries(wish);
+    if (wish && !isTired && !this.isLate(wish.leg)) return void this.tries(wish);
     if (isTired) wish.gives!();
     if (wish) this.wish = this.next = null;
     super.goesOn();

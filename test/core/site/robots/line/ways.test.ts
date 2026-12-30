@@ -99,6 +99,16 @@ describe('the ways of an arm beside a line', () => {
     expect(many(there, back)).toEqual(alone);
   });
 
+  it('stay out of the way of cars that come and go all along where that is asked, and are kept apart from the others', () => {
+    const all = made(), { berth } = all, [from, to] = [-1.6, 1.6].map(turned), { leg: past } = goes(all, from, to, HOOD), { leg: out } = goes(all, from, to, HOOD, { out: true });
+    expect([berth.staysOut(past!, HOOD), berth.staysOut(out!, HOOD)]).toEqual([false, true]);
+    expect(out!.time).toBeGreaterThan(past!.time);
+    expect([goes(all, from, to, HOOD), goes(all, from, to, HOOD, { out: true })]).toEqual([{ leg: past, n: 1 }, { leg: out, n: 1 }]);
+    // Folded up on one side and bent over on the other, where no way has to be searched for.
+    const [up, down] = [[-1.05, -0.99, -1.32, 0, -1.25, 0.11], [1.57, 0.52, -0.47, 0, -0.59, 0.11]].map(stop);
+    expect([false, true].map((isOut) => berth.staysOut(goes(all, up, down, null, { out: isOut }).leg!, null))).toEqual([false, true]);
+  });
+
   it('are none that somebody has something against, nor any that touch the car', () => {
     const all = made();
     expect(goes(all, aside, other, null, { fits: () => false, searches: false }).leg).toBeNull();

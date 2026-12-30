@@ -6,6 +6,7 @@ import type { Vec3 } from '@/core/math/linear/vec';
 import type { Good } from '@/core/site/goods';
 import { type Rides, standing } from '@/core/site/line/places/rides';
 import { RIDES } from '@/core/site/line/places/size';
+import { isWhole } from '@/core/site/products/all';
 import { outside } from '@/core/site/products/car/body/surface';
 import type { Bar } from '@/core/site/robots/arm/types';
 import type { AtLine } from '@/core/site/robots/line/at-line';
@@ -21,14 +22,14 @@ function isAt(bar: Bar, is: (p: Vec3, wide: number) => boolean): boolean {
 }
 
 /** Lets it run for so long, and tells what touched what; `each` gets the time and the cars at the place. */
-export async function watched({ x, ...at }: ReturnType<typeof line>, seconds: number, each: (plant: Plant, cars: readonly Good[], workers: readonly AtLine[]) => void): Promise<{ wrong: string[]; workers: AtLine[] }> {
-  const { plant, crew, dispose } = await opened(at, { robots } as Catalog, { behind: 0 }), { kind, it: made } = plant.layout.items.get('station-1')!, stops = kind.stops!(made);
+export async function watched({ x: _, ...at }: ReturnType<typeof line>, seconds: number, each: (plant: Plant, cars: readonly Good[], workers: readonly AtLine[]) => void): Promise<{ wrong: string[]; workers: AtLine[] }> {
+  const { plant, crew, dispose } = await opened(at, { robots } as Catalog, { behind: 0 });
   const workers = crew.map((c) => plant.team.worker(c.key) as AtLine), touches = new Touches(plant, crew), wrong = new Set<string>();
   const beside = [...plant.layout.items.values()].filter((i) => i.kind.brings || i.kind.glues).flatMap((i) => i.solids);
   for (let i = 0; i < 60 * seconds; i++) {
     plant.advance(1 / 60);
     if (i % 4) continue;
-    const m = plant.memory('station-1') as Rides, ride = standing(m), isMoving = m.rides.some((r) => r.v > 0);
+    const m = plant.memory('station-1') as Rides, stands = standing(m)?.good, isMoving = m.rides.some((r) => r.v > 0), cars = [...plant.goods.values()].filter((g) => isWhole(g.what)).map((g) => ({ id: g.id, at: plant.poseOf(g) }));
     each(plant, m.rides.flatMap((r) => plant.goods.get(r.good) ?? []), workers);
     touches.look();
     for (const { key, arm, q, held, says } of workers) {
@@ -36,7 +37,7 @@ export async function watched({ x, ...at }: ReturnType<typeof line>, seconds: nu
       for (const bar of [...arm.bars(q), ...(panel ? [{ ...panel, tool: true as const }] : [])]) {
         if (isMoving && isAt(bar, ([, y, z], wide) => Math.abs(y) - wide < 0.95 && z - wide < 2.1)) wrong.add(`${key} is in the way`);
         // A gun that welds reaches round the sheets, a panel is put onto it, and a wheel into its arch.
-        if (ride && !(bar.tool && (arm.welds || isPutOn)) && isAt(bar, ([px, y, z], wide) => outside([px - x - stops[ride.stop], y, z - RIDES]) < wide)) wrong.add(`${key} touches the car: ${says.text}`);
+        for (const { id, at: car } of cars) if (!(bar.tool && id === stands && (arm.welds || isPutOn)) && isAt(bar, ([px, py, z], wide) => outside([px - car.x, py - car.y, z - RIDES]) < wide)) wrong.add(`${key} touches ${id === stands ? 'the car' : 'a car that goes by'}: ${says.text}`);
         if (!bar.tool) for (const s of beside) if (isAt(bar, (p, wide) => offFrom(s, p) < wide)) wrong.add(`${key} touches ${s.part}: ${says.text}`);
       }
     }

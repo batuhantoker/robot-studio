@@ -11,8 +11,9 @@ import type { Arm, Leg, Stop } from '../arm/types';
 import type { JobSet } from '../fields';
 import { Passer } from '../moves/passer';
 import { Planner } from '../work/planner';
-import { Berth, type Unit, unitsNear } from './berth';
+import { Berth } from './berth';
 import { type Feet, type Stands, type Task, nextOf } from './task';
+import { type Unit, rollsBy, unitsNear } from './units';
 
 /** It looks about for something to do so often, or where something is wrong (s). */
 export const LOOKS = 0.2, STUCK = 1;
@@ -92,16 +93,25 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   /** It is taken off its work. */
   ends(): void {}
 
-  /** Whether it stays out of the way of units where it is. */
-  protected abstract get isOut(): boolean;
   protected abstract planned(berth: Berth): T;
 
   protected arrives(): void {}
 
-  /** Null while none stands there. */
+  /** Null while none stands there, or the one before it still rolls by. */
   protected get stands(): Stands | null {
-    const { plant, set: { on } } = this, m = plant.memory(on) as Rides | undefined, ride = m && standing(m), unit = ride && plant.goods.get(ride.good);
-    return unit ? { unit, stop: ride.stop, n: m.n } : null;
+    const { plant, set: { on }, arm: { base }, planner: { far } } = this, m = plant.memory(on) as Rides | undefined, ride = m && standing(m), unit = ride && plant.goods.get(ride.good);
+    return unit && !rollsBy(plant, on, base.p, far) ? { unit, stop: ride.stop, n: m.n } : null;
+  }
+
+  /** Whether it is out of the way of units that come and go, for all that is left of its way. */
+  private get isOut(): boolean {
+    const { berth, leg, held, q, t } = this;
+    return !!berth && berth.outFrom(leg ?? q, held) <= (leg ? t : 0);
+  }
+
+  /** While none stands there one may come, and it keeps out of the way of that, unless it is in there already. */
+  protected get keepsOut(): boolean {
+    return !this.stands && !!this.berth?.isOut(this.q, this.held);
   }
 
   /** It is through with a unit, which counts where it did something to it, and won't again at a later stop. `own` is all that it gets to. */
@@ -118,9 +128,14 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
     return this.idle > 1 ? say('blocked', this.why) : nextOf(this.product);
   }
 
-  /** The unit it was about to work on has gone. */
-  protected isLate(): boolean {
-    return this.says.state === 'works' && this.stands?.n !== this.n;
+  /** Whether it is about to do something to the unit there. */
+  protected get isAtIt(): boolean {
+    return this.says.state === 'works';
+  }
+
+  /** The unit has gone that it was about to work on, or past which it was to go. */
+  protected isLate(leg: Leg): boolean {
+    return this.stands?.n !== this.n && (this.isAtIt || !this.mayGo(leg));
   }
 
   protected putsBack(): boolean {
@@ -132,8 +147,8 @@ export abstract class AtLine<T extends Task = Task> extends Passer {
   }
 
   protected override mayGo(leg: Leg): boolean {
-    const { stands } = this;
-    return !stands || this.berth?.passes(leg, stands.stop, this.held) !== false;
+    const { stands, berth, held } = this;
+    return !berth || (stands ? berth.passes(leg, stands.stop, held) : !this.keepsOut || berth.staysOut(leg, held));
   }
 
   protected override get asides(): readonly Stop[] {

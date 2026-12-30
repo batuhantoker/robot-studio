@@ -59,8 +59,8 @@ export class Fitter extends Handler {
     super.refit(set);
   }
 
-  protected override isLate(): boolean {
-    return this.isBringing && this.stands?.n !== this.n;
+  protected override get isAtIt(): boolean {
+    return this.isBringing;
   }
 
   /** What it holds is on the unit, or back on its hanger. */

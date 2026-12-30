@@ -14,7 +14,7 @@ import { BY_TURNS, NONE, colourOn, startsAs } from './start';
 export type PlaceSet = LineSet & { stops: '1' | '2'; apart: number; wait: number; colour: string; first: string };
 
 export interface PlaceMemory extends Rides {
-  /** So many robots are still at work on the unit that stands there, or have yet to begin. */
+  /** So many robots are still at work on the unit that stands there, or have yet to begin; where none does, so many are in the way of the next one. */
   busy: number;
   /** So many units have been given their colour here. */
   painted: number;
@@ -47,9 +47,11 @@ function isDone({ m, it: { set }, id, around }: Now<PlaceSet, PlaceMemory>): boo
   return !m.busy && m.t >= set.wait;
 }
 
+const inTheWay = ({ id, around }: Now<PlaceSet, PlaceMemory>): number => around.crew(id).filter((c) => c.gets && !c.clear).length;
+
 function says({ rides, stands, busy, full, ends, t }: PlaceMemory, { set }: Made<PlaceSet>): Say {
   const product = productOf(set.product), one = aOf(product);
-  if (!rides.length) return { state: 'waits', text: `Waits for ${one}` };
+  if (!rides.length) return { state: 'waits', text: busy ? 'Waits for a robot to make way' : `Waits for ${one}` };
   if (!stands) return { state: 'works', text: `${capital(one)} goes on`, passing: true };
   if (busy) return { state: 'works', text: `${busy > 1 ? `${busy} robots work` : 'A robot works'} on ${one}` };
   if (ends) return { state: 'blocked', text: 'The line ends here', wrong: true };
@@ -90,9 +92,10 @@ export const place: Kind<PlaceSet, PlaceMemory> = {
     step(now) {
       goOn(now, runOf(now.it), { isDone: () => isDone(now) });
       colours(now);
+      if (!now.m.stands) now.m.busy = inTheWay(now);
     },
     says,
-    room: (now, _port, good) => roomFor(now, runOf(now.it), good),
+    room: (now, _port, good) => (inTheWay(now) ? 0 : roomFor(now, runOf(now.it), good)),
     enter: (now, good, _port, over) => comesIn(now, runOf(now.it), good, over),
     lay: () => null,
     frees: () => false,
