@@ -11,7 +11,7 @@ import { told } from '../../../support/site/checks';
 import { wornOn } from '../../../support/site/holder';
 
 /** The least that has gone out by then. */
-const OUT: Record<string, number> = { cars: 9, parcels: 560, machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
+const OUT: Record<string, number> = { cars: 9, parcels: 560, batteries: 14, machining: 36, packing: 58, sorting: 155, workshop: 27, storage: 115, finishing: 45, empty: 0 };
 /** The largest takes 12 s on a fast computer with nothing else to do (ms). */
 const LONG = 180_000;
 /** Nobody on their way stands still for longer (s): people let each other pass, and doors open. */

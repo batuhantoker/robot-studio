@@ -17,6 +17,15 @@ describe('searching things to add', () => {
     for (const q of ['dock', 'lorry', 'truck', 'loading']) expect(found(q, dock, 'Building'), q).toBe(true);
   });
 
+  it('finds the things of a line by whatever is built on it, and its conveyors by the parts of that', () => {
+    const all = GROUPS.flatMap((g) => g.kinds), ids = (q: string) => all.filter((k) => found(q, k, '')).map((k) => k.id).sort();
+    const line = ['booth', 'hangers', 'lineend', 'linestart', 'station', 'tunnel'];
+    for (const q of ['battery', 'battery pack']) expect(ids(q), q).toEqual(line);
+    expect(ids('car')).toEqual(expect.arrayContaining(line));
+    expect(ids('cabinet')).toEqual(['cabinet', ...line].sort());
+    for (const q of ['tailgate', 'hood', 'module', 'cover']) expect(ids(q), q).toEqual(['hangers']);
+  });
+
   it('shows everything while nothing is asked, and finds every kind by its own name', () => {
     for (const { label, kinds } of GROUPS) for (const kind of kinds) for (const q of ['', ' ', kind.label, kind.label.toUpperCase()]) expect(found(q, kind, label), `${kind.id}: ${q}`).toBe(true);
   });

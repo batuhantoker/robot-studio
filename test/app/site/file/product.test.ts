@@ -4,8 +4,9 @@ import { productFile, productIn } from '@/app/site/file/product';
 import { type SiteFile, textOf } from '@/core/site/file/write';
 import { knows, productOf, products } from '@/core/site/products/all';
 import type { OwnData } from '@/core/site/products/own/data';
-import { idOf } from '@/core/site/products/own/id';
+import { idOf, slugOf } from '@/core/site/products/own/id';
 import { sizeOf } from '@/core/site/products/own/make';
+import { buildable } from '../../../support/site/made';
 
 const PACK: OwnData = { name: 'Battery pack', one: 'pack', parts: { tray: { size: [1.8, 1.2, 0.15], at: [0, 0, 0], mass: 40 }, lid: { size: [1.8, 1.2, 0.02], at: [0, 0, 0.15], mass: 8 } } };
 /** By its id, once a stage has it as one of its own. */
@@ -17,7 +18,7 @@ describe('the file of what a line builds', () => {
     const file = productFile(id), { it: data } = read(file), [mine] = own(data!), [was, now] = [productOf(id), productOf(mine)];
     expect([now.label, sizeOf(now), now.steps, now.colours, Object.keys(now.sets)]).toEqual([`Own ${was.one}`, sizeOf(was), was.steps, was.colours, Object.keys(was.sets)]);
     // For the command line, which runs it as it is.
-    expect(file).toMatchObject({ name: `Own ${was.one} plant`, stage: 'cars', builds: `own-${id}` });
+    expect(file).toMatchObject({ name: `Own ${was.one} plant`, stage: id === 'battery' ? 'batteries' : 'cars', builds: slugOf(data!) });
   });
 
   it('has all parts of one that is made up of parts, with the size it has here', () => {
@@ -46,7 +47,7 @@ describe('a file to build from', () => {
 
   it('is told what is wrong with it', () => {
     expect(read({ things: {} }).wrong).toEqual(['It says nothing of what a line builds. That is written down as { "products": { "suv": { "like": "car", "size": [4.4, 1.9, 1.6] } } }.']);
-    expect(read({ products: { pack: PACK }, builds: 'packs' }).wrong).toEqual(['builds is car, cabinet or pack, not “packs”.']);
+    expect(read({ products: { pack: PACK }, builds: 'packs' }).wrong).toEqual([`builds is ${buildable('pack')}, not “packs”.`]);
     expect(read('{').wrong).toEqual([expect.stringMatching(/^own\.json can’t be read as JSON/)]);
     expect(read({ products: { pack: { ...PACK, parts: { ...PACK.parts, lid: { size: [1.8, 1.2, 0.02], at: [0, 0, 0.15] } } } as unknown as OwnData } }).wrong).toEqual([expect.stringMatching(/^pack: lid needs mass/)]);
   });

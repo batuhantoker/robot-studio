@@ -6,11 +6,14 @@ import { builtAt } from '../../line/built';
 import { type TunnelSet, stepIn } from '../../line/places/tunnel';
 import type { PartSet } from '../../products/product';
 import { upTo } from '../../products/steps';
+import { nozzleBy } from '../../robots/line/fit/glued';
 import { BOLTS, wearsOf } from '../../surface/tools';
 import type { Placement } from '../../types';
 
 /** What sits this near to the middle of the line can be put on from either side (m). */
 const ASIDE = 0.05;
+/** A nozzle that is further off than that is somebody else's (m). */
+const NOZZLE = 3.5;
 
 const wears = ({ set }: Placement) => wearsOf(set?.tool as EffectorKind | undefined);
 
@@ -29,7 +32,10 @@ export function handedOut(layout: Layout, line: ReadonlySet<string>): Map<string
   });
   /** In the order of its steps: not before what is to be done first, nor after what comes later. */
   const isDue = (part: string, n: number): boolean => [...done].every(([step, at]) => !steps.includes(step) || (steps.indexOf(part) < steps.indexOf(step) ? n <= at : n >= at));
-  const isHeld = ({ parts: all }: PartSet, r: Placement): boolean => all.every((p) => (parts[p].by === 'bolts') === (wears(r) === BOLTS)), brought = new Set<string>();
+  /** Whether its robot has what fixes them. */
+  const isHeld = ({ parts: all }: PartSet, r: Placement): boolean =>
+    all.every((p) => (parts[p].by === 'bolts') === (wears(r) === BOLTS) && (parts[p].by !== 'glue' || nozzleBy(layout, [r.at.x, r.at.y, 0], NOZZLE)));
+  const brought = new Set<string>();
   places.forEach((id, n) => crew(id).forEach((r) => {
     const from = String(r.set?.from), side = Math.sign(into(items.get(id)!.item.at, r.at).y);
     if (!items.get(from)?.kind.brings || found.has(from)) return;

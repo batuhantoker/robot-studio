@@ -33,7 +33,7 @@ export function alongWith(layout: Layout, id: string): Set<string> {
 }
 
 /** Whether both are built in the same steps. */
-const isAlike = (one: string, other: string): boolean => productOf(one).steps.join() === productOf(other).steps.join();
+export const isAlike = (one: string, other: string): boolean => productOf(one).steps.join() === productOf(other).steps.join();
 
 /** Something else is built on the line of this thing: whatever is on it at the start is as far on as it was, and what goes on is handed out to the conveyors anew. */
 export function builds(layout: Layout, id: string, what: string): Site {

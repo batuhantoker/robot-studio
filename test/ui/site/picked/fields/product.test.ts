@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ChoiceField } from '@/core/site/kind';
 import { kindOf } from '@/core/site/kinds';
-import { productOf } from '@/core/site/products/all';
+import { productOf, products } from '@/core/site/products/all';
 import { idOf } from '@/core/site/products/own/id';
 import { sizeOf } from '@/core/site/products/own/make';
 import type { Desk } from '@/ui/site/desk';
@@ -20,6 +20,9 @@ vi.stubGlobal('window', globalThis);
 vi.stubGlobal('addEventListener', () => {});
 vi.stubGlobal('requestAnimationFrame', (fn: () => void) => { fn(); return 0; });
 vi.stubGlobal('cancelAnimationFrame', () => {});
+
+/** What is ready-made, by its label. */
+const THERE = products().map((p) => p.label);
 
 type Input = Element & { value: string; 'aria-label'?: string; title: string };
 const each = (el: Element, tag: string): Input[] => [...(el.tag === tag ? [el as Input] : []), ...el.children.flatMap((c) => each(c, tag))];
@@ -42,7 +45,7 @@ beforeEach(() => void (it_ = open()));
 
 it('offers what is ready-made, and says how large that is and what it is called', () => {
   const { labels, long, wide, high, name } = it_;
-  expect([labels(), [long, wide, high, name].map((i) => i.value)]).toEqual([['Car', 'Switch cabinet'], ['4.0', '1.8', '1.3', 'Car']]);
+  expect([labels(), [long, wide, high, name].map((i) => i.value)]).toEqual([THERE, ['4.0', '1.8', '1.3', 'Car']]);
   expect([long, wide, high].map((i) => (i as unknown as { parentElement: Element }).parentElement.title)).toEqual(['Length: 3.05 to 5.9 m', 'Width: 1.3 to 2.4 m', 'Height: 1 to 1.95 m']);
 });
 
@@ -50,9 +53,9 @@ it('makes one of the stage’s own with another size, all along the line, in one
   const { type, long, name, store, site, now, labels } = it_;
   type(long, '4,5');
   const plain = now();
-  expect([sizeOf(productOf(plain)), store.state.site.items.map((i) => i.set.product), labels()]).toEqual([[4.5, 1.8, 1.3], [plain, plain, plain], ['Car', 'Switch cabinet', 'Car, 4.5 × 1.8 × 1.3 m']]);
+  expect([sizeOf(productOf(plain)), store.state.site.items.map((i) => i.set.product), labels()]).toEqual([[4.5, 1.8, 1.3], [plain, plain, plain], [...THERE, 'Car, 4.5 × 1.8 × 1.3 m']]);
   type(name, 'SUV');
-  expect([store.state.site.products, labels()]).toEqual([{ [idOf({ like: 'car', name: 'SUV', size: [4.5, 1.8, 1.3] })]: { like: 'car', name: 'SUV', size: [4.5, 1.8, 1.3] } }, ['Car', 'Switch cabinet', 'SUV']]);
+  expect([store.state.site.products, labels()]).toEqual([{ [idOf({ like: 'car', name: 'SUV', size: [4.5, 1.8, 1.3] })]: { like: 'car', name: 'SUV', size: [4.5, 1.8, 1.3] } }, [...THERE, 'SUV']]);
   site.undo();
   site.undo();
   expect([now(), 'products' in store.state.site]).toEqual(['car', false]);

@@ -45,6 +45,13 @@ describe('conveyors at a line that builds something else from now on', () => {
     expect(brings(turned(swapped, 'car')).map(([, set]) => set)).toEqual([undefined, 'right', 'wheels-left', 'rear', 'front', 'wheels-right']);
   });
 
+  it('bring what is glued on only to where a nozzle is near, and what is written down as coming together', () => {
+    const [near, far] = [PLANT, { ...PLANT, items: PLANT.items.map((i) => (i.kind === 'gluer' ? { ...i, at: { ...i.at, y: 2 * i.at.y } } : i)) }].map((site) => brings(turned(site, 'battery')).slice(0, 4));
+    const front = [['Front left modules', undefined], ['Front right modules', 'front-right-modules']], right = ['Rear right modules', 'rear-right-modules'];
+    expect([near, far]).toEqual([[...front, ['Left pieces', 'left'], right], [...front, ['Rear left modules', 'rear-left-modules'], right]]);
+    expect(productOf('battery').sets.left.parts).toEqual(['module-1', 'module-2', 'module-5', 'module-6', 'cover']);
+  });
+
   it('bring nothing that units come with', () => {
     const id = idOf(PACK), started = changed(turned(PLANT, id), 'linestart-1', { set: { what: 'cell-2' } });
     expect([...handedOut(layout(started), alongWith(layout(started), 'station-1'))].slice(0, 2)).toEqual([['hangers-1', 'cover'], ['hangers-2', 'right']]);

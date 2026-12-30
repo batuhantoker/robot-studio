@@ -69,7 +69,7 @@ function box(g: THREE.Group, length: number, long: number): void {
   }
   block(g, [long, wide, ROOF], panel, x, 0, top);
   block(g, [long + 0.02, wide + 0.02, 0.04], PAINT.trim(), x, 0, top - 0.02);
-  plate(g, 'Panels', COLOR, { x, y: wide / 2 });
+  plate(g, 'Parts', COLOR, { x, y: wide / 2 });
 }
 
 export const drawHangers: Draw<HangerSet, Hangers> = ({ set }) => {

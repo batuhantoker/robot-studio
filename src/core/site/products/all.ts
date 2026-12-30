@@ -4,9 +4,10 @@ import { made } from './made/make';
 import type { Owns } from './own/data';
 import { makes } from './own/make';
 import type { Part, Product } from './product';
+import { BATTERY } from './ready/battery';
 import { CABINET } from './ready/cabinet';
 
-const READY: readonly Product[] = [CAR, made('cabinet', CABINET)], ALL = new Map(READY.map((p) => [p.id, p]));
+const READY: readonly Product[] = [CAR, made('cabinet', CABINET), made('battery', BATTERY)], ALL = new Map(READY.map((p) => [p.id, p]));
 
 /** Those that come with the studio. */
 export const products = (): readonly Product[] => READY;
